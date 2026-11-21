@@ -22,4 +22,4 @@ Phone and desktop can start and use the first guided edit. Native page opens its
 
 ## Status
 
-Planned. Record the settled implementation, checks and any remaining acceptance gaps here or in the linked validation receipt.
+Implemented. The dashboard offers mobile guided edits, progress/cancel, native shortcuts, customer preview widths and reset. The first real edit was completed at a narrow phone width. [Evidence](../validation/BAG-018.md)
