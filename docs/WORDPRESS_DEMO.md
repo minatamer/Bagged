@@ -577,7 +577,7 @@ Use one versioned `design/tokens.json` manifest for the bakery theme and the ini
 
 Apply ScreenPilot's single walkthrough in the portfolio guide. Before **Start**, give each exercise one concrete cue, such as adding **Cardamom Morning Bun** to the Pastries group. After startup, keep the three exercises, **Dashboard**, **View site** and **Reset** in the same guide around the real WordPress frame. Keep the native controls as the place to make and save edits. Use the active copy's actual menu, Home or Special detail as the result, and let the visitor attempt any exercise without a prescribed sequence.
 
-Use ClipBuilder's real readiness feedback and Roomedy's stable geometry and short-screen lessons for the guide panel. Give it portfolio styling throughout verification, preparation, partial, failed and ready states. Keep the primary action and recovery visible at narrow or short viewports, keep keyboard focus apparent, and use short transitions when a state actually changes. At reduced motion, use a stable or short fade treatment and keep the same progress information. See [inherited lessons](#32-learned-experience-from-other-repositories) and [loading behavior](#22-loading-partial-content-errors-and-empty-states).
+Use ClipBuilder's real readiness feedback and Roomedy's stable geometry and short-screen lessons for the guide panel. Give it portfolio styling throughout verification, preparation, partial, failed and ready states. Keep the primary action and recovery visible at narrow or short viewports, keep keyboard focus apparent, and use short transitions when a state actually changes. Use the same animation and progress information for every viewer. See [inherited lessons](#32-learned-experience-from-other-repositories) and [loading behavior](#22-loading-partial-content-errors-and-empty-states).
 
 Keep headers visually continuous with their backgrounds, following the owner's documented rejection of full-width header separator lines. Use individual control borders/focus rings and purposeful internal card separators where useful.
 
@@ -627,7 +627,7 @@ The bakery’s phone navigation uses a disclosed menu with Escape and focus retu
 
 The desktop sandbox frame needs an accessible title, direct navigation controls and a way back to the public site. On phone/tablet, use a designed desktop-editing notice with a copyable public demo link; do not label an unsupported editor as ready. Avoid a keyboard trap around or inside the frame. WordPress admin is platform UI. Native Special editing on mobile is not a required substitute for the desktop Elementor experience.
 
-Reduced-motion mode replaces spatial movement with a stable/fade treatment, stops decorative pulses and preserves clear pending feedback. Check contrast, forced colors where practical, 200% zoom, focus after retry/reset, long menu-item names, descriptions and prices and expanded validation content.
+Keep intentional motion brief, with stable controls and readable pending feedback. Check contrast, forced colors where practical, 200% zoom, focus after retry/reset, long menu-item names, descriptions and prices and expanded validation content.
 
 ## 24. Content, media and SEO
 
@@ -760,7 +760,7 @@ Focus verification on real Elementor edits, sandbox start and reset, repeatable 
 | Export/release | Compare menu, hours and specials between the static preview and the sandbox seed. Crawl all routes, assets and menu anchors. An unpublished special must disappear from the next clean export, including its old detail route. Check for development domains, private files and a live REST dependency. |
 | Maintenance | Full backup/restore returns known content, media, versions and usable Elementor editing. |
 
-Codex runs all three editing tasks on desktop using the in-app browser. On phones and tablets it checks the bakery’s path to Menu and Visit and the readability of food names and prices. It checks the desktop notice and copyable link on the portfolio guide separately. Include short-height desktop, keyboard-only, 200% zoom and reduced-motion checks. Record any limitations of the platform’s editing controls.
+Codex runs all three editing tasks on desktop using the in-app browser. On phones and tablets it checks the bakery’s path to Menu and Visit and the readability of food names and prices. Include short-height desktop, keyboard-only, 200% zoom and complete motion checks on both desktop and phone. Record any limitations of the platform’s editing controls.
 
 Use controlled real delayed/failed resources to inspect loading/recovery; label simulated transport conditions. Browser viewport checks do not establish physical-device or screen-reader acceptance. Do not use an external browser to bypass the owner's preference.
 
