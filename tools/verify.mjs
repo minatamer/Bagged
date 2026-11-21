@@ -4,7 +4,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join, relative, sep } from 'node:path';
 import { Uint8ArrayReader, ZipReader } from '@zip.js/zip.js';
-import { assetReferences } from './public-assets.mjs';
+import { assetReferences, migrateSamplePaths, sampleUrlPath } from './public-assets.mjs';
 import { archiveInputs, guideFiles, landingInputs } from './release-inputs.mjs';
 
 const origin = process.env.BAGGED_GUIDE_ORIGIN || 'http://localhost:46235';
@@ -15,7 +15,7 @@ const get = (path, options = {}) => fetch(new URL(path, origin), {
   redirect: 'manual', signal: AbortSignal.timeout(8000), ...options,
 });
 
-const start = (props = {}) => get('/editor/start', {
+const start = (props = {}) => get('/demo/start', {
   method: 'POST',
   headers: { Origin: origin, 'Content-Type': 'application/json' },
   body: JSON.stringify({ token: 'bagged-local-test' }),
@@ -66,35 +66,44 @@ for (const [path, entry] of Object.entries(release.files)) {
 }
 
 const checks = new Map([
-  ['/bakery/', fixtures.hero.headline],
-  ['/bakery/menu/', 'Citrus Morning Bun'],
-  ['/bakery/about/', fixtures.about.craftTitle],
-  ['/bakery/visit/', 'Tuesday to Friday'],
-  ['/bakery/specials/', 'Pear and almond weekend'],
-  ...fixtures.specials.map(item => [`/bakery/specials/${item.slug}/`, item.title]),
+  [sampleUrlPath, fixtures.hero.headline],
+  [sampleUrlPath + 'menu/', 'Citrus Morning Bun'],
+  [sampleUrlPath + 'about/', fixtures.about.craftTitle],
+  [sampleUrlPath + 'visit/', 'Tuesday to Friday'],
+  [sampleUrlPath + 'specials/', 'Pear and almond weekend'],
+  ...fixtures.specials.map(item => [`${sampleUrlPath}specials/${item.slug}/`, item.title]),
 ]);
 for (const [path, marker] of checks) {
   const response = await get(path);
   assert.equal(response.status, 200, path);
   assert.match(response.headers.get('content-type'), /text\/html/);
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(response.headers.get('x-robots-tag'), null, path);
+  assert.doesNotMatch(response.headers.get('content-security-policy'), /playground\.wordpress\.net/, path);
   const body = await response.text();
   assert(body.includes(marker), `${path} must include ${marker}`);
   assert.doesNotMatch(body, /<\w+[^>]*\b(?:src|href)=["']https?:\/\/(?:localhost|127\.0\.0\.1)|id=["']wpadminbar|id=["']wp-login/i);
-  assert.match(body, /href=["']\/bakery\/about\//, path);
-  assert.match(body, /href=["']\/bakery\/wp-content\/themes\/food-site\/assets\/motion\.css/, path);
-  assert.match(body, /src=["']\/bakery\/wp-content\/themes\/food-site\/assets\/motion\.js/, path);
-  assert.match(body, /src=["']\/bakery\/wp-content\/themes\/food-site\/assets\/section-scroll\.js/, path);
-  if (path === '/bakery/menu/') {
+  assert.equal(migrateSamplePaths(body), body, `${path} contains legacy sample paths`);
+  assert.match(body, /href=["']\/demo\/sample\/about\//, path);
+  assert.match(body, /href=["']\/demo\/sample\/wp-content\/themes\/food-site\/assets\/motion\.css/, path);
+  assert.match(body, /src=["']\/demo\/sample\/wp-content\/themes\/food-site\/assets\/motion\.js/, path);
+  assert.match(body, /src=["']\/demo\/sample\/wp-content\/themes\/food-site\/assets\/section-scroll\.js/, path);
+  if (path === sampleUrlPath + 'menu/') {
     const prices = fixtures.menu.flatMap(category => category.items.map(item => item[1]));
     for (const price of prices) assert(body.includes(price), price);
     assert.equal((body.match(/class="[^"]*\bbagged-price\b/g) || []).length, prices.length);
-    assert.match(body, /(?:href|src)=["']\/bakery\/wp-content\/themes\/food-site\/assets\/menu\.(?:css|js)/);
+    assert.match(body, /(?:href|src)=["']\/demo\/sample\/wp-content\/themes\/food-site\/assets\/menu\.(?:css|js)/);
   }
 }
 for (const [from, to] of [
-  ['/bakery', '/bakery/'], ['/bakery/menu', '/bakery/menu/'],
-  ['/menu?from=portfolio', '/bakery/menu/?from=portfolio'], ['/visit/', '/bakery/visit/'],
+  ['/demo?starter=scratch', '/demo/?starter=scratch'], ['/demo/sample?from=portfolio', '/demo/sample/?from=portfolio'],
+  ['/demo/sample/menu?from=portfolio', '/demo/sample/menu/?from=portfolio'],
+  ['/editor', '/demo/'], ['/editor/?starter=bakery&from=portfolio', '/demo/?starter=bakery&from=portfolio'],
+  ['/editor/guide.css?v=1', '/demo/guide.css?v=1'],
+  ['/bakery', '/demo/sample/'], ['/bakery/menu?from=portfolio', '/demo/sample/menu/?from=portfolio'],
+  ['/bakery/specials/the-autumn-loaf/', '/demo/sample/specials/the-autumn-loaf/'],
+  ['/bakery/wp-content/themes/food-site/assets/menu.js?v=1', '/demo/sample/wp-content/themes/food-site/assets/menu.js?v=1'],
+  ['/menu?from=portfolio', '/demo/sample/menu/?from=portfolio'], ['/visit/', '/demo/sample/visit/'],
 ]) {
   const redirect = await get(from);
   assert.equal(redirect.status, 308);
@@ -103,10 +112,13 @@ for (const [from, to] of [
 const missing = await get('/missing-bagged-route/');
 assert.equal(missing.status, 404);
 assert.match(await missing.text(), /off the menu/);
-assert.equal((await get('/bakery/404.html')).status, 404);
+const sampleMissing = await get(sampleUrlPath + 'missing-bagged-route/');
+assert.equal(sampleMissing.status, 404);
+assert.match(await sampleMissing.text(), /off the menu/);
+assert.equal((await get(sampleUrlPath + '404.html')).status, 404);
 assert.equal((await get('/wp-admin/')).status, 404);
 assert.equal((await get('/wp-config.php')).status, 404);
-for (const path of ['/', '/bakery/menu/', '/editor/']) {
+for (const path of ['/', sampleUrlPath + 'menu/', '/demo/']) {
   const response = await get(path, { method: 'HEAD' });
   assert.equal(response.status, 200, path);
   assert.match(response.headers.get('content-type'), /text\/html/, path);
@@ -115,7 +127,7 @@ for (const path of ['/', '/bakery/menu/', '/editor/']) {
   assert.equal(denied.status, 405, path);
   assert.equal(denied.headers.get('allow'), 'GET, HEAD', path);
 }
-const menuScript = await get('/bakery/wp-content/themes/food-site/assets/menu.js');
+const menuScript = await get(sampleUrlPath + 'wp-content/themes/food-site/assets/menu.js');
 assert.equal(menuScript.status, 200);
 assert.match(menuScript.headers.get('content-type'), /javascript/);
 const menuControls = await menuScript.text();
@@ -127,8 +139,9 @@ assert.equal(landing.status, 200);
 assert.equal(landing.headers.get('x-robots-tag'), null);
 assert.doesNotMatch(landing.headers.get('content-security-policy'), /playground\.wordpress\.net/);
 const landingBody = await landing.text();
-assert.match(landingBody, /href=["']\/editor\//);
-assert.match(landingBody, /href=["']\/bakery\//);
+assert.match(landingBody, /href=["']\/demo\//);
+assert.match(landingBody, /href=["']\/demo\/sample\//);
+assert.doesNotMatch(landingBody, /href=["']\/(?:editor|bakery)\//);
 assert.doesNotMatch(landingBody, /href=["'](?:[^"']*\/)?#/);
 for (const id of ['hero-title', 'features', 'feature-menu', 'feature-pages', 'feature-photos', 'how-it-works', 'start-title']) {
   assert(landingBody.includes(`id="${id}"`), `Landing section ${id} is missing`);
@@ -139,24 +152,34 @@ for (const [key] of landingInputs) {
   assert.equal(asset.status, 200, key);
   assert.equal(Number(asset.headers.get('content-length')), release.files['product/' + key].bytes);
 }
-for (const path of ['/landing/index.html', '/landing/missing.js', '/editor/workspace.php', '/bakery/wp-admin/']) {
+for (const path of ['/landing/index.html', '/landing/missing.js', '/demo/workspace.php', `${sampleUrlPath}wp-admin/`]) {
   assert.equal((await get(path)).status, 404, path);
 }
 
-const guide = await get('/editor/');
+const guide = await get('/demo/');
 assert.equal(guide.status, 200);
 assert.match(guide.headers.get('x-robots-tag'), /noindex/);
 assert.match(guide.headers.get('content-security-policy'), /https:\/\/playground\.wordpress\.net/);
 const guideBody = await guide.text();
 assert.match(guideBody, /WordPress/);
+assert.doesNotMatch(guideBody, /(?:href|src)=["']\/(?:editor|bakery)\//);
 assert.doesNotMatch(guideBody, /href=["'](?:[^"']*\/)?#/);
 for (const [starter, id] of [['bakery', 'fresh'], ['scratch', 'scratch']]) {
-  assert(landingBody.includes(`href="/editor/?starter=${starter}"`) && guideBody.includes(`id="${id}"`), `Missing landing link to ${id}`);
+  assert(landingBody.includes(`href="/demo/?starter=${starter}"`) && guideBody.includes(`id="${id}"`), `Missing landing link to ${id}`);
+  const entry = await get(`/demo/?starter=${starter}`);
+  assert.equal(entry.status, 200);
+  assert.match(await entry.text(), new RegExp(`id="${id}"`));
 }
 for (const key of guideFiles.filter(file => file !== 'index.html')) {
-  assert.equal((await get('/editor/' + key, { method: 'HEAD' })).status, 200, key);
+  assert.equal((await get('/demo/' + key, { method: 'HEAD' })).status, 200, key);
 }
-assert.equal((await get('/editor/start')).status, 405);
+const startMethod = await get('/demo/start');
+assert.equal(startMethod.status, 405);
+assert.equal(startMethod.headers.get('allow'), 'POST');
+const legacyStart = await get('/editor/start?from=legacy', { method: 'POST' });
+assert.equal(legacyStart.status, 308);
+assert.equal(legacyStart.headers.get('location'), '/demo/start?from=legacy');
+assert.equal(legacyStart.headers.get('cache-control'), 'no-store');
 assert.equal((await start({ headers: { Origin: 'https://other.example', 'Content-Type': 'application/json' } })).status, 403);
 assert.equal((await start({ headers: { Origin: origin, 'Content-Type': 'text/plain' } })).status, 415);
 assert.equal((await start({ body: '{' })).status, 400);
@@ -174,7 +197,8 @@ for (const [starter, filename, seed] of [[undefined, 'blueprint.json', 'seed-sit
   assert.equal(admitted.status, 200);
   assert.equal(admitted.headers.get('cache-control'), 'no-store');
   const launch = await admitted.json();
-  assert.equal(launch.blueprint, `/editor/releases/${release.release}/${filename}`);
+  assert.equal(launch.blueprint, `/demo/releases/${release.release}/${filename}`);
+  assert.equal(launch.client, `/demo/releases/${release.release}/client/index.js`);
   const fallback = new URL(launch.fallback);
   assert.equal(fallback.origin, 'https://playground.wordpress.net');
   assert.equal(fallback.searchParams.get('storage'), 'temp');
@@ -185,6 +209,10 @@ for (const [starter, filename, seed] of [[undefined, 'blueprint.json', 'seed-sit
   assert.equal(recipe.headers.get('access-control-allow-origin'), fallback.origin);
   assert.equal((await get(launch.blueprint, { headers: { Origin: 'https://other.example' } })).headers.get('access-control-allow-origin'), null);
   assert.match(recipe.headers.get('cache-control'), /immutable/);
+  const legacyRecipe = await get(`/editor/releases/${release.release}/${filename}?v=1`, { headers: { Origin: fallback.origin } });
+  assert.equal(legacyRecipe.status, 308);
+  assert.equal(legacyRecipe.headers.get('location'), launch.blueprint + '?v=1');
+  assert.equal(legacyRecipe.headers.get('access-control-allow-origin'), fallback.origin);
   const blueprint = await recipe.json();
   assert.equal(blueprint.features.networking, false);
   assert.equal(blueprint.steps.at(-1).step, 'login');

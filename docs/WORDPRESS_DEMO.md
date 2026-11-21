@@ -2,6 +2,8 @@
 
 The [restaurant builder redesign](REDESIGN.md) updates the product entry, workspace, Bakery design and browser persistence described below. Earlier implementation and verification records remain as the baseline for the redesign.
 
+The current local release uses `/demo/` for both WordPress starters and `/demo/sample/` for the public Bakery. The [device review](tickets/BAG-032-responsive-review.md) records the phone, tablet and laptop checks for these surfaces.
+
 **Project brand:** Bagged. **Product:** a reusable WordPress site for independent food businesses. **Fictional example:** a bakery business with a plain **Bakery** label. **Sample currency:** USD only. **Repository:** `Bagged`. **Intended domain:** `trybagged.com` (registration pending). **Revised:** 21 November 2026, Africa/Cairo. **Status:** researched plan. Implementation and site adaptations are planned.
 
 **Current scope:** a food-business starter with a phone-friendly menu, visit details and seasonal specials. The fictional bakery is the public example. The owner's portfolio case study explains WordPress and Elementor Free and links to a separate desktop editing demo.

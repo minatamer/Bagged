@@ -24,7 +24,7 @@ node tools/package.mjs
 node tools/serve.mjs --local
 ```
 
-Open `http://localhost:46235/` for the product landing, `http://localhost:46235/bakery/` for the sample site, or `http://localhost:46235/editor/` for the WordPress workspace. Run `node tools/verify.mjs` while the release server is running. Local Start uses the deterministic verifier.
+Open `http://localhost:46235/` for the product landing, `http://localhost:46235/demo/` to edit the Bakery or start from scratch, and `http://localhost:46235/demo/sample/` to browse the public sample site. Run `node tools/verify.mjs` while the release server is running. Local Start uses the deterministic verifier.
 
 - [Authoring, backup and release](docs/LOCAL_WORKFLOW.md)
 - [Redesign acceptance](docs/validation/BAG-018.md) and [initial feasibility evidence](docs/validation/BAG-001.md)

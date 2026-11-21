@@ -10,7 +10,11 @@ const bakery = join(root, 'bakery');
 const editor = join(root, 'portfolio-demo');
 const product = join(root, 'product');
 const receipt = JSON.parse(await readFile(join(root, 'release.json')));
-const resourcePrefix = `/editor/releases/${receipt.release}/`;
+const demoPath = '/demo';
+const samplePath = demoPath + '/sample';
+const legacyDemoPath = '/editor';
+const legacySamplePath = '/bakery';
+const resourcePrefix = `${demoPath}/releases/${receipt.release}/`;
 const blueprintPaths = new Map([
   ['bakery', resourcePrefix + 'blueprint.json'],
   ['scratch', resourcePrefix + 'scratch-blueprint.json'],
@@ -53,7 +57,18 @@ const guideHtml = (await readFile(join(editor, 'index.html'), 'utf8'))
   .replace('__BAGGED_LOCAL__', testing ? 'yes' : 'no')
   .replace('__BAGGED_SITEKEY__', sitekey);
 const blueprintTemplates = new Map(await Promise.all([...blueprintPaths.values()].map(async path =>
-  [path, await readFile(join(editor, path.slice(8)), 'utf8')])));
+  [path, await readFile(join(editor, path.slice(demoPath.length + 1)), 'utf8')])));
+
+function within(path, prefix) {
+  return path === prefix || path.startsWith(prefix + '/');
+}
+
+function resourceCors(request, response) {
+  response.setHeader('Vary', 'Origin');
+  if (resourceOrigins.has(request.headers.origin)) {
+    response.setHeader('Access-Control-Allow-Origin', request.headers.origin);
+  }
+}
 
 function respond(response, status, body, type = 'text/plain; charset=utf-8') {
   response.writeHead(status, { 'Content-Type': type, 'Content-Length': Buffer.byteLength(body) });
@@ -171,34 +186,46 @@ const server = createServer(async (request, response) => {
   response.on('error', () => {});
   try {
     const path = request.url.split('?', 1)[0];
-    const scope = path === '/editor' || path.startsWith('/editor/') ? 'editor'
+    const sample = within(path, samplePath);
+    const legacyDemo = within(path, legacyDemoPath);
+    const legacySample = within(path, legacySamplePath);
+    const scope = legacyDemo || (within(path, demoPath) && !sample) ? 'editor'
       : path === '/' || path.startsWith('/landing/') ? 'product' : 'bakery';
     securityHeaders(response, scope);
     if (!/^\/[a-zA-Z0-9_.@()+!\/-]*$/.test(path) || path.includes('//') || /(?:^|\/)\.{1,2}(?:\/|$)/.test(path)) {
       return respond(response, 400, 'Invalid path');
     }
-    if (path === '/editor/start') return await verifyStart(request, response);
+    const redirect = destination => response.writeHead(308, { Location: destination + request.url.slice(path.length) }).end();
+    if (path === demoPath + '/start') return await verifyStart(request, response);
+    if (path === legacyDemoPath + '/start') {
+      if (request.method !== 'POST') return await verifyStart(request, response);
+      response.setHeader('Cache-Control', 'no-store');
+      return redirect(demoPath + '/start');
+    }
     if (!['GET', 'HEAD'].includes(request.method)) {
       response.setHeader('Allow', 'GET, HEAD');
       return respond(response, 405, 'Method not allowed');
     }
-    const bakeryPath = path.startsWith('/bakery/') ? path.slice('/bakery'.length) : null;
-    let redirect;
-    if (path === '/editor' || path === '/bakery' || (bakeryPath && routeFiles.has(bakeryPath + '/'))) {
-      redirect = path + '/';
-    } else if (scope === 'bakery' && !bakeryPath && path !== '/404.html') {
-      if (routeFiles.has(path)) redirect = '/bakery' + path;
-      else if (routeFiles.has(path + '/')) redirect = '/bakery' + path + '/';
+    if (legacyDemo) {
+      const canonical = demoPath + (path.slice(legacyDemoPath.length) || '/');
+      if (canonical.startsWith(resourcePrefix)) resourceCors(request, response);
+      return redirect(canonical);
     }
-    if (redirect) {
-      return response.writeHead(308, { Location: redirect + request.url.slice(path.length) }).end();
+    if (legacySample) {
+      const bakeryPath = path.slice(legacySamplePath.length) || '/';
+      return redirect(samplePath + bakeryPath + (routeFiles.has(bakeryPath + '/') ? '/' : ''));
     }
-    if (path === '/editor/') return respond(response, 200, guideHtml, contentTypes['.html']);
+    const bakeryPath = sample ? path.slice(samplePath.length) : null;
+    if (path === demoPath || path === samplePath || (bakeryPath && routeFiles.has(bakeryPath + '/'))) {
+      return redirect(path + '/');
+    }
+    if (scope === 'bakery' && !sample && path !== '/404.html') {
+      if (routeFiles.has(path)) return redirect(samplePath + path);
+      if (routeFiles.has(path + '/')) return redirect(samplePath + path + '/');
+    }
+    if (path === demoPath + '/') return respond(response, 200, guideHtml, contentTypes['.html']);
     if (path.startsWith(resourcePrefix)) {
-      response.setHeader('Vary', 'Origin');
-      if (resourceOrigins.has(request.headers.origin)) {
-        response.setHeader('Access-Control-Allow-Origin', request.headers.origin);
-      }
+      resourceCors(request, response);
       response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       const blueprintTemplate = blueprintTemplates.get(path);
       if (blueprintTemplate) {
@@ -210,7 +237,7 @@ const server = createServer(async (request, response) => {
       }
     }
     if (scope === 'editor') {
-      const key = path.slice(8);
+      const key = path.slice(demoPath.length + 1);
       if ((path.startsWith(resourcePrefix) || guideAssets.has(key)) && await sendFile(request, response, 'portfolio-demo', key)) return;
       response.setHeader('Cache-Control', 'no-cache');
       return respond(response, 404, 'Guide resource not found');

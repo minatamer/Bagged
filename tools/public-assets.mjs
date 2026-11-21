@@ -1,6 +1,13 @@
 const origin = 'https://bagged.invalid';
+export const sampleUrlPath = '/demo/sample/';
 const rootAsset = /^(?:wp-content\/(?:themes\/food-site|plugins\/elementor\/assets|uploads\/(?:elementor\/css|\d{4}\/\d{2}))\/|wp-includes\/(?:js|blocks|css)\/)/;
 const extension = /\.(?:css|m?js|jpe?g|webp|png|gif|avif|svg|woff2?|ttf|eot)$/i;
+
+export function migrateSamplePaths(content) {
+  // Simply Static also emits path strings with JSON-escaped slashes in inline settings.
+  return content.replace(/(^|[\s"'(,=])(\\?\/)bakery(?=\\?\/|[?#\s"')]|$)/gm,
+    (_match, boundary, slash) => `${boundary}${sampleUrlPath.slice(0, -1).replaceAll('/', slash)}`);
+}
 
 export function assetReferences(content, source) {
   const values = new Set();
@@ -8,11 +15,11 @@ export function assetReferences(content, source) {
     if (/^(?:#|data:|blob:)/i.test(value.trim())) return;
     let url;
     try {
-      url = new URL(value.replaceAll('&amp;', '&'), origin + '/bakery/' + source);
+      url = new URL(value.replaceAll('&amp;', '&'), origin + sampleUrlPath + source);
     } catch {
       return;
     }
-    const path = url.pathname.replace(/^\/(?:bakery\/)?/, '');
+    const path = url.pathname.replace(/^\/(?:(?:demo\/sample|bakery)\/)?/, '');
     if (url.origin === origin && rootAsset.test(path) && extension.test(path)) {
       values.add(path);
     }
@@ -29,7 +36,7 @@ export function assetReferences(content, source) {
     add(value.trim());
   }
   // WordPress emits resource URLs in inline module configuration as well as tags.
-  for (const [, value] of text.matchAll(/["']((?:\/bakery)?\/wp-(?:content|includes)\/[a-z0-9_./%@+-]+)(?=["'?])/gi)) {
+  for (const [, value] of text.matchAll(/["']((?:\/(?:demo\/sample|bakery))?\/wp-(?:content|includes)\/[a-z0-9_./%@+-]+)(?=["'?])/gi)) {
     add(value);
   }
   if (/\.m?js$/.test(source)) {

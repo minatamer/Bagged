@@ -15,8 +15,8 @@ The owner asked for an eye-catching product landing, a real dashboard-led demo, 
 | Audience | Route | Job |
 | --- | --- | --- |
 | Portfolio visitor or restaurant owner | / | Understand the offer and try a tiny menu edit in a live hero. Choose Open the demo or view the finished Bakery. |
-| Demo editor | /editor/ | Edit the fictional Bakery or open a blank WordPress site. Take the optional tour, use native WordPress controls, preview the customer site, and save one copy in this browser. |
-| Bakery customer | /bakery/ and its subpages | Discover the food, browse the menu by category, view Specials, read the story and plan a visit. This is the seeded public export. |
+| Demo editor | /demo/ | Edit the fictional Bakery or open a blank WordPress site. Take the optional tour, use native WordPress controls, preview the customer site, and save one copy in this browser. |
+| Bakery customer | /demo/sample/ and its subpages | Discover the food, browse the menu by category, view Specials, read the story and plan a visit. This is the seeded public export. |
 
 ## The visitor journey
 

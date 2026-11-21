@@ -30,7 +30,7 @@ foreach ([
     'delivery_method' => 'local',
     'local_dir' => '/bagged-static',
     'destination_url_type' => 'relative',
-    'relative_path' => '/bakery/',
+    'relative_path' => '/demo/sample/',
     'additional_urls' => implode("\n", $urls),
     'crawlers' => ['home', 'elementor'],
     'generate_404' => true,

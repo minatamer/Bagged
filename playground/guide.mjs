@@ -313,7 +313,7 @@ async function start(choice) {
     const token = await proof(launch);
     if (active !== launch) return;
     cleanupChallenge(launch);
-    const verified = await fetch('/editor/start', {
+    const verified = await fetch('/demo/start', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ token, starter }), signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
     });
@@ -321,7 +321,7 @@ async function start(choice) {
     const configuration = await verified.json();
     if (active !== launch) return;
     launch.fallback = configuration.fallback;
-    launch.release = /^\/editor\/releases\/([a-f0-9]{16})\/(?:scratch-)?blueprint\.json$/.exec(configuration.blueprint)?.[1];
+    launch.release = /^\/demo\/releases\/([a-f0-9]{16})\/(?:scratch-)?blueprint\.json$/.exec(configuration.blueprint)?.[1];
     if (savedCopy && savedCopy.release !== launch.release) {
       offeredSaved = false;
       lastChoice = starter;

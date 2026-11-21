@@ -3,7 +3,7 @@ import { cp, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, writeFi
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Uint8ArrayReader, Uint8ArrayWriter, ZipWriter } from '@zip.js/zip.js';
-import { assetReferences } from './public-assets.mjs';
+import { assetReferences, migrateSamplePaths } from './public-assets.mjs';
 import { archiveInputs, guideFiles, landingInputs } from './release-inputs.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -62,7 +62,7 @@ async function staticRelease(source, destination) {
   const expected = ['index.html', 'menu/index.html', 'visit/index.html', 'about/index.html', 'specials/index.html', '404.html', ...additional];
   const assets = new Set();
   for (const path of expected) {
-    const html = lintHtml(await readFile(join(source, path)), path);
+    const html = migrateSamplePaths(lintHtml(await readFile(join(source, path)), path));
     for (const asset of assetReferences(html, path)) assets.add(asset);
     await mkdir(dirname(join(destination, path)), { recursive: true });
     await writeFile(join(destination, path), html);
@@ -89,7 +89,9 @@ async function staticRelease(source, destination) {
       });
     }
     if (/\.(?:css|m?js)$/.test(key)) {
-      for (const dependency of assetReferences(bytes.toString('utf8'), key)) assets.add(dependency);
+      const content = migrateSamplePaths(bytes.toString('utf8'));
+      for (const dependency of assetReferences(content, key)) assets.add(dependency);
+      bytes = Buffer.from(content);
     }
     await mkdir(dirname(join(destination, key)), { recursive: true });
     await writeFile(join(destination, key), bytes);
@@ -102,7 +104,7 @@ function createBlueprint(release, starter = 'bakery') {
   const seed = scratch ? 'seed-scratch.php' : 'seed-site.php';
   const item = name => ({
     resource: 'url',
-    url: `__BAGGED_ORIGIN__/editor/releases/${release}/${name}`,
+    url: `__BAGGED_ORIGIN__/demo/releases/${release}/${name}`,
   });
   return {
     preferredVersions: { php: pins.php, wp: pins.wordpress },
