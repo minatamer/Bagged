@@ -5,13 +5,15 @@
   "pages": [
     { "key": "page-home", "slug": "home", "title": "Home" },
     { "key": "page-menu", "slug": "menu", "title": "Menu" },
-    { "key": "page-visit", "slug": "visit", "title": "Visit" }
+    { "key": "page-visit", "slug": "visit", "title": "Visit" },
+    { "key": "page-about", "slug": "about", "title": "About the bakery" }
   ],
   "frontPage": "page-home",
   "navigation": [
     { "title": "Home", "page": "page-home" },
     { "title": "Menu", "page": "page-menu" },
     { "title": "Specials", "archive": true },
-    { "title": "Visit", "page": "page-visit" }
+    { "title": "Visit", "page": "page-visit" },
+    { "title": "About", "page": "page-about" }
   ]
 }

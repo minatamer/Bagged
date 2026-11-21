@@ -5,7 +5,8 @@ while (have_posts()) {
     $built = did_action('elementor/loaded')
         && \Elementor\Plugin::$instance->documents->get(get_the_ID())?->is_built_with_elementor();
     if (!$built) {
-        echo '<article class="site-width prose">';
+        $class = get_post_meta(get_the_ID(), '_bagged_fixture_key', true) === 'page-about' ? 'site-width prose story-page' : 'site-width prose';
+        printf('<article class="%s">', esc_attr($class));
         the_title('<h1>', '</h1>');
     }
     the_content();

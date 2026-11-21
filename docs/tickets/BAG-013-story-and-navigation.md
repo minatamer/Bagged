@@ -22,4 +22,4 @@ About appears in the static Bakery, can be edited in WordPress, and seed reruns 
 
 ## Status
 
-Planned. Record the settled implementation, checks and any remaining acceptance gaps here or in the linked validation receipt.
+Implemented. A separate native WordPress run verified editable blocks and attachment, pristine menu migration, preservation of edits and an intentional removal, and published custom-page navigation. The final public About route and native guest shortcut passed. [Evidence](../validation/BAG-018.md)
