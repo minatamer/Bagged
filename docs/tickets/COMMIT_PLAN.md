@@ -69,3 +69,11 @@ Keep the existing staging rules. When two tickets touch the same file, stage by 
 | BAG-032–034 records | `BAG-034 Record the demo device and loading checks`. Stage the three ticket Markdown files, `docs/tickets/README.md`, and this commit plan. |
 
 The clean-scroll commit precedes the responsive, route, and loading commits. The shared `playground/index.html`, `playground/guide.mjs`, `assets/bakery.css`, `assets/motion.css`, and verifier changes are split by the purpose recorded in each ticket.
+
+## Storefront customization
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-035](BAG-035-storefront-design.md) | `BAG-035 Add responsive WordPress storefront design presets`. Stage theme design settings, header, shared layout styles and motion, and release inputs for these theme files. |
+| [BAG-036](BAG-036-page-templates-and-design-workspace.md) | `BAG-036 Add a guided design picker and prepared WordPress pages`. Stage the workspace, native block patterns, any corresponding release inputs and the landing feature copy. |
+| BAG-035–036 records | `BAG-036 Record design research and storefront verification`. Stage both tickets, research, spec, ticket index and this plan. |

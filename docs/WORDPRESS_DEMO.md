@@ -1204,8 +1204,8 @@ Local ticket commits are authorized by the owner's later instruction on November
 ## Build command progress
 
 Current phase: **local workflow finished**
-Next action: BAG-024 is locally verified at http://localhost:46235/editor/. The next review is owner acceptance of the two starters and workspace tour.
-Active ticket: BAG-024
+Next action: BAG-035 and BAG-036 are locally verified on release c78447f416bf46f0. The owner can review the design picker and native page workflow at http://localhost:46235/demo/.
+Active ticket: none
 Phase prompts: delegated during AFK
 Local commits approved: no
 
@@ -1306,6 +1306,10 @@ Provisional owner reviews: 04-decisions, 05-tickets, 09-visual-review, 10b-secur
   Reason: Codex browser checks covered both starters, desktop and phone spotlights, the live Bakery price, and browser save and resume. Pinned WordPress checks covered the blank seed and native edits.
   Consequence / reversibility: The local demo is ready to review. Owner visual acceptance and hosted verification remain open.
   Owner review requested on return: yes. Evidence: docs/tickets/BAG-024-business-starters.md#local-evidence, commit:7916825, commit:07ef2d7
+- **AFK-0024** (AFK-SESSION-001, 2026-11-21T21:43:36+00:00, 07-build): Use three homepage compositions with independent palette, type and header presets, and give both private starters editable native page patterns in BAG-035 and BAG-036.
+  Reason: Restaurant builder research supports a visual layout choice and global style controls. The existing WordPress theme and page editors already own the content and navigation.
+  Consequence / reversibility: Switching design preserves native content and the public sample, and private settings save with the WordPress database. The owner can review the three visual directions locally.
+  Owner review requested on return: yes. Evidence: docs/STOREFRONT_DESIGN_RESEARCH.md, docs/tickets/BAG-035-storefront-design.md, docs/tickets/BAG-036-page-templates-and-design-workspace.md
 
 - [x] 01-docs — Documentation (complete)
 - [x] 02-flow — Core flow (complete)
@@ -1328,7 +1332,7 @@ This checklist records local work. Human approvals and unresolved external check
   "schema_version": 3,
   "repo_root": "C:\\Users\\minat\\Work\\Bagged",
   "main_document": "docs/WORDPRESS_DEMO.md",
-  "updated_at": "2026-11-21T20:40:43+00:00",
+  "updated_at": "2026-11-21T22:05:15+00:00",
   "context": {
     "PROJECT_NAME": {
       "value": "Bagged is the reusable starter, repository and portfolio name. The public example is a generic fictional bakery with the plain text label Bakery and the sample logo unset.",
@@ -1774,6 +1778,21 @@ This checklist records local work. Human approvals and unresolved external check
           "commit:7916825",
           "commit:07ef2d7"
         ]
+      },
+      {
+        "id": "AFK-0024",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-21T21:43:36+00:00",
+        "phase": "07-build",
+        "choice": "Use three homepage compositions with independent palette, type and header presets, and give both private starters editable native page patterns in BAG-035 and BAG-036.",
+        "rationale": "Restaurant builder research supports a visual layout choice and global style controls. The existing WordPress theme and page editors already own the content and navigation.",
+        "consequence": "Switching design preserves native content and the public sample, and private settings save with the WordPress database. The owner can review the three visual directions locally.",
+        "review_needed": true,
+        "evidence": [
+          "docs/STOREFRONT_DESIGN_RESEARCH.md",
+          "docs/tickets/BAG-035-storefront-design.md",
+          "docs/tickets/BAG-036-page-templates-and-design-workspace.md"
+        ]
       }
     ]
   },
@@ -1783,8 +1802,8 @@ This checklist records local work. Human approvals and unresolved external check
     "local_commits_approved": false,
     "approval_source": null
   },
-  "active_ticket": "BAG-024",
-  "next_action": "BAG-024 is locally verified at http://localhost:46235/editor/. The next review is owner acceptance of the two starters and workspace tour.",
+  "active_ticket": null,
+  "next_action": "BAG-035 and BAG-036 are locally verified on release c78447f416bf46f0. The owner can review the design picker and native page workflow at http://localhost:46235/demo/.",
   "phases": [
     {
       "id": "01-docs",

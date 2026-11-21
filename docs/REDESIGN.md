@@ -2,7 +2,7 @@
 
 Bagged gives a restaurant owner a working WordPress site to make their own. Begin with the fictional Bakery, change the menu or the story, then see the result on the customer site. A portfolio reviewer should understand that journey from the first screen and experience it without creating an account.
 
-[Product overview](REDESIGN.html) · [Design lessons from the portfolio](DESIGN_LESSONS.md) · [Design critique and benchmarks](REDESIGN_RESEARCH.md) · [Original blueprint](WORDPRESS_DEMO.md)
+[Product overview](REDESIGN.html) · [Design lessons from the portfolio](DESIGN_LESSONS.md) · [Design critique and benchmarks](REDESIGN_RESEARCH.md) · [Storefront layout research](STOREFRONT_DESIGN_RESEARCH.md) · [Original blueprint](WORDPRESS_DEMO.md)
 
 ## Current experience and user feedback
 
@@ -43,7 +43,8 @@ Keep the simple Bakery name. Use warm cream, tomato/rust and dark text, with big
 | Home, Menu and Visit | Native Elementor widgets from the current authoring baseline. |
 | About | WordPress blocks for origin, craft, a replaceable photo and a Visit link. The visitor can edit the text, image and title. |
 | Specials | Continue using real WordPress creation, drafts, publication, featured images, archive and detail pages. |
-| Custom page and navigation | WordPress Pages and Appearance → Menus. One exercise uses a Catering page as an example, then adds, labels and arranges it in primary navigation. |
+| Storefront design | Three homepage layouts, with independently selectable palette, font pairing and header composition. The guide and Appearance → Customize use the same WordPress settings. |
+| Custom page and navigation | Create a Home, Catering or Events draft from a prepared block pattern and edit it in WordPress Pages. Set Home in Settings → Reading. Add, label and arrange published pages in Appearance → Menus. |
 | Images | Use WordPress attachments. Accept a bounded, useful set of photo formats and keep the upload inside Playground. Replaceable starter images and native Media remain available. |
 
 Restaurant booking, checkout, payment, delivery tracking, email, AI, account sync and a hosted admin are outside this release. The curated local static export remains intentional. Browser-authored custom pages appear on that browser's site.

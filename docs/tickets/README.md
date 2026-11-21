@@ -56,3 +56,5 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-032](BAG-032-responsive-review.md) | Check all public pages and the workspace across device sizes | BAG-024, BAG-029 | 77 page and viewport checks passed |
 | [BAG-033](BAG-033-demo-routes.md) | Put both starters and the public sample under `/demo/` | BAG-024 | Canonical, legacy and release checks passed |
 | [BAG-034](BAG-034-loading-and-empty-states.md) | Design animated startup, preview and empty states | BAG-024, BAG-032 | Live startup, preview, blank and recovery states checked |
+| [BAG-035](BAG-035-storefront-design.md) | Choose the storefront layout, palette, typography and header | BAG-032 | Both editors, responsive layouts and release checked |
+| [BAG-036](BAG-036-page-templates-and-design-workspace.md) | Apply the design and add prepared WordPress pages from the demo | BAG-035 | Draft, publish, navigation and browser resume checked |
