@@ -1202,8 +1202,8 @@ Local ticket commits are authorized by the owner's later instruction on November
 ## Build command progress
 
 Current phase: **local workflow finished**
-Next action: Local redesign verified and ready at http://localhost:46235/. 30% Codex usage remained at the last check. Reopen owner visual acceptance and hosted rollout when evidence is available.
-Active ticket: BAG-009
+Next action: BAG-024 is locally verified at http://localhost:46235/editor/. The next review is owner acceptance of the two starters and workspace tour.
+Active ticket: BAG-024
 Phase prompts: delegated during AFK
 Local commits approved: no
 
@@ -1296,6 +1296,14 @@ Provisional owner reviews: 04-decisions, 05-tickets, 09-visual-review, 10b-secur
   Reason: The new product screens and identity should be visible to portfolio reviewers while the earlier Downloads export remains available.
   Consequence / reversibility: The local and Downloads redraws match by SHA-256. Portfolio card publication and the live release were not part of the local validation.
   Owner review requested on return: yes. Evidence: docs/PORTFOLIO_HANDOFF.md#artwork, docs/assets/bagged-upwork-thumbnail.png
+- **AFK-0022** (AFK-SESSION-001, 2026-11-21T20:27:19+00:00, 07-build): BAG-024 adds two private WordPress starts and an optional branch-specific tour after startup.
+  Reason: The owner asked to keep the Bakery and be able to build a different business from scratch. The sibling demos keep starter choice separate from resume and teach real controls.
+  Consequence / reversibility: Both branches reuse the local WordPress runtime and Start gate. A blank copy contains no sample content and can use the same one-copy browser save. Hosted and owner review remain separate.
+  Owner review requested on return: yes. Evidence: docs/tickets/BAG-024-business-starters.md, docs/DESIGN_LESSONS.md
+- **AFK-0023** (AFK-SESSION-001, 2026-11-21T20:40:43+00:00, 09-visual-review): Record BAG-024 as locally verified with both starters and their tours available.
+  Reason: Codex browser checks covered both starters, desktop and phone spotlights, the live Bakery price, and browser save and resume. Pinned WordPress checks covered the blank seed and native edits.
+  Consequence / reversibility: The local demo is ready to review. Owner visual acceptance and hosted verification remain open.
+  Owner review requested on return: yes. Evidence: docs/tickets/BAG-024-business-starters.md#local-evidence, commit:7916825, commit:07ef2d7
 
 - [x] 01-docs — Documentation (complete)
 - [x] 02-flow — Core flow (complete)
@@ -1318,7 +1326,7 @@ This checklist records local work. Human approvals and unresolved external check
   "schema_version": 3,
   "repo_root": "C:\\Users\\minat\\Work\\Bagged",
   "main_document": "docs/WORDPRESS_DEMO.md",
-  "updated_at": "2026-11-21T18:49:40+00:00",
+  "updated_at": "2026-11-21T20:40:43+00:00",
   "context": {
     "PROJECT_NAME": {
       "value": "Bagged is the reusable starter, repository and portfolio name. The public example is a generic fictional bakery with the plain text label Bakery and the sample logo unset.",
@@ -1735,6 +1743,35 @@ This checklist records local work. Human approvals and unresolved external check
           "docs/PORTFOLIO_HANDOFF.md#artwork",
           "docs/assets/bagged-upwork-thumbnail.png"
         ]
+      },
+      {
+        "id": "AFK-0022",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-21T20:27:19+00:00",
+        "phase": "07-build",
+        "choice": "BAG-024 adds two private WordPress starts and an optional branch-specific tour after startup.",
+        "rationale": "The owner asked to keep the Bakery and be able to build a different business from scratch. The sibling demos keep starter choice separate from resume and teach real controls.",
+        "consequence": "Both branches reuse the local WordPress runtime and Start gate. A blank copy contains no sample content and can use the same one-copy browser save. Hosted and owner review remain separate.",
+        "review_needed": true,
+        "evidence": [
+          "docs/tickets/BAG-024-business-starters.md",
+          "docs/DESIGN_LESSONS.md"
+        ]
+      },
+      {
+        "id": "AFK-0023",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-21T20:40:43+00:00",
+        "phase": "09-visual-review",
+        "choice": "Record BAG-024 as locally verified with both starters and their tours available.",
+        "rationale": "Codex browser checks covered both starters, desktop and phone spotlights, the live Bakery price, and browser save and resume. Pinned WordPress checks covered the blank seed and native edits.",
+        "consequence": "The local demo is ready to review. Owner visual acceptance and hosted verification remain open.",
+        "review_needed": true,
+        "evidence": [
+          "docs/tickets/BAG-024-business-starters.md#local-evidence",
+          "commit:7916825",
+          "commit:07ef2d7"
+        ]
       }
     ]
   },
@@ -1744,8 +1781,8 @@ This checklist records local work. Human approvals and unresolved external check
     "local_commits_approved": false,
     "approval_source": null
   },
-  "active_ticket": "BAG-009",
-  "next_action": "Local redesign verified and ready at http://localhost:46235/. 30% Codex usage remained at the last check. Reopen owner visual acceptance and hosted rollout when evidence is available.",
+  "active_ticket": "BAG-024",
+  "next_action": "BAG-024 is locally verified at http://localhost:46235/editor/. The next review is owner acceptance of the two starters and workspace tour.",
   "phases": [
     {
       "id": "01-docs",

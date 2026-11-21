@@ -15,14 +15,14 @@ The owner asked for an eye-catching product landing, a real dashboard-led demo, 
 | Audience | Route | Job |
 | --- | --- | --- |
 | Portfolio visitor or restaurant owner | / | Understand the offer and try a tiny menu edit in a live hero. Choose Open the demo or view the finished Bakery. |
-| Demo editor | /editor/ | Open a Bakery workspace, make guided changes, access native WordPress controls, see the customer site and optionally keep the copy in this browser. |
+| Demo editor | /editor/ | Edit the fictional Bakery or open a blank WordPress site. Take the optional tour, use native WordPress controls, preview the customer site, and save one copy in this browser. |
 | Bakery customer | /bakery/ and its subpages | Discover the food, browse the menu by category, view Specials, read the story and plan a visit. This is the seeded public export. |
 
 ## The visitor journey
 
 1. Open the landing and see an order-ticket-inspired editor next to the resulting customer menu. A real, labeled input changes the displayed price immediately. A compact change animation points at the exact customer-facing result. A food photograph and familiar menu layout make the context apparent even before interaction.
 2. Open the dashboard. Start or resume one private WordPress copy. The dashboard keeps a stable workspace and useful progress feedback while WordPress boots. A failure offers retry and, where available, a temporary Playground fallback. The welcome view fits a phone and gives every visitor the same starting action.
-3. Make one small, successful change. The workspace offers a guided menu edit and a direct way to see it on the customer's Menu. Native tools provide deeper editing in Elementor and WordPress. The visitor can replace a lead photo, edit the About story, add a Special, or create a block page and include it in the primary menu. The workspace routes users to the relevant screen instead of teaching them to locate it from the default dashboard.
+3. Choose an entry point and make one successful change. The Bakery offers a guided menu edit with a real customer Menu, editable photos, the About story, and Specials. A blank copy starts without published business pages or sample content, and the tour points to the native controls for the business name, first page, homepage, navigation, and preview. Either visitor can use the full WordPress dashboard or revisit the tour later.
 4. See the changed page in the same instance. Return to editing without a new startup. The public Bakery is always the original sample. Native WordPress remains the source of truth for these edits and for the custom navigation.
 5. Save the current copy to the browser when ready. A visible status confirms successful storage or identifies a quota/private-mode failure while the current session remains usable. On reload, a saved compatible copy can be resumed. Reset confirms that it clears the local copy and returns to the seed.
 

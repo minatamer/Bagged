@@ -49,3 +49,4 @@ Keep the existing staging rules. When two tickets touch the same file, stage by 
 - **BAG-021** groups the landing, the Bakery layout and motion, and the workspace handoff as shown in its [file-level plan](BAG-021-visual-polish.md#file-level-commit-plan). Keep the audit and receipt with the ticket.
 - **BAG-022** separates the full-motion runtime changes from the documentation and measured evidence. [File-level plan](BAG-022-full-motion.md#file-level-commit-plan)
 - **BAG-023** groups the landing and release checks, then records browser evidence in a separate documentation commit. [File-level plan](BAG-023-landing-tour.md#file-level-commit-plan)
+- **BAG-024** groups the private WordPress starters and tour, then records the landing copy, design references, and verification. [File-level plan](BAG-024-business-starters.md#file-level-commit-plan)

@@ -2,6 +2,20 @@
 
 Bagged's [build lessons](LESSONS_LEARNED.md) already call for a walkthrough people can finish alone, honest loading and real ownership of edits. The original release proved the publishing mechanics. Its marketing and operator experience still need their own design brief and acceptance tests. This review records what the owner has asked for across the portfolio, the designs that other projects implemented and how those findings inform this redesign.
 
+## Choosing a starter and learning the workspace
+
+- Retrosum separates the two new-project cards from its Resume action in `apps/frontend/src/features/demo/demo-experience.tsx`. Bagged keeps Resume separate from the Bakery and blank site, so opening either starter does not delete a previous save.
+- ClipBuilder opens a centered, dismissible welcome before its first spotlight in `apps/frontend/src/features/local-editing/editor-tour.tsx`. Retailor's `apps/frontend/src/features/assistants/tour.tsx` measures the live target and restores focus, and its RTL-122 ticket removes the artificial delay before welcome. Bagged offers the tour as soon as actual WordPress is ready and points at the workspace controls the visitor can use.
+- Roomedy RM-015W and RM-038 focus on a few real actions and keep restored work free of an automatic welcome. Choreograph SBS-032 distinguishes a deliberately fresh setup from a resumed one. Voyagenda VOY-035 checks grouped transitions, visible controls even when copy needs to scroll, and focus handling on phones. The Bagged tour follows the chosen starter and remains available to replay from the workspace.
+
+| Moment | Bagged behavior |
+| --- | --- |
+| Choosing | Two illustrated cards show the difference between a complete example and an empty workspace. The resume action sits outside the cards. During startup, the chosen card stays visible with active feedback, the page reports actual Blueprint progress, and Cancel stays available. |
+| Entering WordPress | Once the selected copy and its preview are ready, a welcome offers Start tour or Skip tour. Resumed copies open directly into the workspace. |
+| Following a step | One short task points at an actual workspace control. When the target changes, the previous scene exits before scrolling. The next card moves into place and the outline expands around the new target. On phone layouts the tour can switch between Edit and Preview before placing the next spotlight. |
+| Doing the work | The step action can leave the tour to open the actual WordPress screen or focus the price form. Resume tour continues at the next step. The embedded WordPress editor is usable while the tour is paused. |
+| Leaving or returning | Back and Next stay consistent between branches. Skip and Escape restore focus, Done returns to the workspace, and Replay tour remains available. Tour cards fit inside the viewport with controls reachable by touch and keyboard. |
+
 ## What the current Bagged experience communicates
 
 | Surface | Design critique |

@@ -30,7 +30,9 @@ Run `node tools/wordpress.mjs export` against a stopped authoring site. The scri
 
 `node tools/package.mjs` builds the product landing, the static Bakery and the workspace alongside a hash receipt at `dist/release.json`. Keep that receipt with the shipped image and retain the previous compatible release. Restart the local release server after packaging so it loads the new receipt. `node tools/serve.mjs --local` binds to loopback and enables deterministic Start. The three entry points are `/`, `/bakery/` and `/editor/`.
 
-The workspace runs a separate WordPress copy in Playground. Guests can import a JPG, PNG or WebP photo up to 4 MB and 8 megapixels. **Save to this browser** stores one compatible snapshot, including native WordPress edits and attachments, in first-party IndexedDB. It supports snapshots up to 50 MiB. Save after completing your native edits. **Reset** clears the temporary session and the local saved copy.
+The workspace starts a private WordPress copy in Playground. **Edit the Bakery** loads the sample pages, menu, Specials and photos. **Start from scratch** opens the same editors and theme with an empty site. Each new workspace offers a short tour, and visitors can replay it later. The Bakery quick edit accepts JPG, PNG or WebP up to 4 MB and 8 megapixels. Either starter can use the native Media screen.
+
+**Save to this browser** keeps one compatible snapshot of native WordPress changes and attachments in first-party IndexedDB, up to 50 MiB. **Resume saved copy** opens that starter and its edits. Starting a fresh copy leaves the saved one available. Saving a different session prompts before replacing it, and **Reset** clears the temporary session and the local saved copy.
 
 ### Google Cloud and Cloudflare
 
