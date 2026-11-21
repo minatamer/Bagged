@@ -1199,9 +1199,9 @@ Local ticket commits are authorized by the owner's later instruction on November
 <!-- build-progress:start -->
 ## Build command progress
 
-Current phase: **12-handoff**
-Next action: Prepare the README cover, exact 4:3 Upwork artwork, and the final local handoff.
-Active ticket: BAG-007
+Current phase: **local workflow finished**
+Next action: Local build and portfolio handoff are complete. Resume owner acceptance and hosted checks when authorized. Last reported Codex usage was 34% remaining.
+Active ticket: none
 Phase prompts: delegated during AFK
 Local commits approved: no
 
@@ -1262,6 +1262,10 @@ Provisional owner reviews: 05-tickets, 09-visual-review, 10b-security-review
   Reason: These are the two substantial local findings with proportional fixes. They address accidental disclosure and verification saturation without adding accounts, a database or deploy-time work.
   Consequence / reversibility: Proceed with only the two scoped changes and keep manual hosted checks and owner review outstanding.
   Owner review requested on return: yes. Evidence: docs/validation/BAG-007-security.md, docs/validation/BAG-007-security.html, Audit artifact and Git index checked before review.
+- **AFK-0014** (AFK-SESSION-001, 2026-11-21T17:02:10+00:00, 12-handoff): Use the actual Bakery screenshot and a simple Bagged typographic treatment for the two portfolio assets.
+  Reason: The repository has no existing README cover or canonical graphic mark. The real storefront conveys the work and preserves the approved fictional bakery identity.
+  Consequence / reversibility: Create separate wide and 4:3 compositions. The handoff will record the source, inspected dimensions, and the still-local verification scope.
+  Owner review requested on return: yes. Evidence: README.md, docs/validation/BAG-003-visual.md, fixtures/media/README.md
 
 - [x] 01-docs — Documentation (complete)
 - [x] 02-flow — Core flow (complete)
@@ -1275,7 +1279,7 @@ Provisional owner reviews: 05-tickets, 09-visual-review, 10b-security-review
 - [x] 10a-quality — Quality audit and fixes (complete)
 - [x] 10b-security-review — Security audit and manual review (provisional)
 - [x] 11-security-fixes — Approved security fixes (complete)
-- [ ] 12-handoff — Final local handoff (pending)
+- [x] 12-handoff — Final local handoff (complete_local)
 
 This checklist records local work. Human approvals and unresolved external checks are preserved below; it does not authorize paid calls or deployment.
 
@@ -1284,7 +1288,7 @@ This checklist records local work. Human approvals and unresolved external check
   "schema_version": 3,
   "repo_root": "C:\\Users\\minat\\Work\\Bagged",
   "main_document": "docs/WORDPRESS_DEMO.md",
-  "updated_at": "2026-11-21T17:01:16+00:00",
+  "updated_at": "2026-11-21T17:06:49+00:00",
   "context": {
     "PROJECT_NAME": {
       "value": "Bagged is the reusable starter, repository and portfolio name. The public example is a generic fictional bakery with the plain text label Bakery and the sample logo unset.",
@@ -1582,6 +1586,21 @@ This checklist records local work. Human approvals and unresolved external check
           "docs/validation/BAG-007-security.html",
           "Audit artifact and Git index checked before review."
         ]
+      },
+      {
+        "id": "AFK-0014",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-21T17:02:10+00:00",
+        "phase": "12-handoff",
+        "choice": "Use the actual Bakery screenshot and a simple Bagged typographic treatment for the two portfolio assets.",
+        "rationale": "The repository has no existing README cover or canonical graphic mark. The real storefront conveys the work and preserves the approved fictional bakery identity.",
+        "consequence": "Create separate wide and 4:3 compositions. The handoff will record the source, inspected dimensions, and the still-local verification scope.",
+        "review_needed": true,
+        "evidence": [
+          "README.md",
+          "docs/validation/BAG-003-visual.md",
+          "fixtures/media/README.md"
+        ]
       }
     ]
   },
@@ -1591,8 +1610,8 @@ This checklist records local work. Human approvals and unresolved external check
     "local_commits_approved": false,
     "approval_source": null
   },
-  "active_ticket": "BAG-007",
-  "next_action": "Prepare the README cover, exact 4:3 Upwork artwork, and the final local handoff.",
+  "active_ticket": null,
+  "next_action": "Local build and portfolio handoff are complete. Resume owner acceptance and hosted checks when authorized. Last reported Codex usage was 34% remaining.",
   "phases": [
     {
       "id": "01-docs",
@@ -2098,10 +2117,47 @@ This checklist records local work. Human approvals and unresolved external check
       "id": "12-handoff",
       "name": "Final local handoff",
       "gate": null,
-      "status": "pending",
-      "prompt": null,
-      "evidence": [],
-      "blockers": [],
+      "status": "complete_local",
+      "prompt": {
+        "text": "Prepare Bagged's final local handoff from the actual tested release 8e1ae577dbe9c590. Inspect the README and available brand/artwork and use the real Bakery and WordPress guide screens. Bagged has a plain typographic name and the fictional Bakery has its plain customer label. Create a wide README cover and a separate exact 4:3 Upwork thumbnail, with Bagged as the largest text, the short label WordPress site starter, the warm paper and plum identity, and a large authentic storefront view. Recompose for each format, preserve the UI screenshot fidelity, inspect the full images and a 200 × 150 thumbnail, and verify PNG dimensions. Save both in docs/assets, add the cover to the README, and copy the selected portfolio PNG to Downloads as bagged-upwork-thumbnail.png if the destination is available and unoccupied. Keep the artwork brief, sources, validation, final release ID, Git state, usage checkpoint and external/provisional work in the handoff. Stage and commit the explicitly planned local files. The owner handles live hosting, regular portfolio publication and any external credential or terms acceptance.",
+        "sha256": "018a5df47cc91324ba1330970914c739c62fc2e85c01b80a0df91ee810850a1d",
+        "context_sources": [
+          "README.md",
+          "docs/validation/BAG-006.md",
+          "docs/validation/BAG-003-visual.md",
+          "docs/validation/BAG-007-security.md",
+          "fixtures/media/README.md",
+          "Build portfolio thumbnail standard"
+        ],
+        "status": "afk",
+        "approval": null,
+        "afk_session": "AFK-SESSION-001"
+      },
+      "evidence": [
+        "docs/PORTFOLIO_HANDOFF.md",
+        "docs/assets/bagged-readme-cover.png (1600×900)",
+        "docs/assets/bagged-upwork-thumbnail.png (1200×900, checked at 200×150)",
+        "Verified identical Downloads copy",
+        "Release 8e1ae577dbe9c590 passed the final HTTP and archive check",
+        "Final local image and non-root smoke test recorded in BAG-007"
+      ],
+      "blockers": [
+        {
+          "kind": "external",
+          "reason": "Owner review remains provisional for the ticket plan, visual result and selected security fixes. Direct pointer input for every nested guest exercise still needs manual acceptance.",
+          "reference": "docs/PORTFOLIO_HANDOFF.md"
+        },
+        {
+          "kind": "external",
+          "reason": "WordPress Studio terms acknowledgement and official Elementor MCP app-password connection need the owner.",
+          "reference": "docs/validation/BAG-001.md"
+        },
+        {
+          "kind": "external",
+          "reason": "The owner’s Cloud Run rollout, Secret Manager and live Turnstile, external Playground fallback, Cloudflare Registrar, DNS/TLS and rollback checks await the actual hosted release.",
+          "reference": "docs/LOCAL_WORKFLOW.md"
+        }
+      ],
       "approval": null,
       "decision": null,
       "reviews": []

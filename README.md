@@ -1,4 +1,7 @@
 # Bagged
+
+![Bagged WordPress site starter with the real sample Bakery homepage](docs/assets/bagged-readme-cover.png)
+
 A WordPress website starter for restaurants, cafés, and bakeries, with Elementor Free layouts and editable menus, hours, and seasonal specials.
 
 ## Local workflow
@@ -23,6 +26,7 @@ Open `http://localhost:46235/` for the public Bakery and `http://localhost:46235
 
 - [Authoring, backup and release](docs/LOCAL_WORKFLOW.md)
 - [Feasibility evidence](docs/validation/BAG-001.md)
+- [Portfolio assets and local handoff](docs/PORTFOLIO_HANDOFF.md)
 
 ## Project documentation
 
