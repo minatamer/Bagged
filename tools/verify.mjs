@@ -78,6 +78,8 @@ for (const [path, marker] of checks) {
   assert(body.includes(marker), `${path} must include ${marker}`);
   assert.doesNotMatch(body, /<\w+[^>]*\b(?:src|href)=["']https?:\/\/(?:localhost|127\.0\.0\.1)|id=["']wpadminbar|id=["']wp-login/i);
   assert.match(body, /href=["']\/bakery\/about\//, path);
+  assert.match(body, /href=["']\/bakery\/wp-content\/themes\/food-site\/assets\/motion\.css/, path);
+  assert.match(body, /src=["']\/bakery\/wp-content\/themes\/food-site\/assets\/motion\.js/, path);
   if (path === '/bakery/menu/') {
     const prices = fixtures.menu.flatMap(category => category.items.map(item => item[1]));
     for (const price of prices) assert(body.includes(price), price);

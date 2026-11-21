@@ -1,4 +1,4 @@
-.elementor .bagged-menu-intro.e-con { margin-bottom: clamp(1.25rem, 3vw, 2.5rem); }
+.elementor .bagged-menu-intro.e-con { margin-bottom: clamp(.9rem, 2.4vw, 2rem); }
 
 .elementor .bagged-menu-rail.e-con {
   position: sticky;
@@ -38,7 +38,7 @@
 .elementor .bagged-jump-links a:focus-visible { outline-color: var(--tomato-dark); }
 
 .elementor .bagged-menu-group.e-con {
-  margin-top: clamp(2.75rem, 5vw, 4.7rem);
+  margin-top: clamp(2rem, 4vw, 3.65rem);
   scroll-margin-top: 6.4rem;
 }
 .admin-bar .elementor .bagged-menu-group.e-con { scroll-margin-top: 8.5rem; }
@@ -53,6 +53,7 @@
   padding: 0;
 }
 .elementor .bagged-menu-category.e-con { gap: clamp(.8rem, 2vw, 1.75rem); }
+.elementor .bagged-menu-category h2 { font-size: clamp(2.15rem, 4.2vw, 3.8rem); }
 .elementor .bagged-menu-category .bagged-photo { aspect-ratio: 1.5; }
 .elementor .bagged-menu-group:target h2 { color: var(--tomato-dark); }
 .elementor .bagged-menu-list.e-con { gap: 0; border-bottom: 1px solid var(--rule); }

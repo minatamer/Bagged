@@ -1,0 +1,85 @@
+/* The layout is readable before enhancements load. Only text and image surfaces move. */
+#content {
+  --bakery-type-entry: bakery-type-arrival;
+  --bakery-photo-entry: bakery-photo-arrival;
+  --bakery-time-scale: 1;
+}
+
+body:not(.elementor-editor-active) #content :is(
+  .bagged-hero-copy > .bagged-eyebrow,
+  .bagged-hero-copy > .bagged-heading,
+  .bagged-hero-copy > .bagged-lead,
+  .bagged-intro > .bagged-eyebrow,
+  .bagged-intro > .bagged-heading,
+  .bagged-intro > .bagged-lead,
+  .page-intro > h1,
+  .page-intro > p,
+  .page-intro > time,
+  .site-width.prose > h1,
+  .story-page > h1 + p
+) {
+  animation: var(--bakery-type-entry) calc(560ms * var(--bakery-time-scale))
+    cubic-bezier(.21, .74, .27, 1) calc(var(--bakery-delay, 0ms) * var(--bakery-time-scale)) backwards;
+}
+
+#content :is(.bagged-hero-copy, .bagged-intro) > .bagged-heading,
+#content .page-intro > h1 {
+  --bakery-delay: 65ms;
+}
+
+#content :is(.bagged-hero-copy, .bagged-intro) > .bagged-lead,
+#content .page-intro > :is(p:not(.eyebrow), time),
+#content .story-page > h1 + p {
+  --bakery-delay: 130ms;
+}
+
+body:not(.elementor-editor-active) #content .elementor .bagged-hero > .bagged-hero-photo.bagged-photo img {
+  animation: var(--bakery-photo-entry) calc(810ms * var(--bakery-time-scale)) cubic-bezier(.22, .78, .24, 1);
+}
+
+#content [data-bakery-reveal="text"] {
+  animation: var(--bakery-type-entry) calc(520ms * var(--bakery-time-scale))
+    cubic-bezier(.21, .74, .27, 1) calc(var(--bakery-delay, 0ms) * var(--bakery-time-scale)) backwards;
+}
+
+#content [data-bakery-reveal="image"] {
+  animation: var(--bakery-photo-entry) calc(650ms * var(--bakery-time-scale))
+    cubic-bezier(.22, .78, .24, 1) calc(var(--bakery-delay, 0ms) * var(--bakery-time-scale)) backwards;
+}
+
+#content :is(.bagged-favourite, .special-card):nth-child(2) {
+  --bakery-delay: 75ms;
+}
+
+#content :is(.bagged-favourite, .special-card):nth-child(3) {
+  --bakery-delay: 150ms;
+}
+
+#content [data-bakery-reveal]:focus-within {
+  animation: none;
+}
+
+@keyframes bakery-type-arrival {
+  from { opacity: .94; translate: 0 18px; }
+}
+
+@keyframes bakery-photo-arrival {
+  from { opacity: .72; clip-path: inset(9% 3% 3%); scale: 1.06; }
+  to { opacity: 1; clip-path: inset(0); scale: 1; }
+}
+
+@keyframes bakery-quiet-type-arrival {
+  from { opacity: .82; }
+}
+
+@keyframes bakery-quiet-photo-arrival {
+  from { opacity: .64; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #content {
+    --bakery-type-entry: bakery-quiet-type-arrival;
+    --bakery-photo-entry: bakery-quiet-photo-arrival;
+    --bakery-time-scale: .64;
+  }
+}

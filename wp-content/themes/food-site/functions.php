@@ -13,6 +13,13 @@ add_action('after_setup_theme', static function (): void {
 add_action('wp_enqueue_scripts', static function (): void {
     $path = '/assets/bakery.css';
     wp_enqueue_style('food-site', get_theme_file_uri($path), [], (string) filemtime(get_theme_file_path($path)));
+    $motion_style = '/assets/motion.css';
+    $motion_script = '/assets/motion.js';
+    wp_enqueue_style('food-site-motion', get_theme_file_uri($motion_style), ['food-site'], (string) filemtime(get_theme_file_path($motion_style)));
+    wp_enqueue_script('food-site-motion', get_theme_file_uri($motion_script), [], (string) filemtime(get_theme_file_path($motion_script)), [
+        'in_footer' => true,
+        'strategy' => 'defer',
+    ]);
     if (is_page() && get_post_meta(get_queried_object_id(), '_bagged_fixture_key', true) === 'page-menu') {
         $styles = '/assets/menu.css';
         $script = '/assets/menu.js';
