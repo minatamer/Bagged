@@ -153,30 +153,45 @@ assert.equal((await start({ headers: { Origin: origin, 'Content-Type': 'text/pla
 assert.equal((await start({ body: '{' })).status, 400);
 assert.equal((await start({ body: JSON.stringify({ token: 'invalid' }) })).status, 403);
 assert.equal((await start({ body: JSON.stringify({ token: 'x'.repeat(3500) }) })).status, 413);
-const admitted = await start();
-assert.equal(admitted.status, 200);
-assert.equal(admitted.headers.get('cache-control'), 'no-store');
-const launch = await admitted.json();
-const fallback = new URL(launch.fallback);
-assert.equal(fallback.origin, 'https://playground.wordpress.net');
-assert.equal(fallback.searchParams.get('storage'), 'temp');
-assert.equal(fallback.searchParams.get('can-save'), 'no');
-assert.equal(fallback.searchParams.get('blueprint-url'), origin + launch.blueprint);
-const recipe = await get(launch.blueprint, { headers: { Origin: fallback.origin } });
-assert.equal(recipe.status, 200);
-assert.equal(recipe.headers.get('access-control-allow-origin'), fallback.origin);
-assert.equal((await get(launch.blueprint, { headers: { Origin: 'https://other.example' } })).headers.get('access-control-allow-origin'), null);
-assert.match(recipe.headers.get('cache-control'), /immutable/);
-const blueprint = await recipe.json();
-assert.equal(blueprint.steps.at(-1).step, 'login');
-assert.equal((await get(launch.client, { method: 'HEAD' })).status, 200);
-for (const step of blueprint.steps) {
-  const archiveUrl = (step.themeData || step.pluginData || step.zipFile)?.url;
-  if (!archiveUrl) continue;
-  assert.equal(new URL(archiveUrl).origin, origin);
+for (const starter of ['other', null]) {
+  const invalid = await start({ body: JSON.stringify({ token: 'bagged-local-test', starter }) });
+  assert.equal(invalid.status, 400);
+  assert.deepEqual(await invalid.json(), { error: 'starter' });
+}
+
+const archives = new Set();
+for (const [starter, filename, seed] of [[undefined, 'blueprint.json', 'seed-site.php'], ['scratch', 'scratch-blueprint.json', 'seed-scratch.php']]) {
+  const admitted = await start({ body: JSON.stringify({ token: 'bagged-local-test', starter }) });
+  assert.equal(admitted.status, 200);
+  assert.equal(admitted.headers.get('cache-control'), 'no-store');
+  const launch = await admitted.json();
+  assert.equal(launch.blueprint, `/editor/releases/${release.release}/${filename}`);
+  const fallback = new URL(launch.fallback);
+  assert.equal(fallback.origin, 'https://playground.wordpress.net');
+  assert.equal(fallback.searchParams.get('storage'), 'temp');
+  assert.equal(fallback.searchParams.get('can-save'), 'no');
+  assert.equal(fallback.searchParams.get('blueprint-url'), origin + launch.blueprint);
+  const recipe = await get(launch.blueprint, { headers: { Origin: fallback.origin } });
+  assert.equal(recipe.status, 200);
+  assert.equal(recipe.headers.get('access-control-allow-origin'), fallback.origin);
+  assert.equal((await get(launch.blueprint, { headers: { Origin: 'https://other.example' } })).headers.get('access-control-allow-origin'), null);
+  assert.match(recipe.headers.get('cache-control'), /immutable/);
+  const blueprint = await recipe.json();
+  assert.equal(blueprint.features.networking, false);
+  assert.equal(blueprint.steps.at(-1).step, 'login');
+  assert(blueprint.steps.find(step => step.step === 'runPHP')?.code.includes(`/bagged-layouts/${seed}`), filename);
+  assert.equal((await get(launch.client, { method: 'HEAD' })).status, 200);
+  for (const step of blueprint.steps) {
+    const archiveUrl = (step.themeData || step.pluginData || step.zipFile)?.url;
+    if (!archiveUrl) continue;
+    assert.equal(new URL(archiveUrl).origin, origin);
+    archives.add(archiveUrl);
+  }
+}
+for (const archiveUrl of archives) {
   const archive = await get(archiveUrl, { method: 'HEAD' });
   assert.equal(archive.status, 200);
   assert.equal(archive.headers.get('content-type'), 'application/zip');
   assert(Number(archive.headers.get('content-length')) < 32 * 1024 * 1024);
 }
-console.log(`Verified landing, ${checks.size} Bakery pages, route redirects, HTTP 404, editor resources, bounded Start and ${expectedFiles.length} packaged files.`);
+console.log(`Verified landing, ${checks.size} Bakery pages, route redirects, HTTP 404, both starter Blueprints and fallbacks, editor resources, bounded Start and ${expectedFiles.length} packaged files.`);

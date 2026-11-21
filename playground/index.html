@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="description" content="Use WordPress to make a fictional bakery website your own.">
+  <meta name="description" content="Edit the Bakery or start from scratch in your own private WordPress workspace.">
   <link rel="stylesheet" href="/editor/guide.css">
-  <title>Bakery workspace · Bagged</title>
+  <link rel="stylesheet" href="/editor/onboarding.css">
+  <title>Business workspace · Bagged</title>
 </head>
 <body data-local="__BAGGED_LOCAL__" data-sitekey="__BAGGED_SITEKEY__">
   <a class="skip" href="#guide">Skip to workspace</a>
@@ -19,9 +20,10 @@
     <div class="workspace-head">
       <div>
         <p class="kicker"><span></span> WordPress demo</p>
-        <h1>Bakery workspace</h1>
+        <h1>Business workspace</h1>
       </div>
       <div id="copy-tools" class="actions" hidden>
+        <button id="replay-tour" class="button tertiary" type="button">Replay tour</button>
         <button id="save-copy" class="button tertiary" type="button">Save to this browser</button>
         <button id="reset" class="button tertiary" type="button">Reset</button>
       </div>
@@ -29,30 +31,47 @@
 
     <section id="stage-message" class="launch" aria-labelledby="status">
       <div class="launch-content">
-        <h2 id="status" tabindex="-1">Start with the Bakery.</h2>
-        <p id="status-detail" role="status" aria-live="polite">Open a private WordPress copy to edit the menu, photos and pages.</p>
+        <h2 id="status" tabindex="-1">Choose a starting point.</h2>
+        <p id="status-detail" role="status" aria-live="polite">Open a private WordPress copy in this browser.</p>
+        <div id="starter-options" class="starter-options" role="group" aria-label="Start a new WordPress copy">
+          <button id="fresh" class="starter-card starter-bakery" type="button" data-starter="bakery" aria-labelledby="bakery-starter-title" aria-describedby="bakery-starter-description" disabled>
+            <span class="starter-art" aria-hidden="true">
+              <img src="/landing/country-sourdough.jpg" width="1122" height="1402" alt="" decoding="async">
+              <span class="starter-receipt"></span>
+            </span>
+            <span class="starter-copy">
+              <span class="starter-name" id="bakery-starter-title">Edit the Bakery</span>
+              <span class="starter-description" id="bakery-starter-description">A complete sample site with pages and a menu ready to edit.</span>
+              <span class="starter-arrow" aria-hidden="true">↗</span>
+              <span class="starter-working" aria-hidden="true">Starting…</span>
+            </span>
+          </button>
+          <button id="scratch" class="starter-card starter-scratch" type="button" data-starter="scratch" aria-labelledby="scratch-starter-title" aria-describedby="scratch-starter-description" disabled>
+            <span class="starter-art" aria-hidden="true">
+              <span class="starter-book">
+                <span class="starter-sheet"></span>
+                <span class="starter-sheet"></span>
+              </span>
+            </span>
+            <span class="starter-copy">
+              <span class="starter-name" id="scratch-starter-title">Start from scratch</span>
+              <span class="starter-description" id="scratch-starter-description">Empty WordPress with the theme and editors ready for your first page.</span>
+              <span class="starter-arrow" aria-hidden="true">↗</span>
+              <span class="starter-working" aria-hidden="true">Starting…</span>
+            </span>
+          </button>
+        </div>
         <div class="launch-progress">
           <progress id="progress" aria-label="WordPress startup" hidden></progress>
         </div>
         <div id="challenge"></div>
         <div class="actions launch-actions">
-          <button id="start" class="button primary" type="button" disabled>Start editing <span aria-hidden="true">↗</span></button>
+          <button id="start" class="button primary" type="button" hidden disabled>Resume saved copy</button>
           <button id="cancel" class="button ghost" type="button" hidden>Cancel</button>
-          <button id="fresh" class="button ghost" type="button" hidden>Start fresh</button>
           <button id="clear-copy" class="button ghost" type="button" hidden>Clear saved copy</button>
         </div>
         <p id="storage-notice" class="storage-note" role="status">Checking this browser for a saved copy…</p>
         <a id="fallback" target="_blank" rel="noopener noreferrer" hidden>Open a fresh copy in WordPress Playground ↗</a>
-      </div>
-      <div class="launch-example" aria-hidden="true">
-        <div class="ticket">
-          <p class="ticket-title">Bakery <span>✦</span></p>
-          <p class="ticket-label">From the pastry counter</p>
-          <div class="ticket-line"><span>Butter Croissant</span><span>US$4.00</span></div>
-          <div class="ticket-line ticket-highlight"><span>Citrus Morning Bun</span><span>US$4.50</span></div>
-          <div class="ticket-line"><span>Pear Danish</span><span>US$5.00</span></div>
-          <p class="ticket-footer">Menu preview <span>↗</span></p>
-        </div>
       </div>
     </section>
 
@@ -66,11 +85,19 @@
       </div>
       <section id="task-panel" class="task-panel" aria-labelledby="edit-title">
         <div class="task-intro">
-          <p class="kicker"><span></span> Quick edits</p>
-          <h2 id="edit-title" tabindex="-1">Edit the Bakery</h2>
+          <h2 id="edit-title" tabindex="-1">Edit your site</h2>
           <p>Make a change and see it on your customer site.</p>
         </div>
-        <form id="menu-edit" class="task-form">
+        <section id="business-tools" class="business-tools" aria-labelledby="business-tools-title">
+          <h3 id="business-tools-title">Business basics</h3>
+          <ul>
+            <li><button type="button" data-native="settings">Name the business <span aria-hidden="true">↗</span></button></li>
+            <li><button type="button" data-native="new-page">Add a page <span aria-hidden="true">↗</span></button></li>
+            <li><button type="button" data-native="reading">Choose a homepage <span aria-hidden="true">↗</span></button></li>
+            <li><button type="button" data-native="navigation">Arrange navigation <span aria-hidden="true">↗</span></button></li>
+          </ul>
+        </section>
+        <form id="menu-edit" class="task-form" data-bakery-only>
           <h3>Change a menu price</h3>
           <label for="menu-item">Menu item</label>
           <select id="menu-item" name="item" required></select>
@@ -80,7 +107,7 @@
           <button class="button primary" id="save-price" type="submit">Save price <span aria-hidden="true">↗</span></button>
           <div class="form-feedback-space"><p id="price-feedback" class="form-feedback" role="status" hidden></p></div>
         </form>
-        <form id="photo-edit" class="task-form">
+        <form id="photo-edit" class="task-form" data-bakery-only>
           <h3>Replace the Home photo</h3>
           <label for="photo">Your photo</label>
           <input id="photo" name="photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required aria-describedby="photo-hint">
@@ -94,15 +121,13 @@
         <details id="native-tools" class="native-tools">
           <summary>More WordPress tools</summary>
           <ul>
-            <li><button type="button" data-native="home">Home in Elementor <span aria-hidden="true">↗</span></button></li>
-            <li><button type="button" data-native="menu">Menu in Elementor <span aria-hidden="true">↗</span></button></li>
-            <li><button type="button" data-native="about">Edit the About story <span aria-hidden="true">↗</span></button></li>
+            <li data-bakery-only><button type="button" data-native="home">Home in Elementor <span aria-hidden="true">↗</span></button></li>
+            <li data-bakery-only><button type="button" data-native="menu">Menu in Elementor <span aria-hidden="true">↗</span></button></li>
+            <li data-bakery-only><button type="button" data-native="about">Edit the About story <span aria-hidden="true">↗</span></button></li>
             <li><button type="button" data-native="pages">Manage pages <span aria-hidden="true">↗</span></button></li>
-            <li><button type="button" data-native="new-page">Add a page <span aria-hidden="true">↗</span></button></li>
-            <li><button type="button" data-native="navigation">Arrange site navigation <span aria-hidden="true">↗</span></button></li>
-            <li><button type="button" data-native="specials">Manage Specials <span aria-hidden="true">↗</span></button></li>
+            <li data-bakery-only><button type="button" data-native="specials">Manage Specials <span aria-hidden="true">↗</span></button></li>
             <li><button type="button" data-native="media">Media library <span aria-hidden="true">↗</span></button></li>
-            <li><button type="button" data-native="settings">Change site name <span aria-hidden="true">↗</span></button></li>
+            <li><button type="button" data-native="branding">Site logo and identity <span aria-hidden="true">↗</span></button></li>
           </ul>
         </details>
       </section>
@@ -138,10 +163,18 @@
 
   <dialog id="confirm-reset" aria-labelledby="reset-title">
     <h2 id="reset-title">Reset your copy?</h2>
-    <p>This clears your edits and the copy saved in this browser. You can start again with the original Bakery.</p>
+    <p>This clears your edits and the copy saved in this browser. You can then choose a starting point.</p>
     <form method="dialog" class="actions">
       <button class="button secondary" value="cancel" autofocus>Keep editing</button>
       <button class="button primary" value="reset">Reset copy</button>
+    </form>
+  </dialog>
+  <dialog id="confirm-save" aria-labelledby="save-title" aria-describedby="save-detail">
+    <h2 id="save-title">Replace your saved copy?</h2>
+    <p id="save-detail">This browser keeps one saved WordPress copy. Saving this copy will replace the one already saved here.</p>
+    <form method="dialog" class="actions">
+      <button class="button secondary" value="cancel" autofocus>Cancel</button>
+      <button class="button primary" value="replace">Replace saved copy</button>
     </form>
   </dialog>
   <script type="module" src="/editor/guide.mjs"></script>

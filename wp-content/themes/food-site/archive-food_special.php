@@ -1,9 +1,11 @@
-<?php get_header(); ?>
+<?php get_header(); $scratch = food_site_is_scratch(); ?>
 <section class="site-width listing">
     <header class="page-intro">
-        <p class="eyebrow"><?php esc_html_e('From the counter', 'food-site'); ?></p>
+        <p class="eyebrow"><?php echo $scratch ? esc_html__('Latest updates', 'food-site') : esc_html__('From the counter', 'food-site'); ?></p>
         <h1><?php esc_html_e('Specials', 'food-site'); ?></h1>
-        <p><?php esc_html_e('Seasonal bakes, weekend ideas and small notes from the bakery.', 'food-site'); ?></p>
+        <p><?php echo $scratch
+            ? esc_html__('Recent announcements and specials.', 'food-site')
+            : esc_html__('Seasonal bakes, weekend ideas and small notes from the bakery.', 'food-site'); ?></p>
     </header>
     <?php if (have_posts()) { ?>
         <div class="special-grid">
@@ -22,6 +24,8 @@
             <?php } ?>
         </div>
         <?php the_posts_pagination(); ?>
+    <?php } elseif ($scratch) { ?>
+        <p><?php esc_html_e('No specials have been published yet.', 'food-site'); ?></p>
     <?php } else { ?>
         <p><?php esc_html_e('There are no seasonal specials right now. The regular menu is always here.', 'food-site'); ?></p>
         <a class="site-button" href="<?php echo esc_url(home_url('/menu/')); ?>"><?php esc_html_e('View menu', 'food-site'); ?></a>

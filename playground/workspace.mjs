@@ -41,8 +41,10 @@ const standardScreens = {
   pages: '/wp-admin/edit.php?post_type=page',
   'new-page': '/wp-admin/post-new.php?post_type=page',
   navigation: '/wp-admin/nav-menus.php',
+  reading: '/wp-admin/options-reading.php',
   specials: '/wp-admin/edit.php?post_type=food_special',
   media: '/wp-admin/upload.php',
+  branding: '/wp-admin/customize.php?autofocus%5Bsection%5D=title_tagline',
   settings: '/wp-admin/options-general.php',
 };
 

@@ -2,6 +2,10 @@
 
 defined('ABSPATH') || exit;
 
+function food_site_is_scratch(): bool {
+    return get_option('bagged_starter') === 'scratch';
+}
+
 add_action('after_setup_theme', static function (): void {
     add_theme_support('title-tag');
     add_theme_support('post-thumbnails');
@@ -36,7 +40,9 @@ add_action('wp_head', static function (): void {
     } elseif (is_front_page()) {
         $description = get_bloginfo('description');
     } elseif (is_post_type_archive('food_special')) {
-        $description = __('Recent seasonal bakes and notes from the Bakery counter.', 'food-site');
+        $description = food_site_is_scratch()
+            ? __('Recent announcements and specials.', 'food-site')
+            : __('Recent seasonal bakes and notes from the Bakery counter.', 'food-site');
     } else {
         return;
     }

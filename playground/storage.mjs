@@ -1,6 +1,7 @@
 const databaseName = 'bagged-workspace';
 const MAX_ARCHIVE_SIZE = 50 * 1024 * 1024;
 const validRelease = release => typeof release === 'string' && /^[a-f0-9]{16}$/.test(release);
+const validStarter = starter => starter === 'bakery' || starter === 'scratch';
 export class InvalidSavedCopy extends Error {}
 
 function openDatabase() {
@@ -54,19 +55,19 @@ async function withStore(mode, operation, signal) {
 export async function loadCopy() {
   const record = await withStore('readonly', store => store.get('latest'));
   if (!record) return null;
-  if (!validRelease(record.release) || !(record.archive instanceof Blob) ||
+  if (!validRelease(record.release) || (record.starter !== undefined && !validStarter(record.starter)) || !(record.archive instanceof Blob) ||
       !record.archive.size || record.archive.size > MAX_ARCHIVE_SIZE) {
     throw new InvalidSavedCopy('The saved copy could not be read.');
   }
   return record;
 }
 
-export async function saveCopy(release, bytes, signal) {
-  if (!validRelease(release) || !bytes.byteLength || bytes.byteLength > MAX_ARCHIVE_SIZE) {
+export async function saveCopy(release, bytes, signal, starter) {
+  if (!validRelease(release) || !validStarter(starter) || !bytes.byteLength || bytes.byteLength > MAX_ARCHIVE_SIZE) {
     throw new RangeError('This copy is too large to save. Remove unused photos in Media and try again.');
   }
   const archive = new Blob([bytes], { type: 'application/zip' });
-  const record = { release, archive };
+  const record = { release, archive, starter };
   await withStore('readwrite', store => store.put(record, 'latest'), signal);
   return record;
 }

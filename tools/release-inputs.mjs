@@ -1,4 +1,4 @@
-export const guideFiles = ['index.html', 'guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs'];
+export const guideFiles = ['index.html', 'guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs', 'workspace-tour.mjs', 'onboarding.css'];
 
 export const landingInputs = [
   ['index.html', 'landing/index.html'],
@@ -42,6 +42,7 @@ export function archiveInputs(bakery) {
       ['bagged-design/tokens.json', 'design/tokens.json'],
       ['bagged-layouts/bakery.php', 'elementor/bakery.php'],
       ['bagged-layouts/seed-site.php', 'tools/seed-site.php'],
+      ['bagged-layouts/seed-scratch.php', 'tools/seed-scratch.php'],
       ['bagged-layouts/workspace.php', 'tools/workspace.php'],
       ...media,
     ]],

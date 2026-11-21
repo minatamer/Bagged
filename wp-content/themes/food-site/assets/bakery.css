@@ -184,6 +184,20 @@ p:last-child { margin-bottom: 0; }
 .prose p { max-width: 70ch; }
 .prose .action-row { margin-top: 1.5rem; }
 .prose .wp-block-image img { width: 100%; }
+
+.empty-site {
+  display: grid;
+  align-content: center;
+  min-height: clamp(18rem, 55svh, 30rem);
+  margin-block: clamp(1.25rem, 3vw, 2.5rem);
+  padding: clamp(1.25rem, 5vw, 4rem);
+  background: var(--light);
+  border: 1px solid var(--rule);
+  border-top: .35rem solid var(--tomato);
+}
+.empty-site .eyebrow { margin-bottom: .75rem; }
+.empty-site h1 { max-width: 16ch; font-size: clamp(2.4rem, 5vw, 4.7rem); }
+.empty-site p:last-child { max-width: 44ch; margin-top: 1rem; color: var(--muted); }
 .story-page {
   max-width: 62rem;
   padding-block: var(--intro-start) 0;

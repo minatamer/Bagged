@@ -97,7 +97,9 @@ async function staticRelease(source, destination) {
   return [...expected].map(path => path === '404.html' ? '/404.html' : '/' + path.slice(0, -10)).sort();
 }
 
-function createBlueprint(release) {
+function createBlueprint(release, starter = 'bakery') {
+  const scratch = starter === 'scratch';
+  const seed = scratch ? 'seed-scratch.php' : 'seed-site.php';
   const item = name => ({
     resource: 'url',
     url: `__BAGGED_ORIGIN__/editor/releases/${release}/${name}`,
@@ -122,8 +124,8 @@ function createBlueprint(release) {
       { step: 'unzip', zipFile: item('bakery-fixtures.zip'), extractToPath: '/' },
       {
         step: 'runPHP',
-        code: '<?php require "/bagged-layouts/seed-site.php"; update_user_meta(1, "show_admin_bar_front", "false");',
-        progress: { caption: 'Seeding the Bakery' },
+        code: `<?php require "/bagged-layouts/${seed}"; update_user_meta(1, "show_admin_bar_front", "false");`,
+        progress: { caption: scratch ? 'Preparing your blank site' : 'Seeding the Bakery' },
       },
       { step: 'login' },
     ],
@@ -178,6 +180,7 @@ for (const [filename, inputs] of bundleInputs) {
   await writeFile(join(resources, filename), await zip(inputs.map(([name, path]) => [name, join(root, path)])));
 }
 await writeFile(join(resources, 'blueprint.json'), JSON.stringify(createBlueprint(release)));
+await writeFile(join(resources, 'scratch-blueprint.json'), JSON.stringify(createBlueprint(release, 'scratch')));
 
 const binaries = await Promise.all((await walk(candidate)).map(async path => {
   const buffer = await readFile(path);

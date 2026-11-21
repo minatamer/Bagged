@@ -11,7 +11,10 @@ const editor = join(root, 'portfolio-demo');
 const product = join(root, 'product');
 const receipt = JSON.parse(await readFile(join(root, 'release.json')));
 const resourcePrefix = `/editor/releases/${receipt.release}/`;
-const blueprint = resourcePrefix + 'blueprint.json';
+const blueprintPaths = new Map([
+  ['bakery', resourcePrefix + 'blueprint.json'],
+  ['scratch', resourcePrefix + 'scratch-blueprint.json'],
+]);
 const testing = process.argv.includes('--local') && !process.env.K_SERVICE;
 const container = Boolean(process.env.K_SERVICE || process.env.BAGGED_CONTAINER === '1');
 const port = Number(process.env.PORT || 46235);
@@ -32,7 +35,7 @@ let liveChecks = 0;
 const resourceOrigins = new Set([officialPlayground, wordpressSandbox]);
 const routeFiles = new Map(receipt.routes.map(route => [route, route === '/404.html'
   ? '404.html' : route.slice(1) + 'index.html']));
-const guideAssets = new Set(['guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs']);
+const guideAssets = new Set(['guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs', 'workspace-tour.mjs', 'onboarding.css']);
 const contentTypes = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -49,7 +52,8 @@ const fileGroups = { bakery, 'portfolio-demo': editor, product };
 const guideHtml = (await readFile(join(editor, 'index.html'), 'utf8'))
   .replace('__BAGGED_LOCAL__', testing ? 'yes' : 'no')
   .replace('__BAGGED_SITEKEY__', sitekey);
-const blueprintTemplate = await readFile(join(editor, blueprint.slice(8)), 'utf8');
+const blueprintTemplates = new Map(await Promise.all([...blueprintPaths.values()].map(async path =>
+  [path, await readFile(join(editor, path.slice(8)), 'utf8')])));
 
 function respond(response, status, body, type = 'text/plain; charset=utf-8') {
   response.writeHead(status, { 'Content-Type': type, 'Content-Length': Buffer.byteLength(body) });
@@ -105,6 +109,9 @@ async function verifyStart(request, response) {
   if (typeof data?.token !== 'string' || !data.token.trim() || data.token.length > 2048) {
     return json(response, 400, { error: 'proof' });
   }
+  const starter = data.starter === undefined ? 'bakery' : data.starter;
+  const blueprint = blueprintPaths.get(starter);
+  if (!blueprint) return json(response, 400, { error: 'starter' });
   if (!testing && liveChecks >= maxLiveChecks) {
     response.setHeader('Retry-After', '2');
     return json(response, 503, { error: 'unavailable' });
@@ -193,7 +200,8 @@ const server = createServer(async (request, response) => {
         response.setHeader('Access-Control-Allow-Origin', request.headers.origin);
       }
       response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-      if (path === blueprint) {
+      const blueprintTemplate = blueprintTemplates.get(path);
+      if (blueprintTemplate) {
         if (!origin) {
           response.setHeader('Cache-Control', 'no-store');
           return json(response, 503, { error: 'unavailable' });

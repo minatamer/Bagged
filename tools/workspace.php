@@ -69,10 +69,49 @@ function bagged_workspace_menu(array $nodes): array {
     return $items;
 }
 
-function bagged_workspace_path(int $id): string {
+function bagged_workspace_relative_url(string $url): string {
     $base = (string) wp_parse_url(home_url('/'), PHP_URL_PATH);
-    $path = (string) wp_parse_url(get_permalink($id), PHP_URL_PATH);
-    return '/' . ltrim(str_starts_with($path, $base) ? substr($path, strlen($base)) : $path, '/');
+    $parts = wp_parse_url($url);
+    $path = $parts['path'] ?? '';
+    $relative = '/' . ltrim(str_starts_with($path, $base) ? substr($path, strlen($base)) : $path, '/');
+    return isset($parts['query']) ? $relative . '?' . $parts['query'] : $relative;
+}
+
+function bagged_workspace_path(int $id): string {
+    return bagged_workspace_relative_url((string) get_permalink($id));
+}
+
+function bagged_workspace_preview_pages(string $starter): array {
+    $choices = [['label' => __('Home', 'food-site'), 'path' => '/']];
+    $seen = ['/' => true];
+    $published = get_posts([
+        'post_type' => 'page',
+        'post_status' => 'publish',
+        'numberposts' => 120,
+        'orderby' => 'menu_order title',
+        'order' => 'ASC',
+    ]);
+    foreach ($published as $page) {
+        if ($page->ID === 2 && $page->post_name === __('sample-page') &&
+            $page->post_title === __('Sample Page') && $page->post_modified === $page->post_date) {
+            continue;
+        }
+        $path = bagged_workspace_path($page->ID);
+        if (isset($seen[$path])) {
+            continue;
+        }
+        $title = trim($page->post_title);
+        $choices[] = ['label' => $title !== '' ? $title : __('Untitled page', 'food-site'), 'path' => $path];
+        $seen[$path] = true;
+    }
+    $specials = $starter === 'bakery' ? get_post_type_archive_link('food_special') : false;
+    if ($specials) {
+        $path = bagged_workspace_relative_url($specials);
+        if (!isset($seen[$path])) {
+            $choices[] = ['label' => __('Specials', 'food-site'), 'path' => $path];
+        }
+    }
+    return $choices;
 }
 
 function bagged_workspace_save($document, array $elements): void {
@@ -82,6 +121,7 @@ function bagged_workspace_save($document, array $elements): void {
 }
 
 function bagged_workspace_state(): array {
+    $starter = get_option('bagged_starter') === 'scratch' ? 'scratch' : 'bakery';
     $pages = [];
     foreach (['home', 'menu', 'about', 'visit'] as $key) {
         $id = bagged_workspace_page($key, false);
@@ -97,7 +137,13 @@ function bagged_workspace_state(): array {
             // The remaining WordPress actions can still be used if Menu was rebuilt.
         }
     }
-    return ['pages' => $pages, 'items' => $items];
+    return [
+        'starter' => $starter,
+        'name' => get_bloginfo('name', 'raw'),
+        'pages' => $pages,
+        'items' => $items,
+        'previewPages' => bagged_workspace_preview_pages($starter),
+    ];
 }
 
 function bagged_workspace_price(array $input): array {

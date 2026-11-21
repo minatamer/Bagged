@@ -1,11 +1,14 @@
 import { clearCopy, InvalidSavedCopy, loadCopy, saveCopy } from './storage.mjs';
 import { askWordPress, nativeScreen, parsePrice, uploadPhoto, WorkspaceMessage } from './workspace.mjs';
+import { createWorkspaceTour } from './workspace-tour.mjs';
 
 const byId = id => document.getElementById(id);
 const startButton = byId('start');
 const cancelButton = byId('cancel');
 const freshButton = byId('fresh');
+const scratchButton = byId('scratch');
 const clearButton = byId('clear-copy');
+const starterOptions = byId('starter-options');
 const runtime = byId('runtime');
 const workspace = byId('workspace');
 const previewPanel = byId('preview-panel');
@@ -13,6 +16,7 @@ const phoneLayout = matchMedia('(max-width: 820px)');
 const progress = byId('progress');
 const fallback = byId('fallback');
 const dialog = byId('confirm-reset');
+const saveDialog = byId('confirm-save');
 const notice = byId('editor-notice');
 const launchPanel = byId('stage-message');
 const pageSelect = byId('preview-page');
@@ -24,6 +28,8 @@ const nativeButtons = [...document.querySelectorAll('[data-native]')];
 const liveControls = [...document.querySelectorAll('#workspace button, #workspace select, #workspace input, #copy-tools button')];
 const local = document.body.dataset.local === 'yes';
 const sitekey = document.body.dataset.sitekey;
+const launchButtons = [startButton, freshButton, scratchButton, clearButton];
+const bakeryControls = [...document.querySelectorAll('[data-bakery-only]')];
 let active = null;
 let turnstileScript = null;
 let saved = null;
@@ -33,6 +39,8 @@ let offeredSaved = true;
 let resetting = false;
 let checkingStorage = true;
 let previewAccent;
+let lastChoice;
+const tour = createWorkspaceTour({ onPanel: showPhoneView });
 
 function timed(operation, signal, milliseconds) {
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(milliseconds)]);
@@ -48,14 +56,16 @@ function timed(operation, signal, milliseconds) {
 function setStage(title, detail, options = {}) {
   const pending = Boolean(options.pending);
   launchPanel.dataset.state = pending ? 'busy' : options.retry ? 'error' : 'idle';
+  launchPanel.dataset.choice = options.choice || (pending ? lastChoice : '') || '';
   byId('status').textContent = title;
   byId('status-detail').textContent = detail;
   progress.hidden = !pending;
   progress.removeAttribute('value');
-  startButton.hidden = pending;
-  startButton.textContent = options.retry ? 'Try again ↗' : options.resume ? 'Resume saved copy ↗' : 'Start editing ↗';
+  startButton.hidden = pending || !(options.retry || options.resume);
+  startButton.textContent = options.retry ? 'Try again ↗' : 'Resume saved copy ↗';
   cancelButton.hidden = !pending;
-  freshButton.hidden = pending || !options.resume;
+  starterOptions.hidden = pending && lastChoice === 'resume';
+  for (const button of launchButtons) button.disabled = pending || checkingStorage || resetting;
   clearButton.hidden = pending || !(saved || savedInvalid);
   fallback.hidden = !options.fallback;
   if (options.fallback) fallback.href = options.fallback;
@@ -76,6 +86,7 @@ function retire() {
     previous.abort.abort();
     cleanupChallenge(previous);
   }
+  tour.reset();
   runtime.replaceChildren();
   runtime.dataset.size = 'full';
   for (const button of sizeButtons) button.setAttribute('aria-pressed', String(button.dataset.size === 'full'));
@@ -91,19 +102,17 @@ function retire() {
   byId('photo-feedback').hidden = true;
 }
 
-function welcome(focus = false, message = '') {
+function welcome(focus = false, message = '', choice = '') {
   const resume = Boolean(saved && offeredSaved);
-  setStage(resume ? 'Resume your bakery.' : 'Start with the Bakery.',
-    resume ? 'Resume the WordPress copy you saved in this browser, or open the original Bakery.'
-      : 'Open a private WordPress copy to edit the menu, photos and pages.',
-    { resume });
+  setStage('Choose a starting point.', 'Open a private WordPress workspace and make the site yours.', { resume });
   byId('storage-notice').textContent = message || (saved ? 'This saved copy stays in this browser.' : '');
-  if (focus) startButton.focus({ preventScroll: true });
+  if (focus) (choice === 'scratch' ? scratchButton : resume && choice !== 'bakery' ? startButton : freshButton)
+    .focus({ preventScroll: true });
 }
 
 function launchError(label, detail, fallbackUrl) {
   retire();
-  setStage(label, detail, { retry: true, resume: Boolean(saved && offeredSaved), fallback: fallbackUrl });
+  setStage(label, detail, { retry: true, choice: lastChoice, fallback: fallbackUrl });
   byId('storage-notice').textContent = '';
   startButton.focus({ preventScroll: true });
 }
@@ -178,12 +187,11 @@ function setBusy(launch, busy) {
 }
 
 function refreshControls(launch) {
-  const labels = [['home', 'Home'], ['menu', 'Menu'], ['about', 'About'], ['specials', 'Specials'], ['visit', 'Visit']];
+  const scratch = launch.starter === 'scratch';
+  for (const control of bakeryControls) control.hidden = scratch;
+  byId('edit-title').textContent = scratch ? 'Build your site' : 'Edit your site';
   const previousPage = launch.previewPath;
-  pageSelect.replaceChildren(...labels.flatMap(([key, label]) => {
-    const path = key === 'specials' ? '/specials/' : launch.content.pages[key]?.path;
-    return path ? [new Option(label, path)] : [];
-  }));
+  pageSelect.replaceChildren(...launch.content.previewPages.map(page => new Option(page.label, page.path)));
   const options = Array.from(pageSelect.options);
   launch.previewPath = options.some(option => option.value === previousPage) ? previousPage : options[0]?.value || '/';
   pageSelect.value = launch.previewPath;
@@ -249,7 +257,7 @@ async function mount(launch, configuration, savedCopy) {
   }
   const frame = document.createElement('iframe');
   frame.id = 'wordpress-copy';
-  frame.title = 'Your live Bakery WordPress site';
+  frame.title = 'Your live WordPress site';
   runtime.append(frame);
   let completed = 0;
   const steps = recipe.steps?.length;
@@ -263,7 +271,8 @@ async function mount(launch, configuration, savedCopy) {
       if (active === launch) {
         byId('status-detail').textContent = savedCopy
           ? 'WordPress is connected. Applying your saved copy.'
-          : 'WordPress is connected. Loading the Bakery starter.';
+          : launch.starter === 'scratch' ? 'WordPress is connected. Preparing your blank site.'
+            : 'WordPress is connected. Loading the Bakery starter.';
       }
     },
     onBlueprintStepCompleted() {
@@ -276,17 +285,21 @@ async function mount(launch, configuration, savedCopy) {
   if (active !== launch) return;
   launch.sdk = sdk;
   launch.client = client;
-  setStage('Opening your workspace', 'Checking the editable menu and preparing your preview.', { pending: true });
+  setStage('Opening your workspace', 'Connecting the editor and preparing your customer preview.', { pending: true });
   launch.content = await askWordPress(client, 'state');
   if (active !== launch) return;
-  launch.previewPath = launch.content.pages.menu?.path || '/';
+  launch.starter = launch.content.starter;
+  launch.previewPath = launch.starter === 'bakery' ? launch.content.pages.menu?.path || '/' : '/';
   await goTo(launch, launch.previewPath, 'customer');
 }
 
-async function start(resume = true) {
+async function start(choice) {
   if (active || resetting || checkingStorage) return;
-  const savedCopy = resume && offeredSaved ? saved : null;
-  const launch = { abort: new AbortController(), size: 'full', busy: false };
+  const savedCopy = choice === 'resume' && offeredSaved ? saved : null;
+  if (choice === 'resume' && !savedCopy) return;
+  lastChoice = choice;
+  const starter = savedCopy ? savedCopy.starter || 'bakery' : choice;
+  const launch = { abort: new AbortController(), size: 'full', busy: false, starter, savedCopy };
   active = launch;
   const signal = launch.abort.signal;
   byId('storage-notice').textContent = '';
@@ -298,19 +311,21 @@ async function start(resume = true) {
     cleanupChallenge(launch);
     const verified = await fetch('/editor/start', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token }), signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
+      body: JSON.stringify({ token, starter }), signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
     });
     if (!verified.ok) throw new Error('Start unavailable');
     const configuration = await verified.json();
     if (active !== launch) return;
     launch.fallback = configuration.fallback;
-    launch.release = /^\/editor\/releases\/([a-f0-9]{16})\/blueprint\.json$/.exec(configuration.blueprint)?.[1];
+    launch.release = /^\/editor\/releases\/([a-f0-9]{16})\/(?:scratch-)?blueprint\.json$/.exec(configuration.blueprint)?.[1];
     if (savedCopy && savedCopy.release !== launch.release) {
       offeredSaved = false;
-      launchError('A new version is ready', 'The saved copy belongs to an earlier release. Try again to open a fresh Bakery.');
+      lastChoice = starter;
+      launchError('A new version is ready', 'The saved copy belongs to an earlier release. Choose a starting point to open a new copy.');
       return;
     }
-    setStage('Preparing WordPress', 'Starting the real WordPress editor and loading the Bakery.', { pending: true });
+    setStage('Preparing WordPress', starter === 'scratch' ? 'Starting WordPress with a blank site.'
+      : 'Starting WordPress and loading the Bakery.', { pending: true });
     await timed(mount(launch, configuration, savedCopy), signal, 180_000);
     if (active !== launch) return;
     refreshControls(launch);
@@ -318,14 +333,17 @@ async function start(resume = true) {
     byId('copy-tools').hidden = false;
     workspace.hidden = false;
     setBusy(launch, false);
-    showMessage(notice, savedCopy ? 'Your saved edits are open.' : 'WordPress is ready. Try changing a menu price.', 'success');
-    if (phoneLayout.matches) showPhoneView('edit', true);
-    else (priceField.disabled ? byId('preview-title') : priceField).focus({ preventScroll: true });
+    showMessage(notice, savedCopy ? 'Your saved edits are open.'
+      : launch.starter === 'scratch' ? 'Your blank WordPress site is ready.' : 'Your WordPress copy of the Bakery is ready.', 'success');
+    if (!savedCopy) tour.welcome(launch.starter);
+    else if (phoneLayout.matches) showPhoneView('edit', true);
+    else byId('edit-title').focus({ preventScroll: true });
   } catch {
     if (active !== launch) return;
     if (launch.restoring) {
       offeredSaved = false;
-      launchError('Could not restore your copy', 'Your saved copy is still here. Try again to open a fresh Bakery.', launch.fallback);
+      lastChoice = starter;
+      launchError('Could not restore your copy', 'Your saved copy is still here. Choose a starting point to open a new copy.', launch.fallback);
       return;
     }
     launchError(launch.fallback ? 'The editor could not open' : 'Could not start your copy',
@@ -388,11 +406,15 @@ for (const button of panelButtons) {
   button.addEventListener('click', () => showPhoneView(button.dataset.phoneView, true));
 }
 
-startButton.addEventListener('click', () => start());
-freshButton.addEventListener('click', () => start(false));
+startButton.addEventListener('click', () => start(launchPanel.dataset.state === 'error' ? lastChoice : 'resume'));
+freshButton.addEventListener('click', () => start('bakery'));
+scratchButton.addEventListener('click', () => start('scratch'));
 cancelButton.addEventListener('click', () => {
   retire();
-  welcome(true, 'Setup canceled. You can start again whenever you’re ready.');
+  welcome(true, 'Setup canceled. Both starting points are ready.', lastChoice);
+});
+byId('replay-tour').addEventListener('click', () => {
+  if (active?.content && !active.busy) tour.replay(active.starter);
 });
 itemSelect.addEventListener('change', showPrice);
 priceField.addEventListener('input', () => priceField.setCustomValidity(''));
@@ -498,12 +520,13 @@ for (const button of sizeButtons) {
   });
 }
 
-byId('save-copy').addEventListener('click', () => {
+function saveCurrentCopy() {
   update('Saving the WordPress copy to this browser…', async (launch, signal) => {
     try {
       const bytes = await launch.sdk.zipWpContent(launch.client);
       signal.throwIfAborted();
-      saved = await saveCopy(launch.release, bytes, signal);
+      saved = await saveCopy(launch.release, bytes, signal, launch.starter);
+      launch.savedCopy = saved;
       savedInvalid = false;
       hasStorage = true;
       offeredSaved = true;
@@ -514,6 +537,16 @@ byId('save-copy').addEventListener('click', () => {
     }
   }, 'This browser could not save the copy. Your current WordPress session stays open.', notice,
   { budget: 90_000, keepOpen: true });
+}
+byId('save-copy').addEventListener('click', () => {
+  if (!active || active.busy) return;
+  if (savedInvalid || (saved && saved !== active.savedCopy)) {
+    saveDialog.returnValue = '';
+    saveDialog.showModal();
+  } else saveCurrentCopy();
+});
+saveDialog.addEventListener('close', () => {
+  if (saveDialog.returnValue === 'replace') saveCurrentCopy();
 });
 
 const askReset = () => {
@@ -533,14 +566,14 @@ dialog.addEventListener('close', async () => {
   } else {
     byId('storage-notice').textContent = 'Clearing this copy…';
   }
-  startButton.disabled = freshButton.disabled = clearButton.disabled = true;
+  for (const button of launchButtons) button.disabled = true;
   try {
     if (saved || savedInvalid || hasStorage) await clearCopy();
     saved = null;
     savedInvalid = false;
     offeredSaved = true;
     retire();
-    welcome(true, 'Reset complete. The original Bakery is ready to start.');
+    welcome(false, 'Reset complete. Choose a starting point to build again.');
   } catch {
     const message = 'This browser could not clear the saved copy. Try again.';
     if (launch) showMessage(notice, message, 'error');
@@ -548,8 +581,8 @@ dialog.addEventListener('close', async () => {
   } finally {
     if (launch && active === launch) setBusy(launch, false);
     resetting = false;
-    startButton.disabled = freshButton.disabled = clearButton.disabled = false;
-    if (!active) startButton.focus({ preventScroll: true });
+    for (const button of launchButtons) button.disabled = false;
+    if (!active) (clearButton.hidden ? freshButton : clearButton).focus({ preventScroll: true });
   }
 });
 
@@ -571,5 +604,5 @@ loadCopy().then(record => {
   }
 }).finally(() => {
   checkingStorage = false;
-  startButton.disabled = false;
+  for (const button of launchButtons) button.disabled = false;
 });
