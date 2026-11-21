@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { join, relative, sep } from 'node:path';
 import { Uint8ArrayReader, ZipReader } from '@zip.js/zip.js';
 import { assetReferences } from './public-assets.mjs';
-import { archiveInputs } from './release-inputs.mjs';
+import { archiveInputs, guideFiles, landingInputs } from './release-inputs.mjs';
 
 const origin = process.env.BAGGED_GUIDE_ORIGIN || 'http://localhost:46235';
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -62,11 +62,12 @@ for (const [path, entry] of Object.entries(release.files)) {
 }
 
 const checks = new Map([
-  ['/', fixtures.hero.headline],
-  ['/menu/', 'Citrus Morning Bun'],
-  ['/visit/', 'Tuesday to Friday'],
-  ['/specials/', 'Pear and almond weekend'],
-  ...fixtures.specials.map(item => [`/specials/${item.slug}/`, item.title]),
+  ['/bakery/', fixtures.hero.headline],
+  ['/bakery/menu/', 'Citrus Morning Bun'],
+  ['/bakery/about/', fixtures.about.craftTitle],
+  ['/bakery/visit/', 'Tuesday to Friday'],
+  ['/bakery/specials/', 'Pear and almond weekend'],
+  ...fixtures.specials.map(item => [`/bakery/specials/${item.slug}/`, item.title]),
 ]);
 for (const [path, marker] of checks) {
   const response = await get(path);
@@ -76,25 +77,67 @@ for (const [path, marker] of checks) {
   const body = await response.text();
   assert(body.includes(marker), `${path} must include ${marker}`);
   assert.doesNotMatch(body, /<\w+[^>]*\b(?:src|href)=["']https?:\/\/(?:localhost|127\.0\.0\.1)|id=["']wpadminbar|id=["']wp-login/i);
-  if (path === '/menu/') {
+  assert.match(body, /href=["']\/bakery\/about\//, path);
+  if (path === '/bakery/menu/') {
     const prices = fixtures.menu.flatMap(category => category.items.map(item => item[1]));
     for (const price of prices) assert(body.includes(price), price);
     assert.equal((body.match(/class="[^"]*\bbagged-price\b/g) || []).length, prices.length);
+    assert.match(body, /(?:href|src)=["']\/bakery\/wp-content\/themes\/food-site\/assets\/menu\.(?:css|js)/);
   }
 }
-assert.equal((await get('/menu')).status, 308);
+for (const [from, to] of [
+  ['/bakery', '/bakery/'], ['/bakery/menu', '/bakery/menu/'],
+  ['/menu?from=portfolio', '/bakery/menu/?from=portfolio'], ['/visit/', '/bakery/visit/'],
+]) {
+  const redirect = await get(from);
+  assert.equal(redirect.status, 308);
+  assert.equal(redirect.headers.get('location'), to);
+}
 const missing = await get('/missing-bagged-route/');
 assert.equal(missing.status, 404);
 assert.match(await missing.text(), /off the menu/);
+assert.equal((await get('/bakery/404.html')).status, 404);
 assert.equal((await get('/wp-admin/')).status, 404);
 assert.equal((await get('/wp-config.php')).status, 404);
+for (const path of ['/', '/bakery/menu/', '/editor/']) {
+  const response = await get(path, { method: 'HEAD' });
+  assert.equal(response.status, 200, path);
+  assert.match(response.headers.get('content-type'), /text\/html/, path);
+  assert.equal(await response.text(), '', path);
+  const denied = await get(path, { method: 'POST' });
+  assert.equal(denied.status, 405, path);
+  assert.equal(denied.headers.get('allow'), 'GET, HEAD', path);
+}
+const menuScript = await get('/bakery/wp-content/themes/food-site/assets/menu.js');
+assert.equal(menuScript.status, 200);
+assert.match(menuScript.headers.get('content-type'), /javascript/);
+assert.match(await menuScript.text(), /aria-current/);
+
+const landing = await get('/');
+assert.equal(landing.status, 200);
+assert.equal(landing.headers.get('x-robots-tag'), null);
+assert.doesNotMatch(landing.headers.get('content-security-policy'), /playground\.wordpress\.net/);
+const landingBody = await landing.text();
+assert.match(landingBody, /href=["']\/editor\//);
+assert.match(landingBody, /href=["']\/bakery\//);
+for (const [key] of landingInputs) {
+  if (key === 'index.html') continue;
+  const asset = await get('/landing/' + key, { method: 'HEAD' });
+  assert.equal(asset.status, 200, key);
+  assert.equal(Number(asset.headers.get('content-length')), release.files['product/' + key].bytes);
+}
+for (const path of ['/landing/index.html', '/landing/missing.js', '/editor/workspace.php', '/bakery/wp-admin/']) {
+  assert.equal((await get(path)).status, 404, path);
+}
 
 const guide = await get('/editor/');
 assert.equal(guide.status, 200);
 assert.match(guide.headers.get('x-robots-tag'), /noindex/);
 assert.match(guide.headers.get('content-security-policy'), /https:\/\/playground\.wordpress\.net/);
-assert.match(await guide.text(), /Make the bakery yours/);
-assert.equal((await get('/editor/guide.mjs')).status, 200);
+assert.match(await guide.text(), /WordPress/);
+for (const key of guideFiles.filter(file => file !== 'index.html')) {
+  assert.equal((await get('/editor/' + key, { method: 'HEAD' })).status, 200, key);
+}
 assert.equal((await get('/editor/start')).status, 405);
 assert.equal((await start({ headers: { Origin: 'https://other.example', 'Content-Type': 'application/json' } })).status, 403);
 assert.equal((await start({ headers: { Origin: origin, 'Content-Type': 'text/plain' } })).status, 415);
@@ -127,4 +170,4 @@ for (const step of blueprint.steps) {
   assert.equal(archive.headers.get('content-type'), 'application/zip');
   assert(Number(archive.headers.get('content-length')) < 32 * 1024 * 1024);
 }
-console.log(`Verified ${checks.size} Bakery pages, HTTP 404, editor resources, bounded Start and ${expectedFiles.length} packaged file entries.`);
+console.log(`Verified landing, ${checks.size} Bakery pages, route redirects, HTTP 404, editor resources, bounded Start and ${expectedFiles.length} packaged files.`);

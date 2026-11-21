@@ -12,7 +12,7 @@ Use one release manifest and server. Export customer content under /bakery/, ret
 
 ## File-level staging plan
 
-tools/package.mjs, tools/release-inputs.mjs, tools/public-assets.mjs, tools/export-site.php, tools/serve.mjs, tools/verify.mjs
+tools/package.mjs, tools/release-inputs.mjs, tools/public-assets.mjs, tools/export-site.php, tools/wordpress.mjs, tools/serve.mjs, tools/verify.mjs
 
 Use a BAG-009-prefixed commit after validation. List any additional exact files and why they belong to this ticket before staging.
 
@@ -22,4 +22,4 @@ GET and HEAD cover the product, customer routes, scoped dependencies and editor.
 
 ## Status
 
-Planned. Record the settled implementation, checks and any remaining acceptance gaps here or in the linked validation receipt.
+Implemented. The final release passed the full route, file manifest, archive, method, and scoped asset verifier. The published sample uses /bakery/, old links redirect with their query intact, and the editor keeps its independent headers and Start contract. [Evidence](../validation/BAG-018.md)

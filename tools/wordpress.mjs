@@ -142,11 +142,19 @@ async function runExport(instance, path, resume) {
   if (!resume) {
     const home = new URL('/', instance.serverUrl);
     for (let attempt = 0; attempt < 3; ++attempt) {
-      const response = await fetch(home, {
-        redirect: 'manual',
-        headers: { Cookie: 'playground_auto_login_already_happened=1' },
-        signal: AbortSignal.timeout(12000),
-      });
+      let response;
+      try {
+        response = await fetch(home, {
+          redirect: 'manual',
+          headers: { Cookie: 'playground_auto_login_already_happened=1' },
+          signal: AbortSignal.timeout(20_000),
+        });
+      } catch (error) {
+        if (error.name !== 'TimeoutError') throw error;
+        if (attempt === 2) throw new Error('The anonymous WordPress homepage did not respond during export warm-up.');
+        console.log('The WordPress homepage is warming up. Retrying the anonymous check.');
+        continue;
+      }
       await response.body?.cancel();
       if (response.ok) break;
       const selfRedirect = response.status === 302 && ['/', home.href].includes(response.headers.get('location'));
@@ -178,7 +186,7 @@ async function runExport(instance, path, resume) {
     });
     if (status.exitCode) throw new Error('Could not read the local Simply Static export status.');
     if (status.text.trim() === 'idle') {
-      for (const file of ['index.html', '404.html', 'menu/index.html', 'visit/index.html', 'specials/index.html']) {
+      for (const file of ['index.html', '404.html', 'menu/index.html', 'visit/index.html', 'about/index.html', 'specials/index.html']) {
         if (!(await statOrMissing(join(path, file)))?.size) {
           throw new Error(`The export ended without ${file}. Inspect the local export log.`);
         }

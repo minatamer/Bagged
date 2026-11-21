@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Uint8ArrayReader, Uint8ArrayWriter, ZipWriter } from '@zip.js/zip.js';
 import { assetReferences } from './public-assets.mjs';
-import { archiveInputs, guideFiles } from './release-inputs.mjs';
+import { archiveInputs, guideFiles, landingInputs } from './release-inputs.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const local = join(root, '.local');
@@ -59,7 +59,7 @@ async function staticRelease(source, destination) {
   const additional = (await readdir(join(source, 'specials'), { withFileTypes: true }))
     .filter(entry => entry.isDirectory() && /^[a-z0-9-]+$/.test(entry.name))
     .map(entry => `specials/${entry.name}/index.html`);
-  const expected = ['index.html', 'menu/index.html', 'visit/index.html', 'specials/index.html', '404.html', ...additional];
+  const expected = ['index.html', 'menu/index.html', 'visit/index.html', 'about/index.html', 'specials/index.html', '404.html', ...additional];
   const assets = new Set();
   for (const path of expected) {
     const html = lintHtml(await readFile(join(source, path)), path);
@@ -79,7 +79,8 @@ async function staticRelease(source, destination) {
   for (const key of assets) {
     let bytes;
     try {
-      bytes = await readFile(join(source, key));
+      const assetRoot = key.startsWith('wp-content/themes/food-site/assets/') ? root : source;
+      bytes = await readFile(join(assetRoot, key));
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
       // Some WordPress modules expose their dependency path only in inline settings.
@@ -119,7 +120,11 @@ function createBlueprint(release) {
         options: { activate: true },
       },
       { step: 'unzip', zipFile: item('bakery-fixtures.zip'), extractToPath: '/' },
-      { step: 'runPHP', code: '<?php require "/bagged-layouts/seed-site.php";', progress: { caption: 'Seeding the Bakery' } },
+      {
+        step: 'runPHP',
+        code: '<?php require "/bagged-layouts/seed-site.php"; update_user_meta(1, "show_admin_bar_front", "false");',
+        progress: { caption: 'Seeding the Bakery' },
+      },
       { step: 'login' },
     ],
   };
@@ -133,6 +138,7 @@ const bundleInputs = archiveInputs(bakery);
 const sources = [
   ...bundleInputs.flatMap(([, entries]) => entries),
   ...guideFiles.map(file => ['guide/' + file, 'playground/' + file]),
+  ...landingInputs.map(([key, source]) => ['product/' + key, source]),
   ['runtime.json', 'tools/wordpress-versions.json'],
   ['release-packager.mjs', 'tools/package.mjs'],
   ['release-server.mjs', 'tools/serve.mjs'],
@@ -152,6 +158,7 @@ const release = sourceRevision.slice(0, 16);
 const candidate = await mkdtemp(join(local, 'release-'));
 const bakeryRoot = join(candidate, 'bakery');
 const editorRoot = join(candidate, 'portfolio-demo');
+const landingRoot = join(candidate, 'product');
 const resources = join(editorRoot, 'releases', release);
 const sdk = join(root, 'node_modules', '@wp-playground', 'client');
 const sdkRoot = join(resources, 'client');
@@ -159,6 +166,8 @@ await mkdir(sdkRoot, { recursive: true });
 
 const routes = await staticRelease(exportRoot, bakeryRoot);
 for (const file of guideFiles) await cp(join(root, 'playground', file), join(editorRoot, file));
+await mkdir(landingRoot);
+for (const [key, source] of landingInputs) await cp(join(root, source), join(landingRoot, key));
 for (const name of await readdir(sdk)) {
   if (name.endsWith('.js') || name === 'LICENSE') await cp(join(sdk, name), join(sdkRoot, name));
 }
@@ -198,4 +207,4 @@ try {
   }
   throw publishError;
 }
-console.log(`Built Bakery and editor guide release ${release} with ${routes.length} Bakery routes.`);
+console.log(`Built Bagged landing, Bakery and workspace release ${release} with ${routes.length} Bakery routes.`);

@@ -21,7 +21,7 @@ if ($status !== 200 || str_contains(wp_remote_retrieve_body($probe), 'id="wpadmi
     throw new RuntimeException('The anonymous homepage preflight failed with HTTP ' . $status . $redirect . '.');
 }
 
-$urls = [home_url('/'), home_url('/menu/'), home_url('/visit/'), get_post_type_archive_link('food_special')];
+$urls = [home_url('/'), home_url('/menu/'), home_url('/visit/'), home_url('/about/'), get_post_type_archive_link('food_special')];
 foreach (get_posts(['post_type' => 'food_special', 'post_status' => 'publish', 'numberposts' => -1]) as $post) {
     $urls[] = get_permalink($post);
 }
@@ -30,7 +30,7 @@ foreach ([
     'delivery_method' => 'local',
     'local_dir' => '/bagged-static',
     'destination_url_type' => 'relative',
-    'relative_path' => '/',
+    'relative_path' => '/bakery/',
     'additional_urls' => implode("\n", $urls),
     'crawlers' => ['home', 'elementor'],
     'generate_404' => true,

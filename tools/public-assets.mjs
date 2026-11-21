@@ -8,11 +8,11 @@ export function assetReferences(content, source) {
     if (/^(?:#|data:|blob:)/i.test(value.trim())) return;
     let url;
     try {
-      url = new URL(value.replaceAll('&amp;', '&'), origin + '/' + source);
+      url = new URL(value.replaceAll('&amp;', '&'), origin + '/bakery/' + source);
     } catch {
       return;
     }
-    const path = url.pathname.slice(1);
+    const path = url.pathname.replace(/^\/(?:bakery\/)?/, '');
     if (url.origin === origin && rootAsset.test(path) && extension.test(path)) {
       values.add(path);
     }
@@ -29,7 +29,7 @@ export function assetReferences(content, source) {
     add(value.trim());
   }
   // WordPress emits resource URLs in inline module configuration as well as tags.
-  for (const [, value] of text.matchAll(/["'](\/wp-(?:content|includes)\/[a-z0-9_./%@+-]+)(?=["'?])/gi)) {
+  for (const [, value] of text.matchAll(/["']((?:\/bakery)?\/wp-(?:content|includes)\/[a-z0-9_./%@+-]+)(?=["'?])/gi)) {
     add(value);
   }
   if (/\.m?js$/.test(source)) {

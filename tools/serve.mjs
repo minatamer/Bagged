@@ -8,6 +8,7 @@ import { Readable } from 'node:stream';
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const bakery = join(root, 'bakery');
 const editor = join(root, 'portfolio-demo');
+const product = join(root, 'product');
 const receipt = JSON.parse(await readFile(join(root, 'release.json')));
 const resourcePrefix = `/editor/releases/${receipt.release}/`;
 const blueprint = resourcePrefix + 'blueprint.json';
@@ -31,17 +32,20 @@ let liveChecks = 0;
 const resourceOrigins = new Set([officialPlayground, wordpressSandbox]);
 const routeFiles = new Map(receipt.routes.map(route => [route, route === '/404.html'
   ? '404.html' : route.slice(1) + 'index.html']));
+const guideAssets = new Set(['guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs']);
 const contentTypes = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.gif': 'image/gif',
   '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.eot': 'application/vnd.ms-fontobject',
-  '.json': 'application/json; charset=utf-8', '.zip': 'application/zip',
+  '.json': 'application/json; charset=utf-8', '.zip': 'application/zip', '.txt': 'text/plain; charset=utf-8',
 };
 const baseCsp = "default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'";
 const bakeryCsp = baseCsp + "; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'";
 const guideCsp = baseCsp + `; img-src 'self' data:; style-src 'self'; script-src 'self' ${verification}; font-src 'self'; connect-src 'self' ${verification}; frame-src ${officialPlayground} ${wordpressSandbox} ${verification}`;
+const productCsp = baseCsp + "; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'";
+const fileGroups = { bakery, 'portfolio-demo': editor, product };
 const guideHtml = (await readFile(join(editor, 'index.html'), 'utf8'))
   .replace('__BAGGED_LOCAL__', testing ? 'yes' : 'no')
   .replace('__BAGGED_SITEKEY__', sitekey);
@@ -126,19 +130,20 @@ function securityHeaders(response, scope) {
   response.setHeader('X-Content-Type-Options', 'nosniff');
   response.setHeader('Referrer-Policy', 'no-referrer');
   response.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  response.setHeader('Content-Security-Policy', scope ? guideCsp : bakeryCsp);
+  response.setHeader('Content-Security-Policy', scope === 'editor' ? guideCsp : scope === 'product' ? productCsp : bakeryCsp);
   response.setHeader('Cache-Control', 'no-cache');
   if (parsedOrigin?.protocol === 'https:' && process.env.K_SERVICE) {
     response.setHeader('Strict-Transport-Security', 'max-age=31536000');
   }
-  if (scope) response.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  if (scope === 'editor') response.setHeader('X-Robots-Tag', 'noindex, nofollow');
 }
 
-async function sendFile(request, response, scope, key, status = 200) {
-  const group = scope ? 'portfolio-demo' : 'bakery';
-  const asset = receipt.files[`${group}/${key}`];
+async function sendFile(request, response, group, key, status = 200) {
+  const receiptKey = `${group}/${key}`;
+  if (!Object.hasOwn(receipt.files, receiptKey)) return false;
+  const asset = receipt.files[receiptKey];
   if (!asset) return false;
-  const file = join(scope ? editor : bakery, key);
+  const file = join(fileGroups[group], key);
   const information = await stat(file);
   const headers = {
     'Content-Type': contentTypes[extname(file)] || 'application/octet-stream',
@@ -159,7 +164,8 @@ const server = createServer(async (request, response) => {
   response.on('error', () => {});
   try {
     const path = request.url.split('?', 1)[0];
-    const scope = path === '/editor' || path.startsWith('/editor/');
+    const scope = path === '/editor' || path.startsWith('/editor/') ? 'editor'
+      : path === '/' || path.startsWith('/landing/') ? 'product' : 'bakery';
     securityHeaders(response, scope);
     if (!/^\/[a-zA-Z0-9_.@()+!\/-]*$/.test(path) || path.includes('//') || /(?:^|\/)\.{1,2}(?:\/|$)/.test(path)) {
       return respond(response, 400, 'Invalid path');
@@ -169,9 +175,16 @@ const server = createServer(async (request, response) => {
       response.setHeader('Allow', 'GET, HEAD');
       return respond(response, 405, 'Method not allowed');
     }
-    if (path === '/editor' || routeFiles.has(path + '/')) {
-      response.writeHead(308, { Location: path + '/' }).end();
-      return;
+    const bakeryPath = path.startsWith('/bakery/') ? path.slice('/bakery'.length) : null;
+    let redirect;
+    if (path === '/editor' || path === '/bakery' || (bakeryPath && routeFiles.has(bakeryPath + '/'))) {
+      redirect = path + '/';
+    } else if (scope === 'bakery' && !bakeryPath && path !== '/404.html') {
+      if (routeFiles.has(path)) redirect = '/bakery' + path;
+      else if (routeFiles.has(path + '/')) redirect = '/bakery' + path + '/';
+    }
+    if (redirect) {
+      return response.writeHead(308, { Location: redirect + request.url.slice(path.length) }).end();
     }
     if (path === '/editor/') return respond(response, 200, guideHtml, contentTypes['.html']);
     if (path.startsWith(resourcePrefix)) {
@@ -188,15 +201,21 @@ const server = createServer(async (request, response) => {
         return respond(response, 200, blueprintTemplate.replaceAll('__BAGGED_ORIGIN__', origin), contentTypes['.json']);
       }
     }
-    if (scope) {
-      const guideAsset = path.startsWith(resourcePrefix) || ['/editor/guide.css', '/editor/guide.mjs'].includes(path);
-      if (guideAsset && await sendFile(request, response, true, path.slice(8))) return;
+    if (scope === 'editor') {
+      const key = path.slice(8);
+      if ((path.startsWith(resourcePrefix) || guideAssets.has(key)) && await sendFile(request, response, 'portfolio-demo', key)) return;
       response.setHeader('Cache-Control', 'no-cache');
       return respond(response, 404, 'Guide resource not found');
     }
-    const file = routeFiles.get(path) || path.slice(1);
-    if (file && await sendFile(request, response, false, file, path === '/404.html' ? 404 : 200)) return;
-    await sendFile(request, response, false, '404.html', 404);
+    if (scope === 'product') {
+      const key = path === '/' ? 'index.html' : path.slice('/landing/'.length);
+      if (key && (path === '/' || key !== 'index.html') && await sendFile(request, response, 'product', key)) return;
+      return respond(response, 404, 'Landing resource not found');
+    }
+    const assetPath = bakeryPath || path;
+    const file = routeFiles.get(assetPath) || (/^\/wp-(?:content|includes)\//.test(assetPath) ? assetPath.slice(1) : null);
+    if (file && (bakeryPath || file.startsWith('wp-')) && await sendFile(request, response, 'bakery', file, file === '404.html' ? 404 : 200)) return;
+    await sendFile(request, response, 'bakery', '404.html', 404);
   } catch {
     if (response.headersSent) response.destroy();
     else respond(response, 500, 'The page could not be served');

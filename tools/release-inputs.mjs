@@ -1,4 +1,17 @@
-export const guideFiles = ['index.html', 'guide.css', 'guide.mjs'];
+export const guideFiles = ['index.html', 'guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs'];
+
+export const landingInputs = [
+  ['index.html', 'landing/index.html'],
+  ['landing.css', 'landing/landing.css'],
+  ['landing.mjs', 'landing/landing.mjs'],
+  ['bagged-mark.svg', 'landing/bagged-mark.svg'],
+  ['inter.woff2', 'landing/inter.woff2'],
+  ['inter-OFL.txt', 'landing/inter-OFL.txt'],
+  ['fraunces.woff2', 'landing/fraunces.woff2'],
+  ['fraunces-OFL.txt', 'landing/fraunces-OFL.txt'],
+  ['country-sourdough.jpg', 'fixtures/media/country-sourdough.jpg'],
+  ['pear-and-almond.jpg', 'fixtures/media/pear-and-almond.jpg'],
+];
 
 export function archiveInputs(bakery) {
   const media = Object.keys(bakery.media).map(key => {
@@ -8,6 +21,9 @@ export function archiveInputs(bakery) {
   const theme = [
     'style.css', 'functions.php', 'index.php', 'page.php', 'header.php', 'footer.php',
     'archive-food_special.php', 'single-food_special.php', '404.php', 'assets/bakery.css',
+    'parts/site-brand.php', 'assets/menu.css', 'assets/menu.js',
+    'assets/fonts/fraunces.woff2', 'assets/fonts/fraunces-OFL.txt',
+    'assets/fonts/dm-sans.woff2', 'assets/fonts/dm-sans-OFL.txt',
   ].map(file => [`food-site/${file}`, `wp-content/themes/food-site/${file}`]);
   return [
     ['food-site.zip', theme],
@@ -20,6 +36,7 @@ export function archiveInputs(bakery) {
       ['bagged-design/tokens.json', 'design/tokens.json'],
       ['bagged-layouts/bakery.php', 'elementor/bakery.php'],
       ['bagged-layouts/seed-site.php', 'tools/seed-site.php'],
+      ['bagged-layouts/workspace.php', 'tools/workspace.php'],
       ...media,
     ]],
   ];
