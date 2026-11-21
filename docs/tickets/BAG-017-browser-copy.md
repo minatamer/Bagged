@@ -22,4 +22,4 @@ Save, reload and resume the copy with changed text and a custom image. Reset cle
 
 ## Status
 
-Planned. Record the settled implementation, checks and any remaining acceptance gaps here or in the linked validation receipt.
+Implemented. Saved an edited price and image, reopened the demo in another tab and resumed. The image decoded in the new scope and the native admin opened without a login prompt. Reset cleared the test copy. [Evidence](../validation/BAG-018.md)
