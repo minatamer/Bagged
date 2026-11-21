@@ -123,6 +123,7 @@ async function serve(port, blueprint, exportPath) {
       'site-url': url,
       workers: 6,
       wordpressInstallMode: installed ? 'install-from-existing-files-if-needed' : 'download-and-install',
+      ...(exportPath ? { 'define-bool': { PLAYGROUND_AUTO_LOGIN_AS_USER: false } } : {}),
       'mount-before-install': [
         { hostPath: site, vfsPath: '/wordpress' },
         { hostPath: join(root, 'fixtures'), vfsPath: '/bagged-fixtures' },
@@ -139,8 +140,26 @@ async function serve(port, blueprint, exportPath) {
 
 async function runExport(instance, path, resume) {
   if (!resume) {
+    const home = new URL('/', instance.serverUrl);
+    for (let attempt = 0; attempt < 3; ++attempt) {
+      const response = await fetch(home, {
+        redirect: 'manual',
+        headers: { Cookie: 'playground_auto_login_already_happened=1' },
+        signal: AbortSignal.timeout(12000),
+      });
+      await response.body?.cancel();
+      if (response.ok) break;
+      const selfRedirect = response.status === 302 && ['/', home.href].includes(response.headers.get('location'));
+      if (!selfRedirect || attempt === 2) {
+        throw new Error(`Anonymous loopback warm-up returned HTTP ${response.status}.`);
+      }
+    }
     const code = await readFile(new URL('./export-site.php', import.meta.url), 'utf8');
-    const start = await instance.playground.run({ code });
+    const start = await instance.playground.run({ code }).catch(error => {
+      const safe = error.message.match(/The anonymous homepage preflight failed with HTTP \d+(?: \(redirect path [^)<\r\n]+\))?\./i)?.[0];
+      if (safe) throw new Error(safe);
+      throw error;
+    });
     if (start.exitCode || !start.text.includes('Bagged export started.')) {
       throw new Error('Simply Static Free failed to start. Inspect the local export log.');
     }

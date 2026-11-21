@@ -25,7 +25,7 @@ Restore into another checkout or first retain the current `.local/site/` under a
 
 ## Release
 
-Run `node tools/wordpress.mjs export` against a stopped authoring site. The script starts the pinned Free plugin and exports customer routes, public dependencies and the theme 404 to a fresh ignored directory. It services the plugin's local health check during the export. If interrupted, `export --resume` reuses the recorded job and destination. Verify its final log if a required output is missing.
+Run `node tools/wordpress.mjs export` against a stopped authoring site. The script verifies the anonymous loopback homepage before starting the pinned Free plugin. It bounds retries for Playground's first-request self-redirect. Simply Static exports the customer routes, public dependencies and theme 404 to a fresh ignored directory. The script services the plugin's local health check during the export. If interrupted, `export --resume` reuses the recorded job and destination. Verify its final log if a required output is missing.
 
 `node tools/package.mjs` builds both roots and a hash receipt at `dist/release.json`. Keep that receipt with the shipped image and retain the last compatible release so both experiences can roll back together. `node tools/serve.mjs --local` binds loopback, serves both roots, and enables deterministic Start. The separate guide opens the actual browser-local runtime with the same source fixtures.
 

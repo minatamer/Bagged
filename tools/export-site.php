@@ -8,6 +8,19 @@ if ($plugin->is_export_active()) {
     throw new RuntimeException('An export is already active in the Bakery authoring copy.');
 }
 
+$probe = wp_remote_get(home_url('/'), [
+    'redirection' => 0,
+    'timeout' => 12,
+    'headers' => ['Cookie' => 'playground_auto_login_already_happened=1'],
+]);
+$status = (int) wp_remote_retrieve_response_code($probe);
+if ($status !== 200 || str_contains(wp_remote_retrieve_body($probe), 'id="wpadminbar"')) {
+    $location = (string) wp_remote_retrieve_header($probe, 'location');
+    $path = wp_parse_url($location, PHP_URL_PATH);
+    $redirect = $path ? ' (redirect path ' . $path . ')' : '';
+    throw new RuntimeException('The anonymous homepage preflight failed with HTTP ' . $status . $redirect . '.');
+}
+
 $urls = [home_url('/'), home_url('/menu/'), home_url('/visit/'), get_post_type_archive_link('food_special')];
 foreach (get_posts(['post_type' => 'food_special', 'post_status' => 'publish', 'numberposts' => -1]) as $post) {
     $urls[] = get_permalink($post);
