@@ -28,7 +28,12 @@
 .tour-intro > p:last-child, .tour-chapter-copy > p:not(.tour-kicker) { color: var(--tour-muted); }
 .tour-intro > p:last-child { max-width: 54ch; font-size: clamp(.97rem, 1.55vw, 1.22rem); }
 
-.tour-dock { min-width: 0; }
+.tour-dock {
+  position: sticky;
+  top: clamp(12px, 3svh, 24px);
+  z-index: 1;
+  min-width: 0;
+}
 .tour-nav {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -36,7 +41,7 @@
   padding: 5px;
   border: 1px solid var(--tour-rule);
   border-radius: 10px;
-  background: #ffffff12;
+  background: linear-gradient(#ffffff12, #ffffff12), var(--blue);
 }
 
 .tour-nav a {
@@ -84,7 +89,7 @@
   min-width: 0;
   gap: 21px;
   border-bottom: 1px solid var(--tour-rule);
-  scroll-margin-top: clamp(14px, 5svh, 45px);
+  scroll-margin-top: max(clamp(14px, 5svh, 45px), var(--tour-anchor-space, 0px));
 }
 
 .tour-chapter:last-child { padding-bottom: 0; border-bottom: 0; }
@@ -314,7 +319,7 @@
 @media (min-width: 720px) {
   .tour-chapter { grid-template-columns: minmax(0, .83fr) minmax(0, 1.17fr); }
   .tour-enhanced .tour-layout { display: grid; align-items: start; grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr); gap: clamp(24px, 6vw, 99px); }
-  .tour-enhanced .tour-dock { grid-column: 2; grid-row: 1; position: sticky; top: clamp(18px, 8svh, 63px); }
+  .tour-enhanced .tour-dock { grid-column: 2; grid-row: 1; top: clamp(18px, 8svh, 63px); }
   .tour-enhanced .tour-chapters { grid-column: 1; grid-row: 1; }
   .tour-enhanced .tour-chapter {
     grid-template-columns: minmax(0, 1fr);

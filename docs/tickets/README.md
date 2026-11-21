@@ -48,3 +48,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-024](BAG-024-business-starters.md) | Offer the Bakery and a blank WordPress starter with guided tours | BAG-023 | Both starters and tours checked locally |
 | [BAG-025](BAG-025-hero-handoff-timing.md) | Keep hero cards readable and update the price on landing | BAG-023 | Desktop, phone and release checks passed |
 | [BAG-026](BAG-026-bagged-blue.md) | Use a single primary blue across the landing and workspace | BAG-024, BAG-025 | Desktop, phone and release checks passed |
+| [BAG-027](BAG-027-feature-chapter-anchors.md) | Keep feature chapter controls visible during navigation | BAG-023 | Desktop, phone, history and resize checks passed |

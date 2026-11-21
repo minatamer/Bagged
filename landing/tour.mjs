@@ -11,6 +11,9 @@ if (tour) {
   let current = -1;
   let scrollProgress = -1;
   let pendingFrame = false;
+  let anchoredChapter;
+  let viewportWidth = window.innerWidth;
+  let viewportHeight = window.innerHeight;
 
   const illustrations = 'IntersectionObserver' in window && new IntersectionObserver((entries, observer) => {
     for (const entry of entries) {
@@ -37,18 +40,42 @@ if (tour) {
     current = index;
   }
 
+  function dockInset() {
+    return Number.parseFloat(window.getComputedStyle(dock).top) || 0;
+  }
+
+  function updateAnchorOffsets() {
+    const dockEnd = dockInset() + dock.offsetHeight;
+    const layoutEnd = layout.getBoundingClientRect().bottom;
+    for (const chapter of chapters) {
+      const remaining = layoutEnd - chapter.getBoundingClientRect().top;
+      // Stop the desktop jump before the preview reaches the end of its sticky track.
+      const offset = desktop.matches ? Math.max(0, dockEnd - remaining + 1) : dockEnd + 10;
+      chapter.style.setProperty('--tour-anchor-space', `${offset}px`);
+    }
+  }
+
   function updateFromScroll() {
     pendingFrame = false;
-    const readingLine = window.innerHeight * 0.47;
+    const inset = dockInset();
+    const dockHeight = dock.offsetHeight;
+    const readingLine = Math.min(window.innerHeight * 0.47, inset + (desktop.matches ? dockHeight / 2 : dockHeight + 240));
     let index = 0;
     for (const [position, chapter] of chapters.entries()) {
       if (chapter.getBoundingClientRect().top <= readingLine) index = position;
     }
     showChapter(index);
+    if (window.innerWidth === viewportWidth && window.innerHeight === viewportHeight) {
+      anchoredChapter = null;
+      const chapter = chapters[index];
+      if (location.hash === `#${chapter.id}`) {
+        const margin = Number.parseFloat(window.getComputedStyle(chapter).scrollMarginTop);
+        if (Math.abs(chapter.getBoundingClientRect().top - margin) < 2) anchoredChapter = chapter;
+      }
+    }
     if (desktop.matches) {
       const bounds = layout.getBoundingClientRect();
-      const travel = bounds.height - dock.offsetHeight;
-      const inset = Number.parseFloat(window.getComputedStyle(dock).top) || 0;
+      const travel = bounds.height - dockHeight;
       const progress = travel > 0 ? Math.max(0, Math.min(1, (inset - bounds.top) / travel)) : 0;
       if (scrollProgress !== progress) {
         scrollProgress = progress;
@@ -61,6 +88,18 @@ if (tour) {
     if (pendingFrame) return;
     pendingFrame = true;
     window.requestAnimationFrame(updateFromScroll);
+  }
+
+  function updateLayout(modeChanged = false) {
+    const resized = window.innerWidth !== viewportWidth || window.innerHeight !== viewportHeight;
+    viewportWidth = window.innerWidth;
+    viewportHeight = window.innerHeight;
+    updateAnchorOffsets();
+    // Preserve an anchor across reflows while the visitor is still at that jump.
+    if ((resized || modeChanged) && anchoredChapter && location.hash === `#${anchoredChapter.id}`) {
+      anchoredChapter.scrollIntoView({ block: 'start' });
+    }
+    scheduleUpdate();
   }
 
   function placeScenes() {
@@ -78,12 +117,17 @@ if (tour) {
         illustrations?.observe?.(scene);
       }
     }
-    updateFromScroll();
+    updateLayout(true);
   }
 
   desktop.addEventListener('change', placeScenes);
   window.addEventListener('scroll', scheduleUpdate, { passive: true });
-  window.addEventListener('resize', scheduleUpdate);
+  window.addEventListener('resize', () => updateLayout());
   window.addEventListener('hashchange', scheduleUpdate);
   placeScenes();
+
+  if ('ResizeObserver' in window) {
+    const sizes = new ResizeObserver(() => updateLayout());
+    for (const element of [dock, layout, ...chapters]) sizes.observe(element);
+  }
 }
