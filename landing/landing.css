@@ -20,7 +20,6 @@
   --ticket: #fff9ed;
   --ink: #192448;
   --blue: #263dad;
-  --blue-dark: #152875;
   --muted: #4b5166;
   --rule: #cec7bd;
   --yellow: #ffcd62;
@@ -225,7 +224,7 @@ h1, h2, h3, p { margin: 0; }
   gap: var(--stage-gap);
   overflow: hidden;
   padding: var(--stage-inset);
-  border: 1px solid var(--blue-dark);
+  border: 1px solid var(--ink);
   border-radius: 14px;
   box-shadow: 0 14px 0 -7px #17224c22, 0 28px 44px -32px #533d2e8c;
   background-color: var(--blue);
@@ -297,12 +296,12 @@ h1, h2, h3, p { margin: 0; }
   place-content: center;
   border: 1px solid #fff7e994;
   border-radius: 50%;
-  background: var(--blue-dark);
+  background: var(--blue);
   color: #fff9eb;
   font: 620 1.55rem/1 var(--sans);
   cursor: pointer;
 }
-.replay-handoff:hover { background: var(--blue); }
+.replay-handoff:hover { border-color: var(--yellow); }
 .replay-handoff:active { transform: scale(.92); }
 .replay-handoff:focus-visible { outline-color: var(--yellow); }
 
@@ -572,7 +571,7 @@ h1, h2, h3, p { margin: 0; }
     top: 14px;
     padding: 4px 6px;
     border-radius: 4px;
-    background: var(--blue-dark);
+    background: var(--blue);
   }
   .showcase-title::before { width: 6px; height: 6px; }
   .replay-handoff { top: 7px; right: 7px; }

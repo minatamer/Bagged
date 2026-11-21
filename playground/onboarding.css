@@ -1,7 +1,7 @@
 .launch {
   grid-template-columns: minmax(0, 1fr);
   min-height: 0;
-  background: radial-gradient(ellipse at 85% 0, #2b3871, transparent 56%), var(--deep);
+  background: radial-gradient(ellipse at 85% 0, #ffffff23, transparent 56%), var(--blue);
 }
 
 .launch-content { min-width: 0; }
@@ -91,10 +91,11 @@
 }
 
 .starter-scratch .starter-art {
+  --notebook-rule: color-mix(in srgb, var(--blue) 8%, transparent);
   background:
-    repeating-linear-gradient(90deg, #4f63a515 0 1px, transparent 1px 15px),
-    repeating-linear-gradient(0deg, #4f63a515 0 1px, transparent 1px 15px),
-    #dce3ff;
+    repeating-linear-gradient(90deg, var(--notebook-rule) 0 1px, transparent 1px 15px),
+    repeating-linear-gradient(0deg, var(--notebook-rule) 0 1px, transparent 1px 15px),
+    var(--light-blue);
 }
 
 .starter-book {
@@ -103,9 +104,9 @@
   width: min(64%, 10.7rem);
   aspect-ratio: 1.61;
   gap: .16rem;
-  border: .22rem solid #26409b;
+  border: .22rem solid var(--blue);
   border-radius: .24rem;
-  background: #26409b;
+  background: var(--blue);
   box-shadow: 0 .35rem .8rem #25337245;
   transform: rotate(-8deg);
   animation: starter-book-in 860ms cubic-bezier(.18, .85, .28, 1) 195ms backwards;
@@ -124,15 +125,15 @@
 .starter-sheet::after {
   position: absolute;
   inset: 20% 15%;
-  background: repeating-linear-gradient(180deg, #4868975c 0 1px, transparent 1px 25%);
+  background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--blue) 36%, transparent) 0 1px, transparent 1px 25%);
   content: "";
 }
 
 .starter-sheet:last-child { border-radius: .1rem .23rem .23rem .1rem; box-shadow: inset .3rem 0 .35rem #6538151a; }
 .starter-sheet:last-child::after {
   background:
-    linear-gradient(#425caf, #425caf) center / 46% 2px no-repeat,
-    linear-gradient(#425caf, #425caf) center / 2px 36% no-repeat;
+    linear-gradient(var(--blue), var(--blue)) center / 46% 2px no-repeat,
+    linear-gradient(var(--blue), var(--blue)) center / 2px 36% no-repeat;
   opacity: .65;
 }
 
@@ -164,7 +165,7 @@
   width: 2.08rem;
   height: 2.08rem;
   place-items: center;
-  border: 1px solid #bdc9f0;
+  border: 1px solid var(--blue-edge);
   border-radius: 50%;
   background: var(--light-blue);
   color: var(--blue);
@@ -216,7 +217,7 @@
 .business-tools {
   padding: .85rem clamp(.78rem, 1.4vw, 1.15rem);
   border-top: 1px solid var(--edge);
-  background: #f1f2fc;
+  background: color-mix(in srgb, var(--blue) 6%, white);
 }
 
 .business-tools h3 { margin-bottom: .6rem; font-size: 1rem; font-weight: 780; }
@@ -238,7 +239,7 @@
   align-items: center;
   gap: .3rem;
   padding: .48rem .59rem;
-  border: 1px solid #bfc8e9;
+  border: 1px solid var(--blue-edge);
   border-radius: .46rem;
   background: var(--card);
   color: var(--blue);
@@ -251,7 +252,7 @@
 }
 
 .business-tools button span { flex: none; }
-.business-tools button:hover { background: var(--light-blue); border-color: #8395db; }
+.business-tools button:hover { background: var(--light-blue); border-color: color-mix(in srgb, var(--blue) 58%, white); }
 #business-tools, #starter-options { scroll-margin-top: 4.2rem; }
 
 @media (max-width: 665px) {

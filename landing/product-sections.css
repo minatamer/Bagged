@@ -26,8 +26,9 @@
 .product-link:is(:hover, :focus-visible) span { transform: translate(2px, -2px); }
 
 .product-workspace {
-  background: var(--blue-dark);
-  color: var(--ticket);
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .product-workspace-grid {
@@ -38,25 +39,24 @@
 }
 
 .product-workspace h2 { font-size: clamp(2.6rem, 4.8vw, 4.9rem); }
-.product-workspace h2 em { display: block; color: var(--yellow); font-style: normal; }
-.product-workspace h2 + p { color: #e9e7f8; }
+.product-workspace h2 em { display: block; color: var(--blue); font-style: normal; }
+.product-workspace h2 + p { color: var(--muted); }
 
 .product-workspace-tools {
   margin: clamp(1.6rem, 3vw, 2.5rem) 0 .9rem;
-  border-top: 1px solid #f6efe24a;
+  border-top: 1px solid var(--rule);
 }
 
 .product-workspace-tools > div {
   display: grid;
   gap: .28rem;
   padding-block: .75rem;
-  border-bottom: 1px solid #f6efe24a;
+  border-bottom: 1px solid var(--rule);
 }
 
 .product-workspace-tools dt { font-size: .92rem; font-weight: 810; }
-.product-workspace-tools dd { margin: 0; color: #e9e7f8; font-size: .88rem; }
-.product-workspace .product-link { color: var(--yellow); }
-.product-workspace :focus-visible { outline-color: var(--yellow); }
+.product-workspace-tools dd { margin: 0; color: var(--muted); font-size: .88rem; }
+.product-workspace .product-link { color: var(--blue); }
 
 .product-workspace-figure {
   min-width: 0;
@@ -71,12 +71,12 @@
   border-radius: 9px;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 18px 36px #121c55a8, 0 0 0 1px #f6efe228;
+  box-shadow: 0 14px 30px #19244822, 0 0 0 1px var(--rule);
 }
 
 .product-workspace-figure figcaption {
   margin-top: .8rem;
-  color: #e9e7f8;
+  color: var(--muted);
   font-size: .83rem;
 }
 
@@ -170,8 +170,7 @@
   gap: 1.65rem 2.5rem;
 }
 
-.product-final .action { background: var(--blue-dark); color: var(--ticket); }
-.product-final .action:hover { background: var(--blue); }
+.product-final .action, .product-final .action:hover { background: var(--blue); color: var(--ticket); }
 
 [data-product-reveal].data-arrived {
   animation: product-section-arrive 690ms cubic-bezier(.18, .85, .28, 1) var(--product-delay, 0ms) backwards;

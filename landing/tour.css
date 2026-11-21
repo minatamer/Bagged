@@ -1,10 +1,10 @@
 .feature-tour {
-  --tour-dark: #151f43;
   --tour-light: #fff7e5;
-  --tour-muted: #ccd1e8;
+  --tour-muted: #eef0ff;
+  --tour-rule: #ffffff46;
   padding-block: clamp(55px, 8.8vw, 144px) clamp(60px, 8vw, 128px);
   color: var(--tour-light);
-  background: radial-gradient(ellipse at 100% 9%, #253877 0%, transparent 52%), var(--tour-dark);
+  background: var(--blue);
 }
 
 .tour-intro { max-width: 800px; margin-bottom: clamp(27px, 6vw, 78px); }
@@ -34,9 +34,9 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 5px;
-  border: 1px solid #9baded4d;
+  border: 1px solid var(--tour-rule);
   border-radius: 10px;
-  background: #111a38;
+  background: #ffffff12;
 }
 
 .tour-nav a {
@@ -54,7 +54,7 @@
 }
 
 .tour-nav a:hover { color: var(--tour-light); background: #ffffff13; }
-.tour-nav a[aria-current] { color: var(--tour-dark); background: var(--yellow); box-shadow: 0 2px 0 #6f481c; }
+.tour-nav a[aria-current] { color: var(--ink); background: var(--yellow); box-shadow: 0 2px 0 #6f481c; }
 .tour-nav a:active { box-shadow: inset 0 2px 0 #1e20467d; }
 .feature-tour :is(a,.tour-chapter):focus-visible { outline-color: var(--yellow); }
 
@@ -65,7 +65,7 @@
   margin: 6px 4px 0;
   overflow: hidden;
   border-radius: 2px;
-  background: #bdcdf536;
+  background: var(--tour-rule);
 }
 
 .tour-progress span {
@@ -83,7 +83,7 @@
   padding-block: clamp(29px, 5vw, 65px);
   min-width: 0;
   gap: 21px;
-  border-bottom: 1px solid #b2bdeb38;
+  border-bottom: 1px solid var(--tour-rule);
   scroll-margin-top: clamp(14px, 5svh, 45px);
 }
 
@@ -117,15 +117,15 @@
 .tour-stage {
   margin-top: 8px;
   padding: clamp(10px, 1.5vw, 18px);
-  border: 1px solid #879cd45c;
+  border: 1px solid var(--tour-rule);
   border-radius: 12px;
-  background: #0f1836;
-  box-shadow: 0 24px 46px #0f152878;
+  background: var(--blue);
+  box-shadow: 0 18px 32px #19244840;
 }
 
 .tour-stage-label {
   margin-bottom: 9px;
-  color: #c6d0f2;
+  color: var(--tour-muted);
   font: 700 .67rem/1.45 var(--mono);
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -141,20 +141,20 @@
   min-width: 0;
   isolation: isolate;
   overflow: hidden;
-  border: 1px solid #839ce67a;
+  border: 1px solid var(--tour-rule);
   border-radius: 9px;
   color: var(--ink);
   background:
     linear-gradient(#ffffff0f 1px, transparent 1px) 0 0 / 27px 27px,
     linear-gradient(90deg, #ffffff0f 1px, transparent 1px) 0 0 / 27px 27px,
-    radial-gradient(ellipse at 92% 7%, #687cda, transparent 67%), var(--blue);
+    radial-gradient(ellipse at 92% 7%, #ffffff24, transparent 67%), var(--blue);
 }
 
 .tour-scene::before {
   position: absolute;
   inset: 7px;
   z-index: -1;
-  border: 1px solid #d8e2ff32;
+  border: 1px solid #ffffff32;
   border-radius: 6px;
   content: "";
 }
@@ -213,7 +213,6 @@
 .tour-special-ticket > div { padding: clamp(7px, 1.65vw, 23px); }
 .tour-special-ticket h4 { margin-top: 5px; font-size: clamp(.9rem, 1.85vw, 2.05rem); }
 
-.tour-scene-pages { background-color: #27429d; }
 .tour-page-editor {
   inset: 10% 22% 26% 10%;
   padding: clamp(13px, 2.35vw, 33px);
@@ -232,7 +231,7 @@
   padding: clamp(9px, 1.85vw, 26px);
   rotate: 4deg;
   color: var(--tour-light);
-  background: #172649;
+  background: var(--ink);
 }
 
 .tour-nav-preview {
@@ -257,7 +256,7 @@
   font: 700 clamp(.5rem, .76vw, .69rem)/1.2 var(--mono);
 }
 
-.tour-browser-bar i { display: block; width: 5px; height: 5px; border-radius: 50%; background: #7984b1; }
+.tour-browser-bar i { display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--blue); opacity: .55; }
 .tour-browser-bar i:last-of-type { margin-right: 5px; }
 .tour-bakery-preview { display: grid; grid-template-columns: .83fr 1fr; min-height: 0; background: #903a31; color: var(--tour-light); }
 .tour-bakery-preview > div { align-self: center; padding: clamp(6px, 1.35vw, 20px); }
@@ -272,7 +271,7 @@
   border: 2px solid #131b3a;
   border-radius: 10px;
   rotate: 5deg;
-  background: #192343;
+  background: var(--ink);
 }
 
 .tour-phone-preview > p { padding: 4px 0 5px; color: var(--tour-light); font: 710 clamp(.5rem, .68vw, .65rem)/1.2 var(--mono); text-align: center; }
