@@ -334,7 +334,7 @@ h1, h2, h3, p { margin: 0; }
 .receipt {
   margin-bottom: clamp(28px, 5vw, 76px);
   background: var(--ticket);
-  animation: receipt-print 690ms 80ms cubic-bezier(.22,.7,.22,1) backwards;
+  animation: receipt-arrival 340ms cubic-bezier(.19,.78,.28,1) backwards;
 }
 
 .receipt::after {
@@ -350,18 +350,17 @@ h1, h2, h3, p { margin: 0; }
 .customer-menu {
   background: #fff2d8;
   border: 1px solid #cdb187;
-  animation: menu-unfold 740ms 285ms cubic-bezier(.22,.7,.22,1) backwards;
+  animation: menu-arrival 360ms 45ms cubic-bezier(.19,.78,.28,1) backwards;
 }
 
-@keyframes receipt-print {
-  from { clip-path: inset(0 0 94% 0); transform: translateY(-24px) rotate(-3deg); }
-  82% { clip-path: inset(0 0 -6px 0); }
-  to { clip-path: inset(0 0 -6px 0); transform: none; }
+@keyframes receipt-arrival {
+  from { transform: translateY(-11px) rotate(-1.5deg); }
+  to { transform: none; }
 }
 
-@keyframes menu-unfold {
-  from { clip-path: inset(0 88% 0 0); transform: translate(19px, 17px) rotate(4deg); }
-  to { clip-path: inset(0); transform: none; }
+@keyframes menu-arrival {
+  from { transform: translate(-10px, 6px) rotate(1.5deg); }
+  to { transform: none; }
 }
 
 .paper-label {
@@ -475,9 +474,10 @@ h1, h2, h3, p { margin: 0; }
 }
 
 .customer-menu output {
+  --price-inset: 7px;
   display: inline-block;
-  min-width: 6.75ch;
-  padding: 4px 7px;
+  min-width: calc(9ch + 2 * var(--price-inset));
+  padding: 4px var(--price-inset);
   border-radius: 3px;
   background: #f0dfbc;
   color: #372615;
@@ -591,7 +591,7 @@ h1, h2, h3, p { margin: 0; }
     font-size: clamp(1.125rem, 5.5vw, 1.8rem);
   }
   .dish-note { margin-bottom: 8px; font-size: .69rem; }
-  .customer-menu output { padding-inline: 5px; font-size: .75rem; }
+  .customer-menu output { --price-inset: 5px; font-size: .75rem; }
   .transfer { left: 50%; bottom: calc(var(--stage-inset) + 69px); width: 24px; height: 24px; }
   .transfer svg { width: 15px; height: 15px; }
 }

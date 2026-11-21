@@ -46,3 +46,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-022](BAG-022-full-motion.md) | Ship and verify full animations without preference branches | BAG-021 | Desktop, phone and release checks passed |
 | [BAG-023](BAG-023-landing-tour.md) | Demonstrate real menu edits and explain the product in a six-section landing | BAG-022 | Desktop, phone and release checks passed |
 | [BAG-024](BAG-024-business-starters.md) | Offer the Bakery and a blank WordPress starter with guided tours | BAG-023 | Both starters and tours checked locally |
+| [BAG-025](BAG-025-hero-handoff-timing.md) | Keep hero cards readable and update the price on landing | BAG-023 | Desktop, phone and release checks passed |

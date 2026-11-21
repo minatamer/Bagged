@@ -17,7 +17,6 @@ let cents = parsePrice(price.value);
 let priceAnimation;
 let transferAnimation;
 let ticketAnimation;
-let playedHandoff = false;
 
 function parsePrice(value) {
   if (!/^(?:\d{1,3}(?:\.\d{0,2})?|\.\d{1,2})$/.test(value.trim())) return null;
@@ -39,50 +38,66 @@ function updateButtons() {
   increase.setAttribute("aria-disabled", String(cents === maximum));
 }
 
-function handoff() {
-  playedHandoff = true;
+function landPrice(value) {
+  if (customerPrice.value !== value) customerPrice.value = value;
+  priceAnimation = customerPrice.animate?.(
+    [
+      { backgroundColor: "#ffcd62", transform: "translateY(2px) scale(.96)" },
+      { backgroundColor: "#ffcd62", transform: "translateY(-3px) scale(1.08)", offset: .32 },
+      { backgroundColor: "#f0dfbc", transform: "none" },
+    ],
+    { duration: 360, easing: "cubic-bezier(.24,.77,.23,1)" },
+  );
+}
+
+function handoff(isReplay = false) {
+  const value = `US$${dollars(cents)}`;
   priceAnimation?.cancel();
   transferAnimation?.cancel();
+  ticketAnimation?.cancel();
+  ticketAnimation = null;
+  if (!isReplay && customerPrice.value === value) {
+    ticket.hidden = true;
+    return;
+  }
+  if (!ticket.animate) {
+    landPrice(value);
+    return;
+  }
+
   for (const paper of [receipt, customerMenu]) {
     for (const animation of paper.getAnimations?.() ?? []) animation.finish();
   }
-  if (ticket.animate) {
-    ticketAnimation?.cancel();
-    ticket.textContent = customerPrice.value;
-    ticket.hidden = false;
+  ticket.textContent = value;
+  ticket.hidden = false;
 
-    const stage = showcase.getBoundingClientRect();
-    const origin = price.getBoundingClientRect();
-    const destination = customerPrice.getBoundingClientRect();
-    const ticketBounds = ticket.getBoundingClientRect();
-    const left = stage.left + showcase.clientLeft + ticketBounds.width / 2;
-    const top = stage.top + showcase.clientTop + ticketBounds.height / 2;
-    const startX = origin.left + origin.width / 2 - left;
-    const startY = origin.top + origin.height / 2 - top;
-    const endX = destination.left + destination.width / 2 - left;
-    const endY = destination.top + destination.height / 2 - top;
-    const middleX = (startX + endX) / 2;
-    const middleY = Math.min(startY, endY) - Math.min(stage.height * .13, 57);
+  const stage = showcase.getBoundingClientRect();
+  const origin = price.getBoundingClientRect();
+  const destination = customerPrice.getBoundingClientRect();
+  const ticketBounds = ticket.getBoundingClientRect();
+  const left = stage.left + showcase.clientLeft + ticketBounds.width / 2;
+  const top = stage.top + showcase.clientTop + ticketBounds.height / 2;
+  const startX = origin.left + origin.width / 2 - left;
+  const startY = origin.top + origin.height / 2 - top;
+  const endX = destination.left + destination.width / 2 - left;
+  const endY = destination.top + destination.height / 2 - top;
+  const middleX = (startX + endX) / 2;
+  const middleY = Math.min(startY, endY) - Math.min(stage.height * .13, 57);
 
-    const flight = ticket.animate([
-      { transform: `translate(${startX}px, ${startY}px) rotate(-10deg) scale(.73)` },
-      { transform: `translate(${middleX}px, ${middleY}px) rotate(12deg) scale(1.08)`, offset: .48 },
-      { transform: `translate(${endX}px, ${endY}px) rotate(0) scale(.85)` },
-    ], { duration: 720, easing: "cubic-bezier(.32,.03,.22,1)", fill: "both" });
-    ticketAnimation = flight;
-    flight.finished.then(() => {
-      if (ticketAnimation === flight) ticket.hidden = true;
-    }, () => {});
-  }
+  const flight = ticket.animate([
+    { transform: `translate(${startX}px, ${startY}px) rotate(-10deg) scale(.73)` },
+    { transform: `translate(${middleX}px, ${middleY}px) rotate(12deg) scale(1.08)`, offset: .48 },
+    { transform: `translate(${endX}px, ${endY}px) rotate(0) scale(.85)` },
+  ], { duration: 650, easing: "cubic-bezier(.32,.03,.22,1)", fill: "both" });
+  ticketAnimation = flight;
+  flight.finished.then(() => {
+    if (ticketAnimation !== flight) return;
+    ticket.hidden = true;
+    ticketAnimation = null;
+    flight.cancel();
+    landPrice(value);
+  }, () => {});
 
-  priceAnimation = customerPrice.animate?.(
-    [
-      { backgroundColor: "#f0dfbc", transform: "translateY(0)" },
-      { backgroundColor: "#ffcd62", transform: "translateY(-7px) scale(1.12)", offset: .38 },
-      { backgroundColor: "#f0dfbc", transform: "translateY(0)" },
-    ],
-    { delay: ticket.animate ? 650 : 95, duration: 460, easing: "cubic-bezier(.24,.77,.23,1)" },
-  );
   transferAnimation = transfer.animate?.(
     [
       { transform: "translate(-50%, -50%) translateX(-5px)", boxShadow: "0 0 0 0 #ffcd62a6" },
@@ -96,7 +111,6 @@ function handoff() {
 function publishPrice(nextPrice) {
   if (nextPrice === cents) return;
   cents = nextPrice;
-  customerPrice.value = `US$${dollars(cents)}`;
   updateButtons();
   handoff();
 }
@@ -110,7 +124,6 @@ function stepPrice(delta) {
 }
 
 price.addEventListener("input", () => {
-  playedHandoff = true;
   const nextPrice = parsePrice(price.value);
   if (nextPrice === null) {
     if (price.value) setFeedback(false);
@@ -135,10 +148,7 @@ updateButtons();
 document.querySelector("#sample-static").hidden = true;
 document.querySelector("#sample-controls").hidden = false;
 replay.hidden = false;
-replay.addEventListener("click", handoff);
-customerMenu.addEventListener("animationend", event => {
-  if (event.animationName === "menu-unfold" && !playedHandoff) handoff();
-}, { once: true });
+replay.addEventListener("click", () => handoff(true));
 
 if ("IntersectionObserver" in window) {
   const observer = new IntersectionObserver(entries => {
