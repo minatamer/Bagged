@@ -100,7 +100,7 @@ function bagged_workspace_preview_pages(string $starter): array {
         if (isset($seen[$path])) {
             continue;
         }
-        $title = trim($page->post_title);
+        $title = wp_specialchars_decode(trim($page->post_title), ENT_QUOTES);
         $choices[] = ['label' => $title !== '' ? $title : __('Untitled page', 'food-site'), 'path' => $path];
         $seen[$path] = true;
     }
@@ -139,7 +139,7 @@ function bagged_workspace_state(): array {
     }
     return [
         'starter' => $starter,
-        'name' => get_bloginfo('name', 'raw'),
+        'name' => wp_specialchars_decode(get_bloginfo('name', 'raw'), ENT_QUOTES),
         'pages' => $pages,
         'items' => $items,
         'previewPages' => bagged_workspace_preview_pages($starter),
