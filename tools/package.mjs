@@ -1,0 +1,178 @@
+import { createHash } from 'node:crypto';
+import { cp, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, writeFile } from 'node:fs/promises';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Uint8ArrayReader, Uint8ArrayWriter, ZipWriter } from '@zip.js/zip.js';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const local = join(root, '.local');
+const pins = JSON.parse(await readFile(join(root, 'tools/wordpress-versions.json')));
+const bakery = JSON.parse(await readFile(join(root, 'fixtures/bakery.json')));
+const manifest = JSON.parse(await readFile(join(root, 'package.json')));
+const clientVersion = manifest.devDependencies['@wp-playground/client'];
+const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+const toUrlPath = path => path.split(sep).join('/');
+
+async function exists(path) {
+  return lstat(path).then(info => info.isDirectory(), error => {
+    if (error.code === 'ENOENT') return false;
+    throw error;
+  });
+}
+
+async function walk(directory) {
+  const paths = [];
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) paths.push(...await walk(path));
+    else if (entry.isFile()) paths.push(path);
+    else throw new Error(`Unsupported filesystem entry in ${directory}`);
+  }
+  return paths.sort();
+}
+
+async function zip(entries) {
+  const writer = new ZipWriter(new Uint8ArrayWriter(), { useWebWorkers: false });
+  const date = new Date('2025-01-01T12:00:00Z');
+  for (const [name, source] of entries) {
+    await writer.add(name, new Uint8ArrayReader(new Uint8Array(await readFile(source))), {
+      lastModDate: date, creationDate: date, lastAccessDate: date, extendedTimestamp: false,
+    });
+  }
+  return writer.close();
+}
+
+async function collect(source, prefix = '') {
+  return (await walk(source)).map(path => [prefix + toUrlPath(relative(source, path)), path]);
+}
+
+function publicAsset(path) {
+  return /^(wp-content\/(?:themes\/food-site|plugins\/elementor\/assets|uploads\/(?:elementor\/css|\d{4}\/\d{2}))\/|wp-includes\/(?:js|blocks|css)\/)/.test(path)
+    && /\.(?:css|m?js|jpe?g|webp|png|gif|avif|svg|woff2?|ttf|eot)$/i.test(path);
+}
+
+function lintHtml(buffer, file) {
+  const html = buffer.toString('utf8');
+  if (!/<main\s[^>]*id=["']content["']/i.test(html) || /id=["']wpadminbar|playground_auto_login|wp-login\.php/i.test(html)) {
+    throw new Error(`Unexpected public markup in ${file}`);
+  }
+  return html
+    .replace(/<link\b[^>]*rel=["'](?:alternate|https:\/\/api\.w\.org\/|EditURI|pingback|shortlink)["'][^>]*>\s*/gi, '')
+    .replace(/<link\b[^>]*wp-json[^>]*>\s*/gi, '')
+    .replace(/<meta\b[^>]*name=["'](?:generator|robots)["'][^>]*>\s*/gi, '');
+}
+
+async function staticRelease(source, destination) {
+  const htmlPages = [
+    'index.html', 'menu/index.html', 'visit/index.html', 'specials/index.html', '404.html',
+    ...bakery.specials.map(special => `specials/${special.slug}/index.html`),
+  ];
+  // Additional published Specials may be exported with a client adaptation.
+  const additional = (await readdir(join(source, 'specials'), { withFileTypes: true }))
+    .filter(entry => entry.isDirectory() && /^[a-z0-9-]+$/.test(entry.name))
+    .map(entry => `specials/${entry.name}/index.html`);
+  const expected = new Set([...htmlPages.filter(file => !file.startsWith('specials/') || file === 'specials/index.html'), ...additional]);
+  for (const path of expected) {
+    const html = lintHtml(await readFile(join(source, path)), path);
+    await mkdir(dirname(join(destination, path)), { recursive: true });
+    await writeFile(join(destination, path), html);
+  }
+  for (const path of await walk(source)) {
+    const key = toUrlPath(relative(source, path));
+    if (publicAsset(key)) {
+      await mkdir(dirname(join(destination, key)), { recursive: true });
+      await cp(path, join(destination, key));
+    }
+  }
+  return [...expected].map(path => path === '404.html' ? '/404.html' : '/' + path.slice(0, -10)).sort();
+}
+
+function createBlueprint(release) {
+  const item = name => ({
+    resource: 'url',
+    url: `__BAGGED_ORIGIN__/editor/releases/${release}/${name}`,
+  });
+  return {
+    preferredVersions: { php: pins.php, wp: pins.wordpress },
+    landingPage: '/wp-admin/',
+    features: { networking: false },
+    steps: [
+      {
+        step: 'installTheme', themeData: item('food-site.zip'),
+        options: { activate: true },
+      },
+      {
+        step: 'installPlugin', pluginData: item('food-site-core.zip'),
+        options: { activate: true },
+      },
+      {
+        step: 'installPlugin', pluginData: item('elementor.zip'),
+        options: { activate: true },
+      },
+      { step: 'unzip', zipFile: item('bakery-fixtures.zip'), extractToPath: '/' },
+      { step: 'runPHP', code: '<?php require "/bagged-layouts/seed-site.php";', progress: { caption: 'Seeding the Bakery' } },
+      { step: 'login' },
+    ],
+  };
+}
+
+const exportRoot = resolve((await readFile(join(local, 'latest-export.txt'), 'utf8')).trim());
+if (!/^export-[a-zA-Z0-9]+$/.test(relative(local, exportRoot)) || await realpath(exportRoot) !== exportRoot) {
+  throw new Error('Expected a current owned Simply Static export under .local.');
+}
+const sources = [
+  ...await collect(join(root, 'wp-content/themes/food-site'), 'food-site/'),
+  ...await collect(join(root, 'wp-content/plugins/food-site-core'), 'food-site-core/'),
+  ...await collect(join(root, 'design'), 'bagged-design/'),
+  ...await collect(join(root, 'elementor'), 'bagged-layouts/'),
+  ...await collect(join(root, 'fixtures'), 'bagged-fixtures/'),
+  ...await collect(join(root, 'playground'), 'guide/'),
+  ['bagged-layouts/seed-site.php', join(root, 'tools/seed-site.php')],
+  ['runtime.json', join(root, 'tools/wordpress-versions.json')],
+  ['package-lock.json', join(root, 'package-lock.json')],
+];
+const hashes = await Promise.all(sources.map(async ([name, path]) => [name, digest(await readFile(path))]));
+const sourceRevision = digest(JSON.stringify(hashes));
+const release = sourceRevision.slice(0, 16);
+const candidate = await mkdtemp(join(local, 'release-'));
+const bakeryRoot = join(candidate, 'bakery');
+const editorRoot = join(candidate, 'portfolio-demo');
+const resources = join(editorRoot, 'releases', release);
+const sdk = join(root, 'node_modules', '@wp-playground', 'client');
+const sdkRoot = join(resources, 'client');
+await mkdir(sdkRoot, { recursive: true });
+
+const routes = await staticRelease(exportRoot, bakeryRoot);
+await cp(join(root, 'playground'), editorRoot, { recursive: true });
+for (const name of await readdir(sdk)) {
+  if (name.endsWith('.js') || name === 'LICENSE') await cp(join(sdk, name), join(sdkRoot, name));
+}
+const elementor = await readFile(join(local, 'packages', `elementor.${pins.plugins.elementor.version}.zip`));
+if (digest(elementor) !== pins.plugins.elementor.sha256) throw new Error('Elementor package had an unexpected hash.');
+await writeFile(join(resources, 'elementor.zip'), elementor);
+for (const [filename, predicate] of [
+  ['food-site.zip', key => key.startsWith('food-site/')],
+  ['food-site-core.zip', key => key.startsWith('food-site-core/')],
+  ['bakery-fixtures.zip', key => key.startsWith('bagged-') && !key.endsWith('/README.md')],
+]) {
+  await writeFile(join(resources, filename), await zip(sources.filter(([key]) => predicate(key))));
+}
+await writeFile(join(resources, 'blueprint.json'), JSON.stringify(createBlueprint(release)));
+
+const binaries = await Promise.all((await walk(candidate)).map(async path => {
+  const buffer = await readFile(path);
+  if (buffer.length >= 32 * 1024 * 1024) throw new Error(`${path} exceeds 32 MiB.`);
+  return [toUrlPath(relative(candidate, path)), { bytes: buffer.length, sha256: digest(buffer) }];
+}));
+await writeFile(join(candidate, 'release.json'), JSON.stringify({
+  release, sourceRevision, routes, clientVersion, files: Object.fromEntries(binaries),
+}, null, 2) + '\n');
+
+const dist = join(root, 'dist');
+if (await exists(dist)) {
+  if (await realpath(dist) !== dist) throw new Error('Refusing a redirected release output.');
+  const previous = await mkdtemp(join(local, 'previous-'));
+  await rename(dist, join(previous, 'dist'));
+}
+await rename(candidate, dist);
+console.log(`Built Bakery and editor guide release ${release} with ${routes.length} Bakery routes.`);

@@ -1,0 +1,5 @@
+**
+!tools/
+!tools/serve.mjs
+!dist/
+!dist/**

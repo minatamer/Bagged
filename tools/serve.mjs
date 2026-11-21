@@ -1,0 +1,201 @@
+import { createServer } from 'node:http';
+import { createReadStream } from 'node:fs';
+import { readFile, stat } from 'node:fs/promises';
+import { extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Readable } from 'node:stream';
+
+const root = fileURLToPath(new URL('../dist/', import.meta.url));
+const bakery = join(root, 'bakery');
+const editor = join(root, 'portfolio-demo');
+const receipt = JSON.parse(await readFile(join(root, 'release.json')));
+const resourcePrefix = `/editor/releases/${receipt.release}/`;
+const blueprint = resourcePrefix + 'blueprint.json';
+const testing = process.argv.includes('--local') && !process.env.K_SERVICE;
+const container = Boolean(process.env.K_SERVICE || process.env.BAGGED_CONTAINER === '1');
+const port = Number(process.env.PORT || 46235);
+const configured = process.env.BAGGED_GUIDE_ORIGIN || (testing ? `http://localhost:${port}` : '');
+const parsedOrigin = configured ? new URL(configured) : null;
+if (parsedOrigin && (parsedOrigin.origin !== configured || (!testing && parsedOrigin.protocol !== 'https:'))) {
+  throw new Error('BAGGED_GUIDE_ORIGIN must be a bare origin. The hosted guide requires HTTPS.');
+}
+const origin = parsedOrigin?.origin || '';
+const key = process.env.BAGGED_TURNSTILE_SITE_KEY || '';
+const sitekey = /^[A-Za-z0-9_-]{1,120}$/.test(key) ? key : '';
+const secret = process.env.BAGGED_TURNSTILE_SECRET;
+const officialPlayground = 'https://playground.wordpress.net';
+const wordpressSandbox = 'https://wpsandbox.wordpress.net';
+const verification = 'https://challenges.cloudflare.com';
+const resourceOrigins = new Set([officialPlayground, wordpressSandbox]);
+const routeFiles = new Map(receipt.routes.map(route => [route, route === '/404.html'
+  ? '404.html' : route.slice(1) + 'index.html']));
+const contentTypes = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.gif': 'image/gif',
+  '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.eot': 'application/vnd.ms-fontobject',
+  '.json': 'application/json; charset=utf-8', '.zip': 'application/zip',
+};
+const baseCsp = "default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'";
+const bakeryCsp = baseCsp + "; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'";
+const guideCsp = baseCsp + `; img-src 'self' data:; style-src 'self'; script-src 'self' ${verification}; font-src 'self'; connect-src 'self' ${verification}; frame-src ${officialPlayground} ${wordpressSandbox} ${verification}`;
+const guideHtml = (await readFile(join(editor, 'index.html'), 'utf8'))
+  .replace('__BAGGED_LOCAL__', testing ? 'yes' : 'no')
+  .replace('__BAGGED_SITEKEY__', sitekey);
+const blueprintTemplate = await readFile(join(editor, blueprint.slice(8)), 'utf8');
+
+function respond(response, status, body, type = 'text/plain; charset=utf-8') {
+  response.writeHead(status, { 'Content-Type': type, 'Content-Length': Buffer.byteLength(body) });
+  response.end(body);
+}
+
+function json(response, status, data) {
+  return respond(response, status, JSON.stringify(data), contentTypes['.json']);
+}
+
+async function bounded(readable, bound) {
+  const result = [];
+  let length = 0;
+  for await (const chunk of readable.iterator({ destroyOnReturn: false })) {
+    length += chunk.length;
+    if (length > bound) {
+      readable.resume();
+      return null;
+    }
+    result.push(chunk);
+  }
+  return Buffer.concat(result, length).toString('utf8');
+}
+
+async function validateToken(token) {
+  if (testing) return token === 'bagged-local-test';
+  const result = await fetch(verification + '/turnstile/v0/siteverify', {
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(4500),
+    body: new URLSearchParams({ secret, response: token }),
+  });
+  if (!result.ok || !result.body) throw new Error('Verification service unavailable');
+  const raw = await bounded(Readable.fromWeb(result.body), 8192);
+  if (raw === null) throw new Error('Verification response exceeded its bound');
+  const data = JSON.parse(raw);
+  return data.success === true && data.hostname === parsedOrigin.hostname && data.action === 'editor_start';
+}
+
+async function verifyStart(request, response) {
+  response.setHeader('Cache-Control', 'no-store');
+  if (request.method !== 'POST') {
+    response.setHeader('Allow', 'POST');
+    return json(response, 405, { error: 'method' });
+  }
+  if (!origin || (!testing && !(sitekey && secret))) return json(response, 503, { error: 'unavailable' });
+  if (request.headers.origin !== origin) return json(response, 403, { error: 'origin' });
+  const type = request.headers['content-type']?.split(';', 1)[0].trim();
+  if (type !== 'application/json') return json(response, 415, { error: 'content_type' });
+  if (Number(request.headers['content-length']) > 3072) return json(response, 413, { error: 'size' });
+  const raw = await bounded(request, 3072);
+  if (raw === null) return json(response, 413, { error: 'size' });
+  let data;
+  try { data = JSON.parse(raw); } catch { return json(response, 400, { error: 'request' }); }
+  if (typeof data?.token !== 'string' || !data.token.trim() || data.token.length > 2048) {
+    return json(response, 400, { error: 'proof' });
+  }
+  try {
+    if (!(await validateToken(data.token))) return json(response, 403, { error: 'verification' });
+  } catch {
+    return json(response, 503, { error: 'unavailable' });
+  }
+  const fallback = new URL(officialPlayground);
+  fallback.searchParams.set('storage', 'temp');
+  fallback.searchParams.set('can-save', 'no');
+  fallback.searchParams.set('blueprint-url', origin + blueprint);
+  return json(response, 200, {
+    blueprint, client: resourcePrefix + 'client/index.js', fallback: fallback.href,
+  });
+}
+
+function securityHeaders(response, scope) {
+  response.setHeader('X-Content-Type-Options', 'nosniff');
+  response.setHeader('Referrer-Policy', 'no-referrer');
+  response.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  response.setHeader('Content-Security-Policy', scope ? guideCsp : bakeryCsp);
+  response.setHeader('Cache-Control', 'no-cache');
+  if (parsedOrigin?.protocol === 'https:' && process.env.K_SERVICE) {
+    response.setHeader('Strict-Transport-Security', 'max-age=31536000');
+  }
+  if (scope) response.setHeader('X-Robots-Tag', 'noindex, nofollow');
+}
+
+async function sendFile(request, response, scope, key, status = 200) {
+  const group = scope ? 'portfolio-demo' : 'bakery';
+  const asset = receipt.files[`${group}/${key}`];
+  if (!asset) return false;
+  const file = join(scope ? editor : bakery, key);
+  const information = await stat(file);
+  const headers = {
+    'Content-Type': contentTypes[extname(file)] || 'application/octet-stream',
+    'Content-Length': information.size,
+    ETag: `"${asset.sha256}"`,
+  };
+  if (request.headers['if-none-match'] === headers.ETag && status === 200) {
+    response.writeHead(304, { ETag: headers.ETag }).end();
+    return true;
+  }
+  response.writeHead(status, headers);
+  if (request.method === 'HEAD') response.end();
+  else createReadStream(file).on('error', () => response.destroy()).pipe(response);
+  return true;
+}
+
+const server = createServer(async (request, response) => {
+  response.on('error', () => {});
+  try {
+    const path = request.url.split('?', 1)[0];
+    const scope = path === '/editor' || path.startsWith('/editor/');
+    securityHeaders(response, scope);
+    if (!/^\/[a-zA-Z0-9_.@()+!\/-]*$/.test(path) || path.includes('//') || /(?:^|\/)\.{1,2}(?:\/|$)/.test(path)) {
+      return respond(response, 400, 'Invalid path');
+    }
+    if (path === '/editor/start') return await verifyStart(request, response);
+    if (!['GET', 'HEAD'].includes(request.method)) {
+      response.setHeader('Allow', 'GET, HEAD');
+      return respond(response, 405, 'Method not allowed');
+    }
+    if (path === '/editor' || routeFiles.has(path + '/')) {
+      response.writeHead(308, { Location: path + '/' }).end();
+      return;
+    }
+    if (path === '/editor/') return respond(response, 200, guideHtml, contentTypes['.html']);
+    if (path.startsWith(resourcePrefix)) {
+      response.setHeader('Vary', 'Origin');
+      if (resourceOrigins.has(request.headers.origin)) {
+        response.setHeader('Access-Control-Allow-Origin', request.headers.origin);
+      }
+      response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      if (path === blueprint) {
+        if (!origin) {
+          response.setHeader('Cache-Control', 'no-store');
+          return json(response, 503, { error: 'unavailable' });
+        }
+        return respond(response, 200, blueprintTemplate.replaceAll('__BAGGED_ORIGIN__', origin), contentTypes['.json']);
+      }
+    }
+    if (scope) {
+      const guideAsset = path.startsWith(resourcePrefix) || ['/editor/guide.css', '/editor/guide.mjs'].includes(path);
+      if (guideAsset && await sendFile(request, response, true, path.slice(8))) return;
+      response.setHeader('Cache-Control', 'no-cache');
+      return respond(response, 404, 'Guide resource not found');
+    }
+    const file = routeFiles.get(path) || path.slice(1);
+    if (file && await sendFile(request, response, false, file, path === '/404.html' ? 404 : 200)) return;
+    await sendFile(request, response, false, '404.html', 404);
+  } catch {
+    if (response.headersSent) response.destroy();
+    else respond(response, 500, 'The page could not be served');
+  }
+});
+
+server.requestTimeout = 10_000;
+server.headersTimeout = 8000;
+server.listen(port, testing || !container ? '127.0.0.1' : '0.0.0.0', () => {
+  console.log(`Bagged release ${receipt.release} is listening on port ${port}.`);
+});
