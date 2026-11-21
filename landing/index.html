@@ -26,57 +26,59 @@
     </nav>
   </header>
   <main id="main">
-    <section class="hero shell" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <h1 id="hero-title">A better site is <em>on the menu.</em></h1>
-        <p>Build a restaurant website with WordPress. Make the menu, photos, and pages yours.</p>
-        <div class="hero-actions">
-          <a class="action" href="/editor/">
-            Open the demo
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5"/></svg>
-          </a>
-          <a class="text-link sample-link" href="/bakery/">
-            Sample bakery
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M7 5h8v8"/></svg>
-          </a>
+    <div class="hero-band">
+      <section class="hero shell" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <h1 id="hero-title">A better site is <em>on the menu.</em></h1>
+          <p>Build a restaurant website with WordPress. Make the menu, photos, and pages yours.</p>
+          <div class="hero-actions">
+            <a class="action" href="/editor/">
+              Open the demo
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5"/></svg>
+            </a>
+            <a class="text-link sample-link" href="/bakery/">
+              Sample bakery
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M7 5h8v8"/></svg>
+            </a>
+          </div>
         </div>
-      </div>
 
-      <div class="showcase" aria-labelledby="showcase-title">
-        <img class="showcase-photo" src="/landing/country-sourdough.jpg" alt="" width="1122" height="1402" fetchpriority="high">
-        <h2 class="showcase-title" id="showcase-title">Try a menu edit</h2>
+        <div class="showcase" aria-labelledby="showcase-title">
+          <img class="showcase-photo" src="/landing/country-sourdough.jpg" alt="" width="1122" height="1402" fetchpriority="high">
+          <h2 class="showcase-title" id="showcase-title">Try a menu edit</h2>
 
-        <div class="receipt">
-          <p class="paper-label">Menu editor</p>
-          <p class="receipt-item">Country Sourdough</p>
-          <div id="sample-controls" hidden>
-            <label class="control-label" for="sample-price">Price in USD</label>
-            <div class="stepper">
-              <button id="price-down" type="button" aria-label="Lower price by 50 cents">−</button>
-              <input id="sample-price" type="text" inputmode="decimal" value="8.50" maxlength="6" aria-describedby="price-feedback" autocomplete="off" spellcheck="false">
-              <button id="price-up" type="button" aria-label="Raise price by 50 cents">+</button>
+          <div class="receipt">
+            <p class="paper-label">Menu editor</p>
+            <p class="receipt-item">Country Sourdough</p>
+            <div id="sample-controls" hidden>
+              <label class="control-label" for="sample-price">Price in USD</label>
+              <div class="stepper">
+                <button id="price-down" type="button" aria-label="Lower price by 50 cents">−</button>
+                <input id="sample-price" type="text" inputmode="decimal" value="8.50" maxlength="6" aria-describedby="price-feedback" autocomplete="off" spellcheck="false">
+                <button id="price-up" type="button" aria-label="Raise price by 50 cents">+</button>
+              </div>
+              <p class="price-feedback" id="price-feedback" aria-live="polite">Type a price or use + and −.</p>
             </div>
-            <p class="price-feedback" id="price-feedback" aria-live="polite">Type a price or use + and −.</p>
+            <div id="sample-static">
+              <p class="control-label">Price in USD</p>
+              <p class="sample-static-price">8.50</p>
+              <noscript><p class="price-feedback">Price editing needs JavaScript.</p></noscript>
+            </div>
           </div>
-          <div id="sample-static">
-            <p class="control-label">Price in USD</p>
-            <p class="sample-static-price">8.50</p>
-            <noscript><p class="price-feedback">Price editing needs JavaScript.</p></noscript>
+
+          <span class="transfer" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+          </span>
+
+          <div class="customer-menu">
+            <p class="paper-label">Customer menu</p>
+            <h3>Country Sourdough</h3>
+            <p class="dish-note">Slow-fermented with a crackling crust and a softly tangy crumb.</p>
+            <output id="menu-price" for="sample-price" aria-label="Customer menu price">US$8.50</output>
           </div>
         </div>
-
-        <span class="transfer" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
-        </span>
-
-        <div class="customer-menu">
-          <p class="paper-label">Customer menu</p>
-          <h3>Country Sourdough</h3>
-          <p class="dish-note">Slow-fermented with a crackling crust and a softly tangy crumb.</p>
-          <output id="menu-price" for="sample-price" aria-label="Customer menu price">US$8.50</output>
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
 
     <section class="workflow shell" id="how-it-works" aria-labelledby="workflow-title">
       <div class="workflow-intro">

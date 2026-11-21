@@ -4,6 +4,7 @@ const decrease = document.querySelector("#price-down");
 const increase = document.querySelector("#price-up");
 const feedback = document.querySelector("#price-feedback");
 const transfer = document.querySelector(".transfer");
+const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
 const minimum = 0;
 const maximum = 99999;
 const step = 50;
@@ -39,14 +40,27 @@ function publishPrice(nextPrice) {
   updateButtons();
 
   priceAnimation?.cancel();
+  const reduceMotion = motionPreference.matches;
   priceAnimation = customerPrice.animate?.(
-    [{ backgroundColor: "#ffcd62", transform: "translateY(-3px)" }, { backgroundColor: "#f0dfbc", transform: "translateY(0)" }],
-    { duration: 430, easing: "cubic-bezier(.2,.8,.3,1)" },
+    reduceMotion
+      ? [{ backgroundColor: "#ffcd62" }, { backgroundColor: "#f0dfbc" }]
+      : [
+        { backgroundColor: "#fff5d5", transform: "translateY(0)" },
+        { backgroundColor: "#ffcd62", transform: "translateY(-4px)", offset: .32 },
+        { backgroundColor: "#f0dfbc", transform: "translateY(0)" },
+      ],
+    { duration: reduceMotion ? 220 : 540, easing: "cubic-bezier(.2,.8,.3,1)" },
   );
   transferAnimation?.cancel();
   transferAnimation = transfer.animate?.(
-    [{ transform: "translate(-50%, -50%) translateX(-4px)" }, { transform: "translate(-50%, -50%) translateX(4px)", offset: .45 }, { transform: "translate(-50%, -50%)" }],
-    { duration: 370, easing: "ease-out" },
+    reduceMotion
+      ? [{ backgroundColor: "#fff5d5" }, { backgroundColor: "#ffcd62" }]
+      : [
+        { transform: "translate(-50%, -50%) translateX(-5px)" },
+        { transform: "translate(-50%, -50%) translateX(7px)", offset: .42 },
+        { transform: "translate(-50%, -50%)" },
+      ],
+    { duration: reduceMotion ? 200 : 400, easing: "ease-out" },
   );
 }
 
@@ -75,7 +89,23 @@ price.addEventListener("blur", () => {
 });
 decrease.addEventListener("click", () => stepPrice(-step));
 increase.addEventListener("click", () => stepPrice(step));
+price.closest(".receipt").addEventListener("focusin", event => {
+  for (const animation of event.currentTarget.getAnimations?.() ?? []) animation.finish();
+}, { once: true });
 
 updateButtons();
 document.querySelector("#sample-static").hidden = true;
 document.querySelector("#sample-controls").hidden = false;
+
+if ("IntersectionObserver" in window) {
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add("is-in-view");
+      observer.unobserve(entry.target);
+    }
+  }, { threshold: .16 });
+  for (const section of document.querySelectorAll(".workflow-intro, .workflow-grid section, .closing-card img, .closing-copy h2")) {
+    observer.observe(section);
+  }
+}
