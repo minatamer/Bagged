@@ -22,6 +22,8 @@ The failure rehearsal moved an existing private test release aside, induced an a
 
 Audit the locally packaged release using STRIDE and relevant provider and dependency guidance. Record substantial findings and careful fixes in a technical Markdown report and a short, severity-ranked PM HTML. Keep live Cloud Run, DNS, cost, credential and provider tests explicit. Run only fixes selected through the security review decision.
 
+The two local fixes passed the archive, native startup and provider-capacity checks. [Technical security review](../validation/BAG-007-security.md) · [PM review](../validation/BAG-007-security.html)
+
 ## Future edits
 
 Check the native editor, public route content, both package roots and guest states through the normal entry points. Preserve the tested pending, failure and recovery paths, visual focus, clean export, reviewed public source and private diagnostic logs. Return friendly statuses to visitors. Keep authoring copies and full backups private. Recheck the pinned runtime, responsive behavior, asset closure, Start admission and release boundary after material changes.

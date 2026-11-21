@@ -11,7 +11,7 @@ The [blueprint](../WORDPRESS_DEMO.md) owns product and acceptance decisions. Use
 | [BAG-004](BAG-004-editor-guide.md) | Guided Elementor and WordPress edits with real preview, recovery and reset | Tested temporary runtime from BAG-001 and BAG-003 starting content | Local guide and temporary saves checked |
 | [BAG-005](BAG-005-release.md) | One local Cloud Run-shaped release with a verified Start path | BAG-003 and BAG-004 | Local HTTP and container checked |
 | [BAG-006](BAG-006-rehearsal.md) | Reproducible local release and documented maintenance evidence | BAG-005 | [Rehearsal and open checks](../validation/BAG-006.md) |
-| [BAG-007](BAG-007-post-deployment-and-pre-sharing.md) | Quality review, defensive audit and selected local fixes before sharing | BAG-006 and visual review | In progress |
+| [BAG-007](BAG-007-post-deployment-and-pre-sharing.md) | Quality review, defensive audit and selected local fixes before sharing | BAG-006 and visual review | Local fixes verified, owner review provisional |
 
 ## How to sequence the work
 

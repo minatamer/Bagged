@@ -26,6 +26,8 @@ const secret = process.env.BAGGED_TURNSTILE_SECRET;
 const officialPlayground = 'https://playground.wordpress.net';
 const wordpressSandbox = 'https://wpsandbox.wordpress.net';
 const verification = 'https://challenges.cloudflare.com';
+const maxLiveChecks = 8;
+let liveChecks = 0;
 const resourceOrigins = new Set([officialPlayground, wordpressSandbox]);
 const routeFiles = new Map(receipt.routes.map(route => [route, route === '/404.html'
   ? '404.html' : route.slice(1) + 'index.html']));
@@ -99,10 +101,17 @@ async function verifyStart(request, response) {
   if (typeof data?.token !== 'string' || !data.token.trim() || data.token.length > 2048) {
     return json(response, 400, { error: 'proof' });
   }
+  if (!testing && liveChecks >= maxLiveChecks) {
+    response.setHeader('Retry-After', '2');
+    return json(response, 503, { error: 'unavailable' });
+  }
+  if (!testing) ++liveChecks;
   try {
     if (!(await validateToken(data.token))) return json(response, 403, { error: 'verification' });
   } catch {
     return json(response, 503, { error: 'unavailable' });
+  } finally {
+    if (!testing) --liveChecks;
   }
   const fallback = new URL(officialPlayground);
   fallback.searchParams.set('storage', 'temp');

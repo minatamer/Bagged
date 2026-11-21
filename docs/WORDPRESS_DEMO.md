@@ -1199,14 +1199,14 @@ Local ticket commits are authorized by the owner's later instruction on November
 <!-- build-progress:start -->
 ## Build command progress
 
-Current phase: **10b-security-review**
-Next action: Prepare and perform the defensive STRIDE audit before choosing any fixes.
+Current phase: **12-handoff**
+Next action: Prepare the README cover, exact 4:3 Upwork artwork, and the final local handoff.
 Active ticket: BAG-007
 Phase prompts: delegated during AFK
 Local commits approved: no
 
 AFK mode: AFK-SESSION-001
-Provisional owner reviews: 05-tickets, 09-visual-review
+Provisional owner reviews: 05-tickets, 09-visual-review, 10b-security-review
 
 ### AFK decisions
 
@@ -1258,6 +1258,10 @@ Provisional owner reviews: 05-tickets, 09-visual-review
   Reason: The native and static storefront fit at the measured viewport sizes. Image failure preserves the layout. Guide readiness, unavailability, reset and phone handoff were exercised.
   Consequence / reversibility: The owner's visual acceptance remains open. Keep the observed composition and behavior through the remaining local checks.
   Owner review requested on return: yes. Evidence: docs/validation/BAG-003-visual.md, Local release ef6eeae898bae053, Codex in-app desktop and phone screenshots
+- **AFK-0013** (AFK-SESSION-001, 2026-11-21T16:56:58+00:00, 10b-security-review): Apply the exact public archive source list and the small live verification concurrency limit.
+  Reason: These are the two substantial local findings with proportional fixes. They address accidental disclosure and verification saturation without adding accounts, a database or deploy-time work.
+  Consequence / reversibility: Proceed with only the two scoped changes and keep manual hosted checks and owner review outstanding.
+  Owner review requested on return: yes. Evidence: docs/validation/BAG-007-security.md, docs/validation/BAG-007-security.html, Audit artifact and Git index checked before review.
 
 - [x] 01-docs — Documentation (complete)
 - [x] 02-flow — Core flow (complete)
@@ -1269,8 +1273,8 @@ Provisional owner reviews: 05-tickets, 09-visual-review
 - [x] 08-performance — Performance investigation (complete)
 - [x] 09-visual-review — Frontend visual approval checkpoint (provisional)
 - [x] 10a-quality — Quality audit and fixes (complete)
-- [ ] 10b-security-review — Security audit and manual review (pending)
-- [ ] 11-security-fixes — Approved security fixes (pending)
+- [x] 10b-security-review — Security audit and manual review (provisional)
+- [x] 11-security-fixes — Approved security fixes (complete)
 - [ ] 12-handoff — Final local handoff (pending)
 
 This checklist records local work. Human approvals and unresolved external checks are preserved below; it does not authorize paid calls or deployment.
@@ -1280,7 +1284,7 @@ This checklist records local work. Human approvals and unresolved external check
   "schema_version": 3,
   "repo_root": "C:\\Users\\minat\\Work\\Bagged",
   "main_document": "docs/WORDPRESS_DEMO.md",
-  "updated_at": "2026-11-21T16:54:34+00:00",
+  "updated_at": "2026-11-21T17:01:16+00:00",
   "context": {
     "PROJECT_NAME": {
       "value": "Bagged is the reusable starter, repository and portfolio name. The public example is a generic fictional bakery with the plain text label Bakery and the sample logo unset.",
@@ -1563,6 +1567,21 @@ This checklist records local work. Human approvals and unresolved external check
           "Local release ef6eeae898bae053",
           "Codex in-app desktop and phone screenshots"
         ]
+      },
+      {
+        "id": "AFK-0013",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-21T16:56:58+00:00",
+        "phase": "10b-security-review",
+        "choice": "Apply the exact public archive source list and the small live verification concurrency limit.",
+        "rationale": "These are the two substantial local findings with proportional fixes. They address accidental disclosure and verification saturation without adding accounts, a database or deploy-time work.",
+        "consequence": "Proceed with only the two scoped changes and keep manual hosted checks and owner review outstanding.",
+        "review_needed": true,
+        "evidence": [
+          "docs/validation/BAG-007-security.md",
+          "docs/validation/BAG-007-security.html",
+          "Audit artifact and Git index checked before review."
+        ]
       }
     ]
   },
@@ -1573,7 +1592,7 @@ This checklist records local work. Human approvals and unresolved external check
     "approval_source": null
   },
   "active_ticket": "BAG-007",
-  "next_action": "Prepare and perform the defensive STRIDE audit before choosing any fixes.",
+  "next_action": "Prepare the README cover, exact 4:3 Upwork artwork, and the final local handoff.",
   "phases": [
     {
       "id": "01-docs",
@@ -2005,21 +2024,71 @@ This checklist records local work. Human approvals and unresolved external check
       "id": "10b-security-review",
       "name": "Security audit and manual review",
       "gate": "security",
-      "status": "pending",
-      "prompt": null,
-      "evidence": [],
+      "status": "provisional",
+      "prompt": {
+        "text": "Perform the read-only security portion of BAG-007, post deployment and pre sharing. Audit the real Bakery build, local authoring boundaries, public Blueprint archives, WordPress and Elementor dependency pins, same-origin Start, Turnstile, one-service Google Cloud Run release and Cloudflare Registrar/DNS plan. Apply STRIDE and assess substantial credential, data-boundary, provider abuse, rate, release integrity and availability risks. Check relevant public primary vendor guidance and keep unknown provider or advisory details explicit. Do not transmit repository or dependency metadata to a scanner or use paid or production resources. Preserve the quality and visual work and existing private diagnostics. Write a full Markdown audit, exact file-level fix plans with validation and a severity-ranked PM HTML. Complete the artifact and an initial Git index check before recording an AFK provisional security selection. Execute fixes only in the next phase after that selection. Keep Studio consent, Elementor MCP credentials and live cloud verification with the owner.",
+        "sha256": "ec189e9ef7d7125cb77e42c7ba8e466f3368162811ef37ddf98fa5aa7adeb9b4",
+        "context_sources": [
+          "docs/tickets/BAG-007-post-deployment-and-pre-sharing.md",
+          "docs/WORDPRESS_DEMO.md §§19–20 and 25",
+          "tools/serve.mjs",
+          "tools/package.mjs",
+          "tools/verify.mjs",
+          "Dockerfile"
+        ],
+        "status": "afk",
+        "approval": null,
+        "afk_session": "AFK-SESSION-001"
+      },
+      "evidence": [
+        "docs/validation/BAG-007-security.md",
+        "docs/validation/BAG-007-security.html",
+        "Audit artifact and Git index checked before review."
+      ],
       "blockers": [],
       "approval": null,
-      "decision": null,
-      "reviews": []
+      "decision": "selected-fixes",
+      "reviews": [
+        {
+          "afk_review": {
+            "session_id": "AFK-SESSION-001",
+            "decision_id": "AFK-0013",
+            "recorded_at": "2026-11-21T16:56:58+00:00"
+          },
+          "decision": "selected-fixes"
+        }
+      ],
+      "selected_findings": [
+        "BAG-SEC-01",
+        "BAG-SEC-02"
+      ],
+      "afk_review": {
+        "session_id": "AFK-SESSION-001",
+        "decision_id": "AFK-0013",
+        "recorded_at": "2026-11-21T16:56:58+00:00"
+      }
     },
     {
       "id": "11-security-fixes",
       "name": "Approved security fixes",
       "gate": null,
-      "status": "pending",
-      "prompt": null,
-      "evidence": [],
+      "status": "complete",
+      "prompt": {
+        "text": "Execute only BAG-SEC-01 and BAG-SEC-02 from the completed BAG-007 review. Narrow the release archives and guide sources to reviewed files and verify the actual ZIP members, with a synthetic stray-file test. Limit the single hosted Start route to eight simultaneous live Siteverify calls, preserve all token, origin, hostname, action, timeout and body checks, and verify saturation and recovery using a local stub for the fixed provider URL. Confirm both roots, normal deterministic local Start, native temporary WordPress startup and the non-root container after changing the release. Keep existing UI and private diagnostics. Scope commits to these selected fixes and their validated evidence. The owner review stays provisional during AFK, and live hosting, paid actions and credentials remain separate.",
+        "sha256": "6b9bacad233b06c80b2245dc99bc9155a5294ce88efbafaae2ddc6b22d0a5e95",
+        "context_sources": [
+          "docs/validation/BAG-007-security.md",
+          "docs/validation/BAG-007-security.html",
+          "docs/tickets/BAG-007-post-deployment-and-pre-sharing.md"
+        ],
+        "status": "afk",
+        "approval": null,
+        "afk_session": "AFK-SESSION-001"
+      },
+      "evidence": [
+        "docs/validation/BAG-007-security.md",
+        "Local release 8e1ae577dbe9c590; synthetic unapproved file omitted; WordPress dashboard booted; Siteverify stub passed; non-root container checks passed."
+      ],
       "blockers": [],
       "approval": null,
       "decision": null,

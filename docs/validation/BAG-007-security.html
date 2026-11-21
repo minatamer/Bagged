@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bagged security review</title>
+<style>
+  :root{color-scheme:light;color:#2f2228;background:#faf4ea;font:16px/1.6 system-ui,sans-serif}
+  body{margin:3rem auto;padding:0 1.25rem;max-width:50rem}
+  h1,h2{font-family:Georgia,serif;line-height:1.15}
+  h1{font-size:clamp(2.4rem,6vw,4rem);margin:0 0 1rem}
+  h2{font-size:1.55rem;margin:.5rem 0}
+  article{background:#fffaf5;border:1px solid #ded0c7;border-radius:.7rem;margin:1rem 0;padding:1.1rem 1.35rem}
+  article p:last-child{margin-bottom:.25rem}
+  .severity,a{color:#682a42}
+  .severity{font-weight:700;margin:0}
+</style>
+<main>
+  <h1>Bagged security review</h1>
+  <p>Both changes passed local checks. The owner’s review and the checks on the real Cloud Run service and Turnstile widget remain open.</p>
+  <article>
+    <p class="severity">Medium · BAG-SEC-01</p>
+    <h2>Limit what travels with a fresh editor copy</h2>
+    <p>A private scratch file saved next to the Bakery examples could enter the downloadable setup. Package the exact demo files and check every entry before release.</p>
+  </article>
+  <article>
+    <p class="severity">Medium · BAG-SEC-02</p>
+    <h2>Keep the Bakery available when Start is busy</h2>
+    <p>Verification requests can pile up while the provider is slow. Give each instance a small limit and let visitors retry while the public Bakery stays available.</p>
+  </article>
+  <p><a href="BAG-007-security.md">Read the technical findings and test plans</a></p>
+</main>
+</html>

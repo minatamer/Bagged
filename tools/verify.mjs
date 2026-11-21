@@ -3,7 +3,9 @@ import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join, relative, sep } from 'node:path';
+import { Uint8ArrayReader, ZipReader } from '@zip.js/zip.js';
 import { assetReferences } from './public-assets.mjs';
+import { archiveInputs } from './release-inputs.mjs';
 
 const origin = process.env.BAGGED_GUIDE_ORIGIN || 'http://localhost:46235';
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -37,6 +39,16 @@ for (const asset of ['background-video.min.js', 'text-editor.min.js']) {
   assert(release.files['bakery/wp-content/plugins/elementor/assets/js/chunks/' + asset]);
 }
 assert(!release.files['bakery/wp-content/plugins/elementor/assets/js/editor.js']);
+for (const [name, inputs] of archiveInputs(fixtures)) {
+  const archive = await readFile(join(root, 'portfolio-demo', 'releases', release.release, name));
+  const reader = new ZipReader(new Uint8ArrayReader(new Uint8Array(archive)));
+  try {
+    const entries = (await reader.getEntries()).map(entry => entry.filename).sort();
+    assert.deepEqual(entries, inputs.map(([path]) => path).sort(), name);
+  } finally {
+    await reader.close();
+  }
+}
 for (const [path, entry] of Object.entries(release.files)) {
   assert.doesNotMatch(path, /(^|\/)(?:\.git|\.env|wp-admin|wp-config\.php)(?:\/|$)|\.(?:sqlite|db|log|php)$/i);
   const bytes = await readFile(join(root, path));

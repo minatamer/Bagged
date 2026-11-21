@@ -4,10 +4,12 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Uint8ArrayReader, Uint8ArrayWriter, ZipWriter } from '@zip.js/zip.js';
 import { assetReferences } from './public-assets.mjs';
+import { archiveInputs, guideFiles } from './release-inputs.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const local = join(root, '.local');
 const pins = JSON.parse(await readFile(join(root, 'tools/wordpress-versions.json')));
+const bakery = JSON.parse(await readFile(join(root, 'fixtures/bakery.json')));
 const manifest = JSON.parse(await readFile(join(root, 'package.json')));
 const clientVersion = manifest.devDependencies['@wp-playground/client'];
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -40,10 +42,6 @@ async function zip(entries) {
     });
   }
   return writer.close();
-}
-
-async function collect(source, prefix = '') {
-  return (await walk(source)).map(path => [prefix + toUrlPath(relative(source, path)), path]);
 }
 
 function lintHtml(buffer, file) {
@@ -131,20 +129,24 @@ const exportRoot = resolve((await readFile(join(local, 'latest-export.txt'), 'ut
 if (!/^export-[a-zA-Z0-9]+$/.test(relative(local, exportRoot)) || await realpath(exportRoot) !== exportRoot) {
   throw new Error('Expected a current owned Simply Static export under .local.');
 }
+const bundleInputs = archiveInputs(bakery);
 const sources = [
-  ...await collect(join(root, 'wp-content/themes/food-site'), 'food-site/'),
-  ...await collect(join(root, 'wp-content/plugins/food-site-core'), 'food-site-core/'),
-  ...await collect(join(root, 'design'), 'bagged-design/'),
-  ...await collect(join(root, 'elementor'), 'bagged-layouts/'),
-  ...await collect(join(root, 'fixtures'), 'bagged-fixtures/'),
-  ...await collect(join(root, 'playground'), 'guide/'),
-  ['bagged-layouts/seed-site.php', join(root, 'tools/seed-site.php')],
-  ['runtime.json', join(root, 'tools/wordpress-versions.json')],
-  ['release-packager.mjs', join(root, 'tools/package.mjs')],
-  ['public-assets.mjs', join(root, 'tools/public-assets.mjs')],
-  ['package-lock.json', join(root, 'package-lock.json')],
+  ...bundleInputs.flatMap(([, entries]) => entries),
+  ...guideFiles.map(file => ['guide/' + file, 'playground/' + file]),
+  ['runtime.json', 'tools/wordpress-versions.json'],
+  ['release-packager.mjs', 'tools/package.mjs'],
+  ['release-server.mjs', 'tools/serve.mjs'],
+  ['public-assets.mjs', 'tools/public-assets.mjs'],
+  ['release-inputs.mjs', 'tools/release-inputs.mjs'],
+  ['package-lock.json', 'package-lock.json'],
 ];
-const hashes = await Promise.all(sources.map(async ([name, path]) => [name, digest(await readFile(path))]));
+const hashes = await Promise.all(sources.map(async ([name, relativePath]) => {
+  const path = join(root, relativePath);
+  if (!(await lstat(path)).isFile() || await realpath(path) !== path) {
+    throw new Error(`Invalid release input ${relativePath}.`);
+  }
+  return [name, digest(await readFile(path))];
+}));
 const sourceRevision = digest(JSON.stringify(hashes));
 const release = sourceRevision.slice(0, 16);
 const candidate = await mkdtemp(join(local, 'release-'));
@@ -156,19 +158,15 @@ const sdkRoot = join(resources, 'client');
 await mkdir(sdkRoot, { recursive: true });
 
 const routes = await staticRelease(exportRoot, bakeryRoot);
-await cp(join(root, 'playground'), editorRoot, { recursive: true });
+for (const file of guideFiles) await cp(join(root, 'playground', file), join(editorRoot, file));
 for (const name of await readdir(sdk)) {
   if (name.endsWith('.js') || name === 'LICENSE') await cp(join(sdk, name), join(sdkRoot, name));
 }
 const elementor = await readFile(join(local, 'packages', `elementor.${pins.plugins.elementor.version}.zip`));
 if (digest(elementor) !== pins.plugins.elementor.sha256) throw new Error('Elementor package had an unexpected hash.');
 await writeFile(join(resources, 'elementor.zip'), elementor);
-for (const [filename, predicate] of [
-  ['food-site.zip', key => key.startsWith('food-site/')],
-  ['food-site-core.zip', key => key.startsWith('food-site-core/')],
-  ['bakery-fixtures.zip', key => key.startsWith('bagged-') && !key.endsWith('/README.md')],
-]) {
-  await writeFile(join(resources, filename), await zip(sources.filter(([key]) => predicate(key))));
+for (const [filename, inputs] of bundleInputs) {
+  await writeFile(join(resources, filename), await zip(inputs.map(([name, path]) => [name, join(root, path)])));
 }
 await writeFile(join(resources, 'blueprint.json'), JSON.stringify(createBlueprint(release)));
 
