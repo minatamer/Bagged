@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Make a restaurant website your own. Try a live menu edit, then open a private WordPress demo to customize a bakery site.">
+  <meta name="description" content="Try a live menu edit, then build a restaurant site in your own WordPress demo. Edit the sample Bakery or start with a blank site.">
   <meta name="theme-color" content="#f6efe2">
   <title>Bagged · A restaurant website you can keep fresh</title>
   <link rel="icon" type="image/svg+xml" href="/landing/bagged-mark.svg">
@@ -24,7 +24,7 @@
     <nav aria-label="Main">
       <a class="text-link" href="#features">Features</a>
       <a class="text-link" href="#how-it-works">
-        How it works
+        Get started
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12m-5-5 5 5 5-5"/></svg>
       </a>
     </nav>
@@ -89,9 +89,8 @@
     <section class="feature-tour" id="features" aria-labelledby="feature-title" data-feature-tour>
       <div class="shell">
         <header class="tour-intro">
-          <p class="tour-kicker">Inside Bagged</p>
-          <h2 id="feature-title">Make it <em>your</em> restaurant.</h2>
-          <p>Start with the sample bakery. Change what’s on the menu, make the pages yours, and see the result on the customer site.</p>
+          <h2 id="feature-title">From edit to <em>storefront.</em></h2>
+          <p>See how a menu, a new page, or a photo change looks to a customer.</p>
         </header>
 
         <div class="tour-layout">
@@ -112,8 +111,8 @@
             <article class="tour-chapter" id="feature-menu" tabindex="-1" aria-labelledby="feature-menu-title">
               <div class="tour-chapter-copy">
                 <p class="tour-kicker">Menu &amp; Specials</p>
-                <h3 id="feature-menu-title">Give seasonal dishes a place of their own.</h3>
-                <p>Edit dishes and prices in the WordPress copy, and publish a Special when something new comes out of the oven.</p>
+                <h3 id="feature-menu-title">Put specials on the menu.</h3>
+                <p>Update dishes and prices, then publish a Special for what’s in season.</p>
                 <a class="tour-link" href="/bakery/menu/">Browse the sample menu <span aria-hidden="true">↗</span></a>
               </div>
               <div class="tour-scene tour-scene-menu" data-tour-scene aria-hidden="true">
@@ -139,7 +138,7 @@
               <div class="tour-chapter-copy">
                 <p class="tour-kicker">Pages &amp; navigation</p>
                 <h3 id="feature-pages-title">Make room for your story.</h3>
-                <p>Edit the About page in WordPress, or add a page for events or catering and put it in the main navigation.</p>
+                <p>Update About, or publish a Catering page and add it to the main navigation.</p>
                 <a class="tour-link" href="/bakery/about/">See the Bakery’s story <span aria-hidden="true">↗</span></a>
               </div>
               <div class="tour-scene tour-scene-pages" data-tour-scene aria-hidden="true">
@@ -159,23 +158,29 @@
             <article class="tour-chapter" id="feature-photos" tabindex="-1" aria-labelledby="feature-photos-title">
               <div class="tour-chapter-copy">
                 <p class="tour-kicker">Photos &amp; preview</p>
-                <h3 id="feature-photos-title">See it through a customer’s eyes.</h3>
-                <p>Replace the Home photo in your private copy. Preview the page at desktop and phone widths, then save the copy to your browser if you want to return to it.</p>
-                <a class="tour-link" href="/editor/">Open the WordPress demo <span aria-hidden="true">↗</span></a>
+                <h3 id="feature-photos-title">Try a different photo.</h3>
+                <p>Swap the Home photo and see it at desktop and phone sizes.</p>
+                <div class="tour-photo-picker" hidden>
+                  <div class="tour-photo-options" role="group" aria-label="Preview photo">
+                    <button type="button" data-preview-photo="/landing/country-sourdough.jpg" aria-pressed="true">Sourdough</button>
+                    <button type="button" data-preview-photo="/landing/rosemary-focaccia.jpg" aria-pressed="false">Focaccia</button>
+                  </div>
+                  <p class="tour-photo-feedback" role="status"></p>
+                </div>
               </div>
               <div class="tour-scene tour-scene-photos" data-tour-scene aria-hidden="true">
                 <div class="tour-desktop-preview">
                   <p class="tour-browser-bar"><i></i><i></i><i></i> Desktop preview</p>
                   <div class="tour-bakery-preview">
                     <div><p>Bakery</p><h4>Bread worth getting up for.</h4></div>
-                    <img src="/landing/country-sourdough.jpg" width="1122" height="1402" loading="lazy" alt="">
+                    <img src="/landing/country-sourdough.jpg" width="1122" height="1402" loading="lazy" alt="" data-preview-image>
                   </div>
                 </div>
                 <div class="tour-phone-preview">
                   <p>Phone preview</p>
                   <div class="tour-phone-screen">
                     <h4>Bread worth getting up for.</h4>
-                    <img src="/landing/country-sourdough.jpg" width="1122" height="1402" loading="lazy" alt="">
+                    <img src="/landing/country-sourdough.jpg" width="1122" height="1402" loading="lazy" alt="" data-preview-image>
                   </div>
                 </div>
               </div>
@@ -185,75 +190,33 @@
       </div>
     </section>
 
-    <section class="product-details product-workspace" aria-labelledby="product-workspace-title">
-      <div class="shell product-workspace-grid">
-        <div class="product-workspace-copy" data-product-reveal>
-          <h2 id="product-workspace-title">A real WordPress <em>workspace.</em></h2>
-          <p>Edit the fictional Bakery or start a different business from a blank WordPress site. A short tour points out the tools, and the customer preview sits beside your work.</p>
-          <dl class="product-workspace-tools">
-            <div>
-              <dt>Elementor</dt>
-              <dd>Change the Bakery layout or design your own pages with WordPress and Elementor.</dd>
-            </div>
-            <div>
-              <dt>WordPress</dt>
-              <dd>Set the business name, publish pages, upload photos, and arrange the navigation inside your browser copy.</dd>
-            </div>
-          </dl>
-          <a class="text-link product-link" href="/editor/">Try the workspace <span aria-hidden="true">↗</span></a>
-        </div>
-        <figure class="product-workspace-figure" data-product-reveal>
-          <img src="/landing/workspace-preview.jpg" width="1351" height="890" alt="The Bagged workspace shows editing controls on the left and the customer site on the right." loading="lazy" decoding="async">
-          <figcaption>Customer preview after changing the Bakery’s Home photo.</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <section class="product-details product-starter" aria-labelledby="product-starter-title">
-      <div class="shell product-starter-grid">
-        <div class="product-starter-copy" data-product-reveal>
-          <h2 id="product-starter-title">Meet the Bakery.</h2>
-          <p>It’s a fictional bakery with a full customer site. See how the menu, seasonal Specials, opening hours, and the story behind the counter fit together before you make your own version.</p>
-          <div class="product-starter-links">
-            <a class="action" href="/bakery/">Visit the Bakery <span aria-hidden="true">↗</span></a>
-            <a class="text-link product-link" href="/bakery/menu/">Browse the menu <span aria-hidden="true">↗</span></a>
-            <a class="text-link product-link" href="/bakery/about/">Read the story <span aria-hidden="true">↗</span></a>
+    <section class="demo-chooser" id="how-it-works" aria-labelledby="start-title">
+      <div class="shell demo-chooser-grid">
+        <div class="demo-chooser-copy" data-product-reveal>
+          <h2 id="start-title">Choose where to start.</h2>
+          <p class="demo-chooser-intro">Open a private WordPress site with Elementor and a short guided tour.</p>
+          <div class="demo-chooser-paths">
+            <a class="demo-path demo-path-bakery" href="/editor/#fresh" aria-labelledby="demo-bakery-title" aria-describedby="demo-bakery-detail">
+              <span class="demo-path-text">
+                <span class="demo-path-title" id="demo-bakery-title">Edit the Bakery</span>
+                <span class="demo-path-detail" id="demo-bakery-detail">Start with a complete sample restaurant site.</span>
+              </span>
+              <span class="demo-path-arrow" aria-hidden="true">→</span>
+            </a>
+            <a class="demo-path demo-path-scratch" href="/editor/#scratch" aria-labelledby="demo-scratch-title" aria-describedby="demo-scratch-detail">
+              <span class="demo-path-text">
+                <span class="demo-path-title" id="demo-scratch-title">Start from scratch</span>
+                <span class="demo-path-detail" id="demo-scratch-detail">Start with an empty site and build your first page.</span>
+              </span>
+              <span class="demo-path-arrow" aria-hidden="true">→</span>
+            </a>
           </div>
+          <p class="demo-chooser-save">Save your copy and resume it in the same browser.</p>
         </div>
-        <div class="product-starter-photos" data-product-reveal>
-          <img src="/landing/seeded-loaves.jpg" width="1122" height="1402" alt="Crusty seeded loaves with slices ready for serving." loading="lazy" decoding="async">
-          <img src="/landing/rosemary-focaccia.jpg" width="1536" height="1024" alt="Squares of golden rosemary focaccia fresh from the tray." loading="lazy" decoding="async">
-        </div>
-      </div>
-    </section>
-
-    <section class="product-details product-steps" id="how-it-works" aria-labelledby="product-steps-title">
-      <div class="shell">
-        <h2 id="product-steps-title" data-product-reveal>How it works</h2>
-        <ol class="product-steps-list">
-          <li data-product-reveal>
-            <h3>Open a private copy</h3>
-            <p>Choose <strong>Edit the Bakery</strong> to work with a complete example, or <strong>Start from scratch</strong> to give a new site its own name and pages.</p>
-          </li>
-          <li data-product-reveal>
-            <h3>Edit and preview</h3>
-            <p>Take the guided tour or open WordPress directly. Use <strong>Preview my site</strong> to see what a customer would see.</p>
-          </li>
-          <li data-product-reveal>
-            <h3>Pick up where you left off</h3>
-            <p>Choose <strong>Save to this browser</strong> if you want to keep your edits. Use <strong>Resume saved copy</strong> the next time you open Bagged in that browser.</p>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <section class="product-details product-final" aria-labelledby="product-final-title">
-      <div class="shell product-final-inner" data-product-reveal>
-        <div>
-          <h2 id="product-final-title">Choose where to start.</h2>
-          <p>Make the Bakery your own or build a new site from the first page.</p>
-        </div>
-        <a class="action" href="/editor/">Open the demo <span aria-hidden="true">↗</span></a>
+        <figure class="demo-chooser-proof" data-product-reveal>
+          <img src="/landing/workspace-preview.jpg" width="1351" height="890" loading="lazy" decoding="async" alt="The Bagged editing controls beside the Bakery customer preview.">
+          <figcaption>The Bakery preview after replacing the Home photo.</figcaption>
+        </figure>
       </div>
     </section>
   </main>

@@ -130,4 +130,47 @@ if (tour) {
     const sizes = new ResizeObserver(() => updateLayout());
     for (const element of [dock, layout, ...chapters]) sizes.observe(element);
   }
+
+  const photoPicker = tour.querySelector('.tour-photo-picker');
+  const photoOptions = [...photoPicker.querySelectorAll('button')];
+  const previewImages = tour.querySelectorAll('[data-preview-image]');
+  const feedback = photoPicker.querySelector('.tour-photo-feedback');
+  let photoRequest = 0;
+
+  async function choosePhoto(option) {
+    if (option.hasAttribute('data-loading')) return;
+    const request = ++photoRequest;
+    for (const button of photoOptions) button.removeAttribute('data-loading');
+    feedback.removeAttribute('data-error');
+    feedback.textContent = '';
+    if (option.getAttribute('aria-pressed') === 'true') return;
+
+    option.setAttribute('data-loading', '');
+    feedback.textContent = `Loading ${option.textContent}…`;
+    const photo = new Image();
+    photo.src = option.dataset.previewPhoto;
+    try {
+      await photo.decode();
+      if (request !== photoRequest) return;
+      for (const image of previewImages) {
+        for (const animation of image.getAnimations?.() ?? []) animation.cancel();
+        image.src = photo.src;
+        image.animate?.([
+          { opacity: .58, transform: 'scale(1.08)' },
+          { opacity: 1, transform: 'none' },
+        ], { duration: 360, easing: 'cubic-bezier(.19,.8,.3,1)' });
+      }
+      for (const button of photoOptions) button.setAttribute('aria-pressed', String(button === option));
+      feedback.textContent = `${option.textContent} shown in both previews.`;
+    } catch {
+      if (request !== photoRequest) return;
+      feedback.setAttribute('data-error', '');
+      feedback.textContent = 'The photo could not load. Try again.';
+    } finally {
+      if (request === photoRequest) option.removeAttribute('data-loading');
+    }
+  }
+
+  for (const option of photoOptions) option.addEventListener('click', () => choosePhoto(option));
+  photoPicker.hidden = false;
 }

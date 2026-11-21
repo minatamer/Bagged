@@ -14,7 +14,6 @@ export const landingInputs = [
   ['fraunces-OFL.txt', 'landing/fraunces-OFL.txt'],
   ['country-sourdough.jpg', 'fixtures/media/country-sourdough.jpg'],
   ['pear-and-almond.jpg', 'fixtures/media/pear-and-almond.jpg'],
-  ['seeded-loaves.jpg', 'fixtures/media/seeded-loaves.jpg'],
   ['rosemary-focaccia.jpg', 'fixtures/media/rosemary-focaccia.jpg'],
   ['workspace-preview.jpg', 'docs/assets/bagged-editor.jpg'],
 ];

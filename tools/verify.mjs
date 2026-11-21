@@ -126,7 +126,7 @@ assert.doesNotMatch(landing.headers.get('content-security-policy'), /playground\
 const landingBody = await landing.text();
 assert.match(landingBody, /href=["']\/editor\//);
 assert.match(landingBody, /href=["']\/bakery\//);
-for (const id of ['features', 'feature-menu', 'feature-pages', 'feature-photos', 'product-workspace-title', 'product-starter-title', 'how-it-works']) {
+for (const id of ['hero-title', 'features', 'feature-menu', 'feature-pages', 'feature-photos', 'how-it-works', 'start-title']) {
   assert(landingBody.includes(`id="${id}"`), `Landing section ${id} is missing`);
 }
 for (const [key] of landingInputs) {
@@ -143,7 +143,11 @@ const guide = await get('/editor/');
 assert.equal(guide.status, 200);
 assert.match(guide.headers.get('x-robots-tag'), /noindex/);
 assert.match(guide.headers.get('content-security-policy'), /https:\/\/playground\.wordpress\.net/);
-assert.match(await guide.text(), /WordPress/);
+const guideBody = await guide.text();
+assert.match(guideBody, /WordPress/);
+for (const id of ['fresh', 'scratch']) {
+  assert(landingBody.includes(`href="/editor/#${id}"`) && guideBody.includes(`id="${id}"`), `Missing landing link to ${id}`);
+}
 for (const key of guideFiles.filter(file => file !== 'index.html')) {
   assert.equal((await get('/editor/' + key, { method: 'HEAD' })).status, 200, key);
 }
