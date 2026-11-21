@@ -7,6 +7,9 @@ const cancelButton = byId('cancel');
 const freshButton = byId('fresh');
 const clearButton = byId('clear-copy');
 const runtime = byId('runtime');
+const workspace = byId('workspace');
+const previewPanel = byId('preview-panel');
+const phoneLayout = matchMedia('(max-width: 820px)');
 const progress = byId('progress');
 const fallback = byId('fallback');
 const dialog = byId('confirm-reset');
@@ -16,6 +19,7 @@ const pageSelect = byId('preview-page');
 const itemSelect = byId('menu-item');
 const priceField = byId('price');
 const sizeButtons = [...document.querySelectorAll('button[data-size]')];
+const panelButtons = [...workspace.querySelectorAll('button[data-phone-view]')];
 const nativeButtons = [...document.querySelectorAll('[data-native]')];
 const liveControls = [...document.querySelectorAll('#workspace button, #workspace select, #workspace input, #copy-tools button')];
 const local = document.body.dataset.local === 'yes';
@@ -28,6 +32,7 @@ let hasStorage = false;
 let offeredSaved = true;
 let resetting = false;
 let checkingStorage = true;
+let previewAccent;
 
 function timed(operation, signal, milliseconds) {
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(milliseconds)]);
@@ -75,8 +80,10 @@ function retire() {
   runtime.dataset.size = 'full';
   for (const button of sizeButtons) button.setAttribute('aria-pressed', String(button.dataset.size === 'full'));
   byId('copy-tools').hidden = true;
-  byId('workspace').hidden = true;
-  byId('task-preview').hidden = false;
+  workspace.hidden = true;
+  showPhoneView('edit');
+  byId('native-tools').open = false;
+  previewAccent?.cancel();
   launchPanel.hidden = false;
   notice.hidden = true;
   byId('photo-edit').reset();
@@ -86,9 +93,9 @@ function retire() {
 
 function welcome(focus = false, message = '') {
   const resume = Boolean(saved && offeredSaved);
-  setStage(resume ? 'Pick up where you left off.' : 'Make it yours.',
+  setStage(resume ? 'Resume your bakery.' : 'Start with the Bakery.',
     resume ? 'Resume the WordPress copy you saved in this browser, or open the original Bakery.'
-      : 'Start with the finished Bakery. Change a price, replace a photo, or open the real WordPress dashboard.',
+      : 'Open a private WordPress copy to edit the menu, photos and pages.',
     { resume });
   byId('storage-notice').textContent = message || (saved ? 'This saved copy stays in this browser.' : '');
   if (focus) startButton.focus({ preventScroll: true });
@@ -163,6 +170,7 @@ function showPrice() {
 function setBusy(launch, busy) {
   launch.busy = busy;
   runtime.inert = busy;
+  runtime.setAttribute('aria-busy', String(busy));
   for (const control of liveControls) control.disabled = busy;
   if (!busy && !launch.content.items.length) {
     itemSelect.disabled = priceField.disabled = byId('save-price').disabled = true;
@@ -307,12 +315,12 @@ async function start(resume = true) {
     if (active !== launch) return;
     refreshControls(launch);
     launchPanel.hidden = true;
-    byId('task-preview').hidden = true;
     byId('copy-tools').hidden = false;
-    byId('workspace').hidden = false;
+    workspace.hidden = false;
     setBusy(launch, false);
     showMessage(notice, savedCopy ? 'Your saved edits are open.' : 'WordPress is ready. Try changing a menu price.', 'success');
-    (priceField.disabled ? byId('preview-title') : priceField).focus({ preventScroll: true });
+    if (phoneLayout.matches) showPhoneView('edit', true);
+    else (priceField.disabled ? byId('preview-title') : priceField).focus({ preventScroll: true });
   } catch {
     if (active !== launch) return;
     if (launch.restoring) {
@@ -354,8 +362,30 @@ async function update(label, operation, failure, feedback = notice, options = {}
   }
 }
 
-function focusPreviewOnPhone() {
-  if (matchMedia('(max-width: 750px)').matches) byId('preview-title').focus();
+function showPhoneView(view, focus = false) {
+  workspace.dataset.phoneView = view;
+  for (const button of panelButtons) button.setAttribute('aria-pressed', String(button.dataset.phoneView === view));
+  if (!phoneLayout.matches || !focus) return;
+  const title = byId(view === 'edit' ? 'edit-title' : 'preview-title');
+  const switcher = workspace.querySelector('.workspace-switch');
+  const position = title.getBoundingClientRect();
+  if (position.top < switcher.getBoundingClientRect().bottom || position.bottom > window.innerHeight) {
+    title.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
+  title.focus({ preventScroll: true });
+}
+
+function revealUpdate() {
+  if (phoneLayout.matches) showPhoneView('preview', true);
+  previewAccent?.cancel();
+  previewAccent = previewPanel.querySelector('.preview-head').animate(
+    [{ backgroundColor: '#fff1c9' }, { backgroundColor: 'transparent' }],
+    { duration: 620, easing: 'ease-out' },
+  );
+}
+
+for (const button of panelButtons) {
+  button.addEventListener('click', () => showPhoneView(button.dataset.phoneView, true));
 }
 
 startButton.addEventListener('click', () => start());
@@ -386,8 +416,8 @@ byId('menu-edit').addEventListener('submit', event => {
     await goTo(launch, item.path, 'customer');
     if (active !== launch) return;
     showMessage(feedback, item.label + ' is now ' + item.price + '.', 'success');
-    showMessage(notice, 'Your Menu now shows the updated ' + item.price + ' price for ' + item.label + '.', 'success');
-    focusPreviewOnPhone();
+    showMessage(notice, item.label + ' is now ' + item.price + ' on your Menu.', 'success');
+    revealUpdate();
   }, 'The price or preview could not be updated. Try opening the Menu preview.', feedback);
 });
 
@@ -403,7 +433,7 @@ function changeHomePhoto(readPhoto, alt) {
     byId('photo-edit').reset();
     showMessage(feedback, 'Photo updated on Home.', 'success');
     showMessage(notice, 'The new photo is now on Home.', 'success');
-    focusPreviewOnPhone();
+    revealUpdate();
   }, 'The photo or preview could not be updated. Try opening the Home preview.', feedback, { budget: 65_000 });
 }
 
@@ -426,7 +456,7 @@ function openNative(key) {
     await goTo(launch, nativeScreen(launch.content, key), 'admin');
     if (active === launch) {
       notice.hidden = true;
-      focusPreviewOnPhone();
+      if (phoneLayout.matches) showPhoneView('preview', true);
     }
   }, 'This WordPress screen could not open. Try again.');
 }

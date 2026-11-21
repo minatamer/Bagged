@@ -42,4 +42,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-018](BAG-018-browser-acceptance.md) | Rehearse the complete local visitor experience | BAG-009–017 | Local acceptance recorded |
 | [BAG-019](BAG-019-release-quality.md) | Review performance, accessibility and defensive boundaries | BAG-018 | Local quality and safety checks passed |
 | [BAG-020](BAG-020-portfolio-refresh.md) | Refresh the portfolio handoff from proved visuals | BAG-018, BAG-019 | Local handoff and artwork ready |
-| [BAG-021](BAG-021-visual-polish.md) | Correct alignment, proportions, motion and the editing handoff | BAG-020 | Critique and plan recorded |
+| [BAG-021](BAG-021-visual-polish.md) | Correct alignment, proportions, motion and the editing handoff | BAG-020 | Local browser and release checks passed |

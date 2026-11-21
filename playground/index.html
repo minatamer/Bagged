@@ -12,7 +12,7 @@
   <a class="skip" href="#guide">Skip to workspace</a>
   <header class="site-header wrap">
     <a class="brand" href="/" aria-label="Bagged home"><span class="bag-mark" aria-hidden="true"></span>Bagged<span class="brand-dot">.</span></a>
-    <a class="back" href="/bakery/">View the Bakery <span aria-hidden="true">↗</span></a>
+    <a class="back" href="/bakery/" target="_blank" rel="noopener noreferrer">Public Bakery sample <span aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
   </header>
 
   <main id="guide" class="wrap">
@@ -29,9 +29,8 @@
 
     <section id="stage-message" class="launch" aria-labelledby="status">
       <div class="launch-content">
-        <p class="kicker"><span></span> Your starter site</p>
-        <h2 id="status" tabindex="-1">Make it<br> yours.</h2>
-        <p id="status-detail" role="status" aria-live="polite">Start with the finished Bakery. Change a price, replace a photo, or open the real WordPress dashboard.</p>
+        <h2 id="status" tabindex="-1">Start with the Bakery.</h2>
+        <p id="status-detail" role="status" aria-live="polite">Open a private WordPress copy to edit the menu, photos and pages.</p>
         <div class="launch-progress">
           <progress id="progress" aria-label="WordPress startup" hidden></progress>
         </div>
@@ -54,14 +53,18 @@
           <div class="ticket-line"><span>Pear Danish</span><span>US$5.00</span></div>
           <p class="ticket-footer">Menu preview <span>↗</span></p>
         </div>
-        <span class="ticket-stamp">Edit the<br> real menu</span>
       </div>
     </section>
 
-    <div id="editor-notice" class="editor-notice" role="status" hidden></div>
-
-    <div class="workspace" id="workspace" hidden>
-      <section class="task-panel" aria-labelledby="edit-title">
+    <div class="workspace" id="workspace" data-phone-view="edit" hidden>
+      <div class="workspace-switch segmented" role="group" aria-label="Workspace panel">
+        <button type="button" data-phone-view="edit" aria-controls="task-panel" aria-pressed="true">Edit</button>
+        <button type="button" data-phone-view="preview" aria-controls="preview-panel" aria-pressed="false">Preview &amp; WordPress</button>
+      </div>
+      <div class="workspace-feedback">
+        <p id="editor-notice" class="editor-notice" role="status" hidden></p>
+      </div>
+      <section id="task-panel" class="task-panel" aria-labelledby="edit-title">
         <div class="task-intro">
           <p class="kicker"><span></span> Quick edits</p>
           <h2 id="edit-title" tabindex="-1">Edit the Bakery</h2>
@@ -75,7 +78,7 @@
           <div class="price-field"><span aria-hidden="true">US$</span><input id="price" name="price" inputmode="decimal" maxlength="9" placeholder="4.75" required aria-describedby="price-hint"></div>
           <p id="price-hint" class="field-hint">Example US$4.75</p>
           <button class="button primary" id="save-price" type="submit">Save price <span aria-hidden="true">↗</span></button>
-          <p id="price-feedback" class="form-feedback" role="status" hidden></p>
+          <div class="form-feedback-space"><p id="price-feedback" class="form-feedback" role="status" hidden></p></div>
         </form>
         <form id="photo-edit" class="task-form">
           <h3>Replace the Home photo</h3>
@@ -86,10 +89,10 @@
           <input id="photo-alt" name="alt" type="text" maxlength="120" placeholder="Describe what’s in the photo" required>
           <button class="button secondary" id="save-photo" type="submit">Use photo <span aria-hidden="true">↗</span></button>
           <button class="button tertiary" id="sample-photo" type="button">Try the pastry photo</button>
-          <p id="photo-feedback" class="form-feedback" role="status" hidden></p>
+          <div class="form-feedback-space"><p id="photo-feedback" class="form-feedback" role="status" hidden></p></div>
         </form>
-        <div class="native-tools">
-          <h3>Go deeper in WordPress</h3>
+        <details id="native-tools" class="native-tools">
+          <summary>More WordPress tools</summary>
           <ul>
             <li><button type="button" data-native="home">Home in Elementor <span aria-hidden="true">↗</span></button></li>
             <li><button type="button" data-native="menu">Menu in Elementor <span aria-hidden="true">↗</span></button></li>
@@ -101,7 +104,7 @@
             <li><button type="button" data-native="media">Media library <span aria-hidden="true">↗</span></button></li>
             <li><button type="button" data-native="settings">Change site name <span aria-hidden="true">↗</span></button></li>
           </ul>
-        </div>
+        </details>
       </section>
 
       <section id="preview-panel" class="preview-panel" aria-labelledby="preview-title">
@@ -111,7 +114,7 @@
             <h2 id="preview-title" tabindex="-1">Customer preview</h2>
           </div>
           <div class="segmented" role="group" aria-label="Choose preview or WordPress">
-            <button id="view-site" type="button" aria-pressed="true">View site</button>
+            <button id="view-site" type="button" aria-pressed="true">Preview my site</button>
             <button id="dashboard" type="button" aria-pressed="false">WP Admin</button>
           </div>
         </div>
@@ -127,15 +130,9 @@
           </div>
         </div>
         <div id="runtime" class="runtime" data-size="full"></div>
-        <a class="return-to-edit" href="#edit-title">Back to quick edits <span aria-hidden="true">↑</span></a>
       </section>
     </div>
 
-    <section id="task-preview" class="task-preview" aria-label="What you can edit">
-      <article><span class="card-icon" aria-hidden="true">$</span><h2>Menu &amp; prices</h2><p>Change the price on a real menu. See it on the customer page.</p></article>
-      <article><span class="card-icon orange" aria-hidden="true">✦</span><h2>Photos &amp; story</h2><p>Make the Home and About pages feel like your business.</p></article>
-      <article><span class="card-icon green" aria-hidden="true">↗</span><h2>Pages &amp; navigation</h2><p>Add a page or publish a Special straight from WordPress.</p></article>
-    </section>
     <noscript><p>Enable JavaScript to try editing in WordPress. You can still <a href="/bakery/">browse the bakery</a>.</p></noscript>
   </main>
 

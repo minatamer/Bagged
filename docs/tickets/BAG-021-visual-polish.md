@@ -38,4 +38,10 @@ The product and WordPress features are in place. Their presentation needs strong
 
 ## Status
 
-Critique and plan recorded before implementation. Desktop measurements came from the original package in the Codex browser and matched the supplied screenshots.
+Completed in local release `631faec40c3373b7`. The critique and plan were recorded before implementation. The initial desktop measurements came from the original package in the Codex browser and matched the supplied screenshots.
+
+- At 1366 × 633, the Home hero fell from 815px to 517px and the CTA moved from 700px to 517px. All three Counter cards measured 388px wide, with 310px-tall photos and shared heading and bottom-rule positions. On Visit, the photo and information panel started at the same vertical position, and both headings fit in 30px boxes.
+- The landing proof fitted inside the short laptop. On the 320px phone, the 305px content width matched the horizontal scroll width and the customer price ended at 533px. Keyboard price changes immediately updated the output, and invalid input preserved the last valid amount.
+- In-app motion checks confirmed one-shot scroll reveals, the Bakery entrance treatment on Home, Menu, Visit, About, Specials, a Special detail and the 404, and active pastry selection after a phone tap. The in-app browser used reduced motion, so these checks exercised the opacity and color variations. Navigation and core content remain available in the source markup if JavaScript is unavailable.
+- At phone width, a real WordPress price update opened its preview in the same workspace. Returning to Edit and opening the public example in another tab preserved the changed price. The short-phone startup cancel returned to the starter with its status message.
+- `node tools/verify.mjs` passed for the landing, eight Bakery pages, scoped theme motion assets, redirects, the true 404, editor resources, bounded Start and 96 packaged files.
