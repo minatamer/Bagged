@@ -182,10 +182,22 @@ await writeFile(join(candidate, 'release.json'), JSON.stringify({
 }, null, 2) + '\n');
 
 const dist = join(root, 'dist');
+let previous;
 if (await exists(dist)) {
   if (await realpath(dist) !== dist) throw new Error('Refusing a redirected release output.');
-  const previous = await mkdtemp(join(local, 'previous-'));
-  await rename(dist, join(previous, 'dist'));
+  previous = join(await mkdtemp(join(local, 'previous-')), 'dist');
+  await rename(dist, previous);
 }
-await rename(candidate, dist);
+try {
+  await rename(candidate, dist);
+} catch (publishError) {
+  if (previous) {
+    try {
+      await rename(previous, dist);
+    } catch (restoreError) {
+      throw new AggregateError([publishError, restoreError], `Previous release kept at ${previous}`);
+    }
+  }
+  throw publishError;
+}
 console.log(`Built Bakery and editor guide release ${release} with ${routes.length} Bakery routes.`);

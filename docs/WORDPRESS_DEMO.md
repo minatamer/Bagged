@@ -1199,9 +1199,9 @@ Local ticket commits are authorized by the owner's later instruction on November
 <!-- build-progress:start -->
 ## Build command progress
 
-Current phase: **10a-quality**
-Next action: Prepare the quality plan and validate a small packaging recovery improvement.
-Active ticket: BAG-004
+Current phase: **10b-security-review**
+Next action: Prepare and perform the defensive STRIDE audit before choosing any fixes.
+Active ticket: BAG-007
 Phase prompts: delegated during AFK
 Local commits approved: no
 
@@ -1268,7 +1268,7 @@ Provisional owner reviews: 05-tickets, 09-visual-review
 - [x] 07-build — Execute and validate tickets (complete_local)
 - [x] 08-performance — Performance investigation (complete)
 - [x] 09-visual-review — Frontend visual approval checkpoint (provisional)
-- [ ] 10a-quality — Quality audit and fixes (pending)
+- [x] 10a-quality — Quality audit and fixes (complete)
 - [ ] 10b-security-review — Security audit and manual review (pending)
 - [ ] 11-security-fixes — Approved security fixes (pending)
 - [ ] 12-handoff — Final local handoff (pending)
@@ -1280,7 +1280,7 @@ This checklist records local work. Human approvals and unresolved external check
   "schema_version": 3,
   "repo_root": "C:\\Users\\minat\\Work\\Bagged",
   "main_document": "docs/WORDPRESS_DEMO.md",
-  "updated_at": "2026-11-21T16:52:07+00:00",
+  "updated_at": "2026-11-21T16:54:34+00:00",
   "context": {
     "PROJECT_NAME": {
       "value": "Bagged is the reusable starter, repository and portfolio name. The public example is a generic fictional bakery with the plain text label Bakery and the sample logo unset.",
@@ -1572,8 +1572,8 @@ This checklist records local work. Human approvals and unresolved external check
     "local_commits_approved": false,
     "approval_source": null
   },
-  "active_ticket": "BAG-004",
-  "next_action": "Prepare the quality plan and validate a small packaging recovery improvement.",
+  "active_ticket": "BAG-007",
+  "next_action": "Prepare and perform the defensive STRIDE audit before choosing any fixes.",
   "phases": [
     {
       "id": "01-docs",
@@ -1976,9 +1976,26 @@ This checklist records local work. Human approvals and unresolved external check
       "id": "10a-quality",
       "name": "Quality audit and fixes",
       "gate": null,
-      "status": "pending",
-      "prompt": null,
-      "evidence": [],
+      "status": "complete",
+      "prompt": {
+        "text": "Create the Bagged post deployment and pre sharing ticket, then plan and execute the quality portion. Review authoring setup and seed ownership, native layouts, the Free export, both release roots, temporary guide lifecycle, asset packaging, verification and operator docs for fragile sequencing, duplicate work, dead code, user-facing technical errors and scope drift. Keep useful private backend logs, the seven Bakery pages, real WordPress editing, USD fixtures, visual behavior and all admission checks. Record a detailed, file-level quality plan before edits. Keep existing logic that works; correct the confirmed output replacement gap so a failed package publish restores the prior compatible release. Verify the real normal entry points, exercise the rollback branch with a disposable test and use the execute/validate loop. Review the exact local Git allocation before committing. The subsequent STRIDE audit starts only after this quality work has settled.",
+        "sha256": "f5a129d91a910043547f1b4ceaa5cfedc7fadf1ec88a5ad6d9b2afb3a60687cd",
+        "context_sources": [
+          "docs/WORDPRESS_DEMO.md",
+          "docs/LOCAL_WORKFLOW.md",
+          "docs/validation/BAG-006.md",
+          "docs/validation/BAG-005-performance.md",
+          "docs/tickets/COMMIT_PLAN.md"
+        ],
+        "status": "afk",
+        "approval": null,
+        "afk_session": "AFK-SESSION-001"
+      },
+      "evidence": [
+        "docs/tickets/BAG-007-post-deployment-and-pre-sharing.md",
+        "Induced publish failure restored the original receipt at the active path.",
+        "Normal package a533b1df96645300 and all local HTTP checks passed."
+      ],
       "blockers": [],
       "approval": null,
       "decision": null,
