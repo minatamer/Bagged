@@ -50,3 +50,6 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-026](BAG-026-bagged-blue.md) | Use a single primary blue across the landing and workspace | BAG-024, BAG-025 | Desktop, phone and release checks passed |
 | [BAG-027](BAG-027-feature-chapter-anchors.md) | Keep feature chapter controls visible during navigation | BAG-023 | Desktop, phone, history and resize checks passed |
 | [BAG-028](BAG-028-landing-review.md) | Consolidate the landing and let visitors swap a preview photo | BAG-024, BAG-027 | Desktop, phone and release checks passed |
+| [BAG-029](BAG-029-clean-scroll-ctas.md) | Smooth-scroll all Bagged section controls without URL fragments | BAG-027, BAG-028 | Desktop, phone, WordPress, and release checks passed |
+| [BAG-030](BAG-030-build-scroll-check.md) | Add the clean-scroll check to the installed build workflow | BAG-029 | Installed and validated |
+| [BAG-031](BAG-031-scroll-regression-lesson.md) | Record the repeated bug and file-level staging plan | BAG-029, BAG-030 | Lesson and commit plan recorded |

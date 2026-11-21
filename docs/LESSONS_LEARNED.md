@@ -20,6 +20,12 @@ Roomedy's loader became reliable when actual preparation controlled reveal. Clip
 
 Use the same palette, typography, focus treatments and spacing as the surface each state belongs to. Keep one runtime owner that starts work and exposes state to the UI. Test real slow and failed resources, keyboard focus after recovery, full animations, narrow text wrapping and the controls on a short desktop and phones. Use one motion treatment for every viewer, with clear actions and stable hit targets. [Roomedy visual feedback](references/build-lessons/Roomedy/LESSONS_FROM_VISUAL_FEEDBACK.md) · [ClipBuilder experience matrix](references/build-lessons/ClipBuilder/EXPERIENCE_QUALITY_MATRIX.md)
 
+## Scroll actions and clean URLs
+
+This regression has two symptoms. A fragment link adds a misleading URL and a Back-button stop when it only moves within the same page. Native smooth scrolling can also jump straight to the destination in Codex's browser. Retrosum's `docs/validation/RET-011.md` records the button-based fix. Roomedy's `RM-015N` reproduces the jump, Choreograph's `SBS-008` samples intermediate movement, and Voyagenda's `VOY-028` checks keyboard activation and Escape cancellation.
+
+Use a button for an in-page action and a regular link for navigation to another screen. Run one cancelable animation that respects the target and sticky header offsets. Transfer keyboard focus on arrival. Validate an intermediate position and the final heading on desktop and phone, then check that the address and history did not change. Verify that wheel, touch or Escape can interrupt the motion and that supported old URLs are cleaned on entry. [Bagged implementation](tickets/BAG-029-clean-scroll-ctas.md) · [$build verification rule](tickets/BAG-030-build-scroll-check.md)
+
 ## Treat reset and retry as part of the demo
 
 Retrosum and Voyagenda separate accepted content from interrupted work and give asynchronous results an identity. Tie each Bagged boot to its own runtime instance. Retry and reset retire the old instance and dispose of its frame, listeners and other owned resources. Propagate cancellation while the runtime supports it. A late result from an earlier boot cannot revive that instance or replace the new preview. Page and dashboard navigation should share the active copy so a visitor can see their saved changes. A refresh should follow the lifetime described in the guide. [Retrosum build playbook](references/build-lessons/Retrosum/PORTFOLIO_DEMO_BUILD_PLAYBOOK.md) · [Voyagenda lessons](references/build-lessons/Voyagenda/LESSONS_LEARNED.md)

@@ -50,3 +50,11 @@ Keep the existing staging rules. When two tickets touch the same file, stage by 
 - **BAG-022** separates the full-motion runtime changes from the documentation and measured evidence. [File-level plan](BAG-022-full-motion.md#file-level-commit-plan)
 - **BAG-023** groups the landing and release checks, then records browser evidence in a separate documentation commit. [File-level plan](BAG-023-landing-tour.md#file-level-commit-plan)
 - **BAG-024** groups the private WordPress starters and tour, then records the landing copy, design references, and verification. [File-level plan](BAG-024-business-starters.md#file-level-commit-plan)
+
+## Clean scroll navigation
+
+| Ticket | Planned commit or file allocation |
+| --- | --- |
+| [BAG-029](BAG-029-clean-scroll-ctas.md) | `BAG-029 Smooth-scroll in-page controls with clean URLs`. Stage the landing, workspace, Bakery theme, shared scrolling, and release files named in the ticket. |
+| [BAG-030](BAG-030-build-scroll-check.md) | Update `C:/Users/minat/.agents/skills/build/SKILL.md` at its installed path. Stage the repository ticket with BAG-031. |
+| [BAG-031](BAG-031-scroll-regression-lesson.md) | `BAG-031 Record the clean scroll regression and ticket plan`. Stage the repo lesson, three tickets, ticket index, and this plan. |
