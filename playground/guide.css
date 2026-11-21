@@ -36,7 +36,7 @@ button, input, select { font: inherit; }
 h1, h2, h3, p, ul { margin: 0; }
 a { color: var(--blue); text-underline-offset: .2em; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
-.skip { position: absolute; z-index: 5; background: var(--card); padding: .6rem 1rem; transform: translateY(-130%); }
+.skip { position: absolute; z-index: 5; background: var(--card); color: var(--blue); border: 0; cursor: pointer; padding: .6rem 1rem; transform: translateY(-130%); }
 .skip:focus { transform: none; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .wrap { width: min(100% - clamp(1.75rem, 7vw, 6rem), 84rem); margin-inline: auto; }

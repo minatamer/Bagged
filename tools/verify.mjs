@@ -84,6 +84,7 @@ for (const [path, marker] of checks) {
   assert.match(body, /href=["']\/bakery\/about\//, path);
   assert.match(body, /href=["']\/bakery\/wp-content\/themes\/food-site\/assets\/motion\.css/, path);
   assert.match(body, /src=["']\/bakery\/wp-content\/themes\/food-site\/assets\/motion\.js/, path);
+  assert.match(body, /src=["']\/bakery\/wp-content\/themes\/food-site\/assets\/section-scroll\.js/, path);
   if (path === '/bakery/menu/') {
     const prices = fixtures.menu.flatMap(category => category.items.map(item => item[1]));
     for (const price of prices) assert(body.includes(price), price);
@@ -117,7 +118,9 @@ for (const path of ['/', '/bakery/menu/', '/editor/']) {
 const menuScript = await get('/bakery/wp-content/themes/food-site/assets/menu.js');
 assert.equal(menuScript.status, 200);
 assert.match(menuScript.headers.get('content-type'), /javascript/);
-assert.match(await menuScript.text(), /aria-current/);
+const menuControls = await menuScript.text();
+assert.match(menuControls, /aria-current/);
+assert.match(menuControls, /dataset\.scrollTo/);
 
 const landing = await get('/');
 assert.equal(landing.status, 200);
@@ -126,6 +129,7 @@ assert.doesNotMatch(landing.headers.get('content-security-policy'), /playground\
 const landingBody = await landing.text();
 assert.match(landingBody, /href=["']\/editor\//);
 assert.match(landingBody, /href=["']\/bakery\//);
+assert.doesNotMatch(landingBody, /href=["'](?:[^"']*\/)?#/);
 for (const id of ['hero-title', 'features', 'feature-menu', 'feature-pages', 'feature-photos', 'how-it-works', 'start-title']) {
   assert(landingBody.includes(`id="${id}"`), `Landing section ${id} is missing`);
 }
@@ -145,8 +149,9 @@ assert.match(guide.headers.get('x-robots-tag'), /noindex/);
 assert.match(guide.headers.get('content-security-policy'), /https:\/\/playground\.wordpress\.net/);
 const guideBody = await guide.text();
 assert.match(guideBody, /WordPress/);
-for (const id of ['fresh', 'scratch']) {
-  assert(landingBody.includes(`href="/editor/#${id}"`) && guideBody.includes(`id="${id}"`), `Missing landing link to ${id}`);
+assert.doesNotMatch(guideBody, /href=["'](?:[^"']*\/)?#/);
+for (const [starter, id] of [['bakery', 'fresh'], ['scratch', 'scratch']]) {
+  assert(landingBody.includes(`href="/editor/?starter=${starter}"`) && guideBody.includes(`id="${id}"`), `Missing landing link to ${id}`);
 }
 for (const key of guideFiles.filter(file => file !== 'index.html')) {
   assert.equal((await get('/editor/' + key, { method: 'HEAD' })).status, 200, key);

@@ -7,6 +7,10 @@ const startButton = byId('start');
 const cancelButton = byId('cancel');
 const freshButton = byId('fresh');
 const scratchButton = byId('scratch');
+const legacyStarter = location.hash === '#fresh' ? freshButton : location.hash === '#scratch' ? scratchButton : null;
+const starterHint = new URLSearchParams(location.search).get('starter');
+const preferredStarter = starterHint === 'bakery' ? freshButton : starterHint === 'scratch' ? scratchButton : legacyStarter;
+if (legacyStarter) history.replaceState(history.state, '', location.pathname + location.search);
 const clearButton = byId('clear-copy');
 const starterOptions = byId('starter-options');
 const runtime = byId('runtime');
@@ -388,7 +392,8 @@ function showPhoneView(view, focus = false) {
   const switcher = workspace.querySelector('.workspace-switch');
   const position = title.getBoundingClientRect();
   if (position.top < switcher.getBoundingClientRect().bottom || position.bottom > window.innerHeight) {
-    title.scrollIntoView({ block: 'start', behavior: 'instant' });
+    title.dispatchEvent(new Event('bagged:scroll-to', { bubbles: true }));
+    return;
   }
   title.focus({ preventScroll: true });
 }
@@ -605,4 +610,7 @@ loadCopy().then(record => {
 }).finally(() => {
   checkingStorage = false;
   for (const button of launchButtons) button.disabled = false;
+  if (preferredStarter && document.activeElement === document.body) {
+    preferredStarter.dispatchEvent(new CustomEvent('bagged:scroll-to', { bubbles: true, detail: { block: 'nearest' } }));
+  }
 });

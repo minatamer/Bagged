@@ -7,7 +7,7 @@
 </head>
 <body <?php body_class(); ?>>
 <?php wp_body_open(); ?>
-<a class="skip-link" href="#content"><?php esc_html_e('Skip to content', 'food-site'); ?></a>
+<button class="skip-link" type="button" data-scroll-to="content" aria-controls="content"><?php esc_html_e('Skip to content', 'food-site'); ?></button>
 <header class="site-header">
     <div class="site-width header-row">
         <?php get_template_part('parts/site-brand'); ?>

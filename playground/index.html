@@ -7,16 +7,17 @@
   <meta name="description" content="Edit the Bakery or start from scratch in your own private WordPress workspace.">
   <link rel="stylesheet" href="/editor/guide.css">
   <link rel="stylesheet" href="/editor/onboarding.css">
+  <script src="/landing/section-scroll.js" defer></script>
   <title>Business workspace · Bagged</title>
 </head>
 <body data-local="__BAGGED_LOCAL__" data-sitekey="__BAGGED_SITEKEY__">
-  <a class="skip" href="#guide">Skip to workspace</a>
+  <button class="skip" type="button" data-scroll-to="guide" aria-controls="guide">Skip to workspace</button>
   <header class="site-header wrap">
     <a class="brand" href="/" aria-label="Bagged home"><span class="bag-mark" aria-hidden="true"></span>Bagged<span class="brand-dot">.</span></a>
     <a class="back" href="/bakery/" target="_blank" rel="noopener noreferrer">Public Bakery sample <span aria-hidden="true">↗</span><span class="visually-hidden"> (opens in a new tab)</span></a>
   </header>
 
-  <main id="guide" class="wrap">
+  <main id="guide" class="wrap" tabindex="-1">
     <div class="workspace-head">
       <div>
         <p class="kicker"><span></span> WordPress demo</p>

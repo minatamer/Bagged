@@ -8,13 +8,15 @@
     const label = section.querySelector('h2')?.textContent.trim();
     if (!label) continue;
 
-    const link = document.createElement('a');
-    link.textContent = label;
-    link.href = `#${encodeURIComponent(section.id)}`;
-    entries.push({ section, link });
+    const control = document.createElement('button');
+    control.type = 'button';
+    control.textContent = label;
+    control.dataset.scrollTo = section.id;
+    control.setAttribute('aria-controls', section.id);
+    entries.push({ section, control });
   }
   if (!entries.length) return;
-  categories.replaceChildren(...entries.map(({ link }) => link));
+  categories.replaceChildren(...entries.map(({ control }) => control));
 
   let current;
   let pending = false;
@@ -27,8 +29,8 @@
     const active = atEnd ? entries.at(-1) : visible.at(-1) || entries[0];
     if (active === current) return;
 
-    current?.link.removeAttribute('aria-current');
-    active.link.setAttribute('aria-current', 'location');
+    current?.control.removeAttribute('aria-current');
+    active.control.setAttribute('aria-current', 'location');
     current = active;
   }
 

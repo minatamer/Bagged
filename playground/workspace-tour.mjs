@@ -179,7 +179,7 @@ export function createWorkspaceTour({ onPanel } = {}) {
     const first = target.getBoundingClientRect();
     const view = viewport();
     if (first.top >= view.top + 10 && first.bottom <= view.bottom - 10) return Promise.resolve();
-    target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+    target.dispatchEvent(new CustomEvent('bagged:scroll-to', { bubbles: true, detail: { block: 'center', focus: false } }));
     return new Promise(resolve => {
       const started = performance.now();
       let previous = first.top;

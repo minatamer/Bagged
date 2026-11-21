@@ -1,6 +1,6 @@
 const tour = document.querySelector('[data-feature-tour]');
 if (tour) {
-  const navLinks = [...tour.querySelectorAll('.tour-nav a')];
+  const navButtons = [...tour.querySelectorAll('.tour-nav button')];
   const chapters = [...tour.querySelectorAll('.tour-chapter')];
   const scenes = chapters.map(chapter => chapter.querySelector('[data-tour-scene]'));
   const layout = tour.querySelector('.tour-layout');
@@ -27,9 +27,9 @@ if (tour) {
     if (current === index) return;
 
     stage.dataset.direction = index < current ? 'back' : 'forward';
-    for (const [position, link] of navLinks.entries()) {
-      if (position === index) link.setAttribute('aria-current', 'location');
-      else link.removeAttribute('aria-current');
+    for (const [position, button] of navButtons.entries()) {
+      if (position === index) button.setAttribute('aria-current', 'location');
+      else button.removeAttribute('aria-current');
     }
     if (desktop.matches) {
       for (const [position, scene] of scenes.entries()) {
@@ -65,13 +65,9 @@ if (tour) {
       if (chapter.getBoundingClientRect().top <= readingLine) index = position;
     }
     showChapter(index);
-    if (window.innerWidth === viewportWidth && window.innerHeight === viewportHeight) {
-      anchoredChapter = null;
-      const chapter = chapters[index];
-      if (location.hash === `#${chapter.id}`) {
-        const margin = Number.parseFloat(window.getComputedStyle(chapter).scrollMarginTop);
-        if (Math.abs(chapter.getBoundingClientRect().top - margin) < 2) anchoredChapter = chapter;
-      }
+    if (anchoredChapter && window.innerWidth === viewportWidth && window.innerHeight === viewportHeight) {
+      const margin = Number.parseFloat(window.getComputedStyle(anchoredChapter).scrollMarginTop);
+      if (Math.abs(anchoredChapter.getBoundingClientRect().top - margin) >= 2) anchoredChapter = null;
     }
     if (desktop.matches) {
       const bounds = layout.getBoundingClientRect();
@@ -96,8 +92,8 @@ if (tour) {
     viewportHeight = window.innerHeight;
     updateAnchorOffsets();
     // Preserve an anchor across reflows while the visitor is still at that jump.
-    if ((resized || modeChanged) && anchoredChapter && location.hash === `#${anchoredChapter.id}`) {
-      anchoredChapter.scrollIntoView({ block: 'start' });
+    if ((resized || modeChanged) && anchoredChapter) {
+      anchoredChapter.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
     scheduleUpdate();
   }
@@ -123,7 +119,10 @@ if (tour) {
   desktop.addEventListener('change', placeScenes);
   window.addEventListener('scroll', scheduleUpdate, { passive: true });
   window.addEventListener('resize', () => updateLayout());
-  window.addEventListener('hashchange', scheduleUpdate);
+  layout.addEventListener('bagged:scroll-complete', event => {
+    if (chapters.includes(event.target)) anchoredChapter = event.target;
+    scheduleUpdate();
+  });
   placeScenes();
 
   if ('ResizeObserver' in window) {

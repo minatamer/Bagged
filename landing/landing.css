@@ -59,6 +59,8 @@ h1, h2, h3, p { margin: 0; }
   padding: 10px 14px;
   color: white;
   background: var(--blue);
+  border: 0;
+  cursor: pointer;
   transform: translateY(calc(-100% - 8px));
 }
 
@@ -106,6 +108,7 @@ h1, h2, h3, p { margin: 0; }
 }
 
 .text-link:hover { color: var(--blue); text-decoration: underline; }
+button.text-link { padding: 0; border: 0; background: transparent; cursor: pointer; }
 
 .text-link svg, .action svg, .transfer svg, .workflow-grid svg {
   fill: none;

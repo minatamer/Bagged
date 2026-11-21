@@ -61,7 +61,12 @@ p:last-child { margin-bottom: 0; }
   top: .5rem;
   z-index: 20;
   padding: .65rem 1rem;
+  border: 0;
+  color: var(--tomato-dark);
   background: var(--light);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
   transform: translateY(-160%);
 }
 .skip-link:focus { transform: translateY(0); }

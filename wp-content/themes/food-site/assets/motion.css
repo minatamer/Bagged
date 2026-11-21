@@ -58,12 +58,12 @@ body:not(.elementor-editor-active) #content .elementor .bagged-hero > .bagged-he
   translate: none !important;
 }
 
-/* Arriving at a real category anchor marks the heading without moving the sticky rail. */
-body:not(.elementor-editor-active) #content .bagged-menu-group:target .bagged-menu-category > .bagged-heading {
+/* Arriving at a category marks the heading without moving the sticky rail. */
+body:not(.elementor-editor-active) #content .bagged-menu-group:is(:focus, :target) .bagged-menu-category > .bagged-heading {
   position: relative;
 }
 
-body:not(.elementor-editor-active) #content .bagged-menu-group:target .bagged-menu-category > .bagged-heading::after {
+body:not(.elementor-editor-active) #content .bagged-menu-group:is(:focus, :target) .bagged-menu-category > .bagged-heading::after {
   position: absolute;
   inset-inline-start: 0;
   inset-block-end: -.28rem;
@@ -76,7 +76,7 @@ body:not(.elementor-editor-active) #content .bagged-menu-group:target .bagged-me
   pointer-events: none;
 }
 
-#content :is(.site-button, .bagged-action .elementor-button, .story-page .wp-block-button__link, .bagged-jump-links a):active {
+#content :is(.site-button, .bagged-action .elementor-button, .story-page .wp-block-button__link, .bagged-jump-links :is(a, button)):active {
   box-shadow: inset 0 0 0 2px var(--tomato-dark);
 }
 

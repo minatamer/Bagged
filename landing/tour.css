@@ -44,7 +44,7 @@
   background: linear-gradient(#ffffff12, #ffffff12), var(--blue);
 }
 
-.tour-nav a {
+.tour-nav button {
   display: flex;
   min-height: 44px;
   align-items: center;
@@ -53,15 +53,17 @@
   color: var(--tour-muted);
   font-size: .86rem;
   font-weight: 775;
-  text-decoration: none;
+  border: 0;
   border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
   transition: color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
 }
 
-.tour-nav a:hover { color: var(--tour-light); background: #ffffff13; }
-.tour-nav a[aria-current] { color: var(--ink); background: var(--yellow); box-shadow: 0 2px 0 #6f481c; }
-.tour-nav a:active { box-shadow: inset 0 2px 0 #1e20467d; }
-.feature-tour :is(a,.tour-chapter):focus-visible { outline-color: var(--yellow); }
+.tour-nav button:hover { color: var(--tour-light); background: #ffffff13; }
+.tour-nav button[aria-current] { color: var(--ink); background: var(--yellow); box-shadow: 0 2px 0 #6f481c; }
+.tour-nav button:active { box-shadow: inset 0 2px 0 #1e20467d; }
+.feature-tour :is(a,button,.tour-chapter):focus-visible { outline-color: var(--yellow); }
 
 .tour-progress { display: none; }
 .tour-enhanced .tour-progress {
