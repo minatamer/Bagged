@@ -602,7 +602,7 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
   .masthead nav svg { display: none; }
   .hero { gap: 14px; padding-block-start: 18px; }
   .showcase { min-height: 230px; padding-top: 49px; }
-  .receipt { margin-bottom: 9px; }
+  .receipt { margin-bottom: 9px; padding-inline: 7px; }
   .dish-note { display: none; }
   .transfer { bottom: calc(var(--stage-inset) + 46px); }
 

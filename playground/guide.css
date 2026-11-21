@@ -167,8 +167,8 @@ select:disabled, input:disabled { opacity: .65; }
 .preview-panel { min-width: 0; overflow: clip; }
 .preview-head, .preview-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; padding: .85rem .95rem; }
 .preview-tools { padding-block: .52rem; background: #f5f2e9; border-block: 1px solid var(--edge); }
-.preview-route { display: flex; align-items: center; gap: .4rem; }
-.preview-route select { margin-top: 0; padding-block: .3rem; }
+.preview-route { display: flex; min-width: 0; align-items: center; gap: .4rem; }
+.preview-route select { min-width: 0; max-width: min(17rem, 63vw); margin-top: 0; padding-block: .3rem; text-overflow: ellipsis; }
 .segmented { display: inline-flex; gap: .15rem; padding: .15rem; max-width: 100%; background: #eae7e1; border-radius: .59rem; }
 .segmented button { padding: .36rem .62rem; min-height: 44px; color: var(--muted); border: 1px solid transparent; background: transparent; border-radius: .48rem; font-size: .79rem; font-weight: 750; white-space: nowrap; cursor: pointer; transition: background-color .16s ease; }
 .segmented button[aria-pressed="true"] { color: var(--blue); border-color: var(--blue-edge); background: white; box-shadow: 0 1px 2px #19223818; }
@@ -247,7 +247,12 @@ dialog.workspace-tour[data-tour-view="welcome"] .workspace-tour-card {
   border-top: .35rem solid var(--gold);
 }
 
-@media (max-width: 820px) {
+@media (min-width: 1081px) and (max-height: 740px) {
+  .runtime, .runtime iframe { min-height: 24rem; }
+  .runtime iframe { height: max(24rem, calc(100svh - 14rem)); }
+}
+
+@media (max-width: 1080px) {
   .workspace { grid-template-columns: minmax(0, 1fr); }
   .workspace .workspace-switch { display: grid; grid-template-columns: minmax(5rem, .8fr) minmax(0, 1.2fr); position: sticky; top: .35rem; z-index: 2; padding: .24rem; border: 1px solid var(--edge); box-shadow: 0 4px 14px #1a254a18; }
   .workspace-switch button { font-size: .9rem; }
@@ -256,6 +261,9 @@ dialog.workspace-tour[data-tour-view="welcome"] .workspace-tour-card {
   #edit-title, #preview-title { scroll-margin-block-start: 4.2rem; }
   .runtime { min-height: 25rem; }
   .runtime iframe { height: min(74svh, 44rem); min-height: 25rem; }
+}
+
+@media (max-width: 820px) {
   .preview-sizes [data-size="tablet"] { display: none; }
 }
 @media (max-width: 530px) {

@@ -3,6 +3,7 @@ body:not(.elementor-editor-active) #content :is(
   .bagged-hero-copy > .bagged-eyebrow,
   .bagged-hero-copy > .bagged-heading,
   .bagged-hero-copy > .bagged-lead,
+  .bagged-hero-copy > .bagged-action,
   .bagged-intro > .bagged-eyebrow,
   .bagged-intro > .bagged-heading,
   .bagged-intro > .bagged-lead,
@@ -21,6 +22,7 @@ body:not(.elementor-editor-active) #content :is(
 }
 
 #content :is(.bagged-hero-copy, .bagged-intro) > .bagged-lead,
+#content .bagged-hero-copy > .bagged-action,
 #content .page-intro > :is(p:not(.eyebrow), time),
 #content .story-page > h1 + p {
   --bakery-delay: 210ms;
@@ -86,12 +88,12 @@ body:not(.elementor-editor-active) #content .bagged-menu-group:is(:focus, :targe
 }
 
 @keyframes bakery-type-arrival {
-  from { opacity: .94; translate: 0 28px; }
+  from { opacity: .94; translate: 0 16px; }
 }
 
 @keyframes bakery-photo-arrival {
-  from { opacity: .68; clip-path: inset(6% 5% 26%); scale: 1.10; }
-  to { opacity: 1; clip-path: inset(0); scale: 1; }
+  from { opacity: .78; scale: 1.10; }
+  to { opacity: 1; scale: 1; }
 }
 
 @keyframes bakery-category-rule {
