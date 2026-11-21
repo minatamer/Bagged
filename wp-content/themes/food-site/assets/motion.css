@@ -1,9 +1,5 @@
 /* The layout is readable before enhancements load. Only text and image surfaces move. */
 body:not(.elementor-editor-active) #content :is(
-  .bagged-hero-copy > .bagged-eyebrow,
-  .bagged-hero-copy > .bagged-heading,
-  .bagged-hero-copy > .bagged-lead,
-  .bagged-hero-copy > .bagged-action,
   .bagged-intro > .bagged-eyebrow,
   .bagged-intro > .bagged-heading,
   .bagged-intro > .bagged-lead,
@@ -12,7 +8,9 @@ body:not(.elementor-editor-active) #content :is(
   .page-intro > time,
   .site-width.prose > h1,
   .story-page > h1 + p
-) {
+),
+body:not(.elementor-editor-active, .bagged-layout-editorial, .bagged-layout-market) #content
+  .bagged-hero-copy > :is(.bagged-eyebrow, .bagged-heading, .bagged-lead, .bagged-action) {
   animation: bakery-type-arrival 650ms cubic-bezier(.19, .77, .26, 1) var(--bakery-delay, 0ms) backwards;
 }
 
@@ -28,7 +26,8 @@ body:not(.elementor-editor-active) #content :is(
   --bakery-delay: 210ms;
 }
 
-body:not(.elementor-editor-active) #content .elementor .bagged-hero > .bagged-hero-photo.bagged-photo img {
+body:not(.elementor-editor-active, .bagged-layout-editorial, .bagged-layout-market) #content
+  .bagged-hero > .bagged-photo:not([data-bakery-photo="pending"]) img {
   animation: bakery-photo-arrival 920ms cubic-bezier(.18, .73, .26, 1);
 }
 

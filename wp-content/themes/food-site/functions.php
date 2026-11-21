@@ -2,6 +2,8 @@
 
 defined('ABSPATH') || exit;
 
+require_once __DIR__ . '/design.php';
+
 function food_site_is_scratch(): bool {
     return get_option('bagged_starter') === 'scratch';
 }
@@ -25,6 +27,8 @@ add_action('wp_enqueue_scripts', static function (): void {
     $motion_style = '/assets/motion.css';
     $motion_script = '/assets/motion.js';
     wp_enqueue_style('food-site-motion', get_theme_file_uri($motion_style), ['food-site'], (string) filemtime(get_theme_file_path($motion_style)));
+    $design_style = '/assets/design.css';
+    wp_enqueue_style('food-site-design', get_theme_file_uri($design_style), ['food-site-motion'], (string) filemtime(get_theme_file_path($design_style)));
     wp_enqueue_script('food-site-motion', get_theme_file_uri($motion_script), [], (string) filemtime(get_theme_file_path($motion_script)), [
         'in_footer' => true,
         'strategy' => 'defer',

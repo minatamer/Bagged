@@ -86,6 +86,8 @@ for (const [path, marker] of checks) {
   assert.equal(migrateSamplePaths(body), body, `${path} contains legacy sample paths`);
   assert.match(body, /href=["']\/demo\/sample\/about\//, path);
   assert.match(body, /href=["']\/demo\/sample\/wp-content\/themes\/food-site\/assets\/motion\.css/, path);
+  assert.match(body, /href=["']\/demo\/sample\/wp-content\/themes\/food-site\/assets\/design\.css/, path);
+  assert.match(body, /\bbagged-layout-counter\b/, path);
   assert.match(body, /src=["']\/demo\/sample\/wp-content\/themes\/food-site\/assets\/motion\.js/, path);
   assert.match(body, /src=["']\/demo\/sample\/wp-content\/themes\/food-site\/assets\/section-scroll\.js/, path);
   if (path === sampleUrlPath + 'menu/') {
