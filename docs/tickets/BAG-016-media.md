@@ -22,4 +22,4 @@ A personal JPG, PNG or WebP appears in the preview. Invalid or oversize content 
 
 ## Status
 
-Planned. Record the settled implementation, checks and any remaining acceptance gaps here or in the linked validation receipt.
+Implemented. Native runtime checks created a real JPEG attachment and alt text. The in-app test applied and restored the starter photo through the same upload action. The in-app OS file chooser stalled, so that browser-specific manual gesture remains unverified. [Evidence](../validation/BAG-018.md)

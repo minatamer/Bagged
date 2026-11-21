@@ -22,4 +22,4 @@ A menu price edit reaches the actual WordPress page, appears in live preview and
 
 ## Status
 
-Planned. Record the settled implementation, checks and any remaining acceptance gaps here or in the linked validation receipt.
+Implemented. A guided USD price changed the actual native Elementor widget and its same-instance customer page. Native WordPress About and Add Page screens opened after resume. [Evidence](../validation/BAG-018.md)
