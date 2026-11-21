@@ -4,6 +4,9 @@ export const landingInputs = [
   ['index.html', 'landing/index.html'],
   ['landing.css', 'landing/landing.css'],
   ['landing.mjs', 'landing/landing.mjs'],
+  ['tour.css', 'landing/tour.css'],
+  ['tour.mjs', 'landing/tour.mjs'],
+  ['product-sections.css', 'landing/product-sections.css'],
   ['bagged-mark.svg', 'landing/bagged-mark.svg'],
   ['inter.woff2', 'landing/inter.woff2'],
   ['inter-OFL.txt', 'landing/inter-OFL.txt'],
@@ -11,6 +14,9 @@ export const landingInputs = [
   ['fraunces-OFL.txt', 'landing/fraunces-OFL.txt'],
   ['country-sourdough.jpg', 'fixtures/media/country-sourdough.jpg'],
   ['pear-and-almond.jpg', 'fixtures/media/pear-and-almond.jpg'],
+  ['seeded-loaves.jpg', 'fixtures/media/seeded-loaves.jpg'],
+  ['rosemary-focaccia.jpg', 'fixtures/media/rosemary-focaccia.jpg'],
+  ['workspace-preview.jpg', 'docs/assets/bagged-editor.jpg'],
 ];
 
 export function archiveInputs(bakery) {

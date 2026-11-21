@@ -126,6 +126,9 @@ assert.doesNotMatch(landing.headers.get('content-security-policy'), /playground\
 const landingBody = await landing.text();
 assert.match(landingBody, /href=["']\/editor\//);
 assert.match(landingBody, /href=["']\/bakery\//);
+for (const id of ['features', 'feature-menu', 'feature-pages', 'feature-photos', 'product-workspace-title', 'product-starter-title', 'how-it-works']) {
+  assert(landingBody.includes(`id="${id}"`), `Landing section ${id} is missing`);
+}
 for (const [key] of landingInputs) {
   if (key === 'index.html') continue;
   const asset = await get('/landing/' + key, { method: 'HEAD' });
