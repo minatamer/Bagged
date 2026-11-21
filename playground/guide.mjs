@@ -218,12 +218,19 @@ window.addEventListener('pageshow', event => {
 
 const desktopLink = byId('desktop-link');
 desktopLink.value = new URL('/editor/', location.origin).href;
-byId('copy').addEventListener('click', async () => {
+const copyButton = byId('copy');
+const copyStatus = byId('copy-status');
+copyButton.addEventListener('click', async () => {
+  if (copyButton.getAttribute('aria-busy') === 'true') return;
+  copyButton.setAttribute('aria-busy', 'true');
+  copyStatus.textContent = 'Copying the desktop link…';
   try {
     await navigator.clipboard.writeText(desktopLink.value);
-    byId('copy-status').textContent = 'Desktop link copied.';
+    copyStatus.textContent = 'Desktop link copied.';
   } catch {
     desktopLink.select();
-    byId('copy-status').textContent = 'Copy the selected link to continue on a computer.';
+    copyStatus.textContent = 'Copy the selected link to continue on a computer.';
+  } finally {
+    copyButton.removeAttribute('aria-busy');
   }
 });
