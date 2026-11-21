@@ -22,4 +22,4 @@ The plan cites actual feedback and public examples. Every owner request maps to 
 
 ## Status
 
-Planned. Record the settled implementation, checks and any remaining acceptance gaps here or in the linked validation receipt.
+Research and ticket plan recorded in commit `6b2d5d3`. Reviewed the original phone Home, Menu and editor in the Codex browser. The new design guide captures sibling source and direct feedback, and the research brief cites restaurant benchmarks and maps findings to observable tests. The product choices remain provisional.

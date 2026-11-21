@@ -22,4 +22,4 @@ Local HTTP and container checks pass. Evidence names the actual gesture and obse
 
 ## Status
 
-Planned. Record the settled implementation, checks and any remaining acceptance gaps here or in the linked validation receipt.
+Completed for local release cfc5fb42c0933771. The acceptance receipt names each actual browser and native action and its remaining tooling limits. [Evidence](../validation/BAG-018.md)
