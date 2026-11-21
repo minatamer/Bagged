@@ -58,3 +58,14 @@ Keep the existing staging rules. When two tickets touch the same file, stage by 
 | [BAG-029](BAG-029-clean-scroll-ctas.md) | `BAG-029 Smooth-scroll in-page controls with clean URLs`. Stage the landing, workspace, Bakery theme, shared scrolling, and release files named in the ticket. |
 | [BAG-030](BAG-030-build-scroll-check.md) | Update `C:/Users/minat/.agents/skills/build/SKILL.md` at its installed path. Stage the repository ticket with BAG-031. |
 | [BAG-031](BAG-031-scroll-regression-lesson.md) | `BAG-031 Record the clean scroll regression and ticket plan`. Stage the repo lesson, three tickets, ticket index, and this plan. |
+
+## Responsive demo and loading states
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-032](BAG-032-responsive-review.md) | `BAG-032 Improve the phone, tablet, and laptop layouts`. Use the layout and arrival hunks named in the ticket. |
+| [BAG-033](BAG-033-demo-routes.md) | `BAG-033 Put both WordPress starters under the demo URL`. Use the route, export, verifier, and canonical-link hunks named in the ticket. |
+| [BAG-034](BAG-034-loading-and-empty-states.md) | `BAG-034 Design loading and empty states around real work`. Use the progress, preview, blank-state, and photo media hunks named in the ticket. |
+| BAG-032–034 records | `BAG-034 Record the demo device and loading checks`. Stage the three ticket Markdown files, `docs/tickets/README.md`, and this commit plan. |
+
+The clean-scroll commit precedes the responsive, route, and loading commits. The shared `playground/index.html`, `playground/guide.mjs`, `assets/bakery.css`, `assets/motion.css`, and verifier changes are split by the purpose recorded in each ticket.

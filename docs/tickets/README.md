@@ -53,3 +53,6 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-029](BAG-029-clean-scroll-ctas.md) | Smooth-scroll all Bagged section controls without URL fragments | BAG-027, BAG-028 | Desktop, phone, WordPress, and release checks passed |
 | [BAG-030](BAG-030-build-scroll-check.md) | Add the clean-scroll check to the installed build workflow | BAG-029 | Installed and validated |
 | [BAG-031](BAG-031-scroll-regression-lesson.md) | Record the repeated bug and file-level staging plan | BAG-029, BAG-030 | Lesson and commit plan recorded |
+| [BAG-032](BAG-032-responsive-review.md) | Check all public pages and the workspace across device sizes | BAG-024, BAG-029 | 77 page and viewport checks passed |
+| [BAG-033](BAG-033-demo-routes.md) | Put both starters and the public sample under `/demo/` | BAG-024 | Canonical, legacy and release checks passed |
+| [BAG-034](BAG-034-loading-and-empty-states.md) | Design animated startup, preview and empty states | BAG-024, BAG-032 | Live startup, preview, blank and recovery states checked |
