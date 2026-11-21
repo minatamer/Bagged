@@ -1,0 +1,17 @@
+{
+  "title": "Bakery",
+  "description": "A fictional bakery business for demo purposes.",
+  "timezone": "America/New_York",
+  "pages": [
+    { "key": "page-home", "slug": "home", "title": "Home" },
+    { "key": "page-menu", "slug": "menu", "title": "Menu" },
+    { "key": "page-visit", "slug": "visit", "title": "Visit" }
+  ],
+  "frontPage": "page-home",
+  "navigation": [
+    { "title": "Home", "page": "page-home" },
+    { "title": "Menu", "page": "page-menu" },
+    { "title": "Specials", "archive": true },
+    { "title": "Visit", "page": "page-visit" }
+  ]
+}

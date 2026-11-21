@@ -1,0 +1,16 @@
+{
+  "wordpress": "7.1.5",
+  "php": "8.3",
+  "plugins": {
+    "elementor": {
+      "version": "4.4.1",
+      "url": "https://downloads.wordpress.org/plugin/elementor.4.4.1.zip",
+      "sha256": "dbc14b8d91b8ab5636d35421034e5a78698849c05b0489731611bd0033f13e5b"
+    },
+    "simply-static": {
+      "version": "3.8.27",
+      "url": "https://downloads.wordpress.org/plugin/simply-static.3.8.27.zip",
+      "sha256": "6a7f28f4d88d186cc51550ecce2ab56044b2fc61bb6eec3d83b348fa30464411"
+    }
+  }
+}

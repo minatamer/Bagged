@@ -1,0 +1,82 @@
+{
+  "hero": {
+    "headline": "Fresh bread, close to home.",
+    "subheading": "Slow-fermented sourdough, flaky pastries, and coffee from a neighborhood bakery counter.",
+    "photo": "country-sourdough"
+  },
+  "menu": [
+    {
+      "id": "bread",
+      "title": "Bread",
+      "items": [
+        ["Country Sourdough", "US$8.50", "Slow-fermented with a crackling crust and a softly tangy crumb."],
+        ["Seeded Rye", "US$9.00", "A darker loaf with toasted sunflower, flax and sesame."],
+        ["Olive Loaf", "US$9.50", "Country dough folded with chopped green and black olives."],
+        ["Rosemary Focaccia", "US$5.00", "A thick slice with olive oil, fresh rosemary and flaky salt."]
+      ]
+    },
+    {
+      "id": "pastries",
+      "title": "Pastries",
+      "items": [
+        ["Butter Croissant", "US$4.00", "Crisp, golden layers and a soft center."],
+        ["Citrus Morning Bun", "US$4.50", "A laminated swirl with orange zest and sugar."],
+        ["Almond Croissant", "US$5.25", "Twice baked with almond cream and toasted almonds."],
+        ["Pear Danish", "US$5.00", "Fanned pear over vanilla custard in flaky pastry."]
+      ]
+    },
+    {
+      "id": "lunch-and-coffee",
+      "title": "Lunch and coffee",
+      "items": [
+        ["Tomato Focaccia Sandwich", "US$10.50", "Roasted tomato, greens and lemon aioli on rosemary focaccia."],
+        ["Soup of the Day", "US$7.50", "A bowl from the counter with a slice of country bread."],
+        ["Filter Coffee", "US$3.00", "A fresh pour of our sample house roast."],
+        ["Iced Latte", "US$4.75", "Espresso and cold milk over ice."]
+      ]
+    }
+  ],
+  "visit": {
+    "address": ["18 Flour Lane", "Exampleton, NY"],
+    "hours": [
+      ["Tuesday to Friday", "7 am to 3 pm"],
+      ["Saturday and Sunday", "8 am to 2 pm"],
+      ["Monday", "Closed"]
+    ]
+  },
+  "media": {
+    "country-sourdough": ["Country sourdough", "A sliced sourdough loaf on linen on a flour-dusted counter"],
+    "pear-and-almond": ["Pear and almond pastry", "Two almond croissants with pear slices on a ceramic plate"],
+    "rosemary-focaccia": ["Rosemary focaccia", "Squares of golden rosemary focaccia on a bakery tray"],
+    "seeded-loaves": ["Seeded loaves", "Two crusty loaves with slices of seeded bread"]
+  },
+  "specials": [
+    {
+      "key": "special-01",
+      "title": "Pear and almond weekend",
+      "slug": "pear-and-almond-weekend",
+      "excerpt": "Flaky pastry, toasted almond and the last pears of the season.",
+      "body": "This sample weekend feature pairs thinly sliced pear with toasted almond. For the regular bakery selection, look for our almond croissant and pear Danish on the menu.",
+      "photo": "pear-and-almond",
+      "date": "2026-10-24"
+    },
+    {
+      "key": "special-02",
+      "title": "The autumn loaf",
+      "slug": "the-autumn-loaf",
+      "excerpt": "A darker seeded loaf with a crisp crust and a nutty crumb.",
+      "body": "This sample autumn bake starts with the same slow-fermented dough as the country loaf. A mix of toasted seeds gives it a nutty edge. Try it sliced thick, lightly toasted and buttered.",
+      "photo": "seeded-loaves",
+      "date": "2026-10-17"
+    },
+    {
+      "key": "special-03",
+      "title": "Saturday tasting table",
+      "slug": "saturday-tasting-table",
+      "excerpt": "A sample tasting built around warm rosemary focaccia.",
+      "body": "A bakery tasting might put small pieces of warm rosemary focaccia next to olive oil and flaky salt. This announcement shows how a counter-service bakery could introduce a seasonal bake.",
+      "photo": "rosemary-focaccia",
+      "date": "2026-10-10"
+    }
+  ]
+}
