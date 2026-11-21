@@ -18,3 +18,23 @@ Stage each group by its named paths after its checks pass. Inspect the staged fi
 | `BAG-006 Add the portfolio assets and local handoff` | `README.md`, `docs/PORTFOLIO_HANDOFF.md`, `docs/assets/bagged-readme-cover.png`, `docs/assets/bagged-upwork-thumbnail.png`, `docs/assets/bagged-storefront.jpg`, `docs/assets/bagged-editor.jpg`, this allocation and the progress record | Verify exact artwork dimensions, the small-card preview, the matching Downloads copy and the final local release evidence. |
 
 Later work uses a separate ticket-prefixed commit per validated concern. When the least remaining Codex usage window reaches 10%, stop feature work and record the exact checkpoint and remaining work in the canonical blueprint. Stage and commit the validated ticket groups with their receipts and the checkpoint.
+
+## Restaurant builder redesign
+
+| Commit message | Planned owned paths | Validation |
+| --- | --- | --- |
+| `BAG-008 Research and plan the restaurant builder redesign` | docs/REDESIGN.md, docs/REDESIGN.html, docs/DESIGN_LESSONS.md, docs/REDESIGN_RESEARCH.md, docs/WORDPRESS_DEMO.md, docs/tickets/README.md, docs/tickets/COMMIT_PLAN.md and the BAG-008–020 tickets | [Ticket acceptance](BAG-008-redesign-research.md) |
+| `BAG-009 Publish the product, Bakery and workspace as separate routes` | tools/package.mjs, tools/release-inputs.mjs, tools/public-assets.mjs, tools/export-site.php, tools/serve.mjs, tools/verify.mjs | [Ticket acceptance](BAG-009-release-routes.md) |
+| `BAG-010 Make the product landing show a real menu interaction` | landing/index.html, landing/landing.css, landing/landing.mjs and named landing assets | [Ticket acceptance](BAG-010-product-landing.md) |
+| `BAG-011 Give the sample Bakery a distinctive restaurant design` | wp-content/themes/food-site/assets/bakery.css, header.php, footer.php, functions.php, Elementor layout and any named theme assets | [Ticket acceptance](BAG-011-bakery-design.md) |
+| `BAG-012 Make menu browsing quick and enjoyable` | wp-content/themes/food-site/assets/bakery.css, assets/menu.js, functions.php, elementor/bakery.php | [Ticket acceptance](BAG-012-interactive-menu.md) |
+| `BAG-013 Seed a native editable About page and preserve custom navigation` | fixtures/site.json, fixtures/bakery.json, tools/seed-site.php, wp-content/themes/food-site/page.php and related Bakery CSS | [Ticket acceptance](BAG-013-story-and-navigation.md) |
+| `BAG-014 Put a real guided WordPress workspace behind the main CTA` | playground/index.html, playground/guide.css, playground/guide.mjs | [Ticket acceptance](BAG-014-guided-workspace.md) |
+| `BAG-015 Connect guided actions to live WordPress content` | playground/guide.mjs, playground/workspace.mjs, tools/workspace.php | [Ticket acceptance](BAG-015-native-edit-actions.md) |
+| `BAG-016 Let a visitor use their own image` | playground/workspace.mjs, playground/index.html, playground/guide.css, tools/workspace.php | [Ticket acceptance](BAG-016-media.md) |
+| `BAG-017 Save and resume a WordPress copy in this browser` | playground/storage.mjs, playground/workspace.mjs, playground/guide.mjs, playground/index.html, playground/guide.css | [Ticket acceptance](BAG-017-browser-copy.md) |
+| `BAG-018 Rehearse the complete local visitor experience` | docs/validation/BAG-018.md, targeted tools/verify.mjs changes | [Ticket acceptance](BAG-018-browser-acceptance.md) |
+| `BAG-019 Review performance, accessibility and defensive boundaries` | docs/validation/BAG-019.md and exact scoped fix paths recorded before staging | [Ticket acceptance](BAG-019-release-quality.md) |
+| `BAG-020 Refresh the portfolio handoff from proved visuals` | README.md, docs/PORTFOLIO_HANDOFF.md, docs/LOCAL_WORKFLOW.md, docs/assets/bagged-readme-cover.png, docs/assets/bagged-upwork-thumbnail.png, docs/assets/bagged-storefront.jpg, docs/assets/bagged-editor.jpg, docs/WORDPRESS_DEMO.md | [Ticket acceptance](BAG-020-portfolio-refresh.md) |
+
+Keep the existing staging rules. When two tickets touch the same file, stage by settled concern or document an explicit shared implementation commit with both tickets linked.

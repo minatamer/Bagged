@@ -22,3 +22,23 @@ BAG-002 through BAG-006 run inside Phase 07. Check each changed feature at its n
 After the build queue, Phase 08 checks measured bottlenecks and bounded failure paths in Playground and Start if still relevant. Phase 09 reviews the actual bakery and editor guide. Phase 10a handles functionality-preserving quality cleanup, Phase 10b records a defensive security audit and proposed checks, and Phase 11 handles selected local fixes. Phase 12 prepares handoff with the Bagged README cover and a separate exact 4:3 Upwork thumbnail from verified product visuals. Save artwork source, dimensions and small-card check in the handoff. The separate thumbnail is planned for final repo placement and Downloads delivery.
 
 Live Cloud Run deployment, a live Turnstile widget, the Cloudflare Registrar domain, DNS and managed TLS belong to an authorized hosted release. Local packaging and simulated admission continue independently. Use the approved product scope and the [verification matrix](../WORDPRESS_DEMO.md#29-verification-strategy-and-acceptance-matrix) to settle acceptance.
+
+## Restaurant builder redesign
+
+The redesign starts from the existing local release and uses the [new product specification](../REDESIGN.md). Resolve dependencies before claiming integration. Disjoint implementation slices can run in parallel.
+
+| Ticket | Scope | Depends on | State |
+| --- | --- | --- | --- |
+| [BAG-008](BAG-008-redesign-research.md) | Research and plan the restaurant builder redesign | Prior local release | Planned |
+| [BAG-009](BAG-009-release-routes.md) | Publish the product, Bakery and workspace as separate routes | BAG-008 | Planned |
+| [BAG-010](BAG-010-product-landing.md) | Make the product landing show a real menu interaction | BAG-008 plan; BAG-009 integration | Planned |
+| [BAG-011](BAG-011-bakery-design.md) | Give the sample Bakery a distinctive restaurant design | BAG-008 plan; BAG-009 integration | Planned |
+| [BAG-012](BAG-012-interactive-menu.md) | Make menu browsing quick and enjoyable | BAG-011 | Planned |
+| [BAG-013](BAG-013-story-and-navigation.md) | Seed a native editable About page and preserve custom navigation | BAG-008 plan; BAG-011 visual layer | Planned |
+| [BAG-014](BAG-014-guided-workspace.md) | Put a real guided WordPress workspace behind the main CTA | BAG-008; BAG-009 integration | Planned |
+| [BAG-015](BAG-015-native-edit-actions.md) | Connect guided actions to live WordPress content | BAG-013, BAG-014 | Planned |
+| [BAG-016](BAG-016-media.md) | Let a visitor use their own image | BAG-015 | Planned |
+| [BAG-017](BAG-017-browser-copy.md) | Save and resume a WordPress copy in this browser | BAG-015, BAG-016 | Planned |
+| [BAG-018](BAG-018-browser-acceptance.md) | Rehearse the complete local visitor experience | BAG-009–017 | Planned |
+| [BAG-019](BAG-019-release-quality.md) | Review performance, accessibility and defensive boundaries | BAG-018 | Planned |
+| [BAG-020](BAG-020-portfolio-refresh.md) | Refresh the portfolio handoff from proved visuals | BAG-018, BAG-019 | Planned |

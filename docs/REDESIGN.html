@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bagged redesign overview</title>
+<style>
+:root { color: #17204b; background: #f5efe2; font: 1rem/1.55 system-ui, sans-serif; }
+body { margin: 0; }
+main { width: min(58rem, 90vw); margin: 0 auto; padding: clamp(2.5rem, 7vw, 6rem) 0; }
+h1 { font: 800 clamp(3rem, 8vw, 6.5rem)/.95 system-ui; letter-spacing: -.085em; margin: 0 0 .4em; }
+h2 { margin-bottom: .35em; }
+p { margin: 0 0 1.25rem; max-width: 62ch; }
+.lead { font-size: clamp(1.2rem, 3vw, 1.65rem); }
+.surfaces { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap: 1rem; margin: 2rem 0; }
+article { background: #fffdf7; border: 1px solid #17204b; padding: 1.15rem; box-shadow: .25rem .25rem #17204b; }
+article p { margin: 0; }
+a { color: #263cbd; }
+</style>
+</head>
+<body>
+<main>
+<h1>Bagged redesign</h1>
+<p class="lead">Try a restaurant website you can make your own. Start with the Bakery, edit a real menu in WordPress, and see the customer site change.</p>
+<section class="surfaces" aria-label="The three experiences">
+<article><h2>Product landing</h2><p>An interactive menu edit shows what the demo does. Open the dashboard or explore the finished Bakery.</p></article>
+<article><h2>WordPress workspace</h2><p>Start with a sample menu, change a photo or story, or add a page and link it in the navigation. Save a private copy to this browser.</p></article>
+<article><h2>Customer site</h2><p>Browse a richer menu, read the Bakery's story, see seasonal Specials and plan a visit.</p></article>
+</section>
+<h2>How we’ll check it</h2>
+<p>Follow the full journey on phone and desktop. Confirm that a menu edit and a new image survive a browser reload after saving, that Reset restores the sample, and that the public site stays independent of visitor edits.</p>
+<p><a href="REDESIGN.md">Read the detailed specification</a></p>
+</main>
+</body>
+</html>

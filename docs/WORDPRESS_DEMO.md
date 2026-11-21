@@ -1,5 +1,7 @@
 # Bagged — product, engineering and learning blueprint
 
+The [restaurant builder redesign](REDESIGN.md) updates the product entry, workspace, Bakery design and browser persistence described below. Earlier implementation and verification records remain as the baseline for the redesign.
+
 **Project brand:** Bagged. **Product:** a reusable WordPress site for independent food businesses. **Fictional example:** a bakery business with a plain **Bakery** label. **Sample currency:** USD only. **Repository:** `Bagged`. **Intended domain:** `trybagged.com` (registration pending). **Revised:** 21 November 2026, Africa/Cairo. **Status:** researched plan. Implementation and site adaptations are planned.
 
 **Current scope:** a food-business starter with a phone-friendly menu, visit details and seasonal specials. The fictional bakery is the public example. The owner's portfolio case study explains WordPress and Elementor Free and links to a separate desktop editing demo.
@@ -1199,14 +1201,14 @@ Local ticket commits are authorized by the owner's later instruction on November
 <!-- build-progress:start -->
 ## Build command progress
 
-Current phase: **local workflow finished**
-Next action: Local build and portfolio handoff are complete. Resume owner acceptance and hosted checks when authorized. Last reported Codex usage was 34% remaining.
+Current phase: **06-plan-commit**
+Next action: Verify and commit the plan.
 Active ticket: none
 Phase prompts: delegated during AFK
 Local commits approved: no
 
 AFK mode: AFK-SESSION-001
-Provisional owner reviews: 05-tickets, 09-visual-review, 10b-security-review
+Provisional owner reviews: 04-decisions, 05-tickets
 
 ### AFK decisions
 
@@ -1266,20 +1268,32 @@ Provisional owner reviews: 05-tickets, 09-visual-review, 10b-security-review
   Reason: The repository has no existing README cover or canonical graphic mark. The real storefront conveys the work and preserves the approved fictional bakery identity.
   Consequence / reversibility: Create separate wide and 4:3 compositions. The handoff will record the source, inspected dimensions, and the still-local verification scope.
   Owner review requested on return: yes. Evidence: README.md, docs/validation/BAG-003-visual.md, fixtures/media/README.md
+- **AFK-0015** (AFK-SESSION-001, 2026-11-21T17:17:41+00:00, 03-product): Give Bagged a folded-bag identity in ink blue and warm paper, and use a real edit-to-menu hero. Give the fictional Bakery a separate editorial food treatment in tomato and cream.
+  Reason: The owner asked for an eye-catching restaurant landing that markets the idea, stronger typography and colors, meaningful motion, and more interactive menu browsing.
+  Consequence / reversibility: Two intentionally different experiences share responsive and accessibility standards. Design tokens remain easy to change after walkthrough.
+  Owner review requested on return: yes. Evidence: docs/DESIGN_LESSONS.md, docs/REDESIGN.md#product-and-visual-system
+- **AFK-0016** (AFK-SESSION-001, 2026-11-21T17:17:41+00:00, 04-decisions): Implement the route split, native authoring and first-party saved sandbox specified in the redesign brief.
+  Reason: It addresses the missing product narrative and dashboard while demonstrating WordPress itself and retaining the static release architecture.
+  Consequence / reversibility: Customer sample moves to /bakery/. Browser-native content can be resumed, and existing server design remains small. Smoke-test the pinned storage path before claiming persistence.
+  Owner review requested on return: yes. Evidence: docs/REDESIGN.md, docs/REDESIGN.html, docs/DESIGN_LESSONS.md
+- **AFK-0017** (AFK-SESSION-001, 2026-11-21T17:18:29+00:00, 05-tickets): Sequence BAG-008 to BAG-020 from research through integrated restaurant demo, audits and handoff, with explicitly owned commits.
+  Reason: The queue covers every revision and reserves the manual guest and browser persistence evidence for separate acceptance.
+  Consequence / reversibility: The ticket plan can proceed on the owner’s no-question instruction. Product and plan review remain provisional.
+  Owner review requested on return: yes. Evidence: docs/tickets/README.md, docs/tickets/COMMIT_PLAN.md, docs/REDESIGN_RESEARCH.md, git diff --check
 
 - [x] 01-docs — Documentation (complete)
 - [x] 02-flow — Core flow (complete)
 - [x] 03-product — Product and design (complete)
-- [x] 04-decisions — Product decisions (complete)
+- [x] 04-decisions — Product decisions (provisional)
 - [x] 05-tickets — Ticket plan (provisional)
-- [x] 06-plan-commit — Planning commit (skipped)
-- [x] 07-build — Execute and validate tickets (complete_local)
-- [x] 08-performance — Performance investigation (complete)
-- [x] 09-visual-review — Frontend visual approval checkpoint (provisional)
-- [x] 10a-quality — Quality audit and fixes (complete)
-- [x] 10b-security-review — Security audit and manual review (provisional)
-- [x] 11-security-fixes — Approved security fixes (complete)
-- [x] 12-handoff — Final local handoff (complete_local)
+- [ ] 06-plan-commit — Planning commit (in_progress)
+- [ ] 07-build — Execute and validate tickets (pending)
+- [ ] 08-performance — Performance investigation (pending)
+- [ ] 09-visual-review — Frontend visual approval checkpoint (pending)
+- [ ] 10a-quality — Quality audit and fixes (pending)
+- [ ] 10b-security-review — Security audit and manual review (pending)
+- [ ] 11-security-fixes — Approved security fixes (pending)
+- [ ] 12-handoff — Final local handoff (pending)
 
 This checklist records local work. Human approvals and unresolved external checks are preserved below; it does not authorize paid calls or deployment.
 
@@ -1288,7 +1302,7 @@ This checklist records local work. Human approvals and unresolved external check
   "schema_version": 3,
   "repo_root": "C:\\Users\\minat\\Work\\Bagged",
   "main_document": "docs/WORDPRESS_DEMO.md",
-  "updated_at": "2026-11-21T17:06:49+00:00",
+  "updated_at": "2026-11-21T17:18:29+00:00",
   "context": {
     "PROJECT_NAME": {
       "value": "Bagged is the reusable starter, repository and portfolio name. The public example is a generic fictional bakery with the plain text label Bakery and the sample logo unset.",
@@ -1601,6 +1615,51 @@ This checklist records local work. Human approvals and unresolved external check
           "docs/validation/BAG-003-visual.md",
           "fixtures/media/README.md"
         ]
+      },
+      {
+        "id": "AFK-0015",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-21T17:17:41+00:00",
+        "phase": "03-product",
+        "choice": "Give Bagged a folded-bag identity in ink blue and warm paper, and use a real edit-to-menu hero. Give the fictional Bakery a separate editorial food treatment in tomato and cream.",
+        "rationale": "The owner asked for an eye-catching restaurant landing that markets the idea, stronger typography and colors, meaningful motion, and more interactive menu browsing.",
+        "consequence": "Two intentionally different experiences share responsive and accessibility standards. Design tokens remain easy to change after walkthrough.",
+        "review_needed": true,
+        "evidence": [
+          "docs/DESIGN_LESSONS.md",
+          "docs/REDESIGN.md#product-and-visual-system"
+        ]
+      },
+      {
+        "id": "AFK-0016",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-21T17:17:41+00:00",
+        "phase": "04-decisions",
+        "choice": "Implement the route split, native authoring and first-party saved sandbox specified in the redesign brief.",
+        "rationale": "It addresses the missing product narrative and dashboard while demonstrating WordPress itself and retaining the static release architecture.",
+        "consequence": "Customer sample moves to /bakery/. Browser-native content can be resumed, and existing server design remains small. Smoke-test the pinned storage path before claiming persistence.",
+        "review_needed": true,
+        "evidence": [
+          "docs/REDESIGN.md",
+          "docs/REDESIGN.html",
+          "docs/DESIGN_LESSONS.md"
+        ]
+      },
+      {
+        "id": "AFK-0017",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-21T17:18:29+00:00",
+        "phase": "05-tickets",
+        "choice": "Sequence BAG-008 to BAG-020 from research through integrated restaurant demo, audits and handoff, with explicitly owned commits.",
+        "rationale": "The queue covers every revision and reserves the manual guest and browser persistence evidence for separate acceptance.",
+        "consequence": "The ticket plan can proceed on the owner’s no-question instruction. Product and plan review remain provisional.",
+        "review_needed": true,
+        "evidence": [
+          "docs/tickets/README.md",
+          "docs/tickets/COMMIT_PLAN.md",
+          "docs/REDESIGN_RESEARCH.md",
+          "git diff --check"
+        ]
       }
     ]
   },
@@ -1611,7 +1670,7 @@ This checklist records local work. Human approvals and unresolved external check
     "approval_source": null
   },
   "active_ticket": null,
-  "next_action": "Local build and portfolio handoff are complete. Resume owner acceptance and hosted checks when authorized. Last reported Codex usage was 34% remaining.",
+  "next_action": "Verify and commit the plan.",
   "phases": [
     {
       "id": "01-docs",
@@ -1619,36 +1678,23 @@ This checklist records local work. Human approvals and unresolved external check
       "gate": null,
       "status": "complete",
       "prompt": {
-        "text": "1. Review and reconcile Bagged’s existing documentation. Bagged is a reusable WordPress starter for independent bakeries, cafés and restaurants. The fictional Neighborhood Bakery is the finished customer example. The portfolio goal is to show real WordPress site construction, native Elementor Free editing, and routine content maintenance. Preserve the existing product decisions and research in `docs/WORDPRESS_DEMO.md`, the canonical specification, and use `docs/LESSONS_LEARNED.md` and the naming decision as supporting references.\n\n2. Document the two journeys. The mobile-friendly bakery opens with the business identity and clear paths to Menu and Visit. It has Home, Menu, Specials and Visit, three starter Special detail pages, and a branded 404. The bakery’s copy, metadata and sandbox storefront preview use the fictional business’s identity. Keep Bagged and technology credits on the portfolio, guide, and developer side. From the case study, a desktop visitor can start an isolated WordPress Playground copy, add a native Elementor menu row, edit Home, publish a WordPress Special, preview the saved changes, and reset. On phones and tablets show the documented desktop guidance. Keep café and restaurant adaptations as reuse checks. Scope exclusions include the old calculator and interior design concepts, ordering, reservations, payments, visitor accounts, shared editing, runtime AI, and a custom dashboard or page builder.\n\n3. Explain the runtime and content boundaries. Use local WordPress Studio, Elementor Free, the official Elementor MCP, native Pages and Specials, a lightweight PHP theme, and a small content plugin. Define what lives in files, Elementor exports, fixtures, and local SQLite. Preserve Simply Static Free and the separate bakery export and editor guide/seed packages from a single reviewed revision. Describe the version and compatibility checks, including native Free MCP create and same-page edit, seed/export parity, same-instance edits, isolation and reset, and backup/restore. Keep the feasibility gates marked as pending until tested. Document branded loading, partial progress, and recovery using real readiness, stable geometry, and retry/cancel where supported. Keep routine authoring and testing in local Codex, with any browser checks in the Codex in-app browser.\n\n4. Reconcile the hosting plan with Mina’s current direction. Use Google Cloud as the target for the static bakery and retain Cloudflare Registrar for the intended `trybagged.com` domain. Replace the inherited Cloudflare Pages assumptions throughout the current plan and overview. Use official provider docs to assess the smallest fitting Google Cloud setup, estimate low-traffic and fixed costs, and record the recommended service and any decisions still open. Cover custom-domain HTTPS, directory routes, the branded 404, preview and rollback, and the separate guide host’s Blueprint and ZIP URLs, MIME, CORS, framing, caching, and asset limits. Treat the Google Cloud service, the guide’s exact host/path, and live deployment costs as unresolved until supported. Keep the public release static and the visitor WordPress database browser-local.\n\n5. Inspect actual source code and docs read-only in the sibling checkouts `screen-pilot`, `ClipBuilder`, `Retrosum`, `Retailor`, `Roomedy`, `Choreograph`, and `Voyagenda`, following the plan’s reference inventory. Use their documentation authority, ticket conventions, readiness UI, lifecycle ownership, release verification, and responsive practices where they fit. Keep Bagged’s WordPress-native architecture and document the rationale for differences. Record what was inspected and what evidence remains pending.\n\n6. Update the detailed canonical Markdown in place and turn `docs/WORDPRESS_DEMO.html` into a concise, accessible PM overview of the bakery, editing walkthrough, scope, hosting direction and open feasibility checks. Link to the technical plan and its MCP setup for implementation details. Update historical documentation-only language to reflect the current build and date any prior feasibility evidence. Keep README navigation accurate and plan a README cover and separate 4:3 Upwork thumbnail for handoff using verified product visuals. Check internal links, Markdown/HTML agreement, scope and evidence labels. Limit this phase to documentation and document verification. Defer ticket creation and implementation to their workflow phases.",
-        "sha256": "cee734f46b12781ebdce48e14ed3861a9aa7808d9ac2e05f39fddef4345e346b",
+        "text": "Research the existing Bagged site and the owner’s portfolio repos and documented visual feedback. Compare current Bakery and editor UX with known restaurant content patterns and native WordPress capabilities. Preserve the existing blueprint and publish a linked redesign specification and PM-friendly HTML overview. Explain the marketing landing, dashboard journey, editor/site preview, editable restaurant story, custom pages/navigation and browser-local persistence. Keep Bagged a restaurant portfolio demo, USD-only, with an unbranded fictional Bakery, no hosted WordPress database, and the existing Google Cloud Run, Cloudflare Registrar and gated Start approach. Capture source evidence, assumptions, feature boundaries and verification expectations. Complete documentation before drafting tickets.",
+        "sha256": "97254a75b42de97eb799cec34f4af65d6d978124095532a2290d5da0acec8a96",
         "context_sources": [
-          "Current Bagged build request, 21 November 2026",
-          "thread:01a1e3b7-fa49-7ca1-864f-77ef9f927765",
-          "README.md",
-          "docs/WORDPRESS_DEMO.md §§1–4, 6–8, 13–14, 19–20, 22, 27, 29–36",
-          "docs/WORDPRESS_DEMO.html",
+          "Owner redesign feedback in this chat",
+          "docs/WORDPRESS_DEMO.md",
           "docs/LESSONS_LEARNED.md",
-          "docs/references/build-lessons/README.md",
-          "docs/references/naming/FOOD_SITE_NAMING_RESEARCH.md",
-          "git:44d42cc and worktree inventory",
-          "$build references/prompts.md §01 and references/portfolio-thumbnails.md"
+          "Current local in-app landing, menu and walkthrough"
         ],
-        "status": "approved",
-        "approval": {
-          "quote": "yeah approved, go ahead with phase 1. keep the existing docs as the base and update the hosting plan for Google Cloud with Cloudflare Registrar for the domain.\n\nfor hosting with gcloud check the other repos we do it very simple on cloud run no database style with turnstile for anti botting and some security stuff that u will learn especialyl from the \"experience\" files in our docs\n\nagain most improtant thing here is to not overengineer this repo or over-feature this repo keep the idea intact",
-          "source": "human:Bagged build chat/phase 01 approval and hosting clarification on 2026-11-21",
-          "scope": "The exact Phase 01 documentation prompt displayed in the prior reply. Keep the existing docs as the base, select simple Cloud Run and Cloudflare Registrar, document Turnstile and applicable protections, and preserve product scope."
-        }
+        "status": "afk",
+        "approval": null,
+        "afk_session": "AFK-SESSION-001"
       },
       "evidence": [
-        "docs/WORDPRESS_DEMO.md §§13, 20, 25, 27, 29–34, 37",
-        "docs/WORDPRESS_DEMO.html",
-        "docs/LESSONS_LEARNED.md",
-        "README.md",
-        "Seven sibling checkouts inspected read-only; primary provider research listed in section 37.",
-        "57 local links and anchors verified. All 37 numbered sections retained. PM HTML landmarks and deployment wording checked.",
-        "Codex in-app browser checked local HTML at 1280×800 and 390×844, with no horizontal overflow and successful keyboard navigation to the walkthrough. Temporary preview server stopped.",
-        "git diff --check passed for tracked changes; index empty. All Bagged implementation and live release gates remain pending."
+        "docs/REDESIGN.md",
+        "docs/REDESIGN.html",
+        "docs/DESIGN_LESSONS.md",
+        "In-app review of original Bakery Home, Menu and phone editor."
       ],
       "blockers": [],
       "approval": null,
@@ -1674,6 +1720,35 @@ This checklist records local work. Human approvals and unresolved external check
             "status": "awaiting_approval",
             "approval": null
           }
+        },
+        {
+          "reopened_at": "2026-11-21T17:16:32+00:00",
+          "reason": "The owner requested a product and visual redesign after reviewing the local release, including branded product entry, guided dashboard, persistent browser edits, editable Story and pages/navigation, and a new storefront design.",
+          "prior_status": "complete",
+          "prior_prompt": {
+            "text": "1. Review and reconcile Bagged’s existing documentation. Bagged is a reusable WordPress starter for independent bakeries, cafés and restaurants. The fictional Neighborhood Bakery is the finished customer example. The portfolio goal is to show real WordPress site construction, native Elementor Free editing, and routine content maintenance. Preserve the existing product decisions and research in `docs/WORDPRESS_DEMO.md`, the canonical specification, and use `docs/LESSONS_LEARNED.md` and the naming decision as supporting references.\n\n2. Document the two journeys. The mobile-friendly bakery opens with the business identity and clear paths to Menu and Visit. It has Home, Menu, Specials and Visit, three starter Special detail pages, and a branded 404. The bakery’s copy, metadata and sandbox storefront preview use the fictional business’s identity. Keep Bagged and technology credits on the portfolio, guide, and developer side. From the case study, a desktop visitor can start an isolated WordPress Playground copy, add a native Elementor menu row, edit Home, publish a WordPress Special, preview the saved changes, and reset. On phones and tablets show the documented desktop guidance. Keep café and restaurant adaptations as reuse checks. Scope exclusions include the old calculator and interior design concepts, ordering, reservations, payments, visitor accounts, shared editing, runtime AI, and a custom dashboard or page builder.\n\n3. Explain the runtime and content boundaries. Use local WordPress Studio, Elementor Free, the official Elementor MCP, native Pages and Specials, a lightweight PHP theme, and a small content plugin. Define what lives in files, Elementor exports, fixtures, and local SQLite. Preserve Simply Static Free and the separate bakery export and editor guide/seed packages from a single reviewed revision. Describe the version and compatibility checks, including native Free MCP create and same-page edit, seed/export parity, same-instance edits, isolation and reset, and backup/restore. Keep the feasibility gates marked as pending until tested. Document branded loading, partial progress, and recovery using real readiness, stable geometry, and retry/cancel where supported. Keep routine authoring and testing in local Codex, with any browser checks in the Codex in-app browser.\n\n4. Reconcile the hosting plan with Mina’s current direction. Use Google Cloud as the target for the static bakery and retain Cloudflare Registrar for the intended `trybagged.com` domain. Replace the inherited Cloudflare Pages assumptions throughout the current plan and overview. Use official provider docs to assess the smallest fitting Google Cloud setup, estimate low-traffic and fixed costs, and record the recommended service and any decisions still open. Cover custom-domain HTTPS, directory routes, the branded 404, preview and rollback, and the separate guide host’s Blueprint and ZIP URLs, MIME, CORS, framing, caching, and asset limits. Treat the Google Cloud service, the guide’s exact host/path, and live deployment costs as unresolved until supported. Keep the public release static and the visitor WordPress database browser-local.\n\n5. Inspect actual source code and docs read-only in the sibling checkouts `screen-pilot`, `ClipBuilder`, `Retrosum`, `Retailor`, `Roomedy`, `Choreograph`, and `Voyagenda`, following the plan’s reference inventory. Use their documentation authority, ticket conventions, readiness UI, lifecycle ownership, release verification, and responsive practices where they fit. Keep Bagged’s WordPress-native architecture and document the rationale for differences. Record what was inspected and what evidence remains pending.\n\n6. Update the detailed canonical Markdown in place and turn `docs/WORDPRESS_DEMO.html` into a concise, accessible PM overview of the bakery, editing walkthrough, scope, hosting direction and open feasibility checks. Link to the technical plan and its MCP setup for implementation details. Update historical documentation-only language to reflect the current build and date any prior feasibility evidence. Keep README navigation accurate and plan a README cover and separate 4:3 Upwork thumbnail for handoff using verified product visuals. Check internal links, Markdown/HTML agreement, scope and evidence labels. Limit this phase to documentation and document verification. Defer ticket creation and implementation to their workflow phases.",
+            "sha256": "cee734f46b12781ebdce48e14ed3861a9aa7808d9ac2e05f39fddef4345e346b",
+            "context_sources": [
+              "Current Bagged build request, 21 November 2026",
+              "thread:01a1e3b7-fa49-7ca1-864f-77ef9f927765",
+              "README.md",
+              "docs/WORDPRESS_DEMO.md §§1–4, 6–8, 13–14, 19–20, 22, 27, 29–36",
+              "docs/WORDPRESS_DEMO.html",
+              "docs/LESSONS_LEARNED.md",
+              "docs/references/build-lessons/README.md",
+              "docs/references/naming/FOOD_SITE_NAMING_RESEARCH.md",
+              "git:44d42cc and worktree inventory",
+              "$build references/prompts.md §01 and references/portfolio-thumbnails.md"
+            ],
+            "status": "approved",
+            "approval": {
+              "quote": "yeah approved, go ahead with phase 1. keep the existing docs as the base and update the hosting plan for Google Cloud with Cloudflare Registrar for the domain.\n\nfor hosting with gcloud check the other repos we do it very simple on cloud run no database style with turnstile for anti botting and some security stuff that u will learn especialyl from the \"experience\" files in our docs\n\nagain most improtant thing here is to not overengineer this repo or over-feature this repo keep the idea intact",
+              "source": "human:Bagged build chat/phase 01 approval and hosting clarification on 2026-11-21",
+              "scope": "The exact Phase 01 documentation prompt displayed in the prior reply. Keep the existing docs as the base, select simple Cloud Run and Cloudflare Registrar, document Turnstile and applicable protections, and preserve product scope."
+            }
+          },
+          "prior_approval": null,
+          "prior_decision": null
         }
       ]
     },
@@ -1683,34 +1758,50 @@ This checklist records local work. Human approvals and unresolved external check
       "gate": null,
       "status": "complete",
       "prompt": {
-        "text": "Describe Bagged’s core flow step by step in the existing blueprint. The public path starts at the fictional Neighborhood Bakery’s Home page. Show how a customer reaches Menu, Visit and Specials to get readable menu items and prices, sample hours and location, and current announcements. Identify the first-screen action, the page destinations, and the empty and 404 states. Keep the bakery under its own identity and keep editing access on the portfolio path.\n\nFor the main portfolio demo, start from the case study’s **Try the editor** link. Show the desktop guide at `/editor/`, the phone and tablet handoff, and what happens on desktop from **Start** through Turnstile verification and a ready temporary WordPress Playground copy. The visitor’s inputs are a new menu row and Home changes in native Elementor Free controls, plus a seasonal Special in the WordPress editor. For each task, show where they enter it, how they save or publish it, and what visible result they get in the same copy. Include draft versus published behavior, switching between the dashboard and preview, and a reset that restores the original content.\n\nTrace the shared starting inputs from the reviewed local WordPress layout, content and media through the two release packages. Explain what visitors see while verification, booting or seeding is in progress, and what they can do if any step fails or is cancelled. Keep the walkthrough within the existing scope of one Cloud Run service, no hosted database, and one temporary copy per launch. Update the PM overview if needed for consistency. This phase delivers the flow and its open decisions for later review.",
-        "sha256": "4df1f46fe5b2655dec975aeaa6dc1a689e86a795a29b6399629d31619f131828",
+        "text": "Describe Bagged’s core flow step by step for restaurant owners and portfolio visitors. Show how a visitor goes from changing a menu price in the landing proof to opening a temporary real WordPress site, writing restaurant content, previewing it, saving photos and content in browser storage, and resuming or resetting. Describe where customer browsing separates, how a native custom Page and primary navigation are edited, and which parts use Elementor versus WordPress blocks. Keep the smallest reversible path and document mobile, failure and first use.",
+        "sha256": "81c009fc180daaec54826c96a2663de0a162184e4589db9a5d758fd4262eaac9",
         "context_sources": [
-          "$build references/prompts.md §02",
-          "docs/WORDPRESS_DEMO.md §§1, 5–8, 11–13, 19–20, 22, 25, 29–30",
-          "docs/WORDPRESS_DEMO.html",
-          "Current owner’s Phase 01 approval and hosting clarification, 21 November 2026"
+          "docs/REDESIGN.md",
+          "Original native release validation in docs/validation/BAG-006.md"
         ],
-        "status": "approved",
-        "approval": {
-          "quote": "approve",
-          "source": "human:Bagged build chat/2026-11-21 reply to the repeated Phase 02 approval question",
-          "scope": "The exact saved 02-flow prompt for Bagged, SHA-256 4df1f46fe5b2655dec975aeaa6dc1a689e86a795a29b6399629d31619f131828.",
-          "question_context": "Approve the Phase 02 prompt as written, or what should change?"
-        }
+        "status": "afk",
+        "approval": null,
+        "afk_session": "AFK-SESSION-001"
       },
       "evidence": [
-        "docs/WORDPRESS_DEMO.md#05-the-public-customer-journey",
-        "docs/WORDPRESS_DEMO.md#06-the-main-demo-genuine-wordpress-and-elementor-editing",
-        "docs/WORDPRESS_DEMO.md#07-recovery-interruption-and-reset-journeys",
-        "docs/WORDPRESS_DEMO.md §§13, 19, 22 and 30",
-        "Document checks verified all 37 sections, 12 blueprint/overview local links and anchors, flow inputs and visible outputs, lifecycle and overview agreement. The existing PM overview required no alignment changes.",
-        "Git diff --check passed for tracked changes. No staged changes. Bagged feasibility and implementation remain pending."
+        "docs/REDESIGN.md#the-visitor-journey",
+        "docs/REDESIGN.md#three-surfaces",
+        "Native Menu, Pages and Playground archive API spike in the current chat."
       ],
       "blockers": [],
       "approval": null,
       "decision": null,
-      "reviews": []
+      "reviews": [
+        {
+          "reopened_at": "2026-11-21T17:16:32+00:00",
+          "reason": "The owner requested a product and visual redesign after reviewing the local release, including branded product entry, guided dashboard, persistent browser edits, editable Story and pages/navigation, and a new storefront design.",
+          "prior_status": "complete",
+          "prior_prompt": {
+            "text": "Describe Bagged’s core flow step by step in the existing blueprint. The public path starts at the fictional Neighborhood Bakery’s Home page. Show how a customer reaches Menu, Visit and Specials to get readable menu items and prices, sample hours and location, and current announcements. Identify the first-screen action, the page destinations, and the empty and 404 states. Keep the bakery under its own identity and keep editing access on the portfolio path.\n\nFor the main portfolio demo, start from the case study’s **Try the editor** link. Show the desktop guide at `/editor/`, the phone and tablet handoff, and what happens on desktop from **Start** through Turnstile verification and a ready temporary WordPress Playground copy. The visitor’s inputs are a new menu row and Home changes in native Elementor Free controls, plus a seasonal Special in the WordPress editor. For each task, show where they enter it, how they save or publish it, and what visible result they get in the same copy. Include draft versus published behavior, switching between the dashboard and preview, and a reset that restores the original content.\n\nTrace the shared starting inputs from the reviewed local WordPress layout, content and media through the two release packages. Explain what visitors see while verification, booting or seeding is in progress, and what they can do if any step fails or is cancelled. Keep the walkthrough within the existing scope of one Cloud Run service, no hosted database, and one temporary copy per launch. Update the PM overview if needed for consistency. This phase delivers the flow and its open decisions for later review.",
+            "sha256": "4df1f46fe5b2655dec975aeaa6dc1a689e86a795a29b6399629d31619f131828",
+            "context_sources": [
+              "$build references/prompts.md §02",
+              "docs/WORDPRESS_DEMO.md §§1, 5–8, 11–13, 19–20, 22, 25, 29–30",
+              "docs/WORDPRESS_DEMO.html",
+              "Current owner’s Phase 01 approval and hosting clarification, 21 November 2026"
+            ],
+            "status": "approved",
+            "approval": {
+              "quote": "approve",
+              "source": "human:Bagged build chat/2026-11-21 reply to the repeated Phase 02 approval question",
+              "scope": "The exact saved 02-flow prompt for Bagged, SHA-256 4df1f46fe5b2655dec975aeaa6dc1a689e86a795a29b6399629d31619f131828.",
+              "question_context": "Approve the Phase 02 prompt as written, or what should change?"
+            }
+          },
+          "prior_approval": null,
+          "prior_decision": null
+        }
+      ]
     },
     {
       "id": "03-product",
@@ -1718,79 +1809,77 @@ This checklist records local work. Human approvals and unresolved external check
       "gate": null,
       "status": "complete",
       "prompt": {
-        "text": "Refine Bagged’s product and visual direction in the existing blueprint and concise PM overview. Preserve the current scope. Bagged demonstrates a reusable WordPress starter for independent bakeries, cafés and restaurants. Its strongest proof is a visitor making real Elementor Free and WordPress edits in a disposable copy, then seeing the saved result. The fictional bakery remains a complete, phone-friendly example with Home, Menu, Specials and Visit. The portfolio case study remains the entry to the separate desktop guide. Keep the existing one-service Cloud Run plan, Turnstile at hosted Start and browser-local WordPress.\n\nResearch a small set of current bakery or restaurant sites and one or two relevant examples outside that category. Record what works for food photography, readable menu prices, finding hours, and a clear first-screen action. Use ScreenPilot’s single walkthrough, ClipBuilder’s real readiness feedback and Roomedy’s responsive lessons where they fit. Recommend one distinctive, achievable direction for the bakery’s opening section, with **View menu** and **Plan a visit** easy to find. Keep the bakery’s warm paper and plum foundations as the starting point and explain any proposed refinements.\n\nKeep Start, the three exercises, preview, recovery and reset in one clear guide where practical. Use a useful example or a real same-copy preview where it helps visitors choose what to edit. Preserve native Elementor and WordPress controls and keep the bakery’s own brand on every customer surface. Design verification, loading, partial, error and empty states with the same care as the ready views. Use real readiness and restrained motion while keeping the current accessibility requirements. Keep product work focused on the documented editing and browsing paths.\n\nUpdate the existing Markdown and PM HTML with the recommended direction and cited examples. List only unresolved decisions that would affect scope, content or design before tickets, including whether to keep the bakery’s working name and which sample currency to use. Bring those decisions to the product review. Limit this phase to research and documentation.",
-        "sha256": "0e7382731e5a00befdc03366bf28e0150889b71547fa2f6518aedd5715ac5ea8",
+        "text": "Develop Bagged’s product and design direction from actual sibling-repo feedback and restaurant patterns. Define a first-screen restaurant-specific interaction, memorable Bagged identity, distinct editorial storefront, useful motion, consumer menu navigation and guided app workspace. Use real WordPress-backed controls, let the visitor explore an editable Story and custom pages, and make the first meaningful change available on phones. Serve the visual system locally. Describe real progress, responsive states and design acceptance. Choose reversible defaults using the owner’s no-question instruction and record them for review.",
+        "sha256": "5fc40e64b2ec4640d99443d42f4efa99200527e1ff3dbaf988fc355f223a6e11",
         "context_sources": [
-          "$build references/prompts.md §03",
-          "docs/WORDPRESS_DEMO.md §§1–7, 11–13, 20–24, 29–34",
-          "docs/WORDPRESS_DEMO.html",
-          "docs/LESSONS_LEARNED.md",
-          "Owner’s Phase 01 scope and hosting clarification, 21 November 2026"
+          "docs/DESIGN_LESSONS.md",
+          "docs/REDESIGN.md",
+          "Owner critique in this chat"
         ],
-        "status": "approved",
-        "approval": {
-          "quote": "approve",
-          "source": "human:Bagged build chat/2026-11-21 reply to the Phase 03 approval question",
-          "scope": "The exact saved 03-product prompt for Bagged, SHA-256 0e7382731e5a00befdc03366bf28e0150889b71547fa2f6518aedd5715ac5ea8.",
-          "question_context": "Approve this filled prompt, or what should change?"
-        }
+        "status": "afk",
+        "approval": null,
+        "afk_session": "AFK-SESSION-001"
       },
       "evidence": [
-        "docs/WORDPRESS_DEMO.md#21-visual-direction-and-reusable-foundations",
-        "docs/WORDPRESS_DEMO.md#open-product-decisions",
-        "docs/WORDPRESS_DEMO.md §§22–23, 32 and 37 (S82–S85)",
-        "docs/WORDPRESS_DEMO.html",
-        "Reviewed the live official Starter Bakery, Breads Bakery, Pophams and Royal Botanic Gardens, Kew pages. Recorded observed evidence and Bagged design inferences.",
-        "62 repository-relative links and anchors resolved. Retained 37 blueprint sections and checked cross-document scope, citations, design and pending owner choices.",
-        "Codex in-app browser visually verified the PM overview at 1280×800 and 390×844. Checked no horizontal overflow, desktop columns, phone stacking, walkthrough keyboard activation and reference-link focus. Temporary preview server stopped.",
-        "Git diff --check passed for tracked changes; the Git index is empty. Application and hosted behavior remain pending."
+        "docs/REDESIGN.md#product-and-visual-system",
+        "docs/DESIGN_LESSONS.md"
       ],
       "blockers": [],
       "approval": null,
       "decision": null,
-      "reviews": []
+      "reviews": [
+        {
+          "reopened_at": "2026-11-21T17:16:33+00:00",
+          "reason": "The owner requested a product and visual redesign after reviewing the local release, including branded product entry, guided dashboard, persistent browser edits, editable Story and pages/navigation, and a new storefront design.",
+          "prior_status": "complete",
+          "prior_prompt": {
+            "text": "Refine Bagged’s product and visual direction in the existing blueprint and concise PM overview. Preserve the current scope. Bagged demonstrates a reusable WordPress starter for independent bakeries, cafés and restaurants. Its strongest proof is a visitor making real Elementor Free and WordPress edits in a disposable copy, then seeing the saved result. The fictional bakery remains a complete, phone-friendly example with Home, Menu, Specials and Visit. The portfolio case study remains the entry to the separate desktop guide. Keep the existing one-service Cloud Run plan, Turnstile at hosted Start and browser-local WordPress.\n\nResearch a small set of current bakery or restaurant sites and one or two relevant examples outside that category. Record what works for food photography, readable menu prices, finding hours, and a clear first-screen action. Use ScreenPilot’s single walkthrough, ClipBuilder’s real readiness feedback and Roomedy’s responsive lessons where they fit. Recommend one distinctive, achievable direction for the bakery’s opening section, with **View menu** and **Plan a visit** easy to find. Keep the bakery’s warm paper and plum foundations as the starting point and explain any proposed refinements.\n\nKeep Start, the three exercises, preview, recovery and reset in one clear guide where practical. Use a useful example or a real same-copy preview where it helps visitors choose what to edit. Preserve native Elementor and WordPress controls and keep the bakery’s own brand on every customer surface. Design verification, loading, partial, error and empty states with the same care as the ready views. Use real readiness and restrained motion while keeping the current accessibility requirements. Keep product work focused on the documented editing and browsing paths.\n\nUpdate the existing Markdown and PM HTML with the recommended direction and cited examples. List only unresolved decisions that would affect scope, content or design before tickets, including whether to keep the bakery’s working name and which sample currency to use. Bring those decisions to the product review. Limit this phase to research and documentation.",
+            "sha256": "0e7382731e5a00befdc03366bf28e0150889b71547fa2f6518aedd5715ac5ea8",
+            "context_sources": [
+              "$build references/prompts.md §03",
+              "docs/WORDPRESS_DEMO.md §§1–7, 11–13, 20–24, 29–34",
+              "docs/WORDPRESS_DEMO.html",
+              "docs/LESSONS_LEARNED.md",
+              "Owner’s Phase 01 scope and hosting clarification, 21 November 2026"
+            ],
+            "status": "approved",
+            "approval": {
+              "quote": "approve",
+              "source": "human:Bagged build chat/2026-11-21 reply to the Phase 03 approval question",
+              "scope": "The exact saved 03-product prompt for Bagged, SHA-256 0e7382731e5a00befdc03366bf28e0150889b71547fa2f6518aedd5715ac5ea8.",
+              "question_context": "Approve this filled prompt, or what should change?"
+            }
+          },
+          "prior_approval": null,
+          "prior_decision": null
+        }
+      ]
     },
     {
       "id": "04-decisions",
       "name": "Product decisions",
       "gate": "product",
-      "status": "complete",
+      "status": "provisional",
       "prompt": {
-        "text": "Finalize Bagged’s product decisions in the existing Markdown blueprint and PM overview. Carry forward Mina’s confirmed scope for a reusable WordPress starter for bakeries, cafés and restaurants. Use one fictional bakery as the public example and genuine Elementor Free and WordPress editing for the separate portfolio walkthrough. Preserve local Codex authoring, one Cloud Run service, Cloudflare Registrar for the planned domain, Turnstile at hosted editor Start, and browser-local WordPress with no hosted database.\n\nConfirm the two remaining fixture choices. The recommendations are to keep **Neighborhood Bakery** as the fictional storefront name and use **USD** for the example menu prices. Record any direct answers from Mina and use the recommendations as review defaults for any unanswered choices. The bakery name must agree across customer copy, metadata and fixture notes. The sample currency must agree across menu examples and the editing exercise, with prices staying editable as display text.\n\nReconcile the name and currency with the existing flow and proposed visual direction. Use a warm paper and plum palette, one sourdough-counter photograph, **View menu** and **Plan a visit** visible on the first screen, and one focused desktop guide showing real saved results. Reflect accepted choices consistently in both docs. Keep runtime feasibility, photographic asset selection, physical-device checks and eventual frontend visual approval pending until there is evidence. Present the resulting product scope and decisions for explicit product approval before preparing tickets.",
-        "sha256": "f93d2dfe84ed0e640009532bc50a3bf1ede762fedf4692068536961298812a7c",
+        "text": "Reflect the owner’s design and experience correction throughout the redesigned Bagged specification and PM overview. Adopt a landing, guided dashboard, browser-local WordPress copy, editable About, native custom Pages and Appearance menus, interactive restaurant menu, and a fictional Bakery sample. Keep prices USD only and existing Cloud Run, Cloudflare Registrar and Turnstile boundaries. Record application choices and feasibility checks without implying owner approval.",
+        "sha256": "16cdb65d79c138f84a39bc52182fe46cc70527d39fdc3de7ea0a300f76709d53",
         "context_sources": [
-          "$build references/prompts.md §04",
-          "docs/WORDPRESS_DEMO.md §§1–7, 11, 13, 21–24, 29–30",
-          "docs/WORDPRESS_DEMO.html",
-          "Owner’s approved Phase 01 scope and Cloud Run clarification, 21 November 2026",
-          "Saved Phase 03 design proposal and open product decisions"
+          "docs/REDESIGN.md",
+          "docs/REDESIGN.html",
+          "Owner’s redesign and earlier approved Bakery/hosting scope"
         ],
-        "status": "approved",
-        "approval": {
-          "quote": "yes usd always and only\ni do approve of a demo for a bakery but u dont have to name it or give it branding we can always just say fictional bakery buiness for demo purposes\n\nother than that i approve",
-          "source": "human:Bagged build chat/2026-11-21 reply to the Phase 04 approval question",
-          "scope": "The saved 04-decisions prompt for Bagged. The reply confirms USD only and replaces the working bakery name and branding with a generic fictional bakery example.",
-          "question_context": "Approve this filled prompt, or what should change?"
-        }
+        "status": "afk",
+        "approval": null,
+        "afk_session": "AFK-SESSION-001"
       },
       "evidence": [
-        "docs/WORDPRESS_DEMO.md#product-decisions; flow, fixtures, reuse, release, and acceptance updated throughout.",
-        "docs/WORDPRESS_DEMO.html; docs/LESSONS_LEARNED.md; docs/references/naming/FOOD_SITE_NAMING_RESEARCH.md",
-        "Review blueprint body SHA-256 (LF, progress excluded, trailing whitespace stripped): 5e8c86d037f51c62d429a5e9c1697d306182e50501bbcae6ae9e9a251f58438a",
-        "Review overview SHA-256 (LF, trailing whitespace stripped): c4873edd629b62d4b5b57129abcf9f95b239d77da8efba58cf2b4ac7ef9b2933",
-        "63 local links and anchors verified. All 37 numbered sections retained. Checked that the plain Bakery wording and USD-only pricing agree across docs and that the seven feasibility gates remain unverified.",
-        "Codex in-app browser verified the revised overview at 1280×800 and 390×844, including layouts with no horizontal overflow, walkthrough keyboard activation and visible link focus. Temporary preview server stopped.",
-        "Git index empty and tracked diff whitespace check passed. WordPress, actual product visuals and hosted validation are pending."
+        "docs/REDESIGN.md",
+        "docs/REDESIGN.html",
+        "docs/DESIGN_LESSONS.md"
       ],
       "blockers": [],
-      "approval": {
-        "quote": "yes i approve the updated product scope, go ahead with ticket planning",
-        "source": "human:Bagged build chat/2026-11-21 reply to the Phase 04 product result review",
-        "scope": "Updated Phase 04 product scope, generic fictional Bakery label and USD-only pricing. Reviewed blueprint body SHA-256 5e8c86d037f51c62d429a5e9c1697d306182e50501bbcae6ae9e9a251f58438a and review overview SHA-256 c4873edd629b62d4b5b57129abcf9f95b239d77da8efba58cf2b4ac7ef9b2933, normalized as recorded in the phase evidence.",
-        "question_context": "Do you approve this updated product scope for ticket planning?",
-        "recorded_at": "2026-11-21T14:52:27+00:00"
-      },
-      "decision": "approved",
+      "approval": null,
+      "decision": "recommended",
       "reviews": [
         {
           "prompt_replaced_at": "2026-11-21T14:35:44+00:00",
@@ -1817,8 +1906,52 @@ This checklist records local work. Human approvals and unresolved external check
             "question_context": "Do you approve this updated product scope for ticket planning?",
             "recorded_at": "2026-11-21T14:52:27+00:00"
           }
+        },
+        {
+          "reopened_at": "2026-11-21T17:16:33+00:00",
+          "reason": "The owner requested a product and visual redesign after reviewing the local release, including branded product entry, guided dashboard, persistent browser edits, editable Story and pages/navigation, and a new storefront design.",
+          "prior_status": "complete",
+          "prior_prompt": {
+            "text": "Finalize Bagged’s product decisions in the existing Markdown blueprint and PM overview. Carry forward Mina’s confirmed scope for a reusable WordPress starter for bakeries, cafés and restaurants. Use one fictional bakery as the public example and genuine Elementor Free and WordPress editing for the separate portfolio walkthrough. Preserve local Codex authoring, one Cloud Run service, Cloudflare Registrar for the planned domain, Turnstile at hosted editor Start, and browser-local WordPress with no hosted database.\n\nConfirm the two remaining fixture choices. The recommendations are to keep **Neighborhood Bakery** as the fictional storefront name and use **USD** for the example menu prices. Record any direct answers from Mina and use the recommendations as review defaults for any unanswered choices. The bakery name must agree across customer copy, metadata and fixture notes. The sample currency must agree across menu examples and the editing exercise, with prices staying editable as display text.\n\nReconcile the name and currency with the existing flow and proposed visual direction. Use a warm paper and plum palette, one sourdough-counter photograph, **View menu** and **Plan a visit** visible on the first screen, and one focused desktop guide showing real saved results. Reflect accepted choices consistently in both docs. Keep runtime feasibility, photographic asset selection, physical-device checks and eventual frontend visual approval pending until there is evidence. Present the resulting product scope and decisions for explicit product approval before preparing tickets.",
+            "sha256": "f93d2dfe84ed0e640009532bc50a3bf1ede762fedf4692068536961298812a7c",
+            "context_sources": [
+              "$build references/prompts.md §04",
+              "docs/WORDPRESS_DEMO.md §§1–7, 11, 13, 21–24, 29–30",
+              "docs/WORDPRESS_DEMO.html",
+              "Owner’s approved Phase 01 scope and Cloud Run clarification, 21 November 2026",
+              "Saved Phase 03 design proposal and open product decisions"
+            ],
+            "status": "approved",
+            "approval": {
+              "quote": "yes usd always and only\ni do approve of a demo for a bakery but u dont have to name it or give it branding we can always just say fictional bakery buiness for demo purposes\n\nother than that i approve",
+              "source": "human:Bagged build chat/2026-11-21 reply to the Phase 04 approval question",
+              "scope": "The saved 04-decisions prompt for Bagged. The reply confirms USD only and replaces the working bakery name and branding with a generic fictional bakery example.",
+              "question_context": "Approve this filled prompt, or what should change?"
+            }
+          },
+          "prior_approval": {
+            "quote": "yes i approve the updated product scope, go ahead with ticket planning",
+            "source": "human:Bagged build chat/2026-11-21 reply to the Phase 04 product result review",
+            "scope": "Updated Phase 04 product scope, generic fictional Bakery label and USD-only pricing. Reviewed blueprint body SHA-256 5e8c86d037f51c62d429a5e9c1697d306182e50501bbcae6ae9e9a251f58438a and review overview SHA-256 c4873edd629b62d4b5b57129abcf9f95b239d77da8efba58cf2b4ac7ef9b2933, normalized as recorded in the phase evidence.",
+            "question_context": "Do you approve this updated product scope for ticket planning?",
+            "recorded_at": "2026-11-21T14:52:27+00:00"
+          },
+          "prior_decision": "approved"
+        },
+        {
+          "afk_review": {
+            "session_id": "AFK-SESSION-001",
+            "decision_id": "AFK-0016",
+            "recorded_at": "2026-11-21T17:17:41+00:00"
+          },
+          "decision": "recommended"
         }
-      ]
+      ],
+      "afk_review": {
+        "session_id": "AFK-SESSION-001",
+        "decision_id": "AFK-0016",
+        "recorded_at": "2026-11-21T17:17:41+00:00"
+      }
     },
     {
       "id": "05-tickets",
@@ -1826,28 +1959,22 @@ This checklist records local work. Human approvals and unresolved external check
       "gate": "tickets",
       "status": "provisional",
       "prompt": {
-        "text": "Create Bagged’s dependency-ordered ticket plan in `docs/tickets/`, with a queue in `docs/tickets/README.md` and a Markdown file for each implementation ticket. Use `BAG` as the proposed prefix and reserve `BAG-000` for the planning commit if local commits are authorized. Review the Retrosum, Roomedy and Choreograph ticket examples for structure. For each ticket, state the outcome, why it matters, where it fits in the flow, dependencies, expected file ownership, acceptance criteria, focused verification, and any evidence that depends on an external service or owner action.\n\nStart with a minimal feasibility slice. Plan for Codex to run WordPress Studio locally, create and edit the same native Elementor Free page through official MCP, save a real Special, export both with Simply Static Free, and load the matching seed in temporary WordPress Playground. Include a small routing and Start check with a test verifier. Specify what evidence lets the broader build proceed and what to do if a capability fails.\n\nThen cover reproducible setup and release inputs, the customer site, native editing and reuse, and the separate desktop guide. Preserve the fictional business’s plain **Bakery** label, USD-only editable prices, seven customer pages and 404, and the agreed visual direction. The guide must demonstrate a menu edit, a Home edit, and publishing a Special, with real same-copy preview, verification and startup feedback, cancellation, recovery, isolation, and reset. Include desktop and phone checks in Codex’s in-app browser and scoped accessibility, quality, security, performance and backup/restore checks.\n\nPlan the local release files and checks for one Cloud Run container, the bakery export at `/` and the separate guide at `/editor/`. Cover public asset headers, the Turnstile Start check, secret handling, and route, package and rollback verification. Record the planned Cloudflare Registrar and TLS checks separately for an authorized hosted release. Include the Bagged README cover and a separate exact 4:3 Upwork thumbnail after the product visuals are settled, following the portfolio thumbnail standard.\n\nKeep the queue small enough to run in order without rebuilding earlier work. Deliver the ticket plan and a compact review summary. At the ticket-plan checkpoint, ask for approval to implement the plan and for explicit permission to stage and make ticket-prefixed local commits.",
-        "sha256": "98bbd5fe2f90e4b6780c973ca87641ff33cf3c68dbe74ecd8aa6769e509afd17",
+        "text": "Write detailed Bagged follow-up tickets from BAG-008 onward. Cover product/design research, restaurant storefront, About and native navigation, public routing, hero interaction, workspace, native editing bridge, browser-local images and persistence, accessibility/motion, full release and safety checks, and later capture the portfolio assets from actual visuals. Give each ticket scope, dependency, files, implementation boundary and observable acceptance tests. Plan several ticket-prefixed local commits with explicit filenames and record any incomplete checkpoint.",
+        "sha256": "5aba216b7b68133db55c8eb01c1d5b6783e11ae0beec92603aa1cc470342ce10",
         "context_sources": [
-          "$build references/prompts.md §05",
-          "$build references/portfolio-thumbnails.md",
-          "docs/WORDPRESS_DEMO.md §§3–9, 11–14, 19–25, 29–35",
-          "docs/LESSONS_LEARNED.md",
-          "Retrosum, Roomedy and Choreograph docs/tickets/README.md",
-          "Owner-approved Phase 04 product scope, 21 November 2026"
+          "docs/REDESIGN.md",
+          "docs/tickets/README.md",
+          "docs/tickets/COMMIT_PLAN.md"
         ],
-        "status": "approved",
-        "approval": {
-          "quote": "approve go ahead with the plan and CONTINEUE IN AFK MODE for the rest of the flow till i tell u to stop [$build](C:\\Users\\minat\\\\.agents\\skills\\build\\SKILL.md)",
-          "source": "human:Bagged build chat/2026-11-21 explicit Phase 05 approval and AFK activation",
-          "scope": "Approve the exact displayed BAG Phase 05 ticket-planning prompt.",
-          "question_context": "Approve this filled prompt, or what should change?"
-        }
+        "status": "afk",
+        "approval": null,
+        "afk_session": "AFK-SESSION-001"
       },
       "evidence": [
         "docs/tickets/README.md",
-        "docs/tickets/BAG-000-plan.md through BAG-006-rehearsal.md",
-        "Checked 28 local ticket links, the ordered dependencies and the linked acceptance references. Git index empty and git diff --check passed."
+        "docs/tickets/COMMIT_PLAN.md",
+        "docs/REDESIGN_RESEARCH.md",
+        "git diff --check"
       ],
       "blockers": [],
       "approval": null,
@@ -1860,27 +1987,60 @@ This checklist records local work. Human approvals and unresolved external check
             "recorded_at": "2026-11-21T15:04:19+00:00"
           },
           "decision": "recommended"
+        },
+        {
+          "reopened_at": "2026-11-21T17:16:33+00:00",
+          "reason": "The owner requested a product and visual redesign after reviewing the local release, including branded product entry, guided dashboard, persistent browser edits, editable Story and pages/navigation, and a new storefront design.",
+          "prior_status": "provisional",
+          "prior_prompt": {
+            "text": "Create Bagged’s dependency-ordered ticket plan in `docs/tickets/`, with a queue in `docs/tickets/README.md` and a Markdown file for each implementation ticket. Use `BAG` as the proposed prefix and reserve `BAG-000` for the planning commit if local commits are authorized. Review the Retrosum, Roomedy and Choreograph ticket examples for structure. For each ticket, state the outcome, why it matters, where it fits in the flow, dependencies, expected file ownership, acceptance criteria, focused verification, and any evidence that depends on an external service or owner action.\n\nStart with a minimal feasibility slice. Plan for Codex to run WordPress Studio locally, create and edit the same native Elementor Free page through official MCP, save a real Special, export both with Simply Static Free, and load the matching seed in temporary WordPress Playground. Include a small routing and Start check with a test verifier. Specify what evidence lets the broader build proceed and what to do if a capability fails.\n\nThen cover reproducible setup and release inputs, the customer site, native editing and reuse, and the separate desktop guide. Preserve the fictional business’s plain **Bakery** label, USD-only editable prices, seven customer pages and 404, and the agreed visual direction. The guide must demonstrate a menu edit, a Home edit, and publishing a Special, with real same-copy preview, verification and startup feedback, cancellation, recovery, isolation, and reset. Include desktop and phone checks in Codex’s in-app browser and scoped accessibility, quality, security, performance and backup/restore checks.\n\nPlan the local release files and checks for one Cloud Run container, the bakery export at `/` and the separate guide at `/editor/`. Cover public asset headers, the Turnstile Start check, secret handling, and route, package and rollback verification. Record the planned Cloudflare Registrar and TLS checks separately for an authorized hosted release. Include the Bagged README cover and a separate exact 4:3 Upwork thumbnail after the product visuals are settled, following the portfolio thumbnail standard.\n\nKeep the queue small enough to run in order without rebuilding earlier work. Deliver the ticket plan and a compact review summary. At the ticket-plan checkpoint, ask for approval to implement the plan and for explicit permission to stage and make ticket-prefixed local commits.",
+            "sha256": "98bbd5fe2f90e4b6780c973ca87641ff33cf3c68dbe74ecd8aa6769e509afd17",
+            "context_sources": [
+              "$build references/prompts.md §05",
+              "$build references/portfolio-thumbnails.md",
+              "docs/WORDPRESS_DEMO.md §§3–9, 11–14, 19–25, 29–35",
+              "docs/LESSONS_LEARNED.md",
+              "Retrosum, Roomedy and Choreograph docs/tickets/README.md",
+              "Owner-approved Phase 04 product scope, 21 November 2026"
+            ],
+            "status": "approved",
+            "approval": {
+              "quote": "approve go ahead with the plan and CONTINEUE IN AFK MODE for the rest of the flow till i tell u to stop [$build](C:\\Users\\minat\\\\.agents\\skills\\build\\SKILL.md)",
+              "source": "human:Bagged build chat/2026-11-21 explicit Phase 05 approval and AFK activation",
+              "scope": "Approve the exact displayed BAG Phase 05 ticket-planning prompt.",
+              "question_context": "Approve this filled prompt, or what should change?"
+            }
+          },
+          "prior_approval": null,
+          "prior_decision": "recommended"
+        },
+        {
+          "afk_review": {
+            "session_id": "AFK-SESSION-001",
+            "decision_id": "AFK-0017",
+            "recorded_at": "2026-11-21T17:18:29+00:00"
+          },
+          "decision": "recommended"
         }
       ],
       "afk_review": {
         "session_id": "AFK-SESSION-001",
-        "decision_id": "AFK-0002",
-        "recorded_at": "2026-11-21T15:04:19+00:00"
+        "decision_id": "AFK-0017",
+        "recorded_at": "2026-11-21T17:18:29+00:00"
       }
     },
     {
       "id": "06-plan-commit",
       "name": "Planning commit",
       "gate": null,
-      "status": "skipped",
+      "status": "in_progress",
       "prompt": {
-        "text": "Review README.md and the owned Bagged planning files, including the BAG ticket queue. Verify scope, links, Git status and explicit local Git approval. If authorized, stage only the checked planning allocation and make a cohesive BAG-000 initial documentation commit. Current permission state is empty, so retain the validated plan unstaged and record the deferred planning commit. Continue to local implementation.",
-        "sha256": "b40d5608bc99bd8d478d0a1cdfaeb4db756d9c59240efd05c8808729633657fa",
+        "text": "Review and stage only Bagged redesign documentation, research, the canonical progress record, the ticket queue and explicit file-level commit plan, and the thirteen BAG-008 through BAG-020 tickets. Use the owner’s direct instruction to stage and commit with a file-level plan and ticket-prefixed logical commits. Make the local BAG-008 planning commit after inspecting the index. Leave unrelated files and externally published state alone.",
+        "sha256": "fdd6ea6ac275556df7136157cf3b061932e3914ae78f23553a968ab90b9a5316",
         "context_sources": [
-          "docs/tickets/BAG-000-plan.md",
-          "docs/tickets/README.md",
-          "$build references/prompts.md §06",
-          "Git status and verified user authorization"
+          "Owner instruction to stage and commit using ticket-prefixed logical commits",
+          "docs/tickets/COMMIT_PLAN.md",
+          "docs/tickets/BAG-008-redesign-research.md"
         ],
         "status": "afk",
         "approval": null,
@@ -1894,27 +2054,36 @@ This checklist records local work. Human approvals and unresolved external check
       "blockers": [],
       "approval": null,
       "decision": null,
-      "reviews": [],
+      "reviews": [
+        {
+          "reopened_at": "2026-11-21T17:16:33+00:00",
+          "reason": "The owner requested a product and visual redesign after reviewing the local release, including branded product entry, guided dashboard, persistent browser edits, editable Story and pages/navigation, and a new storefront design.",
+          "prior_status": "skipped",
+          "prior_prompt": {
+            "text": "Review README.md and the owned Bagged planning files, including the BAG ticket queue. Verify scope, links, Git status and explicit local Git approval. If authorized, stage only the checked planning allocation and make a cohesive BAG-000 initial documentation commit. Current permission state is empty, so retain the validated plan unstaged and record the deferred planning commit. Continue to local implementation.",
+            "sha256": "b40d5608bc99bd8d478d0a1cdfaeb4db756d9c59240efd05c8808729633657fa",
+            "context_sources": [
+              "docs/tickets/BAG-000-plan.md",
+              "docs/tickets/README.md",
+              "$build references/prompts.md §06",
+              "Git status and verified user authorization"
+            ],
+            "status": "afk",
+            "approval": null,
+            "afk_session": "AFK-SESSION-001"
+          },
+          "prior_approval": null,
+          "prior_decision": null
+        }
+      ],
       "skip_reason": "No explicit local Git staging or commit authorization. Verified plan stays unstaged."
     },
     {
       "id": "07-build",
       "name": "Execute and validate tickets",
       "gate": null,
-      "status": "complete_local",
-      "prompt": {
-        "text": "Execute the Bagged queue BAG-001 through BAG-006 with the execute and validate skills. For each ticket, read its blueprint references, allocate owned files first, implement one eligible slice, run focused evidence checks, review the settled diff read-only, independently confirm and fix actionable findings, and revalidate. Preserve ticket dependencies and document external blockers, remaining independent work and exact handoffs. Use no Git staging or commits under current permissions. Start with a real local WordPress, native Elementor Free Page, official connector same-page create/edit proof where authorized, one Special, Simply Static export and temporary Playground. Then build the documented generic fictional Bakery with USD-only editable prices, real phone and desktop browsing, and a separate portfolio editor guide with one isolated copy, responsive recovery and a real readiness indicator. Verify actual operation at supported desktop, tablet and phone widths in Codex’s in-app browser. Prepare both release outputs and one local Cloud Run-shaped container. Use scoped loopback listeners, leave sibling services and files untouched, and use deterministic test verification locally. Document live Turnstile, Google Cloud, domain and hosted acceptance as external where unavailable. No paid calls or external publication. Preserve scoped defensive checks, bounded work, readable code and honest results throughout.",
-        "sha256": "73993adeb49b5c2502585b0a0906c39e4a79f6488e2aebd8fbeffb437be8143f",
-        "context_sources": [
-          "docs/tickets/README.md and BAG-001–006",
-          "docs/WORDPRESS_DEMO.md §§14–25, 29–31 and 36",
-          "$build references/prompts.md §07",
-          "execute and validate skills"
-        ],
-        "status": "afk",
-        "approval": null,
-        "afk_session": "AFK-SESSION-001"
-      },
+      "status": "pending",
+      "prompt": null,
       "evidence": [
         "docs/validation/BAG-001.md",
         "docs/validation/BAG-006.md",
@@ -1940,25 +2109,35 @@ This checklist records local work. Human approvals and unresolved external check
       ],
       "approval": null,
       "decision": null,
-      "reviews": []
+      "reviews": [
+        {
+          "reopened_at": "2026-11-21T17:16:33+00:00",
+          "reason": "The owner requested a product and visual redesign after reviewing the local release, including branded product entry, guided dashboard, persistent browser edits, editable Story and pages/navigation, and a new storefront design.",
+          "prior_status": "complete_local",
+          "prior_prompt": {
+            "text": "Execute the Bagged queue BAG-001 through BAG-006 with the execute and validate skills. For each ticket, read its blueprint references, allocate owned files first, implement one eligible slice, run focused evidence checks, review the settled diff read-only, independently confirm and fix actionable findings, and revalidate. Preserve ticket dependencies and document external blockers, remaining independent work and exact handoffs. Use no Git staging or commits under current permissions. Start with a real local WordPress, native Elementor Free Page, official connector same-page create/edit proof where authorized, one Special, Simply Static export and temporary Playground. Then build the documented generic fictional Bakery with USD-only editable prices, real phone and desktop browsing, and a separate portfolio editor guide with one isolated copy, responsive recovery and a real readiness indicator. Verify actual operation at supported desktop, tablet and phone widths in Codex’s in-app browser. Prepare both release outputs and one local Cloud Run-shaped container. Use scoped loopback listeners, leave sibling services and files untouched, and use deterministic test verification locally. Document live Turnstile, Google Cloud, domain and hosted acceptance as external where unavailable. No paid calls or external publication. Preserve scoped defensive checks, bounded work, readable code and honest results throughout.",
+            "sha256": "73993adeb49b5c2502585b0a0906c39e4a79f6488e2aebd8fbeffb437be8143f",
+            "context_sources": [
+              "docs/tickets/README.md and BAG-001–006",
+              "docs/WORDPRESS_DEMO.md §§14–25, 29–31 and 36",
+              "$build references/prompts.md §07",
+              "execute and validate skills"
+            ],
+            "status": "afk",
+            "approval": null,
+            "afk_session": "AFK-SESSION-001"
+          },
+          "prior_approval": null,
+          "prior_decision": null
+        }
+      ]
     },
     {
       "id": "08-performance",
       "name": "Performance investigation",
       "gate": null,
-      "status": "complete",
-      "prompt": {
-        "text": "Explore the measured Bakery release overhead and temporary WordPress startup. The first Bakery artifact held 68,680,004 bytes because the Free export finds Elementor admin/editor assets alongside customer resources. The editor ZIP is a separate 24,810,482-byte download after the visitor selects Start and the published recipe still needs the pinned full Elementor plugin. Use the ClipBuilder Experience Quality Matrix for its bounded, visible loading approach. Use Bagged’s real export and native browser checks for concrete asset decisions, because the reference does not package WordPress. Inspect the exported page, CSS and first-party runtime asset references. Plan and document the smallest safe static-package reduction in BAG-005. Preserve the native HTML, generated styles, media variants, customer JavaScript, the temporary guide and the Start guards. Measure before and after using real file counts and bytes, verify HTTP and browser behavior across both roots, and keep the prior compatible package available. Record any measured startup timings accurately and avoid changing the editor runtime or removing checks to improve the numbers.",
-        "sha256": "16b8ced550aeda46b65fcbc4ecb0ebd600da7d3e4788ab336501ff05c9203077",
-        "context_sources": [
-          "docs/validation/BAG-006.md",
-          "docs/tickets/BAG-005-release.md",
-          "docs/references/build-lessons/ClipBuilder/EXPERIENCE_QUALITY_MATRIX.md"
-        ],
-        "status": "afk",
-        "approval": null,
-        "afk_session": "AFK-SESSION-001"
-      },
+      "status": "pending",
+      "prompt": null,
       "evidence": [
         "docs/validation/BAG-005-performance.md",
         "tools/public-assets.mjs"
@@ -1966,26 +2145,34 @@ This checklist records local work. Human approvals and unresolved external check
       "blockers": [],
       "approval": null,
       "decision": null,
-      "reviews": []
+      "reviews": [
+        {
+          "reopened_at": "2026-11-21T17:16:34+00:00",
+          "reason": "The owner requested a product and visual redesign after reviewing the local release, including branded product entry, guided dashboard, persistent browser edits, editable Story and pages/navigation, and a new storefront design.",
+          "prior_status": "complete",
+          "prior_prompt": {
+            "text": "Explore the measured Bakery release overhead and temporary WordPress startup. The first Bakery artifact held 68,680,004 bytes because the Free export finds Elementor admin/editor assets alongside customer resources. The editor ZIP is a separate 24,810,482-byte download after the visitor selects Start and the published recipe still needs the pinned full Elementor plugin. Use the ClipBuilder Experience Quality Matrix for its bounded, visible loading approach. Use Bagged’s real export and native browser checks for concrete asset decisions, because the reference does not package WordPress. Inspect the exported page, CSS and first-party runtime asset references. Plan and document the smallest safe static-package reduction in BAG-005. Preserve the native HTML, generated styles, media variants, customer JavaScript, the temporary guide and the Start guards. Measure before and after using real file counts and bytes, verify HTTP and browser behavior across both roots, and keep the prior compatible package available. Record any measured startup timings accurately and avoid changing the editor runtime or removing checks to improve the numbers.",
+            "sha256": "16b8ced550aeda46b65fcbc4ecb0ebd600da7d3e4788ab336501ff05c9203077",
+            "context_sources": [
+              "docs/validation/BAG-006.md",
+              "docs/tickets/BAG-005-release.md",
+              "docs/references/build-lessons/ClipBuilder/EXPERIENCE_QUALITY_MATRIX.md"
+            ],
+            "status": "afk",
+            "approval": null,
+            "afk_session": "AFK-SESSION-001"
+          },
+          "prior_approval": null,
+          "prior_decision": null
+        }
+      ]
     },
     {
       "id": "09-visual-review",
       "name": "Frontend visual approval checkpoint",
       "gate": "visual",
-      "status": "provisional",
-      "prompt": {
-        "text": "Review the actual Bagged release in the Codex in-app browser. No owner visual feedback has arrived during AFK. Inspect the fictional Bakery and the separately branded editor guide on desktop, a short laptop, tablet and phone. Check the opening photo crop, readable actions and USD menu, headers without full-width rules, keyboard focus, phone handoff, and the real idle, pending, ready, error and recovery states. Preserve the approved warm-paper, ink and plum direction and the build's behavior. If the current result meets these goals, document the observed screens and provisionally self-review the result as-is. If a concrete visual requirement fails, identify the smallest correction and its file allocation, use the execute and validate loop, and retest the affected devices and state before recording a provisional result. Automatic tests and AFK self-review leave owner visual acceptance outstanding.",
-        "sha256": "b7e6d5e721617e090c4f3ffe61490d10392a84457520eef48e8b095289480e7f",
-        "context_sources": [
-          "docs/WORDPRESS_DEMO.md sections 21–24",
-          "docs/validation/BAG-006.md",
-          "docs/validation/BAG-005-performance.md",
-          "Owner loading-state and browser instructions"
-        ],
-        "status": "afk",
-        "approval": null,
-        "afk_session": "AFK-SESSION-001"
-      },
+      "status": "pending",
+      "prompt": null,
       "evidence": [
         "docs/validation/BAG-003-visual.md",
         "Local release ef6eeae898bae053",
@@ -1993,7 +2180,7 @@ This checklist records local work. Human approvals and unresolved external check
       ],
       "blockers": [],
       "approval": null,
-      "decision": "self-reviewed",
+      "decision": null,
       "reviews": [
         {
           "afk_review": {
@@ -2002,33 +2189,35 @@ This checklist records local work. Human approvals and unresolved external check
             "recorded_at": "2026-11-21T16:52:07+00:00"
           },
           "decision": "self-reviewed"
+        },
+        {
+          "reopened_at": "2026-11-21T17:16:34+00:00",
+          "reason": "The owner requested a product and visual redesign after reviewing the local release, including branded product entry, guided dashboard, persistent browser edits, editable Story and pages/navigation, and a new storefront design.",
+          "prior_status": "provisional",
+          "prior_prompt": {
+            "text": "Review the actual Bagged release in the Codex in-app browser. No owner visual feedback has arrived during AFK. Inspect the fictional Bakery and the separately branded editor guide on desktop, a short laptop, tablet and phone. Check the opening photo crop, readable actions and USD menu, headers without full-width rules, keyboard focus, phone handoff, and the real idle, pending, ready, error and recovery states. Preserve the approved warm-paper, ink and plum direction and the build's behavior. If the current result meets these goals, document the observed screens and provisionally self-review the result as-is. If a concrete visual requirement fails, identify the smallest correction and its file allocation, use the execute and validate loop, and retest the affected devices and state before recording a provisional result. Automatic tests and AFK self-review leave owner visual acceptance outstanding.",
+            "sha256": "b7e6d5e721617e090c4f3ffe61490d10392a84457520eef48e8b095289480e7f",
+            "context_sources": [
+              "docs/WORDPRESS_DEMO.md sections 21–24",
+              "docs/validation/BAG-006.md",
+              "docs/validation/BAG-005-performance.md",
+              "Owner loading-state and browser instructions"
+            ],
+            "status": "afk",
+            "approval": null,
+            "afk_session": "AFK-SESSION-001"
+          },
+          "prior_approval": null,
+          "prior_decision": "self-reviewed"
         }
-      ],
-      "afk_review": {
-        "session_id": "AFK-SESSION-001",
-        "decision_id": "AFK-0012",
-        "recorded_at": "2026-11-21T16:52:07+00:00"
-      }
+      ]
     },
     {
       "id": "10a-quality",
       "name": "Quality audit and fixes",
       "gate": null,
-      "status": "complete",
-      "prompt": {
-        "text": "Create the Bagged post deployment and pre sharing ticket, then plan and execute the quality portion. Review authoring setup and seed ownership, native layouts, the Free export, both release roots, temporary guide lifecycle, asset packaging, verification and operator docs for fragile sequencing, duplicate work, dead code, user-facing technical errors and scope drift. Keep useful private backend logs, the seven Bakery pages, real WordPress editing, USD fixtures, visual behavior and all admission checks. Record a detailed, file-level quality plan before edits. Keep existing logic that works; correct the confirmed output replacement gap so a failed package publish restores the prior compatible release. Verify the real normal entry points, exercise the rollback branch with a disposable test and use the execute/validate loop. Review the exact local Git allocation before committing. The subsequent STRIDE audit starts only after this quality work has settled.",
-        "sha256": "f5a129d91a910043547f1b4ceaa5cfedc7fadf1ec88a5ad6d9b2afb3a60687cd",
-        "context_sources": [
-          "docs/WORDPRESS_DEMO.md",
-          "docs/LOCAL_WORKFLOW.md",
-          "docs/validation/BAG-006.md",
-          "docs/validation/BAG-005-performance.md",
-          "docs/tickets/COMMIT_PLAN.md"
-        ],
-        "status": "afk",
-        "approval": null,
-        "afk_session": "AFK-SESSION-001"
-      },
+      "status": "pending",
+      "prompt": null,
       "evidence": [
         "docs/tickets/BAG-007-post-deployment-and-pre-sharing.md",
         "Induced publish failure restored the original receipt at the active path.",
@@ -2037,28 +2226,36 @@ This checklist records local work. Human approvals and unresolved external check
       "blockers": [],
       "approval": null,
       "decision": null,
-      "reviews": []
+      "reviews": [
+        {
+          "reopened_at": "2026-11-21T17:16:34+00:00",
+          "reason": "The owner requested a product and visual redesign after reviewing the local release, including branded product entry, guided dashboard, persistent browser edits, editable Story and pages/navigation, and a new storefront design.",
+          "prior_status": "complete",
+          "prior_prompt": {
+            "text": "Create the Bagged post deployment and pre sharing ticket, then plan and execute the quality portion. Review authoring setup and seed ownership, native layouts, the Free export, both release roots, temporary guide lifecycle, asset packaging, verification and operator docs for fragile sequencing, duplicate work, dead code, user-facing technical errors and scope drift. Keep useful private backend logs, the seven Bakery pages, real WordPress editing, USD fixtures, visual behavior and all admission checks. Record a detailed, file-level quality plan before edits. Keep existing logic that works; correct the confirmed output replacement gap so a failed package publish restores the prior compatible release. Verify the real normal entry points, exercise the rollback branch with a disposable test and use the execute/validate loop. Review the exact local Git allocation before committing. The subsequent STRIDE audit starts only after this quality work has settled.",
+            "sha256": "f5a129d91a910043547f1b4ceaa5cfedc7fadf1ec88a5ad6d9b2afb3a60687cd",
+            "context_sources": [
+              "docs/WORDPRESS_DEMO.md",
+              "docs/LOCAL_WORKFLOW.md",
+              "docs/validation/BAG-006.md",
+              "docs/validation/BAG-005-performance.md",
+              "docs/tickets/COMMIT_PLAN.md"
+            ],
+            "status": "afk",
+            "approval": null,
+            "afk_session": "AFK-SESSION-001"
+          },
+          "prior_approval": null,
+          "prior_decision": null
+        }
+      ]
     },
     {
       "id": "10b-security-review",
       "name": "Security audit and manual review",
       "gate": "security",
-      "status": "provisional",
-      "prompt": {
-        "text": "Perform the read-only security portion of BAG-007, post deployment and pre sharing. Audit the real Bakery build, local authoring boundaries, public Blueprint archives, WordPress and Elementor dependency pins, same-origin Start, Turnstile, one-service Google Cloud Run release and Cloudflare Registrar/DNS plan. Apply STRIDE and assess substantial credential, data-boundary, provider abuse, rate, release integrity and availability risks. Check relevant public primary vendor guidance and keep unknown provider or advisory details explicit. Do not transmit repository or dependency metadata to a scanner or use paid or production resources. Preserve the quality and visual work and existing private diagnostics. Write a full Markdown audit, exact file-level fix plans with validation and a severity-ranked PM HTML. Complete the artifact and an initial Git index check before recording an AFK provisional security selection. Execute fixes only in the next phase after that selection. Keep Studio consent, Elementor MCP credentials and live cloud verification with the owner.",
-        "sha256": "ec189e9ef7d7125cb77e42c7ba8e466f3368162811ef37ddf98fa5aa7adeb9b4",
-        "context_sources": [
-          "docs/tickets/BAG-007-post-deployment-and-pre-sharing.md",
-          "docs/WORDPRESS_DEMO.md §§19–20 and 25",
-          "tools/serve.mjs",
-          "tools/package.mjs",
-          "tools/verify.mjs",
-          "Dockerfile"
-        ],
-        "status": "afk",
-        "approval": null,
-        "afk_session": "AFK-SESSION-001"
-      },
+      "status": "pending",
+      "prompt": null,
       "evidence": [
         "docs/validation/BAG-007-security.md",
         "docs/validation/BAG-007-security.html",
@@ -2066,7 +2263,7 @@ This checklist records local work. Human approvals and unresolved external check
       ],
       "blockers": [],
       "approval": null,
-      "decision": "selected-fixes",
+      "decision": null,
       "reviews": [
         {
           "afk_review": {
@@ -2075,35 +2272,41 @@ This checklist records local work. Human approvals and unresolved external check
             "recorded_at": "2026-11-21T16:56:58+00:00"
           },
           "decision": "selected-fixes"
+        },
+        {
+          "reopened_at": "2026-11-21T17:16:34+00:00",
+          "reason": "The owner requested a product and visual redesign after reviewing the local release, including branded product entry, guided dashboard, persistent browser edits, editable Story and pages/navigation, and a new storefront design.",
+          "prior_status": "provisional",
+          "prior_prompt": {
+            "text": "Perform the read-only security portion of BAG-007, post deployment and pre sharing. Audit the real Bakery build, local authoring boundaries, public Blueprint archives, WordPress and Elementor dependency pins, same-origin Start, Turnstile, one-service Google Cloud Run release and Cloudflare Registrar/DNS plan. Apply STRIDE and assess substantial credential, data-boundary, provider abuse, rate, release integrity and availability risks. Check relevant public primary vendor guidance and keep unknown provider or advisory details explicit. Do not transmit repository or dependency metadata to a scanner or use paid or production resources. Preserve the quality and visual work and existing private diagnostics. Write a full Markdown audit, exact file-level fix plans with validation and a severity-ranked PM HTML. Complete the artifact and an initial Git index check before recording an AFK provisional security selection. Execute fixes only in the next phase after that selection. Keep Studio consent, Elementor MCP credentials and live cloud verification with the owner.",
+            "sha256": "ec189e9ef7d7125cb77e42c7ba8e466f3368162811ef37ddf98fa5aa7adeb9b4",
+            "context_sources": [
+              "docs/tickets/BAG-007-post-deployment-and-pre-sharing.md",
+              "docs/WORDPRESS_DEMO.md §§19–20 and 25",
+              "tools/serve.mjs",
+              "tools/package.mjs",
+              "tools/verify.mjs",
+              "Dockerfile"
+            ],
+            "status": "afk",
+            "approval": null,
+            "afk_session": "AFK-SESSION-001"
+          },
+          "prior_approval": null,
+          "prior_decision": "selected-fixes"
         }
       ],
       "selected_findings": [
         "BAG-SEC-01",
         "BAG-SEC-02"
-      ],
-      "afk_review": {
-        "session_id": "AFK-SESSION-001",
-        "decision_id": "AFK-0013",
-        "recorded_at": "2026-11-21T16:56:58+00:00"
-      }
+      ]
     },
     {
       "id": "11-security-fixes",
       "name": "Approved security fixes",
       "gate": null,
-      "status": "complete",
-      "prompt": {
-        "text": "Execute only BAG-SEC-01 and BAG-SEC-02 from the completed BAG-007 review. Narrow the release archives and guide sources to reviewed files and verify the actual ZIP members, with a synthetic stray-file test. Limit the single hosted Start route to eight simultaneous live Siteverify calls, preserve all token, origin, hostname, action, timeout and body checks, and verify saturation and recovery using a local stub for the fixed provider URL. Confirm both roots, normal deterministic local Start, native temporary WordPress startup and the non-root container after changing the release. Keep existing UI and private diagnostics. Scope commits to these selected fixes and their validated evidence. The owner review stays provisional during AFK, and live hosting, paid actions and credentials remain separate.",
-        "sha256": "6b9bacad233b06c80b2245dc99bc9155a5294ce88efbafaae2ddc6b22d0a5e95",
-        "context_sources": [
-          "docs/validation/BAG-007-security.md",
-          "docs/validation/BAG-007-security.html",
-          "docs/tickets/BAG-007-post-deployment-and-pre-sharing.md"
-        ],
-        "status": "afk",
-        "approval": null,
-        "afk_session": "AFK-SESSION-001"
-      },
+      "status": "pending",
+      "prompt": null,
       "evidence": [
         "docs/validation/BAG-007-security.md",
         "Local release 8e1ae577dbe9c590; synthetic unapproved file omitted; WordPress dashboard booted; Siteverify stub passed; non-root container checks passed."
@@ -2111,28 +2314,34 @@ This checklist records local work. Human approvals and unresolved external check
       "blockers": [],
       "approval": null,
       "decision": null,
-      "reviews": []
+      "reviews": [
+        {
+          "reopened_at": "2026-11-21T17:16:34+00:00",
+          "reason": "The owner requested a product and visual redesign after reviewing the local release, including branded product entry, guided dashboard, persistent browser edits, editable Story and pages/navigation, and a new storefront design.",
+          "prior_status": "complete",
+          "prior_prompt": {
+            "text": "Execute only BAG-SEC-01 and BAG-SEC-02 from the completed BAG-007 review. Narrow the release archives and guide sources to reviewed files and verify the actual ZIP members, with a synthetic stray-file test. Limit the single hosted Start route to eight simultaneous live Siteverify calls, preserve all token, origin, hostname, action, timeout and body checks, and verify saturation and recovery using a local stub for the fixed provider URL. Confirm both roots, normal deterministic local Start, native temporary WordPress startup and the non-root container after changing the release. Keep existing UI and private diagnostics. Scope commits to these selected fixes and their validated evidence. The owner review stays provisional during AFK, and live hosting, paid actions and credentials remain separate.",
+            "sha256": "6b9bacad233b06c80b2245dc99bc9155a5294ce88efbafaae2ddc6b22d0a5e95",
+            "context_sources": [
+              "docs/validation/BAG-007-security.md",
+              "docs/validation/BAG-007-security.html",
+              "docs/tickets/BAG-007-post-deployment-and-pre-sharing.md"
+            ],
+            "status": "afk",
+            "approval": null,
+            "afk_session": "AFK-SESSION-001"
+          },
+          "prior_approval": null,
+          "prior_decision": null
+        }
+      ]
     },
     {
       "id": "12-handoff",
       "name": "Final local handoff",
       "gate": null,
-      "status": "complete_local",
-      "prompt": {
-        "text": "Prepare Bagged's final local handoff from the actual tested release 8e1ae577dbe9c590. Inspect the README and available brand/artwork and use the real Bakery and WordPress guide screens. Bagged has a plain typographic name and the fictional Bakery has its plain customer label. Create a wide README cover and a separate exact 4:3 Upwork thumbnail, with Bagged as the largest text, the short label WordPress site starter, the warm paper and plum identity, and a large authentic storefront view. Recompose for each format, preserve the UI screenshot fidelity, inspect the full images and a 200 × 150 thumbnail, and verify PNG dimensions. Save both in docs/assets, add the cover to the README, and copy the selected portfolio PNG to Downloads as bagged-upwork-thumbnail.png if the destination is available and unoccupied. Keep the artwork brief, sources, validation, final release ID, Git state, usage checkpoint and external/provisional work in the handoff. Stage and commit the explicitly planned local files. The owner handles live hosting, regular portfolio publication and any external credential or terms acceptance.",
-        "sha256": "018a5df47cc91324ba1330970914c739c62fc2e85c01b80a0df91ee810850a1d",
-        "context_sources": [
-          "README.md",
-          "docs/validation/BAG-006.md",
-          "docs/validation/BAG-003-visual.md",
-          "docs/validation/BAG-007-security.md",
-          "fixtures/media/README.md",
-          "Build portfolio thumbnail standard"
-        ],
-        "status": "afk",
-        "approval": null,
-        "afk_session": "AFK-SESSION-001"
-      },
+      "status": "pending",
+      "prompt": null,
       "evidence": [
         "docs/PORTFOLIO_HANDOFF.md",
         "docs/assets/bagged-readme-cover.png (1600×900)",
@@ -2160,7 +2369,30 @@ This checklist records local work. Human approvals and unresolved external check
       ],
       "approval": null,
       "decision": null,
-      "reviews": []
+      "reviews": [
+        {
+          "reopened_at": "2026-11-21T17:16:35+00:00",
+          "reason": "The owner requested a product and visual redesign after reviewing the local release, including branded product entry, guided dashboard, persistent browser edits, editable Story and pages/navigation, and a new storefront design.",
+          "prior_status": "complete_local",
+          "prior_prompt": {
+            "text": "Prepare Bagged's final local handoff from the actual tested release 8e1ae577dbe9c590. Inspect the README and available brand/artwork and use the real Bakery and WordPress guide screens. Bagged has a plain typographic name and the fictional Bakery has its plain customer label. Create a wide README cover and a separate exact 4:3 Upwork thumbnail, with Bagged as the largest text, the short label WordPress site starter, the warm paper and plum identity, and a large authentic storefront view. Recompose for each format, preserve the UI screenshot fidelity, inspect the full images and a 200 × 150 thumbnail, and verify PNG dimensions. Save both in docs/assets, add the cover to the README, and copy the selected portfolio PNG to Downloads as bagged-upwork-thumbnail.png if the destination is available and unoccupied. Keep the artwork brief, sources, validation, final release ID, Git state, usage checkpoint and external/provisional work in the handoff. Stage and commit the explicitly planned local files. The owner handles live hosting, regular portfolio publication and any external credential or terms acceptance.",
+            "sha256": "018a5df47cc91324ba1330970914c739c62fc2e85c01b80a0df91ee810850a1d",
+            "context_sources": [
+              "README.md",
+              "docs/validation/BAG-006.md",
+              "docs/validation/BAG-003-visual.md",
+              "docs/validation/BAG-007-security.md",
+              "fixtures/media/README.md",
+              "Build portfolio thumbnail standard"
+            ],
+            "status": "afk",
+            "approval": null,
+            "afk_session": "AFK-SESSION-001"
+          },
+          "prior_approval": null,
+          "prior_decision": null
+        }
+      ]
     }
   ]
 }
