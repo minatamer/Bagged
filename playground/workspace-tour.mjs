@@ -2,29 +2,38 @@ const sharedSteps = [
   { panel: 'preview', target: '#view-site', title: 'Check the customer view',
     detail: 'Preview my site opens the latest pages in your WordPress copy. Follow your navigation to see what a customer sees.' },
   { target: '#save-copy', title: 'Keep your work',
-    detail: 'Save to this browser stores your pages, photos and menu here. You can resume this copy when you return.' },
+    detail: 'Save to this browser keeps your design, pages and photos here. You can resume this copy when you return.' },
 ];
+
+const designStep = { panel: 'edit', target: '#design-layout-options', title: 'Choose your storefront design',
+  detail: 'Pick a Home layout, then choose a palette, type and header. Apply design shows your Home preview.',
+  button: 'Choose a layout', focus: '#layout-counter' };
+
+const templateStep = { panel: 'edit', target: '#page-template', title: 'Start a page from a template',
+  detail: 'Choose Home, Catering or Events to open an editable draft in WordPress. Publish it when it’s ready.',
+  button: 'Choose a template', focus: '#page-template-choice' };
 
 const stepsByStarter = {
   bakery: [
     { panel: 'edit', target: '#menu-edit', title: 'Change a menu price',
       detail: 'Pick a dish, enter a USD price and save. WordPress updates the Menu page in your copy.',
       button: 'Try a price edit', focus: '#menu-item' },
+    designStep,
     { panel: 'edit', target: '#native-tools', title: 'Make the site your own',
       detail: 'Open the Menu in Elementor to change dishes, or use the WordPress tools here to manage pages and publish Specials.',
       button: 'Open Menu in Elementor', action: '[data-native="menu"]' },
+    templateStep,
     ...sharedSteps,
   ],
   scratch: [
     { panel: 'edit', target: '#business-tools [data-native="settings"]', title: 'Name your business',
       detail: 'Set your business name in the WordPress Site Title field and save it. The name appears on your customer site.',
       button: 'Open site settings', action: '[data-native="settings"]' },
-    { panel: 'edit', target: '[data-native="new-page"]', title: 'Publish your first page',
-      detail: 'Start with Home, Menu or About. Add a title and content in WordPress, then publish the page.',
-      button: 'Add a page', action: '[data-native="new-page"]' },
+    templateStep,
     { panel: 'edit', target: '#business-tools', title: 'Set up your home and navigation',
       detail: 'Choose a published homepage in Reading settings. Use Arrange site navigation to give customers links to your pages.',
       button: 'Choose a homepage', action: '[data-native="reading"]' },
+    designStep,
     ...sharedSteps,
   ],
 };
@@ -265,8 +274,8 @@ export function createWorkspaceTour({ onPanel } = {}) {
     next.disabled = false;
     find('#workspace-tour-title').textContent = starter === 'scratch' ? 'Make it your business' : 'Make the Bakery yours';
     find('#workspace-tour-description').textContent = starter === 'scratch'
-      ? 'Name your site, publish a page and see it in your own WordPress copy.'
-      : 'Try a real WordPress edit and see what changes on the customer site.';
+      ? 'Name your site, build a page and apply a design in your own WordPress copy.'
+      : 'Choose a design and try a real WordPress edit to see what changes on the customer site.';
     next.textContent = 'Start tour';
     dialog.showModal();
     observer.observe(card);

@@ -106,6 +106,59 @@
             <li><button type="button" data-native="navigation">Arrange navigation <span aria-hidden="true">↗</span></button></li>
           </ul>
         </section>
+        <form id="design-form" class="task-form design-form" aria-labelledby="design-title">
+          <h3 id="design-title">Design your site</h3>
+          <fieldset class="design-layout" id="design-layout-options">
+            <legend>Home layout</legend>
+            <div class="design-options">
+              <label class="design-option">
+                <input id="layout-counter" type="radio" name="layout" value="counter" checked required>
+                <span class="design-card">
+                  <span class="layout-sketch layout-sketch-counter" aria-hidden="true"><span></span><span></span><span></span></span>
+                  <span>Counter</span>
+                </span>
+              </label>
+              <label class="design-option">
+                <input type="radio" name="layout" value="editorial" required>
+                <span class="design-card">
+                  <span class="layout-sketch layout-sketch-editorial" aria-hidden="true"><span></span><span></span><span></span></span>
+                  <span>Editorial</span>
+                </span>
+              </label>
+              <label class="design-option">
+                <input type="radio" name="layout" value="market" required>
+                <span class="design-card">
+                  <span class="layout-sketch layout-sketch-market" aria-hidden="true"><span></span><span></span><span></span></span>
+                  <span>Market</span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+          <div class="design-style">
+            <div>
+              <label for="design-palette">Palette</label>
+              <select id="design-palette" name="palette"><option value="tomato">Tomato</option><option value="olive">Olive</option><option value="ink">Ink</option></select>
+            </div>
+            <div>
+              <label for="design-type">Type</label>
+              <select id="design-type" name="type"><option value="editorial">Editorial</option><option value="modern">Modern</option><option value="classic">Classic</option></select>
+            </div>
+            <div>
+              <label for="design-header">Header</label>
+              <select id="design-header" name="header"><option value="inline">Inline</option><option value="centered">Centered</option><option value="compact">Compact</option></select>
+            </div>
+          </div>
+          <button class="button primary" type="submit">Apply design <span aria-hidden="true">↗</span></button>
+          <div class="form-feedback-space"><p id="design-feedback" class="form-feedback" role="status" hidden></p></div>
+        </form>
+        <form id="page-template" class="task-form page-template-form" aria-labelledby="page-template-title">
+          <h3 id="page-template-title">Start from a page template</h3>
+          <label for="page-template-choice">Template</label>
+          <div class="page-template-controls">
+            <select id="page-template-choice" name="template"><option value="home">Home</option><option value="catering">Catering</option><option value="events">Events</option></select>
+            <button class="button secondary" type="submit">Create draft <span aria-hidden="true">↗</span></button>
+          </div>
+        </form>
         <form id="menu-edit" class="task-form" data-bakery-only>
           <h3>Change a menu price</h3>
           <label for="menu-item">Menu item</label>

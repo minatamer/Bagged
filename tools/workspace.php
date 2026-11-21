@@ -142,8 +142,27 @@ function bagged_workspace_state(): array {
         'name' => wp_specialchars_decode(get_bloginfo('name', 'raw'), ENT_QUOTES),
         'pages' => $pages,
         'items' => $items,
+        'design' => food_site_design(),
         'previewPages' => bagged_workspace_preview_pages($starter),
     ];
+}
+
+function bagged_workspace_design(array $input): array {
+    $choices = $input['design'] ?? null;
+    $design = [];
+    foreach (food_site_design_controls() as $key => [, $options]) {
+        $choice = is_array($choices) ? $choices[$key] ?? null : null;
+        if (!is_string($choice) || !isset($options[$choice])) {
+            throw new Bagged_Workspace_Error('Choose one of the available design options.');
+        }
+        $design[$key] = $choice;
+    }
+    set_theme_mod('bagged_storefront_design', $design);
+    $saved = food_site_design();
+    if ($saved !== $design) {
+        throw new Bagged_Workspace_Error('WordPress could not save this design. Try again.');
+    }
+    return $saved;
 }
 
 function bagged_workspace_price(array $input): array {
@@ -246,6 +265,36 @@ function bagged_workspace_photo(array $input): array {
     return ['path' => bagged_workspace_path($page)];
 }
 
+function bagged_workspace_page_template(array $input): array {
+    $templates = [
+        'home' => __('Home', 'food-site'),
+        'catering' => __('Catering', 'food-site'),
+        'events' => __('Events', 'food-site'),
+    ];
+    $choice = $input['template'] ?? null;
+    if (!is_string($choice) || !isset($templates[$choice])) {
+        throw new Bagged_Workspace_Error('Choose a Home, Catering or Events page.');
+    }
+    if (!current_user_can('edit_pages')) {
+        throw new Bagged_Workspace_Error('This WordPress user cannot create pages.');
+    }
+
+    $pattern = WP_Block_Patterns_Registry::get_instance()->get_registered('food-site/' . $choice);
+    if (empty($pattern['content'])) {
+        throw new Bagged_Workspace_Error('This layout is available when the Food Site theme is active.');
+    }
+    $id = wp_insert_post(wp_slash([
+        'post_type' => 'page',
+        'post_status' => 'draft',
+        'post_title' => $templates[$choice],
+        'post_content' => $pattern['content'],
+    ]), true);
+    if (is_wp_error($id) || !$id) {
+        throw new Bagged_Workspace_Error('WordPress could not create the page draft. Try again.');
+    }
+    return ['id' => (int) $id];
+}
+
 try {
     $raw = file_get_contents('php://input', false, null, 0, 4097);
     if (strlen($raw) > 4096) {
@@ -255,7 +304,9 @@ try {
     $result = match ($input['action'] ?? null) {
         'state' => bagged_workspace_state(),
         'price' => bagged_workspace_price($input),
+        'design' => bagged_workspace_design($input),
         'photo' => bagged_workspace_photo($input),
+        'page-template' => bagged_workspace_page_template($input),
         default => throw new Bagged_Workspace_Error('Choose a supported workspace action.'),
     };
     echo wp_json_encode(['data' => $result]);

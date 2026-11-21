@@ -30,6 +30,9 @@ const launchPanel = byId('stage-message');
 const pageSelect = byId('preview-page');
 const itemSelect = byId('menu-item');
 const priceField = byId('price');
+const designForm = byId('design-form');
+const designFields = ['layout', 'palette', 'type', 'header'];
+const templateForm = byId('page-template');
 const sizeButtons = [...document.querySelectorAll('button[data-size]')];
 const panelButtons = [...workspace.querySelectorAll('button[data-phone-view]')];
 const nativeButtons = [...document.querySelectorAll('[data-native]')];
@@ -109,7 +112,10 @@ function retire() {
   previewAccent?.cancel();
   launchPanel.hidden = false;
   notice.hidden = true;
+  designForm.reset();
+  templateForm.reset();
   byId('photo-edit').reset();
+  byId('design-feedback').hidden = true;
   byId('price-feedback').hidden = true;
   byId('photo-feedback').hidden = true;
 }
@@ -198,10 +204,31 @@ function setBusy(launch, busy) {
   }
 }
 
+function reflectDesign(design) {
+  for (const field of designFields) {
+    if (typeof design?.[field] === 'string') designForm.elements.namedItem(field).value = design[field];
+  }
+}
+
+function selectedDesign() {
+  const values = new FormData(designForm);
+  return Object.fromEntries(designFields.map(field => [field, values.get(field)]));
+}
+
+async function reconcileDesign(launch, design, signal) {
+  const { design: stored } = await askWordPress(launch.client, 'state');
+  signal.throwIfAborted();
+  const previous = launch.content.design;
+  launch.content.design = stored;
+  return Object.fromEntries(designFields.map(field =>
+    [field, design[field] === previous[field] ? stored[field] : design[field]]));
+}
+
 function refreshControls(launch) {
   const scratch = launch.starter === 'scratch';
   for (const control of bakeryControls) control.hidden = scratch;
   byId('edit-title').textContent = scratch ? 'Build your site' : 'Edit your site';
+  reflectDesign(launch.content.design);
   const previousPage = launch.previewPath;
   pageSelect.replaceChildren(...launch.content.previewPages.map(page => new Option(page.label, page.path)));
   const options = Array.from(pageSelect.options);
@@ -432,7 +459,16 @@ function revealUpdate() {
 }
 
 for (const button of panelButtons) {
-  button.addEventListener('click', () => showPhoneView(button.dataset.phoneView, true));
+  button.addEventListener('click', () => {
+    showPhoneView(button.dataset.phoneView, true);
+    if (button.dataset.phoneView === 'edit' && active?.mode === 'admin') {
+      const design = selectedDesign();
+      update('Checking your WordPress design…', async (launch, signal) => {
+        reflectDesign(await reconcileDesign(launch, design, signal));
+        notice.hidden = true;
+      }, 'The WordPress design could not refresh. Your choices are still here.', notice, { keepOpen: true });
+    }
+  });
 }
 
 startButton.addEventListener('click', () => start(launchPanel.dataset.state === 'error' ? lastChoice : 'resume'));
@@ -447,6 +483,47 @@ byId('replay-tour').addEventListener('click', () => {
 });
 itemSelect.addEventListener('change', showPrice);
 priceField.addEventListener('input', () => priceField.setCustomValidity(''));
+
+designForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const design = selectedDesign();
+  const feedback = byId('design-feedback');
+  update('Saving your design in WordPress…', async (launch, signal) => {
+    const nextDesign = launch.mode === 'admin' ? await reconcileDesign(launch, design, signal) : design;
+    reflectDesign(nextDesign);
+    const savedDesign = await askWordPress(launch.client, 'design', { design: nextDesign });
+    signal.throwIfAborted();
+    if (active !== launch) return;
+    launch.content.design = savedDesign;
+    reflectDesign(savedDesign);
+    launch.previewPath = '/';
+    try {
+      await goTo(launch, '/', 'customer');
+    } catch {
+      throw new WorkspaceMessage('Your design was saved. Open Preview my site to try again.');
+    }
+    if (active !== launch) return;
+    showMessage(feedback, 'Design applied.', 'success');
+    showMessage(notice, 'Your design is now on the Home preview.', 'success');
+    revealUpdate();
+  }, 'The design could not be saved. Your choices are still here.', feedback, { keepOpen: true });
+});
+
+templateForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const template = byId('page-template-choice').value;
+  update('Creating your WordPress draft…', async launch => {
+    const { id } = await askWordPress(launch.client, 'page-template', { template });
+    if (active !== launch) return;
+    if (!Number.isSafeInteger(id) || id <= 0) throw new Error('Invalid draft identity.');
+    try {
+      await openNativePath(launch, `/wp-admin/post.php?post=${id}&action=edit`);
+    } catch {
+      throw new WorkspaceMessage('Your draft is in WordPress. Open Manage pages to continue editing.');
+    }
+    if (active === launch) showMessage(notice, 'Draft ready. Edit it in WordPress, then publish when ready.', 'success');
+  }, 'WordPress could not create this draft. Try again.');
+});
 
 byId('menu-edit').addEventListener('submit', event => {
   event.preventDefault();
@@ -502,11 +579,14 @@ byId('sample-photo').addEventListener('click', () => {
   }, 'Pear and almond pastries on a ceramic plate');
 });
 
+async function openNativePath(launch, path) {
+  if (phoneLayout.matches && workspace.dataset.phoneView !== 'preview') showPhoneView('preview', true);
+  await goTo(launch, path, 'admin');
+}
+
 function openNative(key) {
   update('Opening WordPress…', async launch => {
-    const path = nativeScreen(launch.content, key);
-    if (phoneLayout.matches && workspace.dataset.phoneView !== 'preview') showPhoneView('preview', true);
-    await goTo(launch, path, 'admin');
+    await openNativePath(launch, nativeScreen(launch.content, key));
     if (active === launch) notice.hidden = true;
   }, 'This WordPress screen could not open. Try again.');
 }
