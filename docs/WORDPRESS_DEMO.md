@@ -1201,14 +1201,14 @@ Local ticket commits are authorized by the owner's later instruction on November
 <!-- build-progress:start -->
 ## Build command progress
 
-Current phase: **06-plan-commit**
-Next action: Verify and commit the plan.
-Active ticket: none
+Current phase: **local workflow finished**
+Next action: Local redesign verified and ready at http://localhost:46235/. 30% Codex usage remained at the last check. Reopen owner visual acceptance and hosted rollout when evidence is available.
+Active ticket: BAG-009
 Phase prompts: delegated during AFK
 Local commits approved: no
 
 AFK mode: AFK-SESSION-001
-Provisional owner reviews: 04-decisions, 05-tickets
+Provisional owner reviews: 04-decisions, 05-tickets, 09-visual-review, 10b-security-review
 
 ### AFK decisions
 
@@ -1280,20 +1280,36 @@ Provisional owner reviews: 04-decisions, 05-tickets
   Reason: The queue covers every revision and reserves the manual guest and browser persistence evidence for separate acceptance.
   Consequence / reversibility: The ticket plan can proceed on the owner’s no-question instruction. Product and plan review remain provisional.
   Owner review requested on return: yes. Evidence: docs/tickets/README.md, docs/tickets/COMMIT_PLAN.md, docs/REDESIGN_RESEARCH.md, git diff --check
+- **AFK-0018** (AFK-SESSION-001, 2026-11-21T18:49:38+00:00, 07-build): Keep the authoring copy intact and validate against an isolated seeded export. Stage validated slices using the owner’s independent Git instruction.
+  Reason: The redesign changes seed layouts, and the existing authoring data should remain available. Direct Git permission applies independently of provisional ticket-plan review.
+  Consequence / reversibility: The normal preview serves the redesigned release. The original local authoring database remains available. Local commits are grouped by ticket and no hosted mutation was made.
+  Owner review requested on return: yes. Evidence: docs/validation/BAG-018.md, docs/tickets/COMMIT_PLAN.md, commit:ed896a0
+- **AFK-0019** (AFK-SESSION-001, 2026-11-21T18:49:39+00:00, 09-visual-review): Use the verified Bagged landing, editorial Bakery and guided dashboard for the local handoff.
+  Reason: Browser testing confirmed the result of a menu edit, first-screen proof on a 320px phone, a coherent storefront and a real editable private workspace.
+  Consequence / reversibility: The portfolio captures represent the inspected release. Owner visual acceptance remains open.
+  Owner review requested on return: yes. Evidence: docs/validation/BAG-018.md, docs/assets/bagged-landing.jpg, docs/assets/bagged-storefront.jpg, docs/assets/bagged-editor.jpg
+- **AFK-0020** (AFK-SESSION-001, 2026-11-21T18:49:39+00:00, 10b-security-review): Keep the checked local defensive controls. Defer live verification to the actual release.
+  Reason: The integrated file boundary, request origin/method checks, non-root image, fail-closed unconfigured Start and bounded provider recovery passed locally. No further source defect emerged from the scoped review.
+  Consequence / reversibility: The local handoff can proceed. Production Cloudflare and publication still require their own evidence.
+  Owner review requested on return: yes. Evidence: docs/validation/BAG-019.md, commit:b5753ec
+- **AFK-0021** (AFK-SESSION-001, 2026-11-21T18:49:40+00:00, 12-handoff): Save a fresh 4:3 thumbnail in Downloads under a redesign-specific name.
+  Reason: The new product screens and identity should be visible to portfolio reviewers while the earlier Downloads export remains available.
+  Consequence / reversibility: The local and Downloads redraws match by SHA-256. Portfolio card publication and the live release were not part of the local validation.
+  Owner review requested on return: yes. Evidence: docs/PORTFOLIO_HANDOFF.md#artwork, docs/assets/bagged-upwork-thumbnail.png
 
 - [x] 01-docs — Documentation (complete)
 - [x] 02-flow — Core flow (complete)
 - [x] 03-product — Product and design (complete)
 - [x] 04-decisions — Product decisions (provisional)
 - [x] 05-tickets — Ticket plan (provisional)
-- [ ] 06-plan-commit — Planning commit (in_progress)
-- [ ] 07-build — Execute and validate tickets (pending)
-- [ ] 08-performance — Performance investigation (pending)
-- [ ] 09-visual-review — Frontend visual approval checkpoint (pending)
-- [ ] 10a-quality — Quality audit and fixes (pending)
-- [ ] 10b-security-review — Security audit and manual review (pending)
-- [ ] 11-security-fixes — Approved security fixes (pending)
-- [ ] 12-handoff — Final local handoff (pending)
+- [x] 06-plan-commit — Planning commit (complete)
+- [x] 07-build — Execute and validate tickets (complete_local)
+- [x] 08-performance — Performance investigation (complete)
+- [x] 09-visual-review — Frontend visual approval checkpoint (provisional)
+- [x] 10a-quality — Quality audit and fixes (complete)
+- [x] 10b-security-review — Security audit and manual review (provisional)
+- [x] 11-security-fixes — Approved security fixes (skipped)
+- [x] 12-handoff — Final local handoff (complete_local)
 
 This checklist records local work. Human approvals and unresolved external checks are preserved below; it does not authorize paid calls or deployment.
 
@@ -1302,7 +1318,7 @@ This checklist records local work. Human approvals and unresolved external check
   "schema_version": 3,
   "repo_root": "C:\\Users\\minat\\Work\\Bagged",
   "main_document": "docs/WORDPRESS_DEMO.md",
-  "updated_at": "2026-11-21T17:18:29+00:00",
+  "updated_at": "2026-11-21T18:49:40+00:00",
   "context": {
     "PROJECT_NAME": {
       "value": "Bagged is the reusable starter, repository and portfolio name. The public example is a generic fictional bakery with the plain text label Bakery and the sample logo unset.",
@@ -1660,6 +1676,65 @@ This checklist records local work. Human approvals and unresolved external check
           "docs/REDESIGN_RESEARCH.md",
           "git diff --check"
         ]
+      },
+      {
+        "id": "AFK-0018",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-21T18:49:38+00:00",
+        "phase": "07-build",
+        "choice": "Keep the authoring copy intact and validate against an isolated seeded export. Stage validated slices using the owner’s independent Git instruction.",
+        "rationale": "The redesign changes seed layouts, and the existing authoring data should remain available. Direct Git permission applies independently of provisional ticket-plan review.",
+        "consequence": "The normal preview serves the redesigned release. The original local authoring database remains available. Local commits are grouped by ticket and no hosted mutation was made.",
+        "review_needed": true,
+        "evidence": [
+          "docs/validation/BAG-018.md",
+          "docs/tickets/COMMIT_PLAN.md",
+          "commit:ed896a0"
+        ]
+      },
+      {
+        "id": "AFK-0019",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-21T18:49:39+00:00",
+        "phase": "09-visual-review",
+        "choice": "Use the verified Bagged landing, editorial Bakery and guided dashboard for the local handoff.",
+        "rationale": "Browser testing confirmed the result of a menu edit, first-screen proof on a 320px phone, a coherent storefront and a real editable private workspace.",
+        "consequence": "The portfolio captures represent the inspected release. Owner visual acceptance remains open.",
+        "review_needed": true,
+        "evidence": [
+          "docs/validation/BAG-018.md",
+          "docs/assets/bagged-landing.jpg",
+          "docs/assets/bagged-storefront.jpg",
+          "docs/assets/bagged-editor.jpg"
+        ]
+      },
+      {
+        "id": "AFK-0020",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-21T18:49:39+00:00",
+        "phase": "10b-security-review",
+        "choice": "Keep the checked local defensive controls. Defer live verification to the actual release.",
+        "rationale": "The integrated file boundary, request origin/method checks, non-root image, fail-closed unconfigured Start and bounded provider recovery passed locally. No further source defect emerged from the scoped review.",
+        "consequence": "The local handoff can proceed. Production Cloudflare and publication still require their own evidence.",
+        "review_needed": true,
+        "evidence": [
+          "docs/validation/BAG-019.md",
+          "commit:b5753ec"
+        ]
+      },
+      {
+        "id": "AFK-0021",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-21T18:49:40+00:00",
+        "phase": "12-handoff",
+        "choice": "Save a fresh 4:3 thumbnail in Downloads under a redesign-specific name.",
+        "rationale": "The new product screens and identity should be visible to portfolio reviewers while the earlier Downloads export remains available.",
+        "consequence": "The local and Downloads redraws match by SHA-256. Portfolio card publication and the live release were not part of the local validation.",
+        "review_needed": true,
+        "evidence": [
+          "docs/PORTFOLIO_HANDOFF.md#artwork",
+          "docs/assets/bagged-upwork-thumbnail.png"
+        ]
       }
     ]
   },
@@ -1669,8 +1744,8 @@ This checklist records local work. Human approvals and unresolved external check
     "local_commits_approved": false,
     "approval_source": null
   },
-  "active_ticket": null,
-  "next_action": "Verify and commit the plan.",
+  "active_ticket": "BAG-009",
+  "next_action": "Local redesign verified and ready at http://localhost:46235/. 30% Codex usage remained at the last check. Reopen owner visual acceptance and hosted rollout when evidence is available.",
   "phases": [
     {
       "id": "01-docs",
@@ -2033,7 +2108,7 @@ This checklist records local work. Human approvals and unresolved external check
       "id": "06-plan-commit",
       "name": "Planning commit",
       "gate": null,
-      "status": "in_progress",
+      "status": "complete",
       "prompt": {
         "text": "Review and stage only Bagged redesign documentation, research, the canonical progress record, the ticket queue and explicit file-level commit plan, and the thirteen BAG-008 through BAG-020 tickets. Use the owner’s direct instruction to stage and commit with a file-level plan and ticket-prefixed logical commits. Make the local BAG-008 planning commit after inspecting the index. Leave unrelated files and externally published state alone.",
         "sha256": "fdd6ea6ac275556df7136157cf3b061932e3914ae78f23553a968ab90b9a5316",
@@ -2047,9 +2122,8 @@ This checklist records local work. Human approvals and unresolved external check
         "afk_session": "AFK-SESSION-001"
       },
       "evidence": [
-        "docs/tickets/BAG-000-plan.md",
-        "docs/tickets/README.md",
-        "git diff --check and empty Git index"
+        "commit:6b2d5d3",
+        "git diff --cached --check"
       ],
       "blockers": [],
       "approval": null,
@@ -2082,29 +2156,32 @@ This checklist records local work. Human approvals and unresolved external check
       "id": "07-build",
       "name": "Execute and validate tickets",
       "gate": null,
-      "status": "pending",
-      "prompt": null,
+      "status": "complete_local",
+      "prompt": {
+        "text": "Execute and validate BAG-009 through BAG-018 in dependency order, with disjoint implementation slices in parallel. Make Bagged a compelling product landing at /, a responsive guided real WordPress workspace at /editor/, and a lively native restaurant sample at /bakery/. Reuse real Elementor and native WordPress settings, preserve editable seeded content, allow a guided menu change, editable About and custom Pages and Menus, a personal photo, a private saved browser copy and reset. Use high-quality imagery and typography, meaningful motion, keyboard/touch layout, honest progress updates and no hosted database. Verify ticket behavior at normal entry points, review findings, fix concrete defects, and validate the settled release in the Codex browser. Commit authorized validated work by exact ticket paths, watch account usage, stop feature work at 10% and save the precise checkpoint. Keep live deployment, purchase and publication out of the local run.",
+        "sha256": "e8f8cdceb5c62fb4650fd9953ede133ba151fd86bde6053c914e7056d8bbacf6",
+        "context_sources": [
+          "docs/REDESIGN.md",
+          "docs/DESIGN_LESSONS.md",
+          "docs/REDESIGN_RESEARCH.md",
+          "docs/tickets/README.md",
+          "docs/tickets/COMMIT_PLAN.md",
+          "Owner’s AFK, commit and redesign instructions"
+        ],
+        "status": "afk",
+        "approval": null,
+        "afk_session": "AFK-SESSION-001"
+      },
       "evidence": [
-        "docs/validation/BAG-001.md",
-        "docs/validation/BAG-006.md",
-        "docs/LOCAL_WORKFLOW.md",
-        "BAG-002 commit 92c54f5; BAG-004 commit 4816fc0; BAG-005 commit 0d08827"
+        "commit:8f6969c",
+        "docs/validation/BAG-018.md",
+        "Local release cfc5fb42c0933771"
       ],
       "blockers": [
         {
           "kind": "external",
-          "reason": "WordPress Studio site creation awaits the owner’s Automattic terms acknowledgement. Local WordPress is exercised through the official Playground CLI.",
-          "reference": "docs/validation/BAG-001.md"
-        },
-        {
-          "kind": "external",
-          "reason": "Official Elementor MCP same-page proof needs the owner-authorized app password and desktop connector.",
-          "reference": "docs/validation/BAG-001.md"
-        },
-        {
-          "kind": "external",
-          "reason": "Cloud Run traffic, live Turnstile, HTTPS Playground fallback, DNS/TLS and Cloudflare Registrar require the authorized hosted release.",
-          "reference": "docs/validation/BAG-006.md"
+          "reason": "The current Codex in-app browser automation stalled at the host file chooser and rejected pointer input in the nested native block editor. The surrounding guest workflow and native integration passed separately.",
+          "reference": "docs/validation/BAG-018.md"
         }
       ],
       "approval": null,
@@ -2136,11 +2213,22 @@ This checklist records local work. Human approvals and unresolved external check
       "id": "08-performance",
       "name": "Performance investigation",
       "gate": null,
-      "status": "pending",
-      "prompt": null,
+      "status": "complete",
+      "prompt": {
+        "text": "Review the redesigned Bagged release by measuring package sections, checking that the product and restaurant remain independent of editor boot, and validating the browser runtime’s real progress, cancellation, archive and image bounds. Use actual timings or counts where measured. Check that fixes preserve the phone menu and guest restore behavior, and record the full build and any remaining external performance evidence.",
+        "sha256": "7b54ebef4f79f59f0c36001139384f43552903da8729741508f27be7779c3542",
+        "context_sources": [
+          "docs/validation/BAG-018.md",
+          "docs/validation/BAG-019.md",
+          "dist/release.json"
+        ],
+        "status": "afk",
+        "approval": null,
+        "afk_session": "AFK-SESSION-001"
+      },
       "evidence": [
-        "docs/validation/BAG-005-performance.md",
-        "tools/public-assets.mjs"
+        "docs/validation/BAG-019.md#performance-and-interaction",
+        "Release cfc5fb42c0933771 receipt and smoke checks"
       ],
       "blockers": [],
       "approval": null,
@@ -2171,16 +2259,29 @@ This checklist records local work. Human approvals and unresolved external check
       "id": "09-visual-review",
       "name": "Frontend visual approval checkpoint",
       "gate": "visual",
-      "status": "pending",
-      "prompt": null,
+      "status": "provisional",
+      "prompt": {
+        "text": "Review the actual Bagged landing, guest workspace and Bakery in the Codex in-app browser. Check the builder promise and animated price proof in the first viewport, real progress and guided actions, editorial imagery, active Menu rail, desktop and phone controls, and the revised thumbnail at card size. Compare the final results with the owner’s design feedback and sibling research. Record an AFK self-review as provisional and preserve the owner’s final design judgment.",
+        "sha256": "b26860c9746cdb6def7c76ab5285bde46f52aeeb6085fe1d046d75ff5aea0e9e",
+        "context_sources": [
+          "docs/DESIGN_LESSONS.md",
+          "docs/REDESIGN.md",
+          "docs/validation/BAG-018.md",
+          "docs/assets/bagged-landing.jpg"
+        ],
+        "status": "afk",
+        "approval": null,
+        "afk_session": "AFK-SESSION-001"
+      },
       "evidence": [
-        "docs/validation/BAG-003-visual.md",
-        "Local release ef6eeae898bae053",
-        "Codex in-app desktop and phone screenshots"
+        "docs/validation/BAG-018.md",
+        "docs/assets/bagged-landing.jpg",
+        "docs/assets/bagged-storefront.jpg",
+        "docs/assets/bagged-editor.jpg"
       ],
       "blockers": [],
       "approval": null,
-      "decision": null,
+      "decision": "self-reviewed",
       "reviews": [
         {
           "afk_review": {
@@ -2209,19 +2310,43 @@ This checklist records local work. Human approvals and unresolved external check
           },
           "prior_approval": null,
           "prior_decision": "self-reviewed"
+        },
+        {
+          "afk_review": {
+            "session_id": "AFK-SESSION-001",
+            "decision_id": "AFK-0019",
+            "recorded_at": "2026-11-21T18:49:39+00:00"
+          },
+          "decision": "self-reviewed"
         }
-      ]
+      ],
+      "afk_review": {
+        "session_id": "AFK-SESSION-001",
+        "decision_id": "AFK-0019",
+        "recorded_at": "2026-11-21T18:49:39+00:00"
+      }
     },
     {
       "id": "10a-quality",
       "name": "Quality audit and fixes",
       "gate": null,
-      "status": "pending",
-      "prompt": null,
+      "status": "complete",
+      "prompt": {
+        "text": "Check the settled Bagged implementation for broken entry points, stale state, unhandled failures, unintended feature differences, performance regressions, and barriers to keyboard and narrow-screen use. Use the focused execute and validate evidence for BAG-009–018. Record the scoped fixes for layout overflow, selection, conflicting controls, browser storage and restored native admin, then verify the release and Docker behavior.",
+        "sha256": "16657fd4461c560bfe01fb566d27181c858d05c233e61121a591b15b8da036fe",
+        "context_sources": [
+          "docs/validation/BAG-018.md",
+          "docs/validation/BAG-019.md",
+          "commit:8f6969c"
+        ],
+        "status": "afk",
+        "approval": null,
+        "afk_session": "AFK-SESSION-001"
+      },
       "evidence": [
-        "docs/tickets/BAG-007-post-deployment-and-pre-sharing.md",
-        "Induced publish failure restored the original receipt at the active path.",
-        "Normal package a533b1df96645300 and all local HTTP checks passed."
+        "commit:b5753ec",
+        "docs/validation/BAG-019.md",
+        "Verified local HTTP package and non-root image"
       ],
       "blockers": [],
       "approval": null,
@@ -2254,16 +2379,27 @@ This checklist records local work. Human approvals and unresolved external check
       "id": "10b-security-review",
       "name": "Security audit and manual review",
       "gate": "security",
-      "status": "pending",
-      "prompt": null,
+      "status": "provisional",
+      "prompt": {
+        "text": "Review manifest publication, separation of public assets from native admin and archived personal data, exact Start origins and action, concurrency and provider failures, and bounded guest upload and IndexedDB storage. Audit final local code and use the existing synthetic provider. Record actual findings and select the smallest justified fixes or no further changes while preserving owner review. Treat real hosted behavior as outstanding.",
+        "sha256": "4d754ec1cc920c346f38ad9e344493f22264a736fc2d27dabbaadc546f56f713",
+        "context_sources": [
+          "docs/validation/BAG-019.md",
+          "tools/serve.mjs",
+          "playground/storage.mjs",
+          "tools/workspace.php"
+        ],
+        "status": "afk",
+        "approval": null,
+        "afk_session": "AFK-SESSION-001"
+      },
       "evidence": [
-        "docs/validation/BAG-007-security.md",
-        "docs/validation/BAG-007-security.html",
-        "Audit artifact and Git index checked before review."
+        "docs/validation/BAG-019.md",
+        "commit:b5753ec"
       ],
       "blockers": [],
       "approval": null,
-      "decision": null,
+      "decision": "no-fixes",
       "reviews": [
         {
           "afk_review": {
@@ -2294,22 +2430,41 @@ This checklist records local work. Human approvals and unresolved external check
           },
           "prior_approval": null,
           "prior_decision": "selected-fixes"
+        },
+        {
+          "afk_review": {
+            "session_id": "AFK-SESSION-001",
+            "decision_id": "AFK-0020",
+            "recorded_at": "2026-11-21T18:49:39+00:00"
+          },
+          "decision": "no-fixes"
         }
       ],
-      "selected_findings": [
-        "BAG-SEC-01",
-        "BAG-SEC-02"
-      ]
+      "selected_findings": [],
+      "afk_review": {
+        "session_id": "AFK-SESSION-001",
+        "decision_id": "AFK-0020",
+        "recorded_at": "2026-11-21T18:49:39+00:00"
+      }
     },
     {
       "id": "11-security-fixes",
       "name": "Approved security fixes",
       "gate": null,
-      "status": "pending",
-      "prompt": null,
+      "status": "skipped",
+      "prompt": {
+        "text": "Apply only security changes selected by the prior audit, then check the changed behavior. The previous result selected no additional fixes because the relevant protections were already in the settled release. Preserve the audit evidence, leave live checks pending, and record this phase as skipped.",
+        "sha256": "735cce6f5c22bfad70316c4b3d769b44e4986e1ab65439b89950ea323ffde1b1",
+        "context_sources": [
+          "docs/validation/BAG-019.md",
+          "Provisional 10b decision"
+        ],
+        "status": "afk",
+        "approval": null,
+        "afk_session": "AFK-SESSION-001"
+      },
       "evidence": [
-        "docs/validation/BAG-007-security.md",
-        "Local release 8e1ae577dbe9c590; synthetic unapproved file omitted; WordPress dashboard booted; Siteverify stub passed; non-root container checks passed."
+        "docs/validation/BAG-019.md"
       ],
       "blockers": [],
       "approval": null,
@@ -2334,37 +2489,49 @@ This checklist records local work. Human approvals and unresolved external check
           "prior_approval": null,
           "prior_decision": null
         }
-      ]
+      ],
+      "skip_reason": "No additional source fixes were selected in the recorded scoped audit."
     },
     {
       "id": "12-handoff",
       "name": "Final local handoff",
       "gate": null,
-      "status": "pending",
-      "prompt": null,
+      "status": "complete_local",
+      "prompt": {
+        "text": "Prepare Bagged’s final local handoff from release cfc5fb42c0933771. Confirm the product landing, sample Bakery and private WordPress workspace URLs, browser restore and native admin evidence, Docker and hosting notes, and committed ticket history. Inspect the real portfolio captures, verify the 1600 × 900 cover, 1200 × 900 thumbnail, 200 × 150 readability and matching Downloads copy. Record owner-only, browser tooling and live hosted checks accurately. Finish with the explicit file-level BAG-020 commit and report current usage.",
+        "sha256": "4f5867bd59c8862fee38e564287998385e8af1c6af36a531ccdaa030e12e2903",
+        "context_sources": [
+          "docs/PORTFOLIO_HANDOFF.md",
+          "docs/validation/BAG-018.md",
+          "docs/validation/BAG-019.md",
+          "docs/tickets/COMMIT_PLAN.md"
+        ],
+        "status": "afk",
+        "approval": null,
+        "afk_session": "AFK-SESSION-001"
+      },
       "evidence": [
         "docs/PORTFOLIO_HANDOFF.md",
-        "docs/assets/bagged-readme-cover.png (1600×900)",
-        "docs/assets/bagged-upwork-thumbnail.png (1200×900, checked at 200×150)",
-        "Verified identical Downloads copy",
-        "Release 8e1ae577dbe9c590 passed the final HTTP and archive check",
-        "Final local image and non-root smoke test recorded in BAG-007"
+        "docs/assets/bagged-readme-cover.png",
+        "docs/assets/bagged-upwork-thumbnail.png",
+        "Local release cfc5fb42c0933771 and image bagged-local:cfc5fb42c0933771",
+        "Authorized BAG-020 handoff commit prepared"
       ],
       "blockers": [
         {
           "kind": "external",
-          "reason": "Owner review remains provisional for the ticket plan, visual result and selected security fixes. Direct pointer input for every nested guest exercise still needs manual acceptance.",
-          "reference": "docs/PORTFOLIO_HANDOFF.md"
+          "reason": "The current Codex in-app browser automation stalled at the host file chooser and rejected pointer input in the nested native block editor. The surrounding guest workflow and native integration passed separately.",
+          "reference": "docs/validation/BAG-018.md"
         },
         {
           "kind": "external",
-          "reason": "WordPress Studio terms acknowledgement and official Elementor MCP app-password connection need the owner.",
-          "reference": "docs/validation/BAG-001.md"
+          "reason": "Live Cloud Run, production Turnstile, hosted Playground fallback, Cloudflare Registrar/DNS/HTTPS and live rollback require the owner’s release environment and authorization.",
+          "reference": "docs/LOCAL_WORKFLOW.md#google-cloud-and-cloudflare"
         },
         {
           "kind": "external",
-          "reason": "The owner’s Cloud Run rollout, Secret Manager and live Turnstile, external Playground fallback, Cloudflare Registrar, DNS/TLS and rollback checks await the actual hosted release.",
-          "reference": "docs/LOCAL_WORKFLOW.md"
+          "reason": "WordPress Studio terms and official Elementor MCP credentials are owner-only. WordPress Playground and the native editors were exercised locally.",
+          "reference": "docs/PORTFOLIO_HANDOFF.md#remaining-acceptance"
         }
       ],
       "approval": null,

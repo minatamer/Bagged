@@ -9,11 +9,12 @@ The pinned Playground CLI runs WordPress 7.1.5, PHP 8.3, Elementor Free 4.4.1, a
 Use `node tools/wordpress.mjs start --editor` for the synthetic admin in the in-app browser. Use `start` for anonymous authoring-site checks. Ordinary startup preserves posts, media and the database. `sync` copies only the repo's Food Site theme and Food Site Core plugin into the authoring copy. Stop the site before changing ports or running seed/export commands.
 
 - **Home** has separate native Elementor widgets for headline, introduction, actions and hero photo. The canvas shows each editable section.
-- **Menu** groups 12 editable rows. Duplicate the full row container for a new item and edit its name, price and description. Renaming a category can require changing the linked anchor. Use USD text, including for adaptations.
-- **Visit** owns location, opening hours and story. The fictional address and hours stay labeled as examples.
+- **Menu** groups 12 editable rows. Duplicate the full row container for a new item and edit its name, price and description. The category rail follows the section labels and anchors. Use USD text, including for adaptations.
+- **About** opens as regular WordPress blocks, with the story, a replaceable photo and a Visit link. Use **Pages → Add New** and **Appearance → Menus** to add another page to the primary navigation.
+- **Visit** owns location and opening hours. The fictional address and hours stay labeled as examples.
 - **Specials** uses regular WordPress publishing and featured images. A published Special gets an archive card and detail page. Moving it to draft drops it from the WordPress archive and the next clean export.
 
-The default seed preserves existing owned records and adds missing fixtures by stable key. Review the managed files before using `seed --restore`. Restore re-applies the sample page documents, settings, owned navigation entries and Special records. The repository is the input to the public sandbox. Promote accepted authoring edits to the source recipe before packaging a matching release.
+The default seed preserves existing owned records and adds missing fixtures by stable key. It adds About to a pristine starter menu once, while respecting customized menus. To reproduce the full redesigned Elementor layouts, seed a fresh authoring copy. Review and back up the authoring copy before using `seed --restore` to re-apply the fixture documents, settings, managed navigation entries and Special records. Promote accepted authoring edits to the source recipe before packaging a matching release.
 
 To adapt a new demo, copy the repository to a separate workspace and seed a fresh instance. Update the site title and navigation in `fixtures/site.json`, customize Menu and Visit in `fixtures/bakery.json`, and change the editorial content or layout in `elementor/bakery.php`. Prices can be empty strings where a row has no price. To omit Specials, remove their menu entry, Home callout and fixtures before seeding the new copy. Keep the original Bakery workspace for the portfolio.
 
@@ -27,11 +28,13 @@ Restore into another checkout or first retain the current `.local/site/` under a
 
 Run `node tools/wordpress.mjs export` against a stopped authoring site. The script verifies the anonymous loopback homepage before starting the pinned Free plugin. It bounds retries for Playground's first-request self-redirect. Simply Static exports the customer routes, public dependencies and theme 404 to a fresh ignored directory. The script services the plugin's local health check during the export. If interrupted, `export --resume` reuses the recorded job and destination. Verify its final log if a required output is missing.
 
-`node tools/package.mjs` builds both roots and a hash receipt at `dist/release.json`. Keep that receipt with the shipped image and retain the last compatible release so both experiences can roll back together. `node tools/serve.mjs --local` binds loopback, serves both roots, and enables deterministic Start. The separate guide opens the actual browser-local runtime with the same source fixtures.
+`node tools/package.mjs` builds the product landing, the static Bakery and the workspace alongside a hash receipt at `dist/release.json`. Keep that receipt with the shipped image and retain the previous compatible release. Restart the local release server after packaging so it loads the new receipt. `node tools/serve.mjs --local` binds to loopback and enables deterministic Start. The three entry points are `/`, `/bakery/` and `/editor/`.
+
+The workspace runs a separate WordPress copy in Playground. Guests can import a JPG, PNG or WebP photo up to 4 MB and 8 megapixels. **Save to this browser** stores one compatible snapshot, including native WordPress edits and attachments, in first-party IndexedDB. It supports snapshots up to 50 MiB. Save after completing your native edits. **Reset** clears the temporary session and the local saved copy.
 
 ### Google Cloud and Cloudflare
 
-The Dockerfile packages the static Bakery, editor assets, and a small Node server. Cloud Run serves both roots from one revision. Use Cloudflare Registrar and DNS for `trybagged.com`. Use the approved Google-managed HTTPS path and the confirmed registrar records during cutover. [Cloud Run container contract](https://cloud.google.com/run/docs/container-contract)
+The Dockerfile packages the three surfaces and a small Node server. Cloud Run serves one immutable revision. Use Cloudflare Registrar and DNS for `trybagged.com`. Use the approved Google-managed HTTPS path and the confirmed registrar records during cutover. [Cloud Run container contract](https://cloud.google.com/run/docs/container-contract)
 
 For a hosted candidate, set `BAGGED_GUIDE_ORIGIN` to the exact HTTPS origin being verified, supply the matching public `BAGGED_TURNSTILE_SITE_KEY`, and mount the `BAGGED_TURNSTILE_SECRET` from Secret Manager. Use the `editor_start` action and a widget enabled for the exact host. Verify the candidate on Cloud Run first, then repeat the check for the custom domain. The live release needs both keys. [Turnstile validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
 

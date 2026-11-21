@@ -12,7 +12,7 @@ Use current verified screenshots, brand and feature language. Produce the README
 
 ## File-level staging plan
 
-README.md, docs/PORTFOLIO_HANDOFF.md, docs/LOCAL_WORKFLOW.md, docs/assets/bagged-readme-cover.png, docs/assets/bagged-upwork-thumbnail.png, docs/assets/bagged-storefront.jpg, docs/assets/bagged-editor.jpg, docs/WORDPRESS_DEMO.md
+README.md, docs/PORTFOLIO_HANDOFF.md, docs/LOCAL_WORKFLOW.md, docs/assets/bagged-readme-cover.png, docs/assets/bagged-upwork-thumbnail.png, docs/assets/bagged-landing.jpg, docs/assets/bagged-storefront.jpg, docs/assets/bagged-editor.jpg, docs/WORDPRESS_DEMO.md
 
 Use a BAG-020-prefixed commit after validation. List any additional exact files and why they belong to this ticket before staging.
 
@@ -22,4 +22,4 @@ Actual desktop and mobile screens match the handoff. The repo and Downloads copi
 
 ## Status
 
-Planned. Record the settled implementation, checks and any remaining acceptance gaps here or in the linked validation receipt.
+Completed for the local redesign. Refreshed the cover and separate 4:3 card from actual browser captures, checked the small-card preview and verified the Downloads copy. [Handoff](../PORTFOLIO_HANDOFF.md)

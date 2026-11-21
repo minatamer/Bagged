@@ -1,8 +1,10 @@
 # Bagged
 
-![Bagged WordPress site starter with the real sample Bakery homepage](docs/assets/bagged-readme-cover.png)
+![Bagged restaurant builder with the interactive menu demo and sample Bakery](docs/assets/bagged-readme-cover.png)
 
-A WordPress website starter for restaurants, cafés, and bakeries, with Elementor Free layouts and editable menus, hours, and seasonal specials.
+Build a restaurant website with WordPress. Start with the fictional Bakery, change the menu or a photo, and preview your own copy. Open native WordPress and Elementor to edit the story, add pages, arrange the navigation or publish a Special. Save your work to this browser to resume later.
+
+The sample site is a static WordPress export. Each visitor gets an isolated Playground copy for editing.
 
 ## Local workflow
 
@@ -14,7 +16,7 @@ node tools/wordpress.mjs seed
 node tools/wordpress.mjs start --editor
 ```
 
-Open `http://127.0.0.1:46233/` in the Codex in-app browser. Use WordPress **Pages → Home**, **Menu** or **Visit** to open Elementor. Use **Specials** in the dashboard to publish announcements. Stop the authoring server before exporting.
+Open `http://127.0.0.1:46233/` in the Codex in-app browser. Use Elementor for Home, Menu and Visit, the block editor for About or a custom Page, and the WordPress dashboard for navigation and Specials. Stop the authoring server before exporting. For a previously seeded project, follow the [fixture upgrade and backup notes](docs/LOCAL_WORKFLOW.md#wordpress-authoring).
 
 ```sh
 node tools/wordpress.mjs export
@@ -22,15 +24,16 @@ node tools/package.mjs
 node tools/serve.mjs --local
 ```
 
-Open `http://localhost:46235/` for the public Bakery and `http://localhost:46235/editor/` for the temporary editor. Run `node tools/verify.mjs` while the release server is running. Local Start uses the deterministic verifier.
+Open `http://localhost:46235/` for the product landing, `http://localhost:46235/bakery/` for the sample site, or `http://localhost:46235/editor/` for the WordPress workspace. Run `node tools/verify.mjs` while the release server is running. Local Start uses the deterministic verifier.
 
 - [Authoring, backup and release](docs/LOCAL_WORKFLOW.md)
-- [Feasibility evidence](docs/validation/BAG-001.md)
+- [Redesign acceptance](docs/validation/BAG-018.md) and [initial feasibility evidence](docs/validation/BAG-001.md)
 - [Portfolio assets and local handoff](docs/PORTFOLIO_HANDOFF.md)
 
 ## Project documentation
 
-- [Product and engineering blueprint](docs/WORDPRESS_DEMO.md) and [PM overview](docs/WORDPRESS_DEMO.html)
+- [Redesign specification](docs/REDESIGN.md), [PM overview](docs/REDESIGN.html) and [original engineering blueprint](docs/WORDPRESS_DEMO.md)
 - [Implementation ticket queue](docs/tickets/README.md)
 - [Merged build lessons](docs/LESSONS_LEARNED.md) and [source files](docs/references/build-lessons/README.md)
+- [Design lessons from the portfolio](docs/DESIGN_LESSONS.md) and [restaurant benchmarks](docs/REDESIGN_RESEARCH.md)
 - [Bagged naming decision and research](docs/references/naming/FOOD_SITE_NAMING_RESEARCH.md)

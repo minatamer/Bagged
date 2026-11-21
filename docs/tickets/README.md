@@ -29,16 +29,16 @@ The redesign starts from the existing local release and uses the [new product sp
 
 | Ticket | Scope | Depends on | State |
 | --- | --- | --- | --- |
-| [BAG-008](BAG-008-redesign-research.md) | Research and plan the restaurant builder redesign | Prior local release | Planned |
-| [BAG-009](BAG-009-release-routes.md) | Publish the product, Bakery and workspace as separate routes | BAG-008 | Planned |
-| [BAG-010](BAG-010-product-landing.md) | Make the product landing show a real menu interaction | BAG-008 plan; BAG-009 integration | Planned |
-| [BAG-011](BAG-011-bakery-design.md) | Give the sample Bakery a distinctive restaurant design | BAG-008 plan; BAG-009 integration | Planned |
-| [BAG-012](BAG-012-interactive-menu.md) | Make menu browsing quick and enjoyable | BAG-011 | Planned |
-| [BAG-013](BAG-013-story-and-navigation.md) | Seed a native editable About page and preserve custom navigation | BAG-008 plan; BAG-011 visual layer | Planned |
-| [BAG-014](BAG-014-guided-workspace.md) | Put a real guided WordPress workspace behind the main CTA | BAG-008; BAG-009 integration | Planned |
-| [BAG-015](BAG-015-native-edit-actions.md) | Connect guided actions to live WordPress content | BAG-013, BAG-014 | Planned |
-| [BAG-016](BAG-016-media.md) | Let a visitor use their own image | BAG-015 | Planned |
-| [BAG-017](BAG-017-browser-copy.md) | Save and resume a WordPress copy in this browser | BAG-015, BAG-016 | Planned |
-| [BAG-018](BAG-018-browser-acceptance.md) | Rehearse the complete local visitor experience | BAG-009–017 | Planned |
-| [BAG-019](BAG-019-release-quality.md) | Review performance, accessibility and defensive boundaries | BAG-018 | Planned |
-| [BAG-020](BAG-020-portfolio-refresh.md) | Refresh the portfolio handoff from proved visuals | BAG-018, BAG-019 | Planned |
+| [BAG-008](BAG-008-redesign-research.md) | Research and plan the restaurant builder redesign | Prior local release | Research recorded |
+| [BAG-009](BAG-009-release-routes.md) | Publish the product, Bakery and workspace as separate routes | BAG-008 | Final route checks passed |
+| [BAG-010](BAG-010-product-landing.md) | Make the product landing show a real menu interaction | BAG-008 plan; BAG-009 integration | Landing browser checks passed |
+| [BAG-011](BAG-011-bakery-design.md) | Give the sample Bakery a distinctive restaurant design | BAG-008 plan; BAG-009 integration | Implemented and reviewed locally |
+| [BAG-012](BAG-012-interactive-menu.md) | Make menu browsing quick and enjoyable | BAG-011 | Desktop and phone checks passed |
+| [BAG-013](BAG-013-story-and-navigation.md) | Seed a native editable About page and preserve custom navigation | BAG-008 plan; BAG-011 visual layer | Native About and navigation checked |
+| [BAG-014](BAG-014-guided-workspace.md) | Put a real guided WordPress workspace behind the main CTA | BAG-008; BAG-009 integration | Phone and desktop workspace checked |
+| [BAG-015](BAG-015-native-edit-actions.md) | Connect guided actions to live WordPress content | BAG-013, BAG-014 | Native price and editor checked |
+| [BAG-016](BAG-016-media.md) | Let a visitor use their own image | BAG-015 | Native upload passed. Browser picker pending |
+| [BAG-017](BAG-017-browser-copy.md) | Save and resume a WordPress copy in this browser | BAG-015, BAG-016 | Save, reopen and reset passed |
+| [BAG-018](BAG-018-browser-acceptance.md) | Rehearse the complete local visitor experience | BAG-009–017 | Local acceptance recorded |
+| [BAG-019](BAG-019-release-quality.md) | Review performance, accessibility and defensive boundaries | BAG-018 | Local quality and safety checks passed |
+| [BAG-020](BAG-020-portfolio-refresh.md) | Refresh the portfolio handoff from proved visuals | BAG-018, BAG-019 | Local handoff and artwork ready |
