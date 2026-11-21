@@ -3,11 +3,11 @@ import { cp, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, writeFi
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Uint8ArrayReader, Uint8ArrayWriter, ZipWriter } from '@zip.js/zip.js';
+import { assetReferences } from './public-assets.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const local = join(root, '.local');
 const pins = JSON.parse(await readFile(join(root, 'tools/wordpress-versions.json')));
-const bakery = JSON.parse(await readFile(join(root, 'fixtures/bakery.json')));
 const manifest = JSON.parse(await readFile(join(root, 'package.json')));
 const clientVersion = manifest.devDependencies['@wp-playground/client'];
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -46,11 +46,6 @@ async function collect(source, prefix = '') {
   return (await walk(source)).map(path => [prefix + toUrlPath(relative(source, path)), path]);
 }
 
-function publicAsset(path) {
-  return /^(wp-content\/(?:themes\/food-site|plugins\/elementor\/assets|uploads\/(?:elementor\/css|\d{4}\/\d{2}))\/|wp-includes\/(?:js|blocks|css)\/)/.test(path)
-    && /\.(?:css|m?js|jpe?g|webp|png|gif|avif|svg|woff2?|ttf|eot)$/i.test(path);
-}
-
 function lintHtml(buffer, file) {
   const html = buffer.toString('utf8');
   if (!/<main\s[^>]*id=["']content["']/i.test(html) || /id=["']wpadminbar|playground_auto_login|wp-login\.php/i.test(html)) {
@@ -63,26 +58,42 @@ function lintHtml(buffer, file) {
 }
 
 async function staticRelease(source, destination) {
-  const htmlPages = [
-    'index.html', 'menu/index.html', 'visit/index.html', 'specials/index.html', '404.html',
-    ...bakery.specials.map(special => `specials/${special.slug}/index.html`),
-  ];
-  // Additional published Specials may be exported with a client adaptation.
   const additional = (await readdir(join(source, 'specials'), { withFileTypes: true }))
     .filter(entry => entry.isDirectory() && /^[a-z0-9-]+$/.test(entry.name))
     .map(entry => `specials/${entry.name}/index.html`);
-  const expected = new Set([...htmlPages.filter(file => !file.startsWith('specials/') || file === 'specials/index.html'), ...additional]);
+  const expected = ['index.html', 'menu/index.html', 'visit/index.html', 'specials/index.html', '404.html', ...additional];
+  const assets = new Set();
   for (const path of expected) {
     const html = lintHtml(await readFile(join(source, path)), path);
+    for (const asset of assetReferences(html, path)) assets.add(asset);
     await mkdir(dirname(join(destination, path)), { recursive: true });
     await writeFile(join(destination, path), html);
   }
-  for (const path of await walk(source)) {
-    const key = toUrlPath(relative(source, path));
-    if (publicAsset(key)) {
-      await mkdir(dirname(join(destination, key)), { recursive: true });
-      await cp(path, join(destination, key));
+  // Elementor's browser loader composes these names at runtime.
+  const loader = 'wp-content/plugins/elementor/assets/js/';
+  if (assets.has(loader + 'frontend.min.js')) {
+    const chunks = loader + 'chunks/';
+    for (const entry of await readdir(join(local, 'site', chunks), { withFileTypes: true })) {
+      if (entry.isFile() && /^[a-z0-9-]+\.min\.js$/.test(entry.name)) assets.add(chunks + entry.name);
     }
+  }
+  // A Set iterator processes dependencies appended while reading public CSS and JavaScript.
+  for (const key of assets) {
+    let bytes;
+    try {
+      bytes = await readFile(join(source, key));
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      // Some WordPress modules expose their dependency path only in inline settings.
+      bytes = await readFile(join(local, 'site', key)).catch(() => {
+        throw new Error(`A required public asset was missing from WordPress: ${key}`);
+      });
+    }
+    if (/\.(?:css|m?js)$/.test(key)) {
+      for (const dependency of assetReferences(bytes.toString('utf8'), key)) assets.add(dependency);
+    }
+    await mkdir(dirname(join(destination, key)), { recursive: true });
+    await writeFile(join(destination, key), bytes);
   }
   return [...expected].map(path => path === '404.html' ? '/404.html' : '/' + path.slice(0, -10)).sort();
 }
@@ -129,6 +140,8 @@ const sources = [
   ...await collect(join(root, 'playground'), 'guide/'),
   ['bagged-layouts/seed-site.php', join(root, 'tools/seed-site.php')],
   ['runtime.json', join(root, 'tools/wordpress-versions.json')],
+  ['release-packager.mjs', join(root, 'tools/package.mjs')],
+  ['public-assets.mjs', join(root, 'tools/public-assets.mjs')],
   ['package-lock.json', join(root, 'package-lock.json')],
 ];
 const hashes = await Promise.all(sources.map(async ([name, path]) => [name, digest(await readFile(path))]));

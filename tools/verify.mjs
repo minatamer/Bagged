@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { readdir } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join, relative, sep } from 'node:path';
+import { assetReferences } from './public-assets.mjs';
 
 const origin = process.env.BAGGED_GUIDE_ORIGIN || 'http://localhost:46235';
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -33,11 +33,20 @@ async function files(directory) {
 
 const expectedFiles = (await files(root)).map(path => relative(root, path).split(sep).join('/')).sort();
 assert.deepEqual(expectedFiles, [...Object.keys(release.files), 'release.json'].sort());
+for (const asset of ['background-video.min.js', 'text-editor.min.js']) {
+  assert(release.files['bakery/wp-content/plugins/elementor/assets/js/chunks/' + asset]);
+}
+assert(!release.files['bakery/wp-content/plugins/elementor/assets/js/editor.js']);
 for (const [path, entry] of Object.entries(release.files)) {
   assert.doesNotMatch(path, /(^|\/)(?:\.git|\.env|wp-admin|wp-config\.php)(?:\/|$)|\.(?:sqlite|db|log|php)$/i);
   const bytes = await readFile(join(root, path));
   assert.equal(bytes.length, entry.bytes, path);
   assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.sha256, path);
+  if (path.startsWith('bakery/') && /\.(?:html|css|m?js)$/.test(path)) {
+    for (const dependency of assetReferences(bytes.toString('utf8'), path.slice(7))) {
+      assert(release.files['bakery/' + dependency], `${path} references absent public asset ${dependency}`);
+    }
+  }
 }
 
 const checks = new Map([

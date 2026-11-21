@@ -1199,9 +1199,9 @@ Local ticket commits are authorized by the owner's later instruction on November
 <!-- build-progress:start -->
 ## Build command progress
 
-Current phase: **08-performance**
-Next action: Implement and validate the smaller static release using the real Simply Static export.
-Active ticket: BAG-005
+Current phase: **09-visual-review**
+Next action: Change the existing photo aspect treatment, re-export and retest the two affected sizes.
+Active ticket: BAG-004
 Phase prompts: delegated during AFK
 Local commits approved: no
 
@@ -1250,6 +1250,10 @@ Provisional owner reviews: 05-tickets
   Reason: The customer export includes tens of megabytes of editor-side assets. The official editor archive belongs to the separate Start flow and remains pinned.
   Consequence / reversibility: The release validator will check every retained customer asset from the HTML/CSS references. Previous package remains available for comparison and rollback.
   Owner review requested on return: yes. Evidence: docs/validation/BAG-006.md, docs/tickets/BAG-005-release.md
+- **AFK-0011** (AFK-SESSION-001, 2026-11-21T16:35:45+00:00, 09-visual-review): Cap the hero photograph on short desktop viewports and reduce its phone crop slightly.
+  Reason: At 1280 × 620, the call to action was visible but the photograph ended at 724 px. The 320 × 667 view cut off the last four pixels of the photo.
+  Consequence / reversibility: Only the Bakery theme stylesheet changes. Keep the photo, section layout, buttons, loading surface and text. Re-export the real site and recheck responsive dimensions before recording the visual result.
+  Owner review requested on return: yes. Evidence: Codex in-app viewport inspection at 1280 × 620, 768 × 1024, 390 × 844 and 320 × 667, docs/WORDPRESS_DEMO.md §§21–23
 
 - [x] 01-docs — Documentation (complete)
 - [x] 02-flow — Core flow (complete)
@@ -1258,8 +1262,8 @@ Provisional owner reviews: 05-tickets
 - [x] 05-tickets — Ticket plan (provisional)
 - [x] 06-plan-commit — Planning commit (skipped)
 - [x] 07-build — Execute and validate tickets (complete_local)
-- [ ] 08-performance — Performance investigation (in_progress)
-- [ ] 09-visual-review — Frontend visual approval checkpoint (pending)
+- [x] 08-performance — Performance investigation (complete)
+- [ ] 09-visual-review — Frontend visual approval checkpoint (in_progress)
 - [ ] 10a-quality — Quality audit and fixes (pending)
 - [ ] 10b-security-review — Security audit and manual review (pending)
 - [ ] 11-security-fixes — Approved security fixes (pending)
@@ -1272,7 +1276,7 @@ This checklist records local work. Human approvals and unresolved external check
   "schema_version": 3,
   "repo_root": "C:\\Users\\minat\\Work\\Bagged",
   "main_document": "docs/WORDPRESS_DEMO.md",
-  "updated_at": "2026-11-21T16:30:33+00:00",
+  "updated_at": "2026-11-21T16:35:45+00:00",
   "context": {
     "PROJECT_NAME": {
       "value": "Bagged is the reusable starter, repository and portfolio name. The public example is a generic fictional bakery with the plain text label Bakery and the sample logo unset.",
@@ -1526,6 +1530,20 @@ This checklist records local work. Human approvals and unresolved external check
           "docs/validation/BAG-006.md",
           "docs/tickets/BAG-005-release.md"
         ]
+      },
+      {
+        "id": "AFK-0011",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-21T16:35:45+00:00",
+        "phase": "09-visual-review",
+        "choice": "Cap the hero photograph on short desktop viewports and reduce its phone crop slightly.",
+        "rationale": "At 1280 × 620, the call to action was visible but the photograph ended at 724 px. The 320 × 667 view cut off the last four pixels of the photo.",
+        "consequence": "Only the Bakery theme stylesheet changes. Keep the photo, section layout, buttons, loading surface and text. Re-export the real site and recheck responsive dimensions before recording the visual result.",
+        "review_needed": true,
+        "evidence": [
+          "Codex in-app viewport inspection at 1280 × 620, 768 × 1024, 390 × 844 and 320 × 667",
+          "docs/WORDPRESS_DEMO.md §§21–23"
+        ]
       }
     ]
   },
@@ -1535,8 +1553,8 @@ This checklist records local work. Human approvals and unresolved external check
     "local_commits_approved": false,
     "approval_source": null
   },
-  "active_ticket": "BAG-005",
-  "next_action": "Implement and validate the smaller static release using the real Simply Static export.",
+  "active_ticket": "BAG-004",
+  "next_action": "Change the existing photo aspect treatment, re-export and retest the two affected sizes.",
   "phases": [
     {
       "id": "01-docs",
@@ -1871,7 +1889,7 @@ This checklist records local work. Human approvals and unresolved external check
       "id": "08-performance",
       "name": "Performance investigation",
       "gate": null,
-      "status": "in_progress",
+      "status": "complete",
       "prompt": {
         "text": "Explore the measured Bakery release overhead and temporary WordPress startup. The first Bakery artifact held 68,680,004 bytes because the Free export finds Elementor admin/editor assets alongside customer resources. The editor ZIP is a separate 24,810,482-byte download after the visitor selects Start and the published recipe still needs the pinned full Elementor plugin. Use the ClipBuilder Experience Quality Matrix for its bounded, visible loading approach. Use Bagged’s real export and native browser checks for concrete asset decisions, because the reference does not package WordPress. Inspect the exported page, CSS and first-party runtime asset references. Plan and document the smallest safe static-package reduction in BAG-005. Preserve the native HTML, generated styles, media variants, customer JavaScript, the temporary guide and the Start guards. Measure before and after using real file counts and bytes, verify HTTP and browser behavior across both roots, and keep the prior compatible package available. Record any measured startup timings accurately and avoid changing the editor runtime or removing checks to improve the numbers.",
         "sha256": "16b8ced550aeda46b65fcbc4ecb0ebd600da7d3e4788ab336501ff05c9203077",
@@ -1885,7 +1903,8 @@ This checklist records local work. Human approvals and unresolved external check
         "afk_session": "AFK-SESSION-001"
       },
       "evidence": [
-        "docs/validation/BAG-006.md"
+        "docs/validation/BAG-005-performance.md",
+        "tools/public-assets.mjs"
       ],
       "blockers": [],
       "approval": null,
@@ -1896,9 +1915,24 @@ This checklist records local work. Human approvals and unresolved external check
       "id": "09-visual-review",
       "name": "Frontend visual approval checkpoint",
       "gate": "visual",
-      "status": "pending",
-      "prompt": null,
-      "evidence": [],
+      "status": "in_progress",
+      "prompt": {
+        "text": "Review the actual Bagged release in the Codex in-app browser. No owner visual feedback has arrived during AFK. Inspect the fictional Bakery and the separately branded editor guide on desktop, a short laptop, tablet and phone. Check the opening photo crop, readable actions and USD menu, headers without full-width rules, keyboard focus, phone handoff, and the real idle, pending, ready, error and recovery states. Preserve the approved warm-paper, ink and plum direction and the build's behavior. If the current result meets these goals, document the observed screens and provisionally self-review the result as-is. If a concrete visual requirement fails, identify the smallest correction and its file allocation, use the execute and validate loop, and retest the affected devices and state before recording a provisional result. Automatic tests and AFK self-review leave owner visual acceptance outstanding.",
+        "sha256": "b7e6d5e721617e090c4f3ffe61490d10392a84457520eef48e8b095289480e7f",
+        "context_sources": [
+          "docs/WORDPRESS_DEMO.md sections 21–24",
+          "docs/validation/BAG-006.md",
+          "docs/validation/BAG-005-performance.md",
+          "Owner loading-state and browser instructions"
+        ],
+        "status": "afk",
+        "approval": null,
+        "afk_session": "AFK-SESSION-001"
+      },
+      "evidence": [
+        "docs/validation/BAG-006.md",
+        "docs/validation/BAG-005-performance.md"
+      ],
       "blockers": [],
       "approval": null,
       "decision": null,
