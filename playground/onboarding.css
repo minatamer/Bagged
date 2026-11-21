@@ -6,6 +6,16 @@
 
 .launch-content { min-width: 0; }
 
+.launch-stage {
+  --startup-width: clamp(3.8rem, 20vw, 14.5rem);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--startup-width);
+  gap: clamp(.6rem, 2.5vw, 2.1rem);
+}
+
+.launch-stage-copy { min-width: 0; }
+
 #stage-message #status {
   max-width: 22ch;
   margin-block: 0 .42rem;
@@ -14,8 +24,113 @@
 }
 
 #status-detail { min-height: 1.5em; max-width: 60ch; font-size: .94rem; }
-.launch-progress { margin-top: .38rem; }
+.launch-progress { min-height: 2.15rem; margin-top: .38rem; }
+.launch-progress progress {
+  display: block;
+  appearance: none;
+  height: .48rem;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #ffffff36;
+}
+.launch-progress progress::-webkit-progress-bar { background: transparent; }
+.launch-progress progress[value]::-webkit-progress-value { border-radius: inherit; background: var(--gold); }
+.launch-progress progress[value]::-moz-progress-bar { border-radius: inherit; background: var(--gold); }
+.launch-progress progress:not([value]) {
+  background-image: linear-gradient(90deg, transparent, var(--gold), transparent);
+  background-repeat: no-repeat;
+  background-size: 43% 100%;
+  animation: waiting-track 1.35s ease-in-out infinite;
+}
+#progress-count { display: block; margin-top: .28rem; color: var(--card); font-size: .75rem; }
 .launch-actions:has(> :not([hidden])) { margin-top: .3rem; }
+
+.startup-scene {
+  position: absolute;
+  inset: 0 0 auto auto;
+  display: grid;
+  width: var(--startup-width);
+  height: min(100%, 9rem);
+  place-items: center;
+  border: 1px solid #ffffff55;
+  border-radius: .65rem;
+  background: linear-gradient(145deg, #ffffff21, #ffffff06);
+}
+
+.loading-window {
+  display: grid;
+  grid-template-rows: 23% minmax(0, 1fr);
+  width: min(77%, 16rem);
+  aspect-ratio: 1.66;
+  overflow: hidden;
+  border: 1px solid var(--blue-edge);
+  border-radius: .55rem;
+  background: var(--card);
+  box-shadow: .22rem .28rem 0 color-mix(in srgb, var(--blue) 55%, var(--deep));
+  animation: loading-window-dock 420ms cubic-bezier(.2, .85, .3, 1) both;
+}
+
+.loading-window-toolbar {
+  display: grid;
+  align-items: center;
+  padding-inline: 7%;
+  background: var(--blue);
+}
+
+.loading-window-toolbar::before {
+  width: clamp(.18rem, .4vw, .3rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: .44rem 0 0 var(--card), .88rem 0 0 var(--card);
+  content: "";
+}
+
+.loading-window-body {
+  background:
+    linear-gradient(126deg, transparent 30%, #fffdf8c9 49%, transparent 70%) -95% center / 64% 100% no-repeat,
+    linear-gradient(var(--light-blue), var(--light-blue)) 10% 33% / 38% 55% no-repeat,
+    linear-gradient(var(--gold), var(--gold)) 83% 25% / 33% 8% no-repeat,
+    repeating-linear-gradient(180deg, var(--blue-edge) 0 10%, transparent 10% 32%) 87% 66% / 43% 32% no-repeat,
+    var(--card);
+  animation: loading-window-paper 1.8s ease-in-out infinite;
+}
+
+.preview-surface { position: relative; isolation: isolate; }
+
+.preview-loading {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: clamp(.9rem, 2vw, 1.35rem);
+  overflow: hidden;
+  padding: 1rem;
+  background: radial-gradient(ellipse at 50% 38%, var(--card), transparent 75%), var(--light-blue);
+  color: var(--ink);
+  pointer-events: none;
+  text-align: center;
+}
+
+.preview-loading .loading-window { width: min(13.5rem, 62vw); }
+.preview-loading p { font: 660 clamp(1.25rem, 3.35vw, 1.7rem)/1.12 var(--display); }
+
+@keyframes loading-window-dock {
+  from { opacity: .72; transform: translateY(.55rem) rotate(-3deg) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes loading-window-paper {
+  to { background-position: 195% center, 10% 33%, 83% 25%, 87% 66%; }
+}
+
+@keyframes waiting-track {
+  from { background-position: -75% center; }
+  to { background-position: 175% center; }
+}
 
 .starter-options {
   display: grid;
@@ -256,6 +371,10 @@
 #business-tools, #starter-options { scroll-margin-top: 4.2rem; }
 
 @media (max-width: 665px) {
+  .launch-stage { --startup-width: clamp(3.55rem, 18vw, 6rem); }
+  .startup-scene { height: min(100%, 4.7rem); }
+  .startup-scene .loading-window { width: 83%; }
+  .loading-window-toolbar::before { box-shadow: .3rem 0 0 var(--card), .6rem 0 0 var(--card); }
   .starter-options { grid-template-columns: minmax(0, 1fr); }
 
   .starter-card {

@@ -3,6 +3,14 @@
   if (!content || !('IntersectionObserver' in window) ||
       document.body.classList.contains('elementor-editor-active')) return;
 
+  for (const frame of content.querySelectorAll('.bagged-photo, .story-page .wp-block-image, .special-photo')) {
+    const image = frame.querySelector('img');
+    if (!image || image.complete) continue;
+    frame.dataset.bakeryPhoto = 'pending';
+    image.addEventListener('load', () => delete frame.dataset.bakeryPhoto, { once: true });
+    image.addEventListener('error', () => { frame.dataset.bakeryPhoto = 'error'; }, { once: true });
+  }
+
   const photos = [
     '.bagged-favourite .bagged-photo img',
     '.bagged-visit .bagged-photo img',

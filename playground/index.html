@@ -32,8 +32,25 @@
 
     <section id="stage-message" class="launch" aria-labelledby="status">
       <div class="launch-content">
-        <h2 id="status" tabindex="-1">Choose a starting point.</h2>
-        <p id="status-detail" role="status" aria-live="polite">Open a private WordPress copy in this browser.</p>
+        <div class="launch-stage">
+          <div class="launch-stage-copy">
+            <h2 id="status" tabindex="-1">Choose a starting point.</h2>
+            <p id="status-detail" role="status" aria-live="polite">Open a private WordPress copy in this browser.</p>
+            <div class="launch-progress">
+              <progress id="progress" aria-label="WordPress startup" hidden></progress>
+              <span id="progress-count" aria-hidden="true" hidden></span>
+            </div>
+            <div id="challenge"></div>
+            <div class="actions launch-actions">
+              <button id="start" class="button primary" type="button" hidden disabled>Resume saved copy</button>
+              <button id="cancel" class="button ghost" type="button" hidden>Cancel</button>
+              <button id="clear-copy" class="button ghost" type="button" hidden>Clear saved copy</button>
+            </div>
+          </div>
+          <div class="startup-scene" id="startup-scene" aria-hidden="true" hidden>
+            <span class="loading-window"><span class="loading-window-toolbar"></span><span class="loading-window-body"></span></span>
+          </div>
+        </div>
         <div id="starter-options" class="starter-options" role="group" aria-label="Start a new WordPress copy">
           <button id="fresh" class="starter-card starter-bakery" type="button" data-starter="bakery" aria-labelledby="bakery-starter-title" aria-describedby="bakery-starter-description" disabled>
             <span class="starter-art" aria-hidden="true">
@@ -61,15 +78,6 @@
               <span class="starter-working" aria-hidden="true">Starting…</span>
             </span>
           </button>
-        </div>
-        <div class="launch-progress">
-          <progress id="progress" aria-label="WordPress startup" hidden></progress>
-        </div>
-        <div id="challenge"></div>
-        <div class="actions launch-actions">
-          <button id="start" class="button primary" type="button" hidden disabled>Resume saved copy</button>
-          <button id="cancel" class="button ghost" type="button" hidden>Cancel</button>
-          <button id="clear-copy" class="button ghost" type="button" hidden>Clear saved copy</button>
         </div>
         <p id="storage-notice" class="storage-note" role="status">Checking this browser for a saved copy…</p>
         <a id="fallback" target="_blank" rel="noopener noreferrer" hidden>Open a fresh copy in WordPress Playground ↗</a>
@@ -155,7 +163,13 @@
             <button type="button" data-size="phone" aria-pressed="false">Phone</button>
           </div>
         </div>
-        <div id="runtime" class="runtime" data-size="full"></div>
+        <div class="preview-surface">
+          <div id="runtime" class="runtime" data-size="full"></div>
+          <div class="preview-loading" id="preview-loading" aria-hidden="true" hidden>
+            <span class="loading-window"><span class="loading-window-toolbar"></span><span class="loading-window-body"></span></span>
+            <p id="preview-loading-title">Opening your preview…</p>
+          </div>
+        </div>
       </section>
     </div>
 

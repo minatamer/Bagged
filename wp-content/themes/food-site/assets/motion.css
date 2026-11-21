@@ -96,6 +96,24 @@ body:not(.elementor-editor-active) #content .bagged-menu-group:is(:focus, :targe
   to { opacity: 1; scale: 1; }
 }
 
+#content [data-bakery-photo="pending"] {
+  position: relative;
+  isolation: isolate;
+  background-image: linear-gradient(110deg, transparent 25%, #fffbeb88 47%, transparent 70%);
+  background-size: 220% 100%;
+  animation: bakery-photo-loading 1.8s ease-in-out infinite;
+}
+
+#content [data-bakery-photo="pending"] img {
+  visibility: hidden;
+  animation: none;
+}
+
+@keyframes bakery-photo-loading {
+  from { background-position: 110% 0; }
+  to { background-position: -110% 0; }
+}
+
 @keyframes bakery-category-rule {
   from { transform: scaleX(0); }
 }

@@ -16,8 +16,12 @@ const starterOptions = byId('starter-options');
 const runtime = byId('runtime');
 const workspace = byId('workspace');
 const previewPanel = byId('preview-panel');
+const previewLoading = byId('preview-loading');
+const previewLoadingTitle = byId('preview-loading-title');
 const phoneLayout = matchMedia('(max-width: 1080px)');
 const progress = byId('progress');
+const progressCount = byId('progress-count');
+const startupScene = byId('startup-scene');
 const fallback = byId('fallback');
 const dialog = byId('confirm-reset');
 const saveDialog = byId('confirm-save');
@@ -64,7 +68,10 @@ function setStage(title, detail, options = {}) {
   byId('status').textContent = title;
   byId('status-detail').textContent = detail;
   progress.hidden = !pending;
+  progressCount.hidden = true;
+  startupScene.hidden = !pending;
   progress.removeAttribute('value');
+  progress.removeAttribute('aria-valuetext');
   startButton.hidden = pending || !(options.retry || options.resume);
   startButton.textContent = options.retry ? 'Try again ↗' : 'Resume saved copy ↗';
   cancelButton.hidden = !pending;
@@ -92,6 +99,7 @@ function retire() {
   }
   tour.reset();
   runtime.replaceChildren();
+  previewLoading.hidden = true;
   runtime.dataset.size = 'full';
   for (const button of sizeButtons) button.setAttribute('aria-pressed', String(button.dataset.size === 'full'));
   byId('copy-tools').hidden = true;
@@ -224,13 +232,21 @@ function showMode(launch, mode) {
 }
 
 async function goTo(launch, path, mode) {
-  await timed(launch.client.goTo(path), launch.abort.signal, 22_000);
-  if (active !== launch) return;
-  if (mode === 'customer') {
-    launch.previewPath = path;
-    pageSelect.value = path;
+  if (!workspace.hidden) {
+    previewLoadingTitle.textContent = mode === 'admin' ? 'Opening WordPress…' : 'Opening your preview…';
+    previewLoading.hidden = false;
   }
-  showMode(launch, mode);
+  try {
+    await timed(launch.client.goTo(path), launch.abort.signal, 22_000);
+    if (active !== launch) return;
+    if (mode === 'customer') {
+      launch.previewPath = path;
+      pageSelect.value = path;
+    }
+    showMode(launch, mode);
+  } finally {
+    if (active === launch) previewLoading.hidden = true;
+  }
 }
 
 async function mount(launch, configuration, savedCopy) {
@@ -263,8 +279,9 @@ async function mount(launch, configuration, savedCopy) {
   frame.id = 'wordpress-copy';
   frame.title = 'Your live WordPress site';
   runtime.append(frame);
-  let completed = 0;
-  const steps = recipe.steps?.length;
+  const remainingSetupSteps = (recipe.steps || []).flatMap(step =>
+    typeof step?.step === 'string' ? [step.step] : []);
+  const steps = remainingSetupSteps.length;
   const client = await sdk.startPlaygroundWeb({
     iframe: frame,
     remoteUrl: 'https://playground.wordpress.net/remote.html',
@@ -279,10 +296,17 @@ async function mount(launch, configuration, savedCopy) {
             : 'WordPress is connected. Loading the Bakery starter.';
       }
     },
-    onBlueprintStepCompleted() {
-      if (active !== launch || !steps) return;
+    onBlueprintStepCompleted(_result, step) {
+      if (active !== launch) return;
+      const completedIndex = remainingSetupSteps.indexOf(step?.step);
+      if (completedIndex === -1) return;
+      remainingSetupSteps.splice(completedIndex, 1);
       progress.max = steps;
-      progress.value = ++completed;
+      progress.value = steps - remainingSetupSteps.length;
+      const count = `${progress.value} of ${steps} setup steps complete`;
+      progress.setAttribute('aria-valuetext', count);
+      progressCount.textContent = count;
+      progressCount.hidden = false;
     },
   });
   await client.isReady();
@@ -308,7 +332,7 @@ async function start(choice) {
   const signal = launch.abort.signal;
   byId('storage-notice').textContent = '';
   setStage('Verifying your start', 'Complete the security check if it appears.', { pending: true });
-  cancelButton.focus({ preventScroll: true });
+  cancelButton.focus();
   try {
     const token = await proof(launch);
     if (active !== launch) return;
@@ -480,11 +504,10 @@ byId('sample-photo').addEventListener('click', () => {
 
 function openNative(key) {
   update('Opening WordPress…', async launch => {
-    await goTo(launch, nativeScreen(launch.content, key), 'admin');
-    if (active === launch) {
-      notice.hidden = true;
-      if (phoneLayout.matches) showPhoneView('preview', true);
-    }
+    const path = nativeScreen(launch.content, key);
+    if (phoneLayout.matches && workspace.dataset.phoneView !== 'preview') showPhoneView('preview', true);
+    await goTo(launch, path, 'admin');
+    if (active === launch) notice.hidden = true;
   }, 'This WordPress screen could not open. Try again.');
 }
 

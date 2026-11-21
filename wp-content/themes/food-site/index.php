@@ -1,9 +1,14 @@
 <?php get_header(); ?>
 <?php if (food_site_is_scratch() && is_front_page() && !have_posts()) { ?>
-    <section class="site-width empty-site">
-        <p class="eyebrow"><?php esc_html_e('Site preview', 'food-site'); ?></p>
-        <h1><?php esc_html_e('Your site starts here.', 'food-site'); ?></h1>
-        <p><?php esc_html_e('Publish your first page in WordPress, then choose it as the homepage in Reading settings.', 'food-site'); ?></p>
+    <section class="site-width empty-site" aria-labelledby="empty-site-title">
+        <div class="empty-site-copy">
+            <p class="eyebrow"><?php esc_html_e('Blank site preview', 'food-site'); ?></p>
+            <h1 id="empty-site-title"><?php esc_html_e('Your first page goes here.', 'food-site'); ?></h1>
+            <p><?php esc_html_e('Publish a page in WordPress, then choose it as your homepage in Reading settings.', 'food-site'); ?></p>
+        </div>
+        <div class="empty-site-art" aria-hidden="true">
+            <span class="empty-site-sheet"></span>
+        </div>
     </section>
 <?php } else { ?>
     <div class="site-width prose">
