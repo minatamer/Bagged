@@ -12,7 +12,7 @@ Design the folded-bag identity, distinctive type and high-contrast restaurant ar
 
 ## File-level staging plan
 
-landing/index.html, landing/landing.css, landing/landing.mjs and named landing assets
+`landing/index.html`, `landing/landing.css`, `landing/landing.mjs`, `landing/bagged-mark.svg`, `landing/inter.woff2`, `landing/inter-OFL.txt`, `landing/fraunces.woff2` and `landing/fraunces-OFL.txt`. The release maps two existing fixture photographs under /landing/.
 
 Use a BAG-010-prefixed commit after validation. List any additional exact files and why they belong to this ticket before staging.
 
@@ -22,4 +22,4 @@ The hero’s main action is visible on phone and short laptop. A real control up
 
 ## Status
 
-Planned. Record the settled implementation, checks and any remaining acceptance gaps here or in the linked validation receipt.
+Implemented. In the Codex browser, keyboard activation changed the sample output from US$8.50 to US$9.00, and the primary link opened the real workspace. At 320 × 640, the final hero ended at 593px and the price was visible at 544px. The page had no horizontal overflow. Focused source checks covered price formatting, invalid input recovery and the static fallback. The desktop and narrow-phone visual choices remain provisional.
