@@ -2,7 +2,7 @@
 <footer class="site-footer">
     <div class="site-width footer-row">
         <div>
-            <a class="site-label" href="<?php echo esc_url(home_url('/')); ?>"><?php bloginfo('name'); ?></a>
+            <?php get_template_part('parts/site-brand'); ?>
             <?php if (get_bloginfo('description')) { ?><p><?php bloginfo('description'); ?></p><?php } ?>
         </div>
         <?php if (has_nav_menu('primary')) { ?>

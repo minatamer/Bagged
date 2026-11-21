@@ -33,46 +33,37 @@ function bagged_bakery_documents(array $bakery, array $media): array {
     $action = static fn (string $label, string $path, bool $secondary = false): array =>
         $widget('button', ['text' => $label, 'link' => ['url' => home_url($path)]],
             $secondary ? 'bagged-action secondary' : 'bagged-action');
-    $photo = static fn (string $key): array => $widget('image', [
+    $photo = static fn (string $key, string $class = ''): array => $widget('image', [
         'image' => ['id' => $media[$key], 'url' => wp_get_attachment_url($media[$key])],
         'image_size' => 'full',
-    ], 'bagged-photo');
+    ], trim('bagged-photo ' . $class));
 
     $home = [
         $group('bagged-section bagged-hero', [
             $group('bagged-hero-copy', [
-                $eyebrow('Bread, pastries & coffee'),
+                $eyebrow('From our oven to your table'),
                 $heading($bakery['hero']['headline'], 'h1'),
                 $text($bakery['hero']['subheading'], 'bagged-lead'),
-                $group('bagged-action-row', [
-                    $action('View menu', '/menu/'), $action('Plan a visit', '/visit/', true),
-                ]),
+                $action('Explore the menu', '/menu/'),
             ]),
-            $photo($bakery['hero']['photo']),
+            $photo($bakery['hero']['photo'], 'bagged-hero-photo'),
         ]),
-        $group('bagged-section bagged-stack', [
-            $heading('Bakery favourites'),
-            $group('bagged-card-grid', [
-                $group('bagged-card', [
-                    $heading('Country Sourdough', 'h3'),
-                    $text('A boldly baked sourdough with a crisp crust and a soft, open crumb.'),
-                ]),
-                $group('bagged-card', [
-                    $heading('Citrus Morning Bun', 'h3'),
-                    $text('Flaky layers wound around orange zest and sugar.'),
-                ]),
-                $group('bagged-card', [
-                    $heading('Rosemary Focaccia', 'h3'),
-                    $text('A thick, soft slice with olive oil, rosemary and flaky salt.'),
-                ]),
-            ]),
+        $group('bagged-section bagged-stack bagged-favourites', [
+            $eyebrow('A few things we do well'),
+            $heading('At the counter'),
+            $group('bagged-card-grid', array_map(static fn (array $item): array =>
+                $group('bagged-card bagged-favourite', [
+                    $photo($item[2]), $heading($item[0], 'h3'), $text($item[1]),
+                ]), $bakery['favourites'])),
             $action('See the full menu', '/menu/', true),
         ]),
         $group('bagged-section bagged-stack bagged-callout', [
-            $eyebrow('Small batches'),
-            $heading('Something seasonal at the counter.'),
-            $text('See the latest bakery specials and weekend notes.'),
-            $action('See specials', '/specials/'),
+            $group('bagged-callout-copy', [
+                $eyebrow('From the test kitchen'),
+                $heading('Here for a little while.'),
+                $text('A seasonal bake, a new loaf, or something good to bring to the weekend table.'),
+            ]),
+            $action('See the specials', '/specials/'),
         ]),
         $group('bagged-section bagged-stack', [
             $heading('Stop by the bakery'),
@@ -85,14 +76,22 @@ function bagged_bakery_documents(array $bakery, array $media): array {
     foreach ($bakery['menu'] as $category) {
         $links[] = sprintf('<a href="#%s">%s</a>', esc_attr($category['id']), esc_html($category['title']));
     }
-    $menu = [$group('bagged-section bagged-intro', [
-        $eyebrow('At the counter'),
-        $heading('Menu', 'h1'),
-        $text('Bread by the loaf, pastries for the walk home, and something for lunch. Prices are examples in USD.', 'bagged-lead'),
-        $rich('<p>' . implode(' ', $links) . '</p>', 'bagged-jump-links'),
-    ])];
+    $menu = [
+        $group('bagged-section bagged-intro bagged-menu-intro', [
+            $eyebrow('From the bakery counter'),
+            $heading('The Bakery menu', 'h1'),
+            $text('A warm loaf, something flaky, and a good cup of coffee. Find what you’re in the mood for.', 'bagged-lead'),
+        ]),
+        $group('bagged-section bagged-menu-rail', [
+            $rich('<nav aria-label="Menu categories">' . implode(' ', $links) . '</nav>', 'bagged-jump-links'),
+        ]),
+    ];
     foreach ($bakery['menu'] as $category) {
-        $rows = [$heading($category['title'])];
+        $category_intro = [$heading($category['title'])];
+        if (isset($category['photo'])) {
+            $category_intro[] = $photo($category['photo']);
+        }
+        $rows = [];
         foreach ($category['items'] as [$name, $price, $description]) {
             $item = [$heading($name, 'h3')];
             if ($price !== '') {
@@ -101,7 +100,10 @@ function bagged_bakery_documents(array $bakery, array $media): array {
             $item[] = $text($description, 'bagged-description');
             $rows[] = $group('bagged-menu-item', $item);
         }
-        $menu[] = $group('bagged-section bagged-stack bagged-menu-group', $rows, $category['id']);
+        $menu[] = $group('bagged-section bagged-stack bagged-menu-group', [
+            $group('bagged-menu-category', $category_intro),
+            $group('bagged-menu-list', $rows ?: [$text('Nothing on the counter in this category today.')]),
+        ], $category['id']);
     }
 
     $hours = [];
@@ -112,12 +114,16 @@ function bagged_bakery_documents(array $bakery, array $media): array {
     $visit = [
         $group('bagged-section bagged-intro', [
             $eyebrow('Location & hours'),
-            $heading('Visit the bakery', 'h1'),
-            $text('Get to know the counter. The address and hours below are fictional examples.', 'bagged-lead'),
+            $heading('Come by the counter.', 'h1'),
+            $text('A loaf to take home, a pastry for the walk, or time to sit with a coffee.', 'bagged-lead'),
         ]),
-        $group('bagged-section bagged-stack bagged-card-grid bagged-visit-grid', [
-            $group('bagged-card', [$heading('Example location', 'h2'), $rich('<p>' . $address . '</p>')]),
-            $group('bagged-card', [$heading('Example hours', 'h2'), $rich(implode('', $hours))]),
+        $group('bagged-section bagged-visit', [
+            $photo($bakery['hero']['photo']),
+            $group('bagged-card-grid bagged-visit-grid', [
+                $group('bagged-card', [$heading('Location', 'h2'), $rich('<p>' . $address . '</p>')]),
+                $group('bagged-card', [$heading('Hours', 'h2'), $rich(implode('', $hours))]),
+                $text('Sample hours and address for the fictional bakery.', 'bagged-note'),
+            ]),
         ]),
         $group('bagged-section bagged-stack', [
             $heading('From the oven to the counter'),

@@ -22,4 +22,4 @@ Bakery Home, Visit, Specials, detail and real 404 are visually coherent on deskt
 
 ## Status
 
-Planned. Record the settled implementation, checks and any remaining acceptance gaps here or in the linked validation receipt.
+Implemented. The in-app browser verified the restaurant composition, original bread mark, local Fraunces and DM Sans, scoped photos and pricing. The themed 404 and all public customer pages passed HTTP verification. Owner visual review is provisional. [Evidence](../validation/BAG-018.md)
