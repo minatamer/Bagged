@@ -4,7 +4,6 @@ const decrease = document.querySelector("#price-down");
 const increase = document.querySelector("#price-up");
 const feedback = document.querySelector("#price-feedback");
 const transfer = document.querySelector(".transfer");
-const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
 const minimum = 0;
 const maximum = 99999;
 const step = 50;
@@ -40,27 +39,22 @@ function publishPrice(nextPrice) {
   updateButtons();
 
   priceAnimation?.cancel();
-  const reduceMotion = motionPreference.matches;
   priceAnimation = customerPrice.animate?.(
-    reduceMotion
-      ? [{ backgroundColor: "#ffcd62" }, { backgroundColor: "#f0dfbc" }]
-      : [
-        { backgroundColor: "#fff5d5", transform: "translateY(0)" },
-        { backgroundColor: "#ffcd62", transform: "translateY(-4px)", offset: .32 },
-        { backgroundColor: "#f0dfbc", transform: "translateY(0)" },
-      ],
-    { duration: reduceMotion ? 220 : 540, easing: "cubic-bezier(.2,.8,.3,1)" },
+    [
+      { backgroundColor: "#f0dfbc", transform: "translateY(0)" },
+      { backgroundColor: "#ffcd62", transform: "translateY(-7px) scale(1.12)", offset: .38 },
+      { backgroundColor: "#f0dfbc", transform: "translateY(0)" },
+    ],
+    { delay: 95, duration: 585, easing: "cubic-bezier(.24,.77,.23,1)" },
   );
   transferAnimation?.cancel();
   transferAnimation = transfer.animate?.(
-    reduceMotion
-      ? [{ backgroundColor: "#fff5d5" }, { backgroundColor: "#ffcd62" }]
-      : [
-        { transform: "translate(-50%, -50%) translateX(-5px)" },
-        { transform: "translate(-50%, -50%) translateX(7px)", offset: .42 },
-        { transform: "translate(-50%, -50%)" },
-      ],
-    { duration: reduceMotion ? 200 : 400, easing: "ease-out" },
+    [
+      { transform: "translate(-50%, -50%) translateX(-5px)", boxShadow: "0 0 0 0 #ffcd62a6" },
+      { transform: "translate(-50%, -50%) translateX(10px)", boxShadow: "0 0 0 7px #ffcd623b", offset: .45 },
+      { transform: "translate(-50%, -50%)", boxShadow: "2px 3px 0 #19244890" },
+    ],
+    { duration: 470, easing: "cubic-bezier(.24,.77,.23,1)" },
   );
 }
 

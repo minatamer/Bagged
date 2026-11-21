@@ -26,8 +26,6 @@
   --rose: #a73c2f;
   --display: Fraunces, Georgia, serif;
   --sans: Inter, system-ui, sans-serif;
-  --ticket-travel: .55rem;
-  --ticket-start-angle: -5deg;
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -114,7 +112,7 @@ a { color: var(--blue); text-underline-offset: .2em; }
 .ticket-highlight { padding-inline: .37rem; margin-inline: -.22rem; background: #f6cc73; }
 .ticket-footer { display: flex; justify-content: space-between; border-top: 1px solid currentColor; margin-top: .3rem; padding: .5rem 0 .35rem; }
 @keyframes unfold {
-  from { opacity: .65; transform: translateY(var(--ticket-travel)) rotate(var(--ticket-start-angle)); }
+  from { opacity: .65; transform: translateY(.55rem) rotate(-5deg); }
   to { opacity: 1; transform: translateY(0) rotate(-8deg); }
 }
 
@@ -215,8 +213,4 @@ dialog::backdrop { background: #1924439e; }
   .preview-head, .preview-tools { padding-inline: .58rem; }
   .preview-tools { gap: .4rem; }
   .segmented button { padding-inline: .45rem; }
-}
-@media (prefers-reduced-motion: reduce) {
-  :root { --ticket-travel: 0rem; --ticket-start-angle: -8deg; }
-  .runtime iframe { transition: opacity .15s ease; }
 }

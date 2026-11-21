@@ -175,12 +175,12 @@ h1, h2, h3, p { margin: 0; }
 }
 
 .hero-copy > :is(h1, p) {
-  animation: copy-arrival 600ms cubic-bezier(.2,.7,.25,1) backwards;
+  animation: copy-arrival 780ms cubic-bezier(.2,.7,.25,1) backwards;
 }
-.hero-copy > p { animation-delay: 75ms; }
+.hero-copy > p { animation-delay: 125ms; }
 
 @keyframes copy-arrival {
-  from { opacity: .78; transform: translateY(13px); }
+  from { opacity: .74; transform: translateY(28px); }
   to { opacity: 1; transform: none; }
 }
 
@@ -250,12 +250,12 @@ h1, h2, h3, p { margin: 0; }
   object-position: center 72%;
   background: #754e35;
   transform-origin: top right;
-  animation: food-arrival 715ms cubic-bezier(.2,.7,.25,1) backwards;
+  animation: food-arrival 960ms cubic-bezier(.22,.68,.22,1) backwards;
 }
 
 @keyframes food-arrival {
-  from { transform: scale(1.085); }
-  to { transform: none; }
+  from { opacity: .7; transform: scale(1.14); clip-path: inset(0 0 24% 7%); }
+  to { opacity: 1; transform: none; clip-path: inset(0); }
 }
 
 .showcase-title {
@@ -292,9 +292,9 @@ h1, h2, h3, p { margin: 0; }
 .receipt {
   margin-bottom: clamp(28px, 5vw, 76px);
   background: var(--ticket);
-  --ticket-offset: -17px;
-  --ticket-angle: -1.5deg;
-  animation: paper-arrival 550ms 40ms cubic-bezier(.2,.8,.3,1) backwards;
+  --ticket-offset: clamp(-36px, -3.1vw, -15px);
+  --ticket-angle: -3deg;
+  animation: paper-arrival 740ms 60ms cubic-bezier(.2,.78,.24,1) backwards;
 }
 
 .receipt::after {
@@ -310,13 +310,13 @@ h1, h2, h3, p { margin: 0; }
 .customer-menu {
   background: #fff2d8;
   border: 1px solid #cdb187;
-  --ticket-offset: 17px;
-  --ticket-angle: 1.5deg;
-  animation: paper-arrival 550ms 255ms cubic-bezier(.2,.8,.3,1) backwards;
+  --ticket-offset: clamp(15px, 3.1vw, 36px);
+  --ticket-angle: 3deg;
+  animation: paper-arrival 740ms 330ms cubic-bezier(.2,.78,.24,1) backwards;
 }
 
 @keyframes paper-arrival {
-  from { opacity: .72; transform: translate(var(--ticket-offset), 13px) rotate(var(--ticket-angle)); }
+  from { opacity: .68; transform: translate(var(--ticket-offset), 25px) rotate(var(--ticket-angle)) scale(.96); }
   to { opacity: 1; transform: none; }
 }
 
@@ -463,12 +463,12 @@ h1, h2, h3, p { margin: 0; }
 .transfer svg {
   width: 22px;
   height: 22px;
-  animation: transfer-arrival 490ms 150ms cubic-bezier(.2,.7,.25,1) backwards;
+  animation: transfer-arrival 620ms 215ms cubic-bezier(.2,.7,.25,1) backwards;
 }
 
 @keyframes transfer-arrival {
-  0% { opacity: .55; transform: translateX(-4px); }
-  60% { opacity: 1; transform: translateX(3px); }
+  0% { opacity: .55; transform: translateX(-5px) scale(.82); }
+  58% { opacity: 1; transform: translateX(5px) scale(1.12); }
   100% { transform: none; }
 }
 
@@ -539,12 +539,21 @@ h1, h2, h3, p { margin: 0; }
 .closing-copy .action:focus-visible { outline-color: var(--yellow); }
 
 .is-in-view {
-  animation: section-arrival 565ms cubic-bezier(.2,.7,.25,1) backwards;
+  animation: section-arrival 740ms cubic-bezier(.2,.7,.25,1) backwards;
 }
 
+.workflow-grid section:nth-child(2).is-in-view { animation-delay: 75ms; }
+.workflow-grid section:nth-child(3).is-in-view { animation-delay: 150ms; }
+.workflow-grid .is-in-view svg { animation: icon-arrival 740ms cubic-bezier(.2,.7,.25,1) backwards; }
+
 @keyframes section-arrival {
-  from { opacity: .72; transform: translateY(16px); }
+  from { opacity: .7; transform: translateY(28px); }
   to { opacity: 1; transform: none; }
+}
+
+@keyframes icon-arrival {
+  from { transform: translateY(7px) rotate(-13deg) scale(.85); }
+  to { transform: none; }
 }
 
 .footer {
@@ -637,28 +646,6 @@ h1, h2, h3, p { margin: 0; }
   .workflow-grid p { max-width: none; font-size: .9rem; }
   .closing-card { grid-template-columns: minmax(0, 1fr); }
   .closing-card img { height: auto; aspect-ratio: 1.9; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .action:hover, .action:active { transform: none; }
-  .hero-copy > :is(h1, p), .receipt, .customer-menu, .showcase-photo, .transfer svg, .is-in-view {
-    animation-name: settle-color;
-    animation-duration: 350ms;
-  }
-  .receipt, .customer-menu, .showcase-photo {
-    animation-name: settle-paper;
-    animation-duration: 460ms;
-  }
-
-  @keyframes settle-color {
-    from { opacity: .82; }
-    to { opacity: 1; }
-  }
-
-  @keyframes settle-paper {
-    from { opacity: .68; }
-    to { opacity: 1; }
-  }
 }
 
 @media (max-width: 360px) {

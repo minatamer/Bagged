@@ -54,6 +54,10 @@ for (const [path, entry] of Object.entries(release.files)) {
   const bytes = await readFile(join(root, path));
   assert.equal(bytes.length, entry.bytes, path);
   assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.sha256, path);
+  if (/^(?:product\/|portfolio-demo\/[^/]+$|bakery\/wp-content\/themes\/food-site\/)/.test(path) &&
+      /\.(?:html|css|m?js)$/.test(path)) {
+    assert.doesNotMatch(bytes.toString('utf8'), /prefers-reduced-motion/i, `${path} must ship the same motion for every viewer`);
+  }
   if (path.startsWith('bakery/') && /\.(?:html|css|m?js)$/.test(path)) {
     for (const dependency of assetReferences(bytes.toString('utf8'), path.slice(7))) {
       assert(release.files['bakery/' + dependency], `${path} references absent public asset ${dependency}`);
