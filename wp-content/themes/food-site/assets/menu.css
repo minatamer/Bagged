@@ -1,0 +1,88 @@
+.elementor .bagged-menu-intro.e-con { margin-bottom: clamp(1.25rem, 3vw, 2.5rem); }
+
+.elementor .bagged-menu-rail.e-con {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: .35rem 0;
+  background: var(--paper);
+  box-shadow: 0 2px 0 var(--rule);
+}
+.admin-bar .elementor .bagged-menu-rail.e-con { top: var(--wp-admin--admin-bar--height, 32px); }
+
+.elementor .bagged-jump-links nav, .elementor .bagged-jump-links p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+  margin: 0;
+}
+.elementor .bagged-jump-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .4rem .95rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--tomato-dark);
+  background: var(--light);
+  font-weight: 740;
+  text-decoration: none;
+  transition: background-color 170ms ease, color 170ms ease, border-color 170ms ease;
+}
+.elementor .bagged-jump-links a:hover { border-color: var(--tomato); background: var(--rust); }
+.elementor .bagged-jump-links a[aria-current] {
+  border-color: var(--tomato);
+  color: var(--light);
+  background: var(--tomato);
+}
+.elementor .bagged-jump-links a:focus-visible { outline-color: var(--tomato-dark); }
+
+.elementor .bagged-menu-group.e-con {
+  margin-top: clamp(2.75rem, 5vw, 4.7rem);
+  scroll-margin-top: 6.4rem;
+}
+.admin-bar .elementor .bagged-menu-group.e-con { scroll-margin-top: 8.5rem; }
+.elementor .bagged-menu-group:has(.bagged-menu-list).e-con {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: clamp(1.25rem, 6vw, 5rem);
+}
+.elementor .bagged-menu-category.e-con, .elementor .bagged-menu-list.e-con {
+  min-width: 0;
+  padding: 0;
+}
+.elementor .bagged-menu-category.e-con { gap: clamp(.8rem, 2vw, 1.75rem); }
+.elementor .bagged-menu-category .bagged-photo { aspect-ratio: 1.5; }
+.elementor .bagged-menu-group:target h2 { color: var(--tomato-dark); }
+.elementor .bagged-menu-list.e-con { gap: 0; border-bottom: 1px solid var(--rule); }
+.elementor .bagged-menu-list > .bagged-menu-item:first-child { border-top: 2px solid var(--ink); }
+.elementor .bagged-menu-item.e-con {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: .4rem 1rem;
+  min-width: 0;
+  padding: 1.05rem 0;
+  border-top: 1px solid var(--rule);
+}
+.elementor .bagged-menu-item .elementor-heading-title { font-size: clamp(1.35rem, 2.45vw, 1.9rem); }
+.elementor .bagged-menu-item .bagged-description { grid-column: 1 / -1; color: var(--muted); }
+.elementor .bagged-price {
+  max-width: 11ch;
+  color: var(--tomato-dark);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 745px) {
+  .elementor .bagged-menu-group:has(.bagged-menu-list).e-con { grid-template-columns: minmax(0, 1fr); }
+  .elementor .bagged-menu-category .bagged-photo { aspect-ratio: 2.3; }
+}
+
+@media (max-width: 600px) {
+  .elementor .bagged-jump-links a { padding-inline: .66rem; font-size: .86rem; }
+  .admin-bar .elementor .bagged-menu-rail.e-con { top: 0; }
+  .admin-bar .elementor .bagged-menu-group.e-con { scroll-margin-top: 6.4rem; }
+}

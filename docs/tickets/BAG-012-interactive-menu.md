@@ -22,4 +22,4 @@ All categories work with touch, keyboard and links. Long native edits, price-fre
 
 ## Status
 
-Planned. Record the settled implementation, checks and any remaining acceptance gaps here or in the linked validation receipt.
+Implemented. The category rail follows the native menu sections, highlights the active section, and supports direct anchors for script-free browsing. Browser tests confirmed semantic selection after keyboard activation at desktop width and a click at 390px. [Evidence](../validation/BAG-018.md)

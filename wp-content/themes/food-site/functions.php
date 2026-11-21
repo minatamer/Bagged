@@ -13,6 +13,12 @@ add_action('after_setup_theme', static function (): void {
 add_action('wp_enqueue_scripts', static function (): void {
     $path = '/assets/bakery.css';
     wp_enqueue_style('food-site', get_theme_file_uri($path), [], (string) filemtime(get_theme_file_path($path)));
+    if (is_page() && get_post_meta(get_queried_object_id(), '_bagged_fixture_key', true) === 'page-menu') {
+        $styles = '/assets/menu.css';
+        $script = '/assets/menu.js';
+        wp_enqueue_style('food-site-menu', get_theme_file_uri($styles), ['food-site'], (string) filemtime(get_theme_file_path($styles)));
+        wp_enqueue_script('food-site-menu', get_theme_file_uri($script), [], (string) filemtime(get_theme_file_path($script)), ['in_footer' => true]);
+    }
 });
 
 add_filter('elementor/frontend/print_google_fonts', '__return_false');
