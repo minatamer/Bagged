@@ -1194,12 +1194,14 @@ Sources about ACF, Carbon Fields, block themes and shortcodes retain their role 
 
 The PM overview summarizes the current blueprint. Compatibility, app integration and hosted acceptance require the separate checks in sections 29 and 30.
 
+Local ticket commits are authorized by the owner's later instruction on November 21, independently of the provisional ticket-plan review. The file allocation and 10% usage checkpoint are recorded in the [commit plan](tickets/COMMIT_PLAN.md) and AFK decision ledger.
+
 <!-- build-progress:start -->
 ## Build command progress
 
-Current phase: **07-build**
-Next action: Verify the corrected guide landing, run the local container smoke test, and commit validated ticket groups.
-Active ticket: BAG-004
+Current phase: **08-performance**
+Next action: Implement and validate the smaller static release using the real Simply Static export.
+Active ticket: BAG-005
 Phase prompts: delegated during AFK
 Local commits approved: no
 
@@ -1240,6 +1242,14 @@ Provisional owner reviews: 05-tickets
   Reason: The owner directly asked to “stage commit with file level plan, multiple logical commits with ticket prefix messages” in the latest user turn. This supplies independent permission for local Git work.
   Consequence / reversibility: Stage and inspect the reviewed, file-scoped groups in order. The earlier plan result review remains provisional. If usage reaches the threshold, commit the safe checkpoint and record exact remaining work.
   Owner review requested on return: yes. Evidence: Latest human message in this chat, docs/tickets/COMMIT_PLAN.md
+- **AFK-0009** (AFK-SESSION-001, 2026-11-21T16:30:11+00:00, 07-build): Use official native browser-local save APIs for the BAG-004 full-recipe read-back alongside the in-app guide, reset and earlier native-canvas proof.
+  Reason: The browser’s nested-frame input refused direct clicks, while the real WordPress and Elementor save APIs and rendered routes were verifiable in the same temporary scope.
+  Consequence / reversibility: The evidence describes exactly which steps used the native APIs and leaves direct pointer input across all guide exercises for manual acceptance. The production guide has no automation controls.
+  Owner review requested on return: yes. Evidence: docs/validation/BAG-001.md, docs/validation/BAG-006.md
+- **AFK-0010** (AFK-SESSION-001, 2026-11-21T16:30:33+00:00, 08-performance): Package the public assets referenced by the rendered Bakery and styles instead of duplicating the entire Elementor asset crawl.
+  Reason: The customer export includes tens of megabytes of editor-side assets. The official editor archive belongs to the separate Start flow and remains pinned.
+  Consequence / reversibility: The release validator will check every retained customer asset from the HTML/CSS references. Previous package remains available for comparison and rollback.
+  Owner review requested on return: yes. Evidence: docs/validation/BAG-006.md, docs/tickets/BAG-005-release.md
 
 - [x] 01-docs — Documentation (complete)
 - [x] 02-flow — Core flow (complete)
@@ -1247,8 +1257,8 @@ Provisional owner reviews: 05-tickets
 - [x] 04-decisions — Product decisions (complete)
 - [x] 05-tickets — Ticket plan (provisional)
 - [x] 06-plan-commit — Planning commit (skipped)
-- [ ] 07-build — Execute and validate tickets (in_progress)
-- [ ] 08-performance — Performance investigation (pending)
+- [x] 07-build — Execute and validate tickets (complete_local)
+- [ ] 08-performance — Performance investigation (in_progress)
 - [ ] 09-visual-review — Frontend visual approval checkpoint (pending)
 - [ ] 10a-quality — Quality audit and fixes (pending)
 - [ ] 10b-security-review — Security audit and manual review (pending)
@@ -1262,7 +1272,7 @@ This checklist records local work. Human approvals and unresolved external check
   "schema_version": 3,
   "repo_root": "C:\\Users\\minat\\Work\\Bagged",
   "main_document": "docs/WORDPRESS_DEMO.md",
-  "updated_at": "2026-11-21T16:13:23+00:00",
+  "updated_at": "2026-11-21T16:30:33+00:00",
   "context": {
     "PROJECT_NAME": {
       "value": "Bagged is the reusable starter, repository and portfolio name. The public example is a generic fictional bakery with the plain text label Bakery and the sample logo unset.",
@@ -1488,6 +1498,34 @@ This checklist records local work. Human approvals and unresolved external check
           "Latest human message in this chat",
           "docs/tickets/COMMIT_PLAN.md"
         ]
+      },
+      {
+        "id": "AFK-0009",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-21T16:30:11+00:00",
+        "phase": "07-build",
+        "choice": "Use official native browser-local save APIs for the BAG-004 full-recipe read-back alongside the in-app guide, reset and earlier native-canvas proof.",
+        "rationale": "The browser’s nested-frame input refused direct clicks, while the real WordPress and Elementor save APIs and rendered routes were verifiable in the same temporary scope.",
+        "consequence": "The evidence describes exactly which steps used the native APIs and leaves direct pointer input across all guide exercises for manual acceptance. The production guide has no automation controls.",
+        "review_needed": true,
+        "evidence": [
+          "docs/validation/BAG-001.md",
+          "docs/validation/BAG-006.md"
+        ]
+      },
+      {
+        "id": "AFK-0010",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-21T16:30:33+00:00",
+        "phase": "08-performance",
+        "choice": "Package the public assets referenced by the rendered Bakery and styles instead of duplicating the entire Elementor asset crawl.",
+        "rationale": "The customer export includes tens of megabytes of editor-side assets. The official editor archive belongs to the separate Start flow and remains pinned.",
+        "consequence": "The release validator will check every retained customer asset from the HTML/CSS references. Previous package remains available for comparison and rollback.",
+        "review_needed": true,
+        "evidence": [
+          "docs/validation/BAG-006.md",
+          "docs/tickets/BAG-005-release.md"
+        ]
       }
     ]
   },
@@ -1497,8 +1535,8 @@ This checklist records local work. Human approvals and unresolved external check
     "local_commits_approved": false,
     "approval_source": null
   },
-  "active_ticket": "BAG-004",
-  "next_action": "Verify the corrected guide landing, run the local container smoke test, and commit validated ticket groups.",
+  "active_ticket": "BAG-005",
+  "next_action": "Implement and validate the smaller static release using the real Simply Static export.",
   "phases": [
     {
       "id": "01-docs",
@@ -1788,7 +1826,7 @@ This checklist records local work. Human approvals and unresolved external check
       "id": "07-build",
       "name": "Execute and validate tickets",
       "gate": null,
-      "status": "in_progress",
+      "status": "complete_local",
       "prompt": {
         "text": "Execute the Bagged queue BAG-001 through BAG-006 with the execute and validate skills. For each ticket, read its blueprint references, allocate owned files first, implement one eligible slice, run focused evidence checks, review the settled diff read-only, independently confirm and fix actionable findings, and revalidate. Preserve ticket dependencies and document external blockers, remaining independent work and exact handoffs. Use no Git staging or commits under current permissions. Start with a real local WordPress, native Elementor Free Page, official connector same-page create/edit proof where authorized, one Special, Simply Static export and temporary Playground. Then build the documented generic fictional Bakery with USD-only editable prices, real phone and desktop browsing, and a separate portfolio editor guide with one isolated copy, responsive recovery and a real readiness indicator. Verify actual operation at supported desktop, tablet and phone widths in Codex’s in-app browser. Prepare both release outputs and one local Cloud Run-shaped container. Use scoped loopback listeners, leave sibling services and files untouched, and use deterministic test verification locally. Document live Turnstile, Google Cloud, domain and hosted acceptance as external where unavailable. No paid calls or external publication. Preserve scoped defensive checks, bounded work, readable code and honest results throughout.",
         "sha256": "73993adeb49b5c2502585b0a0906c39e4a79f6488e2aebd8fbeffb437be8143f",
@@ -1804,11 +1842,27 @@ This checklist records local work. Human approvals and unresolved external check
       },
       "evidence": [
         "docs/validation/BAG-001.md",
-        "tools/wordpress.mjs",
-        "elementor/bakery.php",
-        "playground/guide.mjs"
+        "docs/validation/BAG-006.md",
+        "docs/LOCAL_WORKFLOW.md",
+        "BAG-002 commit 92c54f5; BAG-004 commit 4816fc0; BAG-005 commit 0d08827"
       ],
-      "blockers": [],
+      "blockers": [
+        {
+          "kind": "external",
+          "reason": "WordPress Studio site creation awaits the owner’s Automattic terms acknowledgement. Local WordPress is exercised through the official Playground CLI.",
+          "reference": "docs/validation/BAG-001.md"
+        },
+        {
+          "kind": "external",
+          "reason": "Official Elementor MCP same-page proof needs the owner-authorized app password and desktop connector.",
+          "reference": "docs/validation/BAG-001.md"
+        },
+        {
+          "kind": "external",
+          "reason": "Cloud Run traffic, live Turnstile, HTTPS Playground fallback, DNS/TLS and Cloudflare Registrar require the authorized hosted release.",
+          "reference": "docs/validation/BAG-006.md"
+        }
+      ],
       "approval": null,
       "decision": null,
       "reviews": []
@@ -1817,9 +1871,22 @@ This checklist records local work. Human approvals and unresolved external check
       "id": "08-performance",
       "name": "Performance investigation",
       "gate": null,
-      "status": "pending",
-      "prompt": null,
-      "evidence": [],
+      "status": "in_progress",
+      "prompt": {
+        "text": "Explore the measured Bakery release overhead and temporary WordPress startup. The first Bakery artifact held 68,680,004 bytes because the Free export finds Elementor admin/editor assets alongside customer resources. The editor ZIP is a separate 24,810,482-byte download after the visitor selects Start and the published recipe still needs the pinned full Elementor plugin. Use the ClipBuilder Experience Quality Matrix for its bounded, visible loading approach. Use Bagged’s real export and native browser checks for concrete asset decisions, because the reference does not package WordPress. Inspect the exported page, CSS and first-party runtime asset references. Plan and document the smallest safe static-package reduction in BAG-005. Preserve the native HTML, generated styles, media variants, customer JavaScript, the temporary guide and the Start guards. Measure before and after using real file counts and bytes, verify HTTP and browser behavior across both roots, and keep the prior compatible package available. Record any measured startup timings accurately and avoid changing the editor runtime or removing checks to improve the numbers.",
+        "sha256": "16b8ced550aeda46b65fcbc4ecb0ebd600da7d3e4788ab336501ff05c9203077",
+        "context_sources": [
+          "docs/validation/BAG-006.md",
+          "docs/tickets/BAG-005-release.md",
+          "docs/references/build-lessons/ClipBuilder/EXPERIENCE_QUALITY_MATRIX.md"
+        ],
+        "status": "afk",
+        "approval": null,
+        "afk_session": "AFK-SESSION-001"
+      },
+      "evidence": [
+        "docs/validation/BAG-006.md"
+      ],
       "blockers": [],
       "approval": null,
       "decision": null,

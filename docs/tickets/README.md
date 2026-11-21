@@ -4,13 +4,13 @@ The [blueprint](../WORDPRESS_DEMO.md) owns product and acceptance decisions. Use
 
 | Ticket | Outcome | Hard dependency | Status |
 | --- | --- | --- | --- |
-| [BAG-000](BAG-000-plan.md) | Review the planning allocation for an authorized local commit | Ticket plan review and separate Git permission | [Local file allocation](COMMIT_PLAN.md) |
+| [BAG-000](BAG-000-plan.md) | Review the planning allocation for an authorized local commit | Ticket plan review and separate Git permission | [Local plan committed](COMMIT_PLAN.md) |
 | [BAG-001](BAG-001-feasibility.md) | Make one native Page and Special round-trip through authoring, export and a clean editor copy | None | [Native slice verified, remaining checks recorded](../validation/BAG-001.md) |
-| [BAG-002](BAG-002-foundation.md) | Reproducible source sync, WordPress settings, Specials and fixtures | Runtime evidence from BAG-001 for version-specific execution | Planned |
-| [BAG-003](BAG-003-bakery.md) | Seven native customer pages, USD menu and styled 404 | Demonstrated native Page, Special, export and seed paths from BAG-001, plus BAG-002 | Planned |
-| [BAG-004](BAG-004-editor-guide.md) | Guided Elementor and WordPress edits with real preview, recovery and reset | Tested temporary runtime from BAG-001 and BAG-003 starting content | Planned |
-| [BAG-005](BAG-005-release.md) | One local Cloud Run-shaped release with a verified Start path | BAG-003 and BAG-004 | Planned |
-| [BAG-006](BAG-006-rehearsal.md) | Reproducible local release and documented maintenance evidence | BAG-005 | Planned |
+| [BAG-002](BAG-002-foundation.md) | Reproducible source sync, WordPress settings, Specials and fixtures | Runtime evidence from BAG-001 for version-specific execution | Clean setup, seed and preservation checked |
+| [BAG-003](BAG-003-bakery.md) | Seven native customer pages, USD menu and styled 404 | Demonstrated native Page, Special, export and seed paths from BAG-001, plus BAG-002 | Bakery and native layouts checked |
+| [BAG-004](BAG-004-editor-guide.md) | Guided Elementor and WordPress edits with real preview, recovery and reset | Tested temporary runtime from BAG-001 and BAG-003 starting content | Local guide and temporary saves checked |
+| [BAG-005](BAG-005-release.md) | One local Cloud Run-shaped release with a verified Start path | BAG-003 and BAG-004 | Local HTTP and container checked |
+| [BAG-006](BAG-006-rehearsal.md) | Reproducible local release and documented maintenance evidence | BAG-005 | [Rehearsal and open checks](../validation/BAG-006.md) |
 
 ## How to sequence the work
 
