@@ -1199,14 +1199,14 @@ Local ticket commits are authorized by the owner's later instruction on November
 <!-- build-progress:start -->
 ## Build command progress
 
-Current phase: **09-visual-review**
-Next action: Change the existing photo aspect treatment, re-export and retest the two affected sizes.
+Current phase: **10a-quality**
+Next action: Prepare the quality plan and validate a small packaging recovery improvement.
 Active ticket: BAG-004
 Phase prompts: delegated during AFK
 Local commits approved: no
 
 AFK mode: AFK-SESSION-001
-Provisional owner reviews: 05-tickets
+Provisional owner reviews: 05-tickets, 09-visual-review
 
 ### AFK decisions
 
@@ -1254,6 +1254,10 @@ Provisional owner reviews: 05-tickets
   Reason: At 1280 × 620, the call to action was visible but the photograph ended at 724 px. The 320 × 667 view cut off the last four pixels of the photo.
   Consequence / reversibility: Only the Bakery theme stylesheet changes. Keep the photo, section layout, buttons, loading surface and text. Re-export the real site and recheck responsive dimensions before recording the visual result.
   Owner review requested on return: yes. Evidence: Codex in-app viewport inspection at 1280 × 620, 768 × 1024, 390 × 844 and 320 × 667, docs/WORDPRESS_DEMO.md §§21–23
+- **AFK-0012** (AFK-SESSION-001, 2026-11-21T16:52:07+00:00, 09-visual-review): Accept the corrected responsive design provisionally and proceed to quality and security.
+  Reason: The native and static storefront fit at the measured viewport sizes. Image failure preserves the layout. Guide readiness, unavailability, reset and phone handoff were exercised.
+  Consequence / reversibility: The owner's visual acceptance remains open. Keep the observed composition and behavior through the remaining local checks.
+  Owner review requested on return: yes. Evidence: docs/validation/BAG-003-visual.md, Local release ef6eeae898bae053, Codex in-app desktop and phone screenshots
 
 - [x] 01-docs — Documentation (complete)
 - [x] 02-flow — Core flow (complete)
@@ -1263,7 +1267,7 @@ Provisional owner reviews: 05-tickets
 - [x] 06-plan-commit — Planning commit (skipped)
 - [x] 07-build — Execute and validate tickets (complete_local)
 - [x] 08-performance — Performance investigation (complete)
-- [ ] 09-visual-review — Frontend visual approval checkpoint (in_progress)
+- [x] 09-visual-review — Frontend visual approval checkpoint (provisional)
 - [ ] 10a-quality — Quality audit and fixes (pending)
 - [ ] 10b-security-review — Security audit and manual review (pending)
 - [ ] 11-security-fixes — Approved security fixes (pending)
@@ -1276,7 +1280,7 @@ This checklist records local work. Human approvals and unresolved external check
   "schema_version": 3,
   "repo_root": "C:\\Users\\minat\\Work\\Bagged",
   "main_document": "docs/WORDPRESS_DEMO.md",
-  "updated_at": "2026-11-21T16:35:45+00:00",
+  "updated_at": "2026-11-21T16:52:07+00:00",
   "context": {
     "PROJECT_NAME": {
       "value": "Bagged is the reusable starter, repository and portfolio name. The public example is a generic fictional bakery with the plain text label Bakery and the sample logo unset.",
@@ -1544,6 +1548,21 @@ This checklist records local work. Human approvals and unresolved external check
           "Codex in-app viewport inspection at 1280 × 620, 768 × 1024, 390 × 844 and 320 × 667",
           "docs/WORDPRESS_DEMO.md §§21–23"
         ]
+      },
+      {
+        "id": "AFK-0012",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-21T16:52:07+00:00",
+        "phase": "09-visual-review",
+        "choice": "Accept the corrected responsive design provisionally and proceed to quality and security.",
+        "rationale": "The native and static storefront fit at the measured viewport sizes. Image failure preserves the layout. Guide readiness, unavailability, reset and phone handoff were exercised.",
+        "consequence": "The owner's visual acceptance remains open. Keep the observed composition and behavior through the remaining local checks.",
+        "review_needed": true,
+        "evidence": [
+          "docs/validation/BAG-003-visual.md",
+          "Local release ef6eeae898bae053",
+          "Codex in-app desktop and phone screenshots"
+        ]
       }
     ]
   },
@@ -1554,7 +1573,7 @@ This checklist records local work. Human approvals and unresolved external check
     "approval_source": null
   },
   "active_ticket": "BAG-004",
-  "next_action": "Change the existing photo aspect treatment, re-export and retest the two affected sizes.",
+  "next_action": "Prepare the quality plan and validate a small packaging recovery improvement.",
   "phases": [
     {
       "id": "01-docs",
@@ -1915,7 +1934,7 @@ This checklist records local work. Human approvals and unresolved external check
       "id": "09-visual-review",
       "name": "Frontend visual approval checkpoint",
       "gate": "visual",
-      "status": "in_progress",
+      "status": "provisional",
       "prompt": {
         "text": "Review the actual Bagged release in the Codex in-app browser. No owner visual feedback has arrived during AFK. Inspect the fictional Bakery and the separately branded editor guide on desktop, a short laptop, tablet and phone. Check the opening photo crop, readable actions and USD menu, headers without full-width rules, keyboard focus, phone handoff, and the real idle, pending, ready, error and recovery states. Preserve the approved warm-paper, ink and plum direction and the build's behavior. If the current result meets these goals, document the observed screens and provisionally self-review the result as-is. If a concrete visual requirement fails, identify the smallest correction and its file allocation, use the execute and validate loop, and retest the affected devices and state before recording a provisional result. Automatic tests and AFK self-review leave owner visual acceptance outstanding.",
         "sha256": "b7e6d5e721617e090c4f3ffe61490d10392a84457520eef48e8b095289480e7f",
@@ -1930,13 +1949,28 @@ This checklist records local work. Human approvals and unresolved external check
         "afk_session": "AFK-SESSION-001"
       },
       "evidence": [
-        "docs/validation/BAG-006.md",
-        "docs/validation/BAG-005-performance.md"
+        "docs/validation/BAG-003-visual.md",
+        "Local release ef6eeae898bae053",
+        "Codex in-app desktop and phone screenshots"
       ],
       "blockers": [],
       "approval": null,
-      "decision": null,
-      "reviews": []
+      "decision": "self-reviewed",
+      "reviews": [
+        {
+          "afk_review": {
+            "session_id": "AFK-SESSION-001",
+            "decision_id": "AFK-0012",
+            "recorded_at": "2026-11-21T16:52:07+00:00"
+          },
+          "decision": "self-reviewed"
+        }
+      ],
+      "afk_review": {
+        "session_id": "AFK-SESSION-001",
+        "decision_id": "AFK-0012",
+        "recorded_at": "2026-11-21T16:52:07+00:00"
+      }
     },
     {
       "id": "10a-quality",
