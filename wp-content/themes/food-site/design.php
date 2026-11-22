@@ -44,9 +44,24 @@ add_filter('body_class', static function (array $classes): array {
     return $classes;
 });
 
+add_action('customize_controls_enqueue_scripts', static function (): void {
+    $path = '/assets/design.css';
+    wp_enqueue_style('food-site-design-controls', get_theme_file_uri($path), [], (string) filemtime(get_theme_file_path($path)));
+});
+
 add_action('customize_register', static function (WP_Customize_Manager $customizer): void {
+    $description = esc_html__('Choose a layout, palette, type pairing, and navigation style. The site preview updates as you choose. Publish to keep the design in this WordPress copy.', 'food-site');
+    if (food_site_is_scratch() && (get_option('show_on_front') !== 'page'
+        || get_post_status((int) get_option('page_on_front')) !== 'publish')) {
+        $description .= '<br><br>' . sprintf(
+            /* translators: %s: Link to create a WordPress page. */
+            esc_html__('Your site has no published homepage yet. Try a layout on the blank preview. To see your content in it, %s, publish it, then choose it as the homepage in Settings → Reading.', 'food-site'),
+            '<a href="' . esc_url(admin_url('post-new.php?post_type=page')) . '">' . esc_html__('create a page', 'food-site') . '</a>'
+        );
+    }
     $customizer->add_section('bagged_storefront', [
         'title' => __('Storefront design', 'food-site'),
+        'description' => $description,
         'priority' => 25,
     ]);
     foreach (food_site_design_controls() as $key => [$label, $choices]) {
@@ -57,11 +72,47 @@ add_action('customize_register', static function (WP_Customize_Manager $customiz
             'sanitize_callback' => static fn ($choice): string =>
                 is_string($choice) && isset($choices[$choice]) ? $choice : $default,
         ]);
-        $customizer->add_control($setting, [
+        $control = [
             'section' => 'bagged_storefront',
             'label' => $label,
             'type' => 'select',
             'choices' => $choices,
-        ]);
+        ];
+        if ($key !== 'layout') {
+            $customizer->add_control($setting, $control);
+            continue;
+        }
+
+        $control['type'] = 'radio';
+        $customizer->add_control(new class ($customizer, $setting, $control) extends WP_Customize_Control {
+            protected function render_content() {
+                $descriptions = [
+                    'counter' => __('Split headline and photo', 'food-site'),
+                    'editorial' => __('Centered headline, wide photo', 'food-site'),
+                    'market' => __('Framed card and inset photo', 'food-site'),
+                ];
+                $name = '_customize-radio-' . $this->id;
+                ?>
+                <fieldset class="bagged-layout-options">
+                    <legend class="customize-control-title"><?php echo esc_html($this->label); ?></legend>
+                    <?php foreach ($this->choices as $value => $label) {
+                        $id = $name . '-' . $value;
+                        ?>
+                        <label class="bagged-layout-card bagged-layout-card--<?php echo esc_attr($value); ?>">
+                            <input type="radio" name="<?php echo esc_attr($name); ?>" value="<?php echo esc_attr($value); ?>"
+                                aria-labelledby="<?php echo esc_attr($id . '-title'); ?>"
+                                aria-describedby="<?php echo esc_attr($id . '-description'); ?>"
+                                <?php $this->link(); checked($this->value(), $value); ?>>
+                            <span class="bagged-layout-thumb" aria-hidden="true"><span></span><span></span></span>
+                            <span class="bagged-layout-caption">
+                                <strong id="<?php echo esc_attr($id . '-title'); ?>"><?php echo esc_html($label); ?></strong>
+                                <small id="<?php echo esc_attr($id . '-description'); ?>"><?php echo esc_html($descriptions[$value]); ?></small>
+                            </span>
+                        </label>
+                    <?php } ?>
+                </fieldset>
+                <?php
+            }
+        });
     }
 });
