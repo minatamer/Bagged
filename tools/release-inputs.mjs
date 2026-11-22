@@ -29,6 +29,9 @@ export function archiveInputs(bakery) {
     'archive-food_special.php', 'single-food_special.php', '404.php', 'assets/bakery.css',
     'parts/site-brand.php', 'assets/design.css', 'assets/menu.css', 'assets/menu.js', 'assets/motion.css', 'assets/motion.js', 'assets/section-scroll.js',
     'patterns/home.php', 'patterns/catering.php', 'patterns/events.php',
+    'patterns/menu.php', 'patterns/about.php', 'patterns/visit.php',
+    'patterns/section-menu-category.php', 'patterns/section-photo-story.php',
+    'patterns/section-visit-details.php', 'patterns/section-call-to-action.php',
     'assets/fonts/fraunces.woff2', 'assets/fonts/fraunces-OFL.txt',
     'assets/fonts/dm-sans.woff2', 'assets/fonts/dm-sans-OFL.txt',
   ].map(file => [`food-site/${file}`, `wp-content/themes/food-site/${file}`]);

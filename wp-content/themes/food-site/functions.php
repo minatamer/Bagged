@@ -16,6 +16,11 @@ add_action('after_setup_theme', static function (): void {
     register_nav_menus(['primary' => __('Primary navigation', 'food-site')]);
 });
 
+add_action('init', static function (): void {
+    register_block_pattern_category('food-site-pages', ['label' => __('Restaurant pages', 'food-site')]);
+    register_block_pattern_category('food-site-sections', ['label' => __('Restaurant sections', 'food-site')]);
+}, 9);
+
 add_action('wp_enqueue_scripts', static function (): void {
     $path = '/assets/bakery.css';
     wp_enqueue_style('food-site', get_theme_file_uri($path), [], (string) filemtime(get_theme_file_path($path)));
