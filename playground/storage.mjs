@@ -3,6 +3,17 @@ const MAX_ARCHIVE_SIZE = 50 * 1024 * 1024;
 const validRelease = release => typeof release === 'string' && /^[a-f0-9]{16}$/.test(release);
 const validStarter = starter => starter === 'bakery' || starter === 'scratch';
 export class InvalidSavedCopy extends Error {}
+export class SavedCopyConflict extends Error {
+  constructor(revision) {
+    super('The saved copy changed.');
+    this.revision = revision;
+  }
+}
+
+export function copyRevision(record) {
+  if (record == null) return null;
+  return typeof record.revision === 'string' ? record.revision : 'legacy';
+}
 
 function openDatabase() {
   return new Promise((resolve, reject) => {
@@ -62,13 +73,28 @@ export async function loadCopy() {
   return record;
 }
 
-export async function saveCopy(release, bytes, signal, starter) {
+export async function readCopyRevision(signal) {
+  return copyRevision(await withStore('readonly', store => store.get('latest'), signal));
+}
+
+export async function saveCopy(release, bytes, signal, starter, expectedRevision) {
   if (!validRelease(release) || !validStarter(starter) || !bytes.byteLength || bytes.byteLength > MAX_ARCHIVE_SIZE) {
     throw new RangeError('This copy is too large to save. Remove unused photos in Media and try again.');
   }
   const archive = new Blob([bytes], { type: 'application/zip' });
-  const record = { release, archive, starter };
-  await withStore('readwrite', store => store.put(record, 'latest'), signal);
+  const record = { release, archive, starter, revision: crypto.randomUUID() };
+  const previous = await withStore('readwrite', store => {
+    const read = store.get('latest');
+    read.onsuccess = () => {
+      const revision = copyRevision(read.result);
+      if (revision === null || revision === expectedRevision) store.put(record, 'latest');
+    };
+    return read;
+  }, signal);
+  const previousRevision = copyRevision(previous);
+  if (previousRevision !== null && previousRevision !== expectedRevision) {
+    throw new SavedCopyConflict(previousRevision);
+  }
   return record;
 }
 

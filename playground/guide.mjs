@@ -1,4 +1,4 @@
-import { clearCopy, InvalidSavedCopy, loadCopy, saveCopy } from './storage.mjs';
+import { clearCopy, copyRevision, InvalidSavedCopy, loadCopy, readCopyRevision, saveCopy, SavedCopyConflict } from './storage.mjs';
 import { askWordPress, nativeScreen, parsePrice, uploadPhoto, WorkspaceMessage } from './workspace.mjs';
 import { createWorkspaceTour } from './workspace-tour.mjs';
 
@@ -42,6 +42,7 @@ const sitekey = document.body.dataset.sitekey;
 const launchButtons = [startButton, freshButton, scratchButton, clearButton];
 const bakeryControls = [...document.querySelectorAll('[data-bakery-only]')];
 let active = null;
+let replacement = null;
 let turnstileScript = null;
 let saved = null;
 let savedInvalid = false;
@@ -96,6 +97,8 @@ function cleanupChallenge(launch) {
 function retire() {
   const previous = active;
   active = null;
+  replacement = null;
+  if (saveDialog.open) saveDialog.close();
   if (previous) {
     previous.abort.abort();
     cleanupChallenge(previous);
@@ -216,17 +219,21 @@ function selectedDesign() {
 }
 
 async function reconcileDesign(launch, design, signal) {
-  const { design: stored } = await askWordPress(launch.client, 'state');
+  const latest = await askWordPress(launch.client, 'state');
   signal.throwIfAborted();
   const previous = launch.content.design;
-  launch.content.design = stored;
+  launch.content = latest;
+  refreshControls(launch);
   return Object.fromEntries(designFields.map(field =>
-    [field, design[field] === previous[field] ? stored[field] : design[field]]));
+    [field, design[field] === previous[field] ? latest.design[field] : design[field]]));
 }
 
 function refreshControls(launch) {
   const scratch = launch.starter === 'scratch';
   for (const control of bakeryControls) control.hidden = scratch;
+  const hasStarterHome = !scratch && Boolean(launch.content.pages.home);
+  byId('photo-edit').hidden = !hasStarterHome;
+  document.querySelector('[data-native="home"]').closest('li').hidden = !hasStarterHome;
   byId('edit-title').textContent = scratch ? 'Build your site' : 'Edit your site';
   reflectDesign(launch.content.design);
   const previousPage = launch.previewPath;
@@ -258,13 +265,13 @@ function showMode(launch, mode) {
   runtime.dataset.size = mode === 'admin' ? 'full' : launch.size;
 }
 
-async function goTo(launch, path, mode) {
+async function goTo(launch, path, mode, signal = launch.abort.signal) {
   if (!workspace.hidden) {
     previewLoadingTitle.textContent = mode === 'admin' ? 'Opening WordPress…' : 'Opening your preview…';
     previewLoading.hidden = false;
   }
   try {
-    await timed(launch.client.goTo(path), launch.abort.signal, 22_000);
+    await timed(launch.client.goTo(path), signal, 22_000);
     if (active !== launch) return;
     if (mode === 'customer') {
       launch.previewPath = path;
@@ -273,6 +280,15 @@ async function goTo(launch, path, mode) {
     showMode(launch, mode);
   } finally {
     if (active === launch) previewLoading.hidden = true;
+  }
+}
+
+async function previewSavedChange(launch, path, signal, recoveryMessage) {
+  launch.previewPath = path;
+  try {
+    await goTo(launch, path, 'customer', signal);
+  } catch {
+    throw new WorkspaceMessage(recoveryMessage);
   }
 }
 
@@ -496,12 +512,7 @@ designForm.addEventListener('submit', event => {
     if (active !== launch) return;
     launch.content.design = savedDesign;
     reflectDesign(savedDesign);
-    launch.previewPath = '/';
-    try {
-      await goTo(launch, '/', 'customer');
-    } catch {
-      throw new WorkspaceMessage('Your design was saved. Open Preview my site to try again.');
-    }
+    await previewSavedChange(launch, '/', signal, 'Your design was saved. Open Preview my site to try again.');
     if (active !== launch) return;
     showMessage(feedback, 'Design applied.', 'success');
     showMessage(notice, 'Your design is now on the Home preview.', 'success');
@@ -535,18 +546,19 @@ byId('menu-edit').addEventListener('submit', event => {
   }
   const id = itemSelect.value;
   const feedback = byId('price-feedback');
-  update('Saving this price in WordPress…', async launch => {
+  update('Saving this price in WordPress…', async (launch, signal) => {
     const item = await askWordPress(launch.client, 'price', { id, price });
+    signal.throwIfAborted();
     if (active !== launch) return;
     const entry = launch.content.items.find(entry => entry.id === item.id);
     if (entry) entry.price = item.price;
     showPrice();
-    await goTo(launch, item.path, 'customer');
+    await previewSavedChange(launch, item.path, signal, 'Your price was saved. Open Preview my site to try again.');
     if (active !== launch) return;
     showMessage(feedback, item.label + ' is now ' + item.price + '.', 'success');
     showMessage(notice, item.label + ' is now ' + item.price + ' on your Menu.', 'success');
     revealUpdate();
-  }, 'The price or preview could not be updated. Try opening the Menu preview.', feedback);
+  }, 'The price or preview could not be updated. Try opening the Menu preview.', feedback, { keepOpen: true });
 });
 
 function changeHomePhoto(readPhoto, alt) {
@@ -555,14 +567,15 @@ function changeHomePhoto(readPhoto, alt) {
     const file = await readPhoto(signal);
     if (signal.aborted) throw signal.reason;
     const result = await uploadPhoto(launch.client, file, alt);
-    if (active !== launch) return;
-    await goTo(launch, result.path, 'customer');
+    signal.throwIfAborted();
     if (active !== launch) return;
     byId('photo-edit').reset();
+    await previewSavedChange(launch, result.path, signal, 'Your photo was saved. Open Preview my site to try again.');
+    if (active !== launch) return;
     showMessage(feedback, 'Photo updated on Home.', 'success');
     showMessage(notice, 'The new photo is now on Home.', 'success');
     revealUpdate();
-  }, 'The photo or preview could not be updated. Try opening the Home preview.', feedback, { budget: 65_000 });
+  }, 'The photo or preview could not be updated. Try opening the Home preview.', feedback, { budget: 65_000, keepOpen: true });
 }
 
 byId('photo-edit').addEventListener('submit', event => {
@@ -596,28 +609,29 @@ for (const button of nativeButtons) {
   button.addEventListener('click', () => openNative(button.dataset.native));
 }
 byId('view-site').addEventListener('click', () => {
-  update('Opening the customer site…', async launch => {
+  update('Opening the customer site…', async (launch, signal) => {
     if (launch.mode === 'admin') {
       const content = await askWordPress(launch.client, 'state');
+      signal.throwIfAborted();
       if (active !== launch) return;
       launch.content = content;
       refreshControls(launch);
     }
-    await goTo(launch, launch.previewPath, 'customer');
+    await goTo(launch, launch.previewPath, 'customer', signal);
     if (active === launch) notice.hidden = true;
-  }, 'This customer page could not open. Try again.');
+  }, 'This customer page could not open. Try again.', notice, { keepOpen: true });
 });
 pageSelect.addEventListener('change', () => {
   const path = pageSelect.value;
-  update('Opening this page in your copy…', async launch => {
+  update('Opening this page in your copy…', async (launch, signal) => {
     try {
-      await goTo(launch, path, 'customer');
+      await goTo(launch, path, 'customer', signal);
     } catch (error) {
       if (active === launch) pageSelect.value = launch.previewPath;
       throw error;
     }
     if (active === launch) notice.hidden = true;
-  }, 'This customer page could not open. Choose a page to try again.');
+  }, 'This customer page could not open. Choose a page to try again.', notice, { keepOpen: true });
 });
 for (const button of sizeButtons) {
   button.addEventListener('click', () => {
@@ -628,33 +642,48 @@ for (const button of sizeButtons) {
   });
 }
 
-function saveCurrentCopy() {
-  update('Saving the WordPress copy to this browser…', async (launch, signal) => {
+function confirmReplacement(launch, revision) {
+  replacement = { launch, revision };
+  notice.hidden = true;
+  saveDialog.returnValue = '';
+  saveDialog.showModal();
+}
+
+function saveCurrentCopy(confirmation) {
+  update('Checking the saved copy in this browser…', async (launch, signal) => {
     try {
+      const latest = await readCopyRevision(signal);
+      signal.throwIfAborted();
+      const approved = confirmation ? confirmation.revision : copyRevision(launch.savedCopy);
+      if (latest !== null && latest !== approved) {
+        confirmReplacement(launch, latest);
+        return;
+      }
+      showMessage(notice, 'Saving the WordPress copy to this browser…');
       const bytes = await launch.sdk.zipWpContent(launch.client);
       signal.throwIfAborted();
-      saved = await saveCopy(launch.release, bytes, signal, launch.starter);
+      saved = await saveCopy(launch.release, bytes, signal, launch.starter, latest);
       launch.savedCopy = saved;
       savedInvalid = false;
       hasStorage = true;
       offeredSaved = true;
       if (active === launch) showMessage(notice, 'Saved to this browser. You can resume after closing the tab.', 'success');
     } catch (error) {
+      if (error instanceof SavedCopyConflict && active === launch && !signal.aborted) {
+        confirmReplacement(launch, error.revision);
+        return;
+      }
       throw new WorkspaceMessage(error instanceof RangeError ? error.message
         : 'This browser could not save the copy. Your current WordPress session stays open.');
     }
   }, 'This browser could not save the copy. Your current WordPress session stays open.', notice,
   { budget: 90_000, keepOpen: true });
 }
-byId('save-copy').addEventListener('click', () => {
-  if (!active || active.busy) return;
-  if (savedInvalid || (saved && saved !== active.savedCopy)) {
-    saveDialog.returnValue = '';
-    saveDialog.showModal();
-  } else saveCurrentCopy();
-});
+byId('save-copy').addEventListener('click', () => saveCurrentCopy());
 saveDialog.addEventListener('close', () => {
-  if (saveDialog.returnValue === 'replace') saveCurrentCopy();
+  const confirmation = replacement;
+  replacement = null;
+  if (saveDialog.returnValue === 'replace' && confirmation?.launch === active) saveCurrentCopy(confirmation);
 });
 
 const askReset = () => {

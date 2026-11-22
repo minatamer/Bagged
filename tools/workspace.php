@@ -29,6 +29,11 @@ function bagged_workspace_document(int $id) {
     return $document;
 }
 
+function bagged_workspace_is_front_page(int $id): bool {
+    return $id > 0 && get_option('show_on_front') === 'page'
+        && (int) get_option('page_on_front') === $id;
+}
+
 function bagged_workspace_has_class(array $node, string $class): bool {
     $settings = $node['settings'] ?? [];
     $classes = ($settings['_css_classes'] ?? '') . ' ' . ($settings['css_classes'] ?? '');
@@ -125,7 +130,7 @@ function bagged_workspace_state(): array {
     $pages = [];
     foreach (['home', 'menu', 'about', 'visit'] as $key) {
         $id = bagged_workspace_page($key, false);
-        if ($id && get_post_status($id) === 'publish') {
+        if ($id && get_post_status($id) === 'publish' && ($key !== 'home' || bagged_workspace_is_front_page($id))) {
             $pages[$key] = ['id' => $id, 'path' => bagged_workspace_path($id)];
         }
     }
@@ -225,7 +230,10 @@ function bagged_workspace_photo(array $input): array {
     if (count($uploads) >= 5) {
         throw new Bagged_Workspace_Error('This copy has five workspace photos. Delete a photo from Media before adding another.');
     }
-    $page = bagged_workspace_page('home');
+    $page = bagged_workspace_page('home', false);
+    if (!bagged_workspace_is_front_page($page) || get_post_status($page) !== 'publish') {
+        throw new Bagged_Workspace_Error('Open Pages in WordPress to change the photo on your current homepage.');
+    }
     $document = bagged_workspace_document($page);
     $elements = $document->get_elements_data();
     $matchesHero = static fn (array $widget): bool =>
