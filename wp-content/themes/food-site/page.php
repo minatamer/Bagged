@@ -12,9 +12,9 @@ while (have_posts()) {
             get_post_meta(get_the_ID(), '_bagged_fixture_key', true) === 'page-about' => 'site-width prose story-page',
             default => 'site-width prose',
         };
-        printf('<article class="%s">', esc_attr($class));
+        printf('<article class="%s"%s>', esc_attr($class), food_site_inspect_post_attrs('content'));
         if (!$block_home) {
-            the_title('<h1>', '</h1>');
+            the_title('<h1' . food_site_inspect_post_attrs('title') . '>', '</h1>');
         }
     }
     the_content();

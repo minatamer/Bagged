@@ -1,0 +1,63 @@
+<?php
+
+defined('ABSPATH') || exit;
+
+function food_site_inspect_admin_query(string $key): string {
+    return isset($_GET[$key]) && is_string($_GET[$key]) ? wp_unslash($_GET[$key]) : '';
+}
+
+function food_site_inspect_admin_post(): ?WP_Post {
+    $id = food_site_inspect_admin_query('post');
+    if (!preg_match('/\A[1-9][0-9]{0,9}\z/', $id)) {
+        return null;
+    }
+    $post = get_post((int) $id);
+    return $post && in_array($post->post_type, ['page', 'post', 'food_special'], true) && current_user_can('edit_post', $post->ID)
+        ? $post : null;
+}
+
+function food_site_inspect_admin_enqueue(array $dependencies = []): void {
+    $script = '/assets/inspect-admin.js';
+    $style = '/assets/inspect-admin.css';
+    wp_enqueue_script('food-site-inspect-admin', get_theme_file_uri($script), $dependencies, (string) filemtime(get_theme_file_path($script)), true);
+    wp_enqueue_style('food-site-inspect-admin', get_theme_file_uri($style), [], (string) filemtime(get_theme_file_path($style)));
+}
+
+add_action('admin_enqueue_scripts', static function (string $hook): void {
+    $target = food_site_inspect_admin_query('bagged_focus');
+    $action = food_site_inspect_admin_query('action');
+    $screen = get_current_screen();
+    if ($hook === 'post.php' && $action === 'edit' && food_site_inspect_admin_post()) {
+        $path = food_site_inspect_admin_query('bagged_block');
+        $is_block = $target === 'block' && preg_match('/\A[0-9]{1,4}(?:\.[0-9]{1,4}){0,15}\z/', $path);
+        if ($is_block || in_array($target, ['title', 'content', 'featured-image', 'excerpt', 'date'], true)) {
+            food_site_inspect_admin_enqueue($screen?->is_block_editor() ? ['wp-data'] : []);
+        }
+    } elseif ($hook === 'post-new.php' && $target === 'title' && $screen?->post_type === 'page' && current_user_can('edit_pages')) {
+        food_site_inspect_admin_enqueue($screen->is_block_editor() ? ['wp-data'] : []);
+    } elseif ($hook === 'options-general.php' && current_user_can('manage_options') && in_array($target, ['title', 'tagline', 'site-title', 'site-tagline'], true)) {
+        food_site_inspect_admin_enqueue();
+    } elseif ($hook === 'options-reading.php' && $target === 'homepage' && current_user_can('manage_options')) {
+        food_site_inspect_admin_enqueue();
+    } elseif ($hook === 'nav-menus.php' && current_user_can('edit_theme_options') && in_array($target, ['navigation', 'menus', 'primary-location'], true)) {
+        food_site_inspect_admin_enqueue();
+    } elseif ($hook === 'edit.php' && $target === 'specials' && $screen?->post_type === 'food_special' && current_user_can('edit_posts')) {
+        food_site_inspect_admin_enqueue();
+    }
+});
+
+add_action('customize_controls_enqueue_scripts', static function (): void {
+    $targets = ['title', 'tagline', 'logo', 'site-title', 'site-tagline', 'site-logo', 'layout', 'palette', 'fonts', 'type', 'header'];
+    if (current_user_can('customize') && in_array(food_site_inspect_admin_query('bagged_focus'), $targets, true)) {
+        food_site_inspect_admin_enqueue(['customize-controls']);
+    }
+});
+
+add_action('elementor/editor/after_enqueue_scripts', static function (): void {
+    $targets = ['content', 'image', 'title', 'price', 'link', 'button'];
+    $widget = food_site_inspect_admin_query('bagged_widget');
+    if (food_site_inspect_admin_query('action') === 'elementor' && food_site_inspect_admin_post()
+        && preg_match('/\A[0-9a-f]{3,32}\z/i', $widget) && in_array(food_site_inspect_admin_query('bagged_focus'), $targets, true)) {
+        food_site_inspect_admin_enqueue(['elementor-editor']);
+    }
+});

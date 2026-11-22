@@ -1,0 +1,51 @@
+.bagged-inspect-leaf {
+  cursor: pointer;
+}
+
+@media (hover: none) {
+  .bagged-inspect-leaf {
+    outline: 1px dashed rgb(38 61 173 / .42);
+    outline-offset: 2px;
+  }
+}
+
+.bagged-inspect-outline {
+  position: fixed;
+  z-index: 99999;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: 2px solid #263dad;
+  border-radius: 4px;
+  background: rgb(38 61 173 / .065);
+  box-shadow: 0 0 0 1px #fff;
+}
+
+.bagged-inspect-outline[hidden] {
+  display: none;
+}
+
+.bagged-inspect-outline span {
+  position: absolute;
+  inset: auto auto calc(100% + 4px) -2px;
+  max-width: min(10rem, calc(100vw - 12px));
+  width: max-content;
+  overflow: hidden;
+  padding: .28em .6em;
+  border-radius: 3px;
+  background: #263dad;
+  color: #fff;
+  box-shadow: 0 1px 5px rgb(5 15 64 / .24);
+  font: 650 .75rem/1.3 system-ui, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bagged-inspect-outline.is-inside span {
+  inset-block: 3px auto;
+  left: 3px;
+}
+
+.bagged-inspect-outline.is-end span {
+  left: auto;
+  right: -2px;
+}

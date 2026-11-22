@@ -1,13 +1,14 @@
 const scriptPath = '/bagged-layouts/workspace.php';
 const encoder = new TextEncoder();
+export const playgroundOrigins = new Set(['https://playground.wordpress.net', 'https://wpsandbox.wordpress.net']);
 export class WorkspaceMessage extends Error {}
 
-export async function askWordPress(client, action) {
+export async function askWordPress(client, action, target) {
   const response = await client.run({
     scriptPath,
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: encoder.encode(JSON.stringify({ action })),
+    body: encoder.encode(JSON.stringify({ action, target })),
     usePrimaryPhp: true,
   });
   if (response.exitCode !== 0) throw new Error('WordPress could not complete this action.');
@@ -20,6 +21,22 @@ export async function askWordPress(client, action) {
   if (result?.error) throw new WorkspaceMessage(result.error);
   if (!result?.data) throw new Error('WordPress could not complete this action.');
   return result.data;
+}
+
+export function currentPreviewPath(current) {
+  if (typeof current !== 'string' || !current) return null;
+  let url;
+  try {
+    url = new URL(current, 'https://playground.wordpress.net');
+  } catch {
+    return null;
+  }
+  if (!playgroundOrigins.has(url.origin)) return null;
+  const path = url.pathname.replace(/^\/scope:[^/]+(?=\/|$)/, '') || '/';
+  if (path.startsWith('//') || /^\/wp-(?:admin(?:\/|$)|login\.php$)/.test(path)) return null;
+  url.searchParams.delete('bagged_inspect');
+  url.searchParams.delete('bagged_parent');
+  return path + url.search + url.hash;
 }
 
 const standardScreens = {

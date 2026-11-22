@@ -11,14 +11,14 @@
 <body <?php body_class(); ?>>
 <?php wp_body_open(); ?>
 <button class="skip-link" type="button" data-scroll-to="content" aria-controls="content"><?php esc_html_e('Skip to content', 'food-site'); ?></button>
-<header class="site-header">
+<header class="site-header"<?php echo food_site_inspect_attrs(['kind' => 'design', 'field' => 'header']); ?>>
     <div class="site-width header-row">
         <?php get_template_part('parts/site-brand'); ?>
         <?php if (has_nav_menu('primary')) { ?>
             <?php $compact = food_site_design()['header'] === 'compact'; ?>
             <?php if ($compact) { ?>
                 <details class="site-nav-disclosure">
-                <summary><?php esc_html_e('Site menu', 'food-site'); ?></summary>
+                <summary<?php echo food_site_inspect_attrs(['kind' => 'navigation']); ?>><?php esc_html_e('Site menu', 'food-site'); ?></summary>
             <?php } ?>
             <nav aria-label="<?php esc_attr_e('Main navigation', 'food-site'); ?>">
                 <?php wp_nav_menu(['theme_location' => 'primary', 'container' => false, 'menu_class' => 'site-nav', 'fallback_cb' => false]); ?>

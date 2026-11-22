@@ -69,3 +69,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-045](BAG-045-bagged-favicon.md) | Use the Bagged favicon throughout the browser experience and public search metadata | BAG-033 | [Locally verified](../validation/BAG-042-046.md#bag-045) |
 | [BAG-046](BAG-046-elementor-tour.md) | Teach visitors how to make and preview a first Elementor edit | BAG-040 | [Locally verified](../validation/BAG-042-046.md#bag-046) |
 | [BAG-047](BAG-047-startup-progress-handoff.md) | Integrate the setup count into the loader and clarify the handoff | BAG-034 | [Locally verified](BAG-047-startup-progress-handoff.md#local-evidence) |
+| [BAG-048](BAG-048-preview-inspect-mode.md) | Select editable content in Preview and jump to the native WordPress control | BAG-039–046 | [Locally verified](BAG-048-preview-inspect-mode.md#local-evidence) |

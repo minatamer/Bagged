@@ -111,6 +111,66 @@ function bagged_workspace_state(): array {
     ];
 }
 
+function bagged_workspace_inspect(array $target): ?string {
+    $field = $target['field'] ?? '';
+    $id = $target['id'] ?? 0;
+    $kind = $target['kind'] ?? '';
+
+    if ($kind === 'post') {
+        if (!is_int($id) || $id < 1 || !current_user_can('edit_post', $id) || !get_post($id)) {
+            return null;
+        }
+        $query = ['post' => $id, 'action' => 'edit'];
+        $widget = $target['widget'] ?? null;
+        $block = $target['block'] ?? null;
+        if (is_string($widget) && preg_match('/^[0-9a-f]{3,32}$/iD', $widget)
+            && did_action('elementor/loaded')
+            && \Elementor\Plugin::$instance->documents->get($id)?->is_built_with_elementor()) {
+            $query['action'] = 'elementor';
+            $query['bagged_widget'] = $widget;
+            $query['bagged_focus'] = in_array($field, ['title', 'content', 'image', 'price', 'link', 'button'], true)
+                ? $field : 'content';
+        } elseif (is_string($block) && preg_match('/^\d{1,4}(?:\.\d{1,4}){0,15}$/D', $block)) {
+            $query['bagged_focus'] = 'block';
+            $query['bagged_block'] = $block;
+        } else {
+            $query['bagged_focus'] = in_array($field, ['title', 'content', 'featured-image', 'excerpt', 'date'], true)
+                ? $field : 'content';
+        }
+        return '/wp-admin/post.php?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+    }
+
+    if ($kind === 'navigation' && current_user_can('edit_theme_options')) {
+        $query = ['bagged_focus' => 'navigation'];
+        if (is_int($id) && $id > 0 && get_post_type($id) === 'nav_menu_item') {
+            $menus = wp_get_object_terms($id, 'nav_menu', ['fields' => 'ids']);
+            if (is_array($menus) && $menus) {
+                $query += ['menu' => $menus[0], 'bagged_menu_item' => $id];
+            }
+        }
+        return '/wp-admin/nav-menus.php?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+    }
+
+    if ($kind === 'identity' && current_user_can('customize') && in_array($field, ['title', 'tagline', 'logo'], true)) {
+        $control = ['title' => 'blogname', 'tagline' => 'blogdescription', 'logo' => 'custom_logo'][$field];
+        return '/wp-admin/customize.php?autofocus%5Bcontrol%5D=' . rawurlencode($control) . '&bagged_focus=' . $field;
+    }
+    if ($kind === 'design' && current_user_can('customize') && in_array($field, ['layout', 'palette', 'fonts', 'header'], true)) {
+        $control = 'bagged_storefront_design[' . ($field === 'fonts' ? 'type' : $field) . ']';
+        return '/wp-admin/customize.php?autofocus%5Bcontrol%5D=' . rawurlencode($control) . '&bagged_focus=' . $field;
+    }
+    if ($kind === 'settings' && $field === 'homepage' && current_user_can('manage_options')) {
+        return '/wp-admin/options-reading.php?bagged_focus=homepage';
+    }
+    if ($kind === 'new-page' && current_user_can('edit_pages')) {
+        return '/wp-admin/post-new.php?post_type=page&bagged_focus=title';
+    }
+    if ($kind === 'specials' && current_user_can('edit_posts')) {
+        return '/wp-admin/edit.php?post_type=food_special&bagged_focus=specials';
+    }
+    return null;
+}
+
 try {
     $raw = file_get_contents('php://input', false, null, 0, 4097);
     if (strlen($raw) > 4096) {
@@ -118,6 +178,12 @@ try {
         return;
     }
     $input = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
+    if (($input['action'] ?? null) === 'inspect' && is_array($input['target'] ?? null)) {
+        $screen = bagged_workspace_inspect($input['target']);
+        echo wp_json_encode($screen ? ['data' => ['screen' => $screen]] :
+            ['error' => 'This area could not be matched to a WordPress control.']);
+        return;
+    }
     if (($input['action'] ?? null) !== 'state') {
         echo wp_json_encode(['error' => 'Choose a supported workspace action.']);
         return;

@@ -1,5 +1,5 @@
 import { clearCopy, copyRevision, InvalidSavedCopy, loadCopy, readCopyRevision, saveCopy, SavedCopyConflict } from './storage.mjs';
-import { askWordPress, nativeScreen, WorkspaceMessage } from './workspace.mjs';
+import { askWordPress, currentPreviewPath, nativeScreen, playgroundOrigins, WorkspaceMessage } from './workspace.mjs';
 import { createWorkspaceTour } from './workspace-tour.mjs';
 
 const byId = id => document.getElementById(id);
@@ -32,6 +32,9 @@ const notice = byId('editor-notice');
 const launchPanel = byId('stage-message');
 const pageSelect = byId('preview-page');
 const sizeButtons = [...document.querySelectorAll('button[data-size]')];
+const previewModeButtons = [...document.querySelectorAll('button[data-preview-mode]')];
+const inspectHint = byId('inspect-hint');
+const inspectDesign = byId('inspect-design');
 const nativeButtons = [...document.querySelectorAll('[data-native]')];
 const liveControls = [...workspace.querySelectorAll('button, select')];
 const local = document.body.dataset.local === 'yes';
@@ -227,22 +230,42 @@ function showMode(launch, mode) {
   byId('preview-tools').hidden = mode === 'admin';
   byId('preview-draft').hidden = mode === 'admin' ||
     !launch.content.previewPages.find(page => page.path === launch.previewPath)?.draft;
+  inspectHint.hidden = mode === 'admin' || launch.previewMode !== 'inspect';
+  if (inspectHint.hidden) inspectDesign.open = false;
+  for (const button of previewModeButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.previewMode === launch.previewMode));
+  }
   runtime.dataset.size = mode === 'admin' ? 'full' : launch.size;
 }
 
-async function goTo(launch, path, mode, signal = launch.abort.signal) {
+async function goTo(launch, path, mode, signal = launch.abort.signal, previewMode = launch.previewMode) {
   if (!workspace.hidden) {
     previewLoadingTitle.textContent = mode === 'admin' ? 'Opening WordPress…' : 'Opening your preview…';
     previewLoading.hidden = false;
   }
+  let inspection;
   try {
-    await timed(launch.client.goTo(path), signal, 22_000);
+    let destination = path;
+    let inspectorReady;
+    if (mode === 'customer' && previewMode === 'inspect') {
+      const token = crypto.randomUUID().replaceAll('-', '');
+      inspectorReady = new Promise(resolve => { inspection = { token, resolve }; });
+      launch.pendingInspection = inspection;
+      const url = new URL(path, window.location.origin);
+      url.searchParams.set('bagged_inspect', token);
+      url.searchParams.set('bagged_parent', window.location.origin);
+      destination = url.pathname + url.search + url.hash;
+    }
+    await timed(Promise.all([launch.client.goTo(destination), inspectorReady]), signal, 22_000);
     if (active !== launch) return;
     if (mode === 'customer') {
+      launch.previewMode = previewMode;
+      launch.inspectToken = inspection?.token;
       setPreviewPage(launch, path);
     }
     showMode(launch, mode);
   } finally {
+    if (inspection) launch.pendingInspection = null;
     if (active === launch) previewLoading.hidden = true;
   }
 }
@@ -339,7 +362,9 @@ async function start(choice) {
   if (choice === 'resume' && !savedCopy) return;
   lastChoice = choice;
   const starter = savedCopy ? savedCopy.starter || 'bakery' : choice;
-  const launch = { abort: new AbortController(), size: 'full', busy: false, starter, savedCopy };
+  const launch = {
+    abort: new AbortController(), size: 'full', previewMode: 'preview', busy: false, starter, savedCopy,
+  };
   active = launch;
   const signal = launch.abort.signal;
   byId('storage-notice').textContent = '';
@@ -429,9 +454,17 @@ function setNavigation(open, focus = false) {
 navigationToggle.addEventListener('click', () => setNavigation(workspace.dataset.navigation !== 'open', true));
 byId('workspace-scrim').addEventListener('click', () => setNavigation(false, true));
 workspace.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && workspace.dataset.navigation === 'open') {
+  if (event.key !== 'Escape') return;
+  if (workspace.dataset.navigation === 'open') {
     event.preventDefault();
     setNavigation(false, true);
+  } else if (inspectDesign.open) {
+    event.preventDefault();
+    inspectDesign.open = false;
+    inspectDesign.querySelector('summary').focus();
+  } else if (active?.mode === 'customer' && active.previewMode === 'inspect') {
+    event.preventDefault();
+    changePreviewMode('preview');
   }
 });
 phoneLayout.addEventListener('change', () => setNavigation(false));
@@ -500,6 +533,60 @@ for (const button of sizeButtons) {
     for (const choice of sizeButtons) choice.setAttribute('aria-pressed', String(choice === button));
   });
 }
+
+function changePreviewMode(mode) {
+  if (active?.mode !== 'customer' || active.previewMode === mode) return;
+  update(mode === 'inspect' ? 'Opening Inspect…' : 'Opening the customer site…', async (launch, signal) => {
+    const current = await launch.client.getCurrentURL().catch(() => null);
+    signal.throwIfAborted();
+    if (active !== launch) return;
+    await goTo(launch, currentPreviewPath(current) ?? launch.previewPath, 'customer', signal, mode);
+    if (active === launch) notice.hidden = true;
+  }, 'This preview mode could not open. Try again.', notice, { keepOpen: true });
+}
+
+function openInspectedTarget(target) {
+  update('Finding the WordPress control…', async (launch, signal) => {
+    const { screen } = await askWordPress(launch.client, 'inspect', target);
+    signal.throwIfAborted();
+    if (active !== launch) return;
+    if (typeof screen !== 'string' || !screen.startsWith('/wp-admin/')) {
+      throw new WorkspaceMessage('This area could not be matched to a WordPress control.');
+    }
+    await goTo(launch, screen, 'admin', signal);
+    if (active !== launch) return;
+    for (const button of nativeButtons) button.removeAttribute('aria-current');
+    notice.hidden = true;
+  }, 'This WordPress control could not open. Try the area again.', notice, { keepOpen: true });
+}
+
+for (const button of previewModeButtons) {
+  button.addEventListener('click', () => changePreviewMode(button.dataset.previewMode));
+}
+for (const button of inspectDesign.querySelectorAll('button[data-inspect-design]')) {
+  button.addEventListener('click', () => {
+    inspectDesign.open = false;
+    inspectDesign.querySelector('summary').focus();
+    openInspectedTarget({ kind: 'design', field: button.dataset.inspectDesign });
+  });
+}
+
+window.addEventListener('message', event => {
+  const launch = active;
+  if (!launch || !playgroundOrigins.has(event.origin)) return;
+  const frame = byId('wordpress-copy')?.contentWindow;
+  if (!frame || !event.source || (event.source !== frame && event.source.parent !== frame)) return;
+  const { type, token, target } = event.data ?? {};
+  if (type === 'bagged:inspect:ready' && launch.pendingInspection && token === launch.pendingInspection.token) {
+    launch.pendingInspection.resolve();
+    return;
+  }
+  if (launch.mode !== 'customer' || launch.previewMode !== 'inspect' || launch.busy || token !== launch.inspectToken) return;
+  if (type === 'bagged:inspect:exit') changePreviewMode('preview');
+  if (type === 'bagged:inspect' && target && typeof target === 'object' && typeof target.kind === 'string') {
+    openInspectedTarget(target);
+  }
+});
 
 function confirmReplacement(launch, revision) {
   replacement = { launch, revision };

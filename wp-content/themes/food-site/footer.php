@@ -3,7 +3,9 @@
     <div class="site-width footer-row">
         <div>
             <?php get_template_part('parts/site-brand'); ?>
-            <?php if (get_bloginfo('description')) { ?><p><?php bloginfo('description'); ?></p><?php } ?>
+            <?php if (get_bloginfo('description')) { ?>
+                <p<?php echo food_site_inspect_attrs(['kind' => 'identity', 'field' => 'tagline']); ?>><?php bloginfo('description'); ?></p>
+            <?php } ?>
         </div>
         <?php if (has_nav_menu('primary')) { ?>
             <nav aria-label="<?php esc_attr_e('Footer navigation', 'food-site'); ?>">

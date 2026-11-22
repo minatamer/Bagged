@@ -129,3 +129,9 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | Ticket | Planned commit |
 | --- | --- |
 | [BAG-047](BAG-047-startup-progress-handoff.md) | `BAG-047 Refine WordPress startup progress`. Stage `playground/index.html`, `playground/guide.css`, `playground/onboarding.css`, `playground/guide.mjs`, the ticket, the ticket index, and this plan. |
+
+## Preview inspection
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-048](BAG-048-preview-inspect-mode.md) | `BAG-048 Route preview inspection to native WordPress controls`. Stage the Inspect hunks in `playground/index.html`, `playground/guide.css` and `playground/guide.mjs`, `playground/workspace.mjs`, `tools/workspace.php`, `tools/release-inputs.mjs`, `tools/verify.mjs`, theme `inspect-preview.php`, `inspect-admin.php` and their four related assets, theme template markers in `functions.php`, `header.php`, `footer.php`, `parts/site-brand.php`, `index.php`, `page.php`, `archive-food_special.php` and `single-food_special.php`, plus the ticket and shared ticket records. |

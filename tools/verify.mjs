@@ -90,6 +90,7 @@ for (const [path, marker] of checks) {
   assertFavicon(body, path);
   assert(body.includes(marker), `${path} must include ${marker}`);
   assert.doesNotMatch(body, /<\w+[^>]*\b(?:src|href)=["']https?:\/\/(?:localhost|127\.0\.0\.1)|id=["']wpadminbar|id=["']wp-login/i);
+  assert.doesNotMatch(body, /data-bagged-target|bagged-inspect-token|assets\/inspect-/, path);
   assert.equal(migrateSamplePaths(body), body, `${path} contains legacy sample paths`);
   assert.match(body, /href=["']\/demo\/sample\/about\//, path);
   assert.match(body, /href=["']\/demo\/sample\/wp-content\/themes\/food-site\/assets\/motion\.css/, path);
@@ -124,6 +125,7 @@ for (const path of ['/missing-bagged-route/', sampleUrlPath + 'missing-bagged-ro
   const body = await missing.text();
   assert.match(body, /off the menu/);
   assertFavicon(body, path);
+  assert.doesNotMatch(body, /data-bagged-target|bagged-inspect-token|assets\/inspect-/, path);
 }
 assert.equal((await get('/wp-admin/')).status, 404);
 assert.equal((await get('/wp-config.php')).status, 404);
@@ -184,6 +186,8 @@ assert.match(guideBody, /WordPress/);
 assert.match(guideBody, /id="workspace-nav"/);
 assert.match(guideBody, /data-native="design"/);
 assert.match(guideBody, /id="preview-draft"/);
+assert.match(guideBody, /data-preview-mode="preview" aria-pressed="true"/);
+assert.match(guideBody, /data-preview-mode="inspect" aria-pressed="false"/);
 assert.doesNotMatch(guideBody, /id="(?:design-form|page-template|menu-edit|photo-edit)"/);
 assert.doesNotMatch(guideBody, /(?:href|src)=["']\/(?:editor|bakery)\//);
 assert.doesNotMatch(guideBody, /href=["'](?:[^"']*\/)?#/);

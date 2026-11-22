@@ -4,6 +4,30 @@ defined('ABSPATH') || exit;
 
 require_once __DIR__ . '/design.php';
 require_once __DIR__ . '/restaurant-starter.php';
+require_once __DIR__ . '/inspect-preview.php';
+require_once __DIR__ . '/inspect-admin.php';
+
+function food_site_inspect_post_attrs(string $field): string {
+    return food_site_inspect_attrs(['kind' => 'post', 'id' => get_the_ID(), 'field' => $field]);
+}
+
+add_filter('get_custom_logo', static function (string $html): string {
+    if (!food_site_inspect_context()) {
+        return $html;
+    }
+    $tag = new WP_HTML_Tag_Processor($html);
+    if ($tag->next_tag(['class_name' => 'custom-logo-link'])) {
+        $tag->set_attribute('data-bagged-target', wp_json_encode(['kind' => 'identity', 'field' => 'logo']));
+    }
+    return $tag->get_updated_html();
+});
+
+add_filter('nav_menu_link_attributes', static function (array $attributes, WP_Post $item, stdClass $args): array {
+    if (($args->theme_location ?? '') === 'primary' && food_site_inspect_context()) {
+        $attributes['data-bagged-target'] = wp_json_encode(['kind' => 'navigation', 'id' => $item->ID]);
+    }
+    return $attributes;
+}, 10, 3);
 
 function food_site_is_scratch(): bool {
     return get_option('bagged_starter') === 'scratch';

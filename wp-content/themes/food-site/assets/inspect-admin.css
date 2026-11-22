@@ -1,0 +1,29 @@
+[data-bagged-focus-highlight] {
+  outline: 3px solid #b33d22 !important;
+  outline-offset: 3px !important;
+  scroll-margin-block: 48px;
+}
+
+.food-site-inspect-status {
+  position: fixed;
+  z-index: 100100;
+  inset: auto 12px 12px auto;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(34rem, calc(100% - 24px));
+  margin: 0;
+  padding: 12px 15px;
+  border: 1px solid #b33d22;
+  border-radius: 7px;
+  background: #fffcf6;
+  box-shadow: 0 4px 20px #30151020;
+  color: #292218;
+  font: 500 14px/1.45 system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.food-site-inspect-status:empty {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
