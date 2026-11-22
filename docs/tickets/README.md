@@ -65,3 +65,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-041](BAG-041-live-draft-preview.md) | Preview private drafts and newly published pages | BAG-040 | [Live Catering draft and Bakery pages checked](../validation/BAG-039-041.md) |
 | [BAG-042](BAG-042-restaurant-page-patterns.md) | Complete the optional native restaurant pattern library | BAG-040 | Planned at the 10% usage checkpoint |
 | [BAG-043](BAG-043-optional-restaurant-starter-kit.md) | Help visitors build from optional drafts and native setup steps | BAG-042 | [Resume checkpoint](BAG-043-optional-restaurant-starter-kit.md#resume-checkpoint) |
+| [BAG-044](BAG-044-vertical-workspace-switcher.md) | Group WordPress and Preview into an animated vertical switcher | BAG-039 | Recorded at the 10% usage checkpoint |

@@ -102,3 +102,10 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | BAG-042–043 plan | `BAG-042 Record starter kit plan and usage checkpoint`. Stage both new tickets, this plan, the ticket index, and the canonical build progress record. |
 | BAG-042 | `BAG-042 Add native restaurant page and section patterns`. Stage the pattern files and pattern archive entries in `tools/release-inputs.mjs`. |
 | BAG-043 | `BAG-043 Add optional native restaurant setup guidance`. Stage the WordPress setup screen, its theme/release wiring, and the workspace shortcut. Record the exact paths after implementation and validation. |
+
+## Workspace view switcher
+
+| Ticket | Planned commit |
+| --- | --- |
+| BAG-044 plan | `BAG-044 Record the workspace switcher request`. Stage the ticket, index and this plan. |
+| BAG-044 | `BAG-044 Add a vertical WordPress and Preview switcher`. Stage the switcher markup in `playground/index.html`, its styling in `playground/guide.css`, and the mode and tour integration in `playground/guide.mjs` and `playground/workspace-tour.mjs`. |
