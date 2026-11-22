@@ -12,3 +12,7 @@ Build on BAG-042 with an optional setup guide inside native WordPress. Give the 
 ## Resume checkpoint
 
 Stopped at the owner's 10% Codex usage threshold on November 22, 2026. BAG-039 through BAG-041 were already implemented, verified, and committed in their file-level groups. The local release is `5b783278484524b0`. BAG-042 and BAG-043 have planning records only. Start with the BAG-042 pattern inventory and implementation before adding the native guide.
+
+## Implemented
+
+The owner resumed the tickets and lifted the usage cutoff. The workspace shortcut opens **Appearance → Restaurant starter kit** in native WordPress. Create selected drafts or prepare Home, Menu, About, and Visit together. Scratch initially has no restaurant pages. The kit preserves existing pages and leaves homepage and menu assignments to the visitor.

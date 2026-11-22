@@ -3,6 +3,7 @@
 defined('ABSPATH') || exit;
 
 require_once __DIR__ . '/design.php';
+require_once __DIR__ . '/restaurant-starter.php';
 
 function food_site_is_scratch(): bool {
     return get_option('bagged_starter') === 'scratch';

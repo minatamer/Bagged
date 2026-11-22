@@ -26,6 +26,7 @@ const standardScreens = {
   dashboard: '/wp-admin/',
   pages: '/wp-admin/edit.php?post_type=page',
   'new-page': '/wp-admin/post-new.php?post_type=page',
+  'restaurant-kit': '/wp-admin/themes.php?page=bagged-restaurant-starter',
   navigation: '/wp-admin/nav-menus.php',
   reading: '/wp-admin/options-reading.php',
   specials: '/wp-admin/edit.php?post_type=food_special',

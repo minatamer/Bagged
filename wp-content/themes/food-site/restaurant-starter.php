@@ -1,0 +1,202 @@
+<?php
+
+defined('ABSPATH') || exit;
+
+function food_site_starter_templates(): array {
+    return [
+        'home' => __('Home', 'food-site'),
+        'menu' => __('Menu', 'food-site'),
+        'about' => __('About', 'food-site'),
+        'visit' => __('Visit', 'food-site'),
+        'catering' => __('Catering', 'food-site'),
+        'events' => __('Events', 'food-site'),
+    ];
+}
+
+function food_site_starter_existing_page(string $key, string $title): ?WP_Post {
+    if ($key === 'home') {
+        $front_page_id = (int) get_option('page_on_front');
+        $front_page = $front_page_id ? get_post($front_page_id) : null;
+        if ($front_page && $front_page->post_type === 'page') {
+            return $front_page;
+        }
+    }
+
+    $pages = [
+        'post_type' => 'page',
+        'post_status' => ['publish', 'draft', 'pending', 'future', 'private', 'trash'],
+        'posts_per_page' => 1,
+        'no_found_rows' => true,
+    ];
+    $owned = get_posts($pages + ['meta_query' => [
+        'relation' => 'OR',
+        ['key' => '_bagged_starter_pattern', 'value' => $key],
+        ['key' => '_bagged_fixture_key', 'value' => 'page-' . $key],
+    ]]);
+    return $owned[0] ?? get_page_by_path($key, OBJECT, ['page'])
+        ?? (get_posts($pages + ['title' => $title])[0] ?? null);
+}
+
+function food_site_starter_selection(string $mode, array $requested): array {
+    $keys = array_keys(food_site_starter_templates());
+    if ($mode === 'core') {
+        return array_slice($keys, 0, 4);
+    }
+    if ($mode !== 'selected') {
+        return [];
+    }
+    return array_values(array_filter($keys, static fn (string $key): bool => in_array($key, $requested, true)));
+}
+
+function food_site_starter_prepare(array $keys): array {
+    $templates = food_site_starter_templates();
+    $patterns = WP_Block_Patterns_Registry::get_instance();
+    $result = ['created' => 0, 'existing' => 0, 'failed' => 0];
+
+    foreach ($keys as $key) {
+        $title = $templates[$key];
+        if (food_site_starter_existing_page($key, $title)) {
+            ++$result['existing'];
+            continue;
+        }
+
+        $pattern = $patterns->get_registered('food-site/' . $key);
+        if (empty($pattern['content'])) {
+            ++$result['failed'];
+            continue;
+        }
+
+        $post_id = wp_insert_post(wp_slash([
+            'post_type' => 'page',
+            'post_status' => 'draft',
+            'post_title' => $title,
+            'post_content' => $pattern['content'],
+            'meta_input' => ['_bagged_starter_pattern' => $key],
+        ]), true);
+        ++$result[is_wp_error($post_id) || !$post_id ? 'failed' : 'created'];
+    }
+
+    return $result;
+}
+
+function food_site_starter_url(): string {
+    return admin_url('themes.php?page=bagged-restaurant-starter');
+}
+
+add_action('admin_menu', static function (): void {
+    $screen = add_theme_page(
+        __('Restaurant starter kit', 'food-site'),
+        __('Restaurant starter kit', 'food-site'),
+        'edit_theme_options',
+        'bagged-restaurant-starter',
+        'food_site_starter_screen'
+    );
+    add_action('admin_enqueue_scripts', static function (string $hook) use ($screen): void {
+        if ($hook === $screen) {
+            $path = '/assets/restaurant-starter.css';
+            wp_enqueue_style('food-site-starter', get_theme_file_uri($path), [], (string) filemtime(get_theme_file_path($path)));
+        }
+    });
+});
+
+add_action('admin_post_food_site_prepare_restaurant', static function (): void {
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+        wp_die(esc_html__('Send the starter form from WordPress.', 'food-site'), '', ['response' => 405]);
+    }
+    if (!current_user_can('edit_theme_options') || !current_user_can('edit_pages')) {
+        wp_die(esc_html__('You do not have permission to prepare restaurant drafts.', 'food-site'), '', ['response' => 403]);
+    }
+    check_admin_referer('food_site_prepare_restaurant', 'food_site_setup_nonce');
+
+    $mode = isset($_POST['prepare_mode']) && is_string($_POST['prepare_mode']) ? wp_unslash($_POST['prepare_mode']) : '';
+    $requested = isset($_POST['restaurant_pages']) && is_array($_POST['restaurant_pages']) ? wp_unslash($_POST['restaurant_pages']) : [];
+    $keys = food_site_starter_selection($mode, $requested);
+    $result = $keys ? food_site_starter_prepare($keys) : ['selection' => 'empty'];
+    wp_safe_redirect(add_query_arg($result, food_site_starter_url()), 303);
+    exit;
+});
+
+function food_site_starter_notices(): void {
+    if (($_GET['selection'] ?? null) === 'empty') {
+        echo '<div class="notice notice-warning"><p>' . esc_html__('Select at least one page, or use the four core pages button.', 'food-site') . '</p></div>';
+        return;
+    }
+
+    $messages = [
+        'created' => ['success', __('Drafts created: %d.', 'food-site')],
+        'existing' => ['info', __('Existing pages kept: %d.', 'food-site')],
+        'failed' => ['error', __('Drafts that could not be created: %d. Try again to prepare any missing pages.', 'food-site')],
+    ];
+    foreach ($messages as $key => [$type, $message]) {
+        $count = isset($_GET[$key]) && is_string($_GET[$key]) ? (int) $_GET[$key] : 0;
+        if ($count > 0 && $count <= count(food_site_starter_templates())) {
+            printf('<div class="notice notice-%s"><p>%s</p></div>', esc_attr($type), esc_html(sprintf($message, $count)));
+        }
+    }
+}
+
+function food_site_starter_screen(): void {
+    if (!current_user_can('edit_theme_options') || !current_user_can('edit_pages')) {
+        wp_die(esc_html__('You do not have permission to prepare restaurant drafts.', 'food-site'), '', ['response' => 403]);
+    }
+
+    $steps = [
+        [__('Set your name and tagline', 'food-site'), admin_url('options-general.php'), __('Update how your business is identified across the site.', 'food-site')],
+        [__('Choose a layout and logo', 'food-site'), admin_url('customize.php'), __('Use Storefront design for layout, colour and type, and Site Identity for your logo.', 'food-site')],
+        [__('Edit and publish your pages', 'food-site'), admin_url('edit.php?post_type=page'), __('Open a draft in the block editor and replace its starter content.', 'food-site')],
+        [__('Add your photos', 'food-site'), admin_url('upload.php'), __('Upload images to your Media Library or select them from an Image block.', 'food-site')],
+        [__('Set your homepage', 'food-site'), admin_url('options-reading.php'), __('Choose a static page, then select your published Home page.', 'food-site')],
+        [__('Set up navigation', 'food-site'), admin_url('nav-menus.php'), __('Add published pages to a menu and assign it to Primary navigation.', 'food-site')],
+        [__('View your site', 'food-site'), home_url('/'), __('Use the site link to check published pages. Preview unpublished drafts from the editor.', 'food-site')],
+    ];
+    ?>
+    <div class="wrap food-site-starter">
+        <h1><?php esc_html_e('Restaurant starter kit', 'food-site'); ?></h1>
+        <p class="food-site-starter-intro"><?php esc_html_e('Prepare the pages you need and customise them in WordPress. New pages stay private as drafts until you publish them.', 'food-site'); ?></p>
+        <?php food_site_starter_notices(); ?>
+
+        <section class="food-site-starter-panel" aria-labelledby="food-site-starter-pages">
+            <h2 id="food-site-starter-pages"><?php esc_html_e('Prepare page drafts', 'food-site'); ?></h2>
+            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <input type="hidden" name="action" value="food_site_prepare_restaurant">
+                <?php wp_nonce_field('food_site_prepare_restaurant', 'food_site_setup_nonce'); ?>
+                <fieldset>
+                    <legend><?php esc_html_e('Choose pages one by one, or prepare Home, Menu, About and Visit together.', 'food-site'); ?></legend>
+                    <div class="food-site-starter-options">
+                    <?php foreach (food_site_starter_templates() as $key => $title) :
+                        $existing = food_site_starter_existing_page($key, $title);
+                        $edit_link = $existing ? get_edit_post_link($existing->ID, 'raw') : '';
+                        $status = $existing ? get_post_status_object($existing->post_status) : null;
+                        ?>
+                        <div class="food-site-starter-option">
+                            <label>
+                                <input type="checkbox" name="restaurant_pages[]" value="<?php echo esc_attr($key); ?>" <?php disabled((bool) $existing); ?>>
+                                <?php echo esc_html($title); ?>
+                            </label>
+                            <?php if ($edit_link) : ?>
+                                <a href="<?php echo esc_url($edit_link); ?>" aria-label="<?php echo esc_attr(sprintf(__('Edit existing %s page', 'food-site'), $title)); ?>"><?php echo esc_html($status->label ?? __('Existing page', 'food-site')); ?></a>
+                            <?php elseif ($existing) : ?>
+                                <span><?php echo esc_html($status->label ?? __('Existing page', 'food-site')); ?></span>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                    </div>
+                </fieldset>
+                <div class="food-site-starter-actions">
+                    <button type="submit" class="button button-primary" name="prepare_mode" value="selected"><?php esc_html_e('Create selected drafts', 'food-site'); ?></button>
+                    <button type="submit" class="button" name="prepare_mode" value="core"><?php esc_html_e('Prepare the four core pages', 'food-site'); ?></button>
+                </div>
+            </form>
+        </section>
+
+        <section class="food-site-starter-panel" aria-labelledby="food-site-starter-next">
+            <h2 id="food-site-starter-next"><?php esc_html_e('Make the site yours', 'food-site'); ?></h2>
+            <ol class="food-site-starter-steps">
+                <?php foreach ($steps as [$name, $url, $detail]) : ?>
+                    <li><a href="<?php echo esc_url($url); ?>"><?php echo esc_html($name); ?></a><p><?php echo esc_html($detail); ?></p></li>
+                <?php endforeach; ?>
+            </ol>
+        </section>
+    </div>
+    <?php
+}
