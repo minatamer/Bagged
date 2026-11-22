@@ -109,3 +109,10 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | --- | --- |
 | BAG-044 plan | `BAG-044 Record the workspace switcher request`. Stage the ticket, index and this plan. |
 | BAG-044 | `BAG-044 Add a vertical WordPress and Preview switcher`. Stage the switcher markup in `playground/index.html`, its styling in `playground/guide.css`, and the mode and tour integration in `playground/guide.mjs` and `playground/workspace-tour.mjs`. |
+
+## Bagged favicon
+
+| Ticket | Planned commit |
+| --- | --- |
+| BAG-045 plan | `BAG-045 Record Bagged favicon requirements`. Stage the ticket, ticket index and this plan. |
+| BAG-045 | `BAG-045 Serve the Bagged favicon across the demo`. Stage the icon assets, landing and workspace declarations, theme and release wiring, and verification. Record exact paths after implementation. |
