@@ -94,3 +94,11 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | BAG-039 | `BAG-039 Build a full-height demo workspace`. Stage `playground/index.html`, `playground/guide.css`, `playground/onboarding.css`, `playground/guide.mjs`, `playground/workspace.mjs` and `playground/workspace-tour.mjs`. Keep the sidebar markup, runtime and native shortcuts together. |
 | BAG-041 | `BAG-041 Preview private WordPress drafts`. Stage `tools/workspace.php` and `tools/verify.mjs`. The read-only page state provides draft rows to the new picker and retires the old mutation routes. |
 | BAG-039–041 records | `BAG-041 Record workspace redesign and validation`. Stage the three tickets, their index, this plan, `README.md`, `docs/LOCAL_WORKFLOW.md`, `docs/REDESIGN.md`, the review evidence and the build progress record. |
+
+## Optional restaurant starter kit
+
+| Ticket | Planned commit |
+| --- | --- |
+| BAG-042–043 plan | `BAG-042 Record starter kit plan and usage checkpoint`. Stage both new tickets, this plan, the ticket index, and the canonical build progress record. |
+| BAG-042 | `BAG-042 Add native restaurant page and section patterns`. Stage the pattern files and pattern archive entries in `tools/release-inputs.mjs`. |
+| BAG-043 | `BAG-043 Add optional native restaurant setup guidance`. Stage the WordPress setup screen, its theme/release wiring, and the workspace shortcut. Record the exact paths after implementation and validation. |

@@ -1204,8 +1204,8 @@ Local ticket commits are authorized by the owner's later instruction on November
 ## Build command progress
 
 Current phase: **local workflow finished**
-Next action: BAG-039 through BAG-041 are locally verified. Release 5b783278484524b0 removes the permanent editor and preview canvas headings and the startup confirmation strip. Review at http://localhost:46235/demo/.
-Active ticket: none
+Next action: When work resumes, implement BAG-042 native Menu, About, Visit and reusable section patterns, then BAG-043 optional native setup and draft creation.
+Active ticket: BAG-042
 Phase prompts: delegated during AFK
 Local commits approved: no
 
@@ -1314,6 +1314,10 @@ Provisional owner reviews: 04-decisions, 05-tickets, 09-visual-review, 10b-secur
   Reason: The manual review showed that the pane was too small and overlay editing forms obscured the real WordPress workflow.
   Consequence / reversibility: The Bakery begins in customer preview. Scratch begins in WordPress. Both use one private instance, retain device previews, and keep WordPress as the authoring surface.
   Owner review requested on return: yes. Evidence: docs/tickets/BAG-039-workspace-navigation.md, docs/tickets/BAG-040-wordpress-owned-editing.md, docs/tickets/BAG-041-live-draft-preview.md
+- **AFK-0026** (AFK-SESSION-001, 2026-11-22T10:09:55+00:00, 07-build): Pause implementation at the 10% usage threshold and preserve the optional restaurant starter kit plan.
+  Reason: Current usage is at the cutoff set by the owner. The previous workspace release is verified and committed in the existing file-level groups.
+  Consequence / reversibility: BAG-042 and BAG-043 are planning-only at this checkpoint. Scratch still starts empty, and release 5b783278484524b0 is the last verified local build.
+  Owner review requested on return: yes. Evidence: docs/tickets/BAG-042-restaurant-page-patterns.md, docs/tickets/BAG-043-optional-restaurant-starter-kit.md#resume-checkpoint
 
 - [x] 01-docs — Documentation (complete)
 - [x] 02-flow — Core flow (complete)
@@ -1336,7 +1340,7 @@ This checklist records local work. Human approvals and unresolved external check
   "schema_version": 3,
   "repo_root": "C:\\Users\\minat\\Work\\Bagged",
   "main_document": "docs/WORDPRESS_DEMO.md",
-  "updated_at": "2026-11-22T10:07:25+00:00",
+  "updated_at": "2026-11-22T10:09:55+00:00",
   "context": {
     "PROJECT_NAME": {
       "value": "Bagged is the reusable starter, repository and portfolio name. The public example is a generic fictional bakery with the plain text label Bakery and the sample logo unset.",
@@ -1812,6 +1816,20 @@ This checklist records local work. Human approvals and unresolved external check
           "docs/tickets/BAG-040-wordpress-owned-editing.md",
           "docs/tickets/BAG-041-live-draft-preview.md"
         ]
+      },
+      {
+        "id": "AFK-0026",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-22T10:09:55+00:00",
+        "phase": "07-build",
+        "choice": "Pause implementation at the 10% usage threshold and preserve the optional restaurant starter kit plan.",
+        "rationale": "Current usage is at the cutoff set by the owner. The previous workspace release is verified and committed in the existing file-level groups.",
+        "consequence": "BAG-042 and BAG-043 are planning-only at this checkpoint. Scratch still starts empty, and release 5b783278484524b0 is the last verified local build.",
+        "review_needed": true,
+        "evidence": [
+          "docs/tickets/BAG-042-restaurant-page-patterns.md",
+          "docs/tickets/BAG-043-optional-restaurant-starter-kit.md#resume-checkpoint"
+        ]
       }
     ]
   },
@@ -1821,8 +1839,8 @@ This checklist records local work. Human approvals and unresolved external check
     "local_commits_approved": false,
     "approval_source": null
   },
-  "active_ticket": null,
-  "next_action": "BAG-039 through BAG-041 are locally verified. Release 5b783278484524b0 removes the permanent editor and preview canvas headings and the startup confirmation strip. Review at http://localhost:46235/demo/.",
+  "active_ticket": "BAG-042",
+  "next_action": "When work resumes, implement BAG-042 native Menu, About, Visit and reusable section patterns, then BAG-043 optional native setup and draft creation.",
   "phases": [
     {
       "id": "01-docs",
