@@ -60,3 +60,6 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-036](BAG-036-page-templates-and-design-workspace.md) | Apply the design and add prepared WordPress pages from the demo | BAG-035 | Draft, publish, navigation and browser resume checked |
 | [BAG-037](BAG-037-workspace-acceptance-fixes.md) | Preserve native edits and protect the browser save during review | BAG-036 | [Local acceptance](../validation/BAG-037-038.md) |
 | [BAG-038](BAG-038-storefront-acceptance-fixes.md) | Style failed media and dismiss compact navigation with Escape | BAG-034, BAG-035 | [Local acceptance](../validation/BAG-037-038.md) |
+| [BAG-039](BAG-039-workspace-navigation.md) | Replace the boxed workspace with sidebar and full-height canvas | BAG-038 | [Launch, desktop and phone checked](../validation/BAG-039-041.md) |
+| [BAG-040](BAG-040-wordpress-owned-editing.md) | Route all site edits into WordPress and Elementor | BAG-039 | [Native Customizer preview and Publish checked](../validation/BAG-039-041.md) |
+| [BAG-041](BAG-041-live-draft-preview.md) | Preview private drafts and newly published pages | BAG-040 | [Live Catering draft and Bakery pages checked](../validation/BAG-039-041.md) |

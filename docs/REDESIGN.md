@@ -15,14 +15,14 @@ The owner asked for an eye-catching product landing, a real dashboard-led demo, 
 | Audience | Route | Job |
 | --- | --- | --- |
 | Portfolio visitor or restaurant owner | / | Understand the offer and try a tiny menu edit in a live hero. Choose Open the demo or view the finished Bakery. |
-| Demo editor | /demo/ | Edit the fictional Bakery or open a blank WordPress site. Take the optional tour, use native WordPress controls, preview the customer site, and save one copy in this browser. |
+| Demo editor | /demo/ | Edit the fictional Bakery or open a blank WordPress site in a full-height workspace. Use the sidebar to reach native WordPress and Elementor, preview published pages and saved drafts, or save one copy in this browser. |
 | Bakery customer | /demo/sample/ and its subpages | Discover the food, browse the menu by category, view Specials, read the story and plan a visit. This is the seeded public export. |
 
 ## The visitor journey
 
 1. Open the landing and see an order-ticket-inspired editor next to the resulting customer menu. A real, labeled input changes the displayed price immediately. A compact change animation points at the exact customer-facing result. A food photograph and familiar menu layout make the context apparent even before interaction.
 2. Open the dashboard. Start or resume one private WordPress copy. The dashboard keeps a stable workspace and useful progress feedback while WordPress boots. A failure offers retry and, where available, a temporary Playground fallback. The welcome view fits a phone and gives every visitor the same starting action.
-3. Choose an entry point and make one successful change. The Bakery offers a guided menu edit with a real customer Menu, editable photos, the About story, and Specials. A blank copy starts without published business pages or sample content, and the tour points to the native controls for the business name, first page, homepage, navigation, and preview. Either visitor can use the full WordPress dashboard or revisit the tour later.
+3. Choose an entry point and make one successful change. The Bakery routes the visitor to the native editors for the customer Menu, photos, About story and Specials. A blank copy starts without business pages or sample content. The sidebar and tour point to WordPress site settings, page patterns, Reading settings, navigation and preview.
 4. See the changed page in the same instance. Return to editing without a new startup. The public Bakery is always the original sample. Native WordPress remains the source of truth for these edits and for the custom navigation.
 5. Save the current copy to the browser when ready. A visible status confirms successful storage or identifies a quota/private-mode failure while the current session remains usable. On reload, a saved compatible copy can be resumed. Reset confirms that it clears the local copy and returns to the seed.
 
@@ -43,7 +43,7 @@ Keep the simple Bakery name. Use warm cream, tomato/rust and dark text, with big
 | Home, Menu and Visit | Native Elementor widgets from the current authoring baseline. |
 | About | WordPress blocks for origin, craft, a replaceable photo and a Visit link. The visitor can edit the text, image and title. |
 | Specials | Continue using real WordPress creation, drafts, publication, featured images, archive and detail pages. |
-| Storefront design | Three homepage layouts, with independently selectable palette, font pairing and header composition. The guide and Appearance → Customize use the same WordPress settings. |
+| Storefront design | Appearance → Customize provides three visual homepage layout choices, with independently selectable palette, font pairing and header composition. Publish there to keep changes. |
 | Custom page and navigation | Create a Home, Catering or Events draft from a prepared block pattern and edit it in WordPress Pages. Set Home in Settings → Reading. Add, label and arrange published pages in Appearance → Menus. |
 | Images | Use WordPress attachments. Accept a bounded, useful set of photo formats and keep the upload inside Playground. Replaceable starter images and native Media remain available. |
 
@@ -53,7 +53,7 @@ Restaurant booking, checkout, payment, delivery tracking, email, AI, account syn
 
 - Keep the release on the existing Node HTTP server and Cloud Run container. Package the landing, seeded WordPress export and editor with one receipt. Map sample links to the Bakery namespace during packaging and keep temporary WordPress links scoped by Playground. Maintain known legacy customer URLs as redirects where needed.
 - Reuse release-pinned WordPress, Elementor, the WordPress theme and the existing Start proof. Maintain exact-origin, action, timeout and concurrency checks. Keep landing and assets public and scope the editor's frame permissions and response headers to the editor.
-- Guided writes use validated, finite operations on native content in the isolated runtime. Keep user values as data, use stable field identifiers, serialize conflicting actions, and render user text as text. Show previews from the same WordPress instance. Keep the browser flow functional when third-party storage is restricted.
+- Editing uses native WordPress and Elementor in the isolated runtime. Bagged reads the page list for the customer preview from the same instance. Use the native preview URL for drafts that the current user can edit, and keep them separate from published pages.
 - Prefer a first-party IndexedDB snapshot with a release version, one copy and a hard size budget. Use the pinned Playground import/export helpers and verify route and attachment URL remapping across scopes. Save explicitly after native edits. Keep any previous saved copy until a replacement succeeds. If restoration fails, provide a fresh-copy path and a clear reset. Do not add a server persistence endpoint.
 - Package the existing food photography with the minimum set needed by each entry point. Serve fonts and artwork locally. Keep progress tied to real runtime milestones and provide separate empty, error, retry and successful save states.
 

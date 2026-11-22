@@ -2,7 +2,7 @@
 
 ![Bagged restaurant builder with the interactive menu demo and sample Bakery](docs/assets/bagged-readme-cover.png)
 
-Build a restaurant website with WordPress. Start with the fictional Bakery, change the menu or a photo, and preview your own copy. Open native WordPress and Elementor to edit the story, add pages, arrange the navigation or publish a Special. Save your work to this browser to resume later.
+Build a restaurant website with WordPress. Start with the fictional Bakery or an empty site. Use the sidebar to open native WordPress and Elementor for design, pages, media, navigation, menus and Specials. Preview published pages and private drafts at Full, Tablet and Phone widths. Save your work to this browser to resume later.
 
 The sample site is a static WordPress export. Each visitor gets an isolated Playground copy for editing.
 

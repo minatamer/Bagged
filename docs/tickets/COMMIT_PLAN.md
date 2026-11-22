@@ -85,3 +85,12 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | [BAG-037](BAG-037-workspace-acceptance-fixes.md) | `BAG-037 Preserve WordPress edits during preview and save`. Stage `playground/guide.mjs`, `playground/storage.mjs`, and `tools/workspace.php`. |
 | [BAG-038](BAG-038-storefront-acceptance-fixes.md) | `BAG-038 Improve storefront media recovery and keyboard navigation`. Stage `wp-content/themes/food-site/assets/motion.js` and `wp-content/themes/food-site/assets/motion.css`. |
 | BAG-037–038 records | `BAG-038 Record manual-review acceptance`. Stage both tickets, the ticket index, this plan, `docs/PORTFOLIO_HANDOFF.md`, and `docs/validation/BAG-037-038.md`. |
+
+## WordPress-first workspace
+
+| Ticket | Planned commit |
+| --- | --- |
+| BAG-040 | `BAG-040 Add native WordPress layout choices`. Stage `wp-content/themes/food-site/design.php` and `wp-content/themes/food-site/assets/design.css` first. |
+| BAG-039 | `BAG-039 Build a full-height demo workspace`. Stage `playground/index.html`, `playground/guide.css`, `playground/onboarding.css`, `playground/guide.mjs`, `playground/workspace.mjs` and `playground/workspace-tour.mjs`. Keep the sidebar markup, runtime and native shortcuts together. |
+| BAG-041 | `BAG-041 Preview private WordPress drafts`. Stage `tools/workspace.php` and `tools/verify.mjs`. The read-only page state provides draft rows to the new picker and retires the old mutation routes. |
+| BAG-039–041 records | `BAG-041 Record workspace redesign and validation`. Stage the three tickets, their index, this plan, `README.md`, `docs/LOCAL_WORKFLOW.md`, `docs/REDESIGN.md`, the review evidence and the build progress record. |

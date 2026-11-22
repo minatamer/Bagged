@@ -1204,7 +1204,7 @@ Local ticket commits are authorized by the owner's later instruction on November
 ## Build command progress
 
 Current phase: **local workflow finished**
-Next action: BAG-035 and BAG-036 are locally verified on release c78447f416bf46f0. The owner can review the design picker and native page workflow at http://localhost:46235/demo/.
+Next action: BAG-039 through BAG-041 are locally verified. Release 5b783278484524b0 removes the permanent editor and preview canvas headings and the startup confirmation strip. Review at http://localhost:46235/demo/.
 Active ticket: none
 Phase prompts: delegated during AFK
 Local commits approved: no
@@ -1310,6 +1310,10 @@ Provisional owner reviews: 04-decisions, 05-tickets, 09-visual-review, 10b-secur
   Reason: Restaurant builder research supports a visual layout choice and global style controls. The existing WordPress theme and page editors already own the content and navigation.
   Consequence / reversibility: Switching design preserves native content and the public sample, and private settings save with the WordPress database. The owner can review the three visual directions locally.
   Owner review requested on return: yes. Evidence: docs/STOREFRONT_DESIGN_RESEARCH.md, docs/tickets/BAG-035-storefront-design.md, docs/tickets/BAG-036-page-templates-and-design-workspace.md
+- **AFK-0025** (AFK-SESSION-001, 2026-11-22T09:46:13+00:00, 07-build): Use the Bagged sidebar as navigation into native WordPress and Elementor, and let WordPress supply the private, draft and published preview paths.
+  Reason: The manual review showed that the pane was too small and overlay editing forms obscured the real WordPress workflow.
+  Consequence / reversibility: The Bakery begins in customer preview. Scratch begins in WordPress. Both use one private instance, retain device previews, and keep WordPress as the authoring surface.
+  Owner review requested on return: yes. Evidence: docs/tickets/BAG-039-workspace-navigation.md, docs/tickets/BAG-040-wordpress-owned-editing.md, docs/tickets/BAG-041-live-draft-preview.md
 
 - [x] 01-docs — Documentation (complete)
 - [x] 02-flow — Core flow (complete)
@@ -1332,7 +1336,7 @@ This checklist records local work. Human approvals and unresolved external check
   "schema_version": 3,
   "repo_root": "C:\\Users\\minat\\Work\\Bagged",
   "main_document": "docs/WORDPRESS_DEMO.md",
-  "updated_at": "2026-11-21T22:05:15+00:00",
+  "updated_at": "2026-11-22T10:07:25+00:00",
   "context": {
     "PROJECT_NAME": {
       "value": "Bagged is the reusable starter, repository and portfolio name. The public example is a generic fictional bakery with the plain text label Bakery and the sample logo unset.",
@@ -1793,6 +1797,21 @@ This checklist records local work. Human approvals and unresolved external check
           "docs/tickets/BAG-035-storefront-design.md",
           "docs/tickets/BAG-036-page-templates-and-design-workspace.md"
         ]
+      },
+      {
+        "id": "AFK-0025",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-22T09:46:13+00:00",
+        "phase": "07-build",
+        "choice": "Use the Bagged sidebar as navigation into native WordPress and Elementor, and let WordPress supply the private, draft and published preview paths.",
+        "rationale": "The manual review showed that the pane was too small and overlay editing forms obscured the real WordPress workflow.",
+        "consequence": "The Bakery begins in customer preview. Scratch begins in WordPress. Both use one private instance, retain device previews, and keep WordPress as the authoring surface.",
+        "review_needed": true,
+        "evidence": [
+          "docs/tickets/BAG-039-workspace-navigation.md",
+          "docs/tickets/BAG-040-wordpress-owned-editing.md",
+          "docs/tickets/BAG-041-live-draft-preview.md"
+        ]
       }
     ]
   },
@@ -1803,7 +1822,7 @@ This checklist records local work. Human approvals and unresolved external check
     "approval_source": null
   },
   "active_ticket": null,
-  "next_action": "BAG-035 and BAG-036 are locally verified on release c78447f416bf46f0. The owner can review the design picker and native page workflow at http://localhost:46235/demo/.",
+  "next_action": "BAG-039 through BAG-041 are locally verified. Release 5b783278484524b0 removes the permanent editor and preview canvas headings and the startup confirmation strip. Review at http://localhost:46235/demo/.",
   "phases": [
     {
       "id": "01-docs",
