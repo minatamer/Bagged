@@ -1,5 +1,5 @@
 import { clearCopy, copyRevision, InvalidSavedCopy, loadCopy, readCopyRevision, saveCopy, SavedCopyConflict } from './storage.mjs';
-import { askWordPress, nativeScreen, parsePrice, uploadPhoto, WorkspaceMessage } from './workspace.mjs';
+import { askWordPress, nativeScreen, WorkspaceMessage } from './workspace.mjs';
 import { createWorkspaceTour } from './workspace-tour.mjs';
 
 const byId = id => document.getElementById(id);
@@ -18,7 +18,9 @@ const workspace = byId('workspace');
 const previewPanel = byId('preview-panel');
 const previewLoading = byId('preview-loading');
 const previewLoadingTitle = byId('preview-loading-title');
-const phoneLayout = matchMedia('(max-width: 1080px)');
+const phoneLayout = matchMedia('(max-width: 820px)');
+const navigation = byId('workspace-nav');
+const navigationToggle = byId('toggle-navigation');
 const progress = byId('progress');
 const progressCount = byId('progress-count');
 const startupScene = byId('startup-scene');
@@ -28,15 +30,9 @@ const saveDialog = byId('confirm-save');
 const notice = byId('editor-notice');
 const launchPanel = byId('stage-message');
 const pageSelect = byId('preview-page');
-const itemSelect = byId('menu-item');
-const priceField = byId('price');
-const designForm = byId('design-form');
-const designFields = ['layout', 'palette', 'type', 'header'];
-const templateForm = byId('page-template');
 const sizeButtons = [...document.querySelectorAll('button[data-size]')];
-const panelButtons = [...workspace.querySelectorAll('button[data-phone-view]')];
 const nativeButtons = [...document.querySelectorAll('[data-native]')];
-const liveControls = [...document.querySelectorAll('#workspace button, #workspace select, #workspace input, #copy-tools button')];
+const liveControls = [...workspace.querySelectorAll('button, select')];
 const local = document.body.dataset.local === 'yes';
 const sitekey = document.body.dataset.sitekey;
 const launchButtons = [startButton, freshButton, scratchButton, clearButton];
@@ -50,9 +46,8 @@ let hasStorage = false;
 let offeredSaved = true;
 let resetting = false;
 let checkingStorage = true;
-let previewAccent;
 let lastChoice;
-const tour = createWorkspaceTour({ onPanel: showPhoneView });
+const tour = createWorkspaceTour({ onPanel: () => setNavigation(true) });
 
 function timed(operation, signal, milliseconds) {
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(milliseconds)]);
@@ -79,7 +74,7 @@ function setStage(title, detail, options = {}) {
   startButton.hidden = pending || !(options.retry || options.resume);
   startButton.textContent = options.retry ? 'Try again ↗' : 'Resume saved copy ↗';
   cancelButton.hidden = !pending;
-  starterOptions.hidden = pending && lastChoice === 'resume';
+  starterOptions.hidden = pending;
   for (const button of launchButtons) button.disabled = pending || checkingStorage || resetting;
   clearButton.hidden = pending || !(saved || savedInvalid);
   fallback.hidden = !options.fallback;
@@ -108,19 +103,12 @@ function retire() {
   previewLoading.hidden = true;
   runtime.dataset.size = 'full';
   for (const button of sizeButtons) button.setAttribute('aria-pressed', String(button.dataset.size === 'full'));
+  for (const button of nativeButtons) button.removeAttribute('aria-current');
   byId('copy-tools').hidden = true;
   workspace.hidden = true;
-  showPhoneView('edit');
-  byId('native-tools').open = false;
-  previewAccent?.cancel();
+  setNavigation(false);
   launchPanel.hidden = false;
   notice.hidden = true;
-  designForm.reset();
-  templateForm.reset();
-  byId('photo-edit').reset();
-  byId('design-feedback').hidden = true;
-  byId('price-feedback').hidden = true;
-  byId('photo-feedback').hidden = true;
 }
 
 function welcome(focus = false, message = '', choice = '') {
@@ -191,69 +179,41 @@ async function proof(launch) {
   return timed(token, signal, 90_000);
 }
 
-function showPrice() {
-  const item = active?.content?.items.find(item => item.id === itemSelect.value);
-  priceField.setCustomValidity('');
-  priceField.value = item ? parsePrice(item.price) : '';
-}
-
 function setBusy(launch, busy) {
   launch.busy = busy;
   runtime.inert = busy;
   runtime.setAttribute('aria-busy', String(busy));
-  for (const control of liveControls) control.disabled = busy;
-  if (!busy && !launch.content.items.length) {
-    itemSelect.disabled = priceField.disabled = byId('save-price').disabled = true;
+  for (const control of liveControls) {
+    if (control !== navigationToggle) control.disabled = busy;
   }
-}
-
-function reflectDesign(design) {
-  for (const field of designFields) {
-    if (typeof design?.[field] === 'string') designForm.elements.namedItem(field).value = design[field];
-  }
-}
-
-function selectedDesign() {
-  const values = new FormData(designForm);
-  return Object.fromEntries(designFields.map(field => [field, values.get(field)]));
-}
-
-async function reconcileDesign(launch, design, signal) {
-  const latest = await askWordPress(launch.client, 'state');
-  signal.throwIfAborted();
-  const previous = launch.content.design;
-  launch.content = latest;
-  refreshControls(launch);
-  return Object.fromEntries(designFields.map(field =>
-    [field, design[field] === previous[field] ? latest.design[field] : design[field]]));
 }
 
 function refreshControls(launch) {
-  const scratch = launch.starter === 'scratch';
-  for (const control of bakeryControls) control.hidden = scratch;
-  const hasStarterHome = !scratch && Boolean(launch.content.pages.home);
-  byId('photo-edit').hidden = !hasStarterHome;
-  document.querySelector('[data-native="home"]').closest('li').hidden = !hasStarterHome;
-  byId('edit-title').textContent = scratch ? 'Build your site' : 'Edit your site';
-  reflectDesign(launch.content.design);
-  const previousPage = launch.previewPath;
-  pageSelect.replaceChildren(...launch.content.previewPages.map(page => new Option(page.label, page.path)));
-  const options = Array.from(pageSelect.options);
-  launch.previewPath = options.some(option => option.value === previousPage) ? previousPage : options[0]?.value || '/';
-  pageSelect.value = launch.previewPath;
-  const old = itemSelect.value;
-  const items = launch.content.items;
-  itemSelect.replaceChildren(...items.map(item => new Option(item.label, item.id)));
-  if (items.length) {
-    itemSelect.value = items.find(item => item.id === old)?.id ||
-      items.find(item => item.label === 'Citrus Morning Bun')?.id || items[0].id;
-    byId('price-feedback').hidden = true;
-  } else {
-    itemSelect.add(new Option('No editable prices', ''));
-    showMessage(byId('price-feedback'), 'Open Menu in Elementor to restore an editable row.', 'error');
+  for (const control of bakeryControls) {
+    const key = control.querySelector('[data-native]')?.dataset.native;
+    control.hidden = launch.starter === 'scratch' ||
+      (['home', 'menu', 'about'].includes(key) && !launch.content.pages[key]);
   }
-  itemSelect.disabled = priceField.disabled = byId('save-price').disabled = launch.busy || !items.length;
-  showPrice();
+  const pages = launch.content.previewPages;
+  const previous = pages.find(page => page.path === launch.previewPath) ||
+    (launch.previewId && pages.find(page => page.id === launch.previewId));
+  pageSelect.replaceChildren();
+  for (const [label, draft] of [['Published pages', false], ['Draft pages', true]]) {
+    const group = document.createElement('optgroup');
+    group.label = label;
+    for (const page of pages) {
+      if (Boolean(page.draft) === draft) group.append(new Option(page.label, page.path));
+    }
+    if (group.children.length) pageSelect.append(group);
+  }
+  setPreviewPage(launch, previous?.path || '/');
+}
+
+function setPreviewPage(launch, path) {
+  const page = launch.content.previewPages.find(item => item.path === path);
+  launch.previewPath = path;
+  launch.previewId = page?.id;
+  pageSelect.value = path;
 }
 
 function showMode(launch, mode) {
@@ -262,6 +222,8 @@ function showMode(launch, mode) {
   byId('view-site').setAttribute('aria-pressed', String(mode === 'customer'));
   byId('dashboard').setAttribute('aria-pressed', String(mode === 'admin'));
   byId('preview-tools').hidden = mode === 'admin';
+  byId('preview-draft').hidden = mode === 'admin' ||
+    !launch.content.previewPages.find(page => page.path === launch.previewPath)?.draft;
   runtime.dataset.size = mode === 'admin' ? 'full' : launch.size;
 }
 
@@ -274,21 +236,11 @@ async function goTo(launch, path, mode, signal = launch.abort.signal) {
     await timed(launch.client.goTo(path), signal, 22_000);
     if (active !== launch) return;
     if (mode === 'customer') {
-      launch.previewPath = path;
-      pageSelect.value = path;
+      setPreviewPage(launch, path);
     }
     showMode(launch, mode);
   } finally {
     if (active === launch) previewLoading.hidden = true;
-  }
-}
-
-async function previewSavedChange(launch, path, signal, recoveryMessage) {
-  launch.previewPath = path;
-  try {
-    await goTo(launch, path, 'customer', signal);
-  } catch {
-    throw new WorkspaceMessage(recoveryMessage);
   }
 }
 
@@ -360,8 +312,12 @@ async function mount(launch, configuration, savedCopy) {
   launch.content = await askWordPress(client, 'state');
   if (active !== launch) return;
   launch.starter = launch.content.starter;
-  launch.previewPath = launch.starter === 'bakery' ? launch.content.pages.menu?.path || '/' : '/';
-  await goTo(launch, launch.previewPath, 'customer');
+  launch.previewPath = '/';
+  if (launch.starter === 'scratch' && !savedCopy) {
+    await goTo(launch, nativeScreen(launch.content, 'dashboard'), 'admin');
+  } else {
+    await goTo(launch, '/', 'customer');
+  }
 }
 
 async function start(choice) {
@@ -404,11 +360,8 @@ async function start(choice) {
     byId('copy-tools').hidden = false;
     workspace.hidden = false;
     setBusy(launch, false);
-    showMessage(notice, savedCopy ? 'Your saved edits are open.'
-      : launch.starter === 'scratch' ? 'Your blank WordPress site is ready.' : 'Your WordPress copy of the Bakery is ready.', 'success');
     if (!savedCopy) tour.welcome(launch.starter);
-    else if (phoneLayout.matches) showPhoneView('edit', true);
-    else byId('edit-title').focus({ preventScroll: true });
+    else byId('preview-title').focus({ preventScroll: true });
   } catch {
     if (active !== launch) return;
     if (launch.restoring) {
@@ -451,41 +404,25 @@ async function update(label, operation, failure, feedback = notice, options = {}
   }
 }
 
-function showPhoneView(view, focus = false) {
-  workspace.dataset.phoneView = view;
-  for (const button of panelButtons) button.setAttribute('aria-pressed', String(button.dataset.phoneView === view));
-  if (!phoneLayout.matches || !focus) return;
-  const title = byId(view === 'edit' ? 'edit-title' : 'preview-title');
-  const switcher = workspace.querySelector('.workspace-switch');
-  const position = title.getBoundingClientRect();
-  if (position.top < switcher.getBoundingClientRect().bottom || position.bottom > window.innerHeight) {
-    title.dispatchEvent(new Event('bagged:scroll-to', { bubbles: true }));
-    return;
+function setNavigation(open, focus = false) {
+  open = phoneLayout.matches && open;
+  workspace.dataset.navigation = open ? 'open' : 'closed';
+  navigationToggle.setAttribute('aria-expanded', String(open));
+  navigation.inert = phoneLayout.matches && !open;
+  previewPanel.inert = open;
+  if (focus) (open ? byId('edit-title') : navigationToggle).focus({ preventScroll: true });
+}
+
+navigationToggle.addEventListener('click', () => setNavigation(workspace.dataset.navigation !== 'open', true));
+byId('workspace-scrim').addEventListener('click', () => setNavigation(false, true));
+workspace.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && workspace.dataset.navigation === 'open') {
+    event.preventDefault();
+    setNavigation(false, true);
   }
-  title.focus({ preventScroll: true });
-}
-
-function revealUpdate() {
-  if (phoneLayout.matches) showPhoneView('preview', true);
-  previewAccent?.cancel();
-  previewAccent = previewPanel.querySelector('.preview-head').animate(
-    [{ backgroundColor: '#fff1c9' }, { backgroundColor: 'transparent' }],
-    { duration: 620, easing: 'ease-out' },
-  );
-}
-
-for (const button of panelButtons) {
-  button.addEventListener('click', () => {
-    showPhoneView(button.dataset.phoneView, true);
-    if (button.dataset.phoneView === 'edit' && active?.mode === 'admin') {
-      const design = selectedDesign();
-      update('Checking your WordPress design…', async (launch, signal) => {
-        reflectDesign(await reconcileDesign(launch, design, signal));
-        notice.hidden = true;
-      }, 'The WordPress design could not refresh. Your choices are still here.', notice, { keepOpen: true });
-    }
-  });
-}
+});
+phoneLayout.addEventListener('change', () => setNavigation(false));
+setNavigation(false);
 
 startButton.addEventListener('click', () => start(launchPanel.dataset.state === 'error' ? lastChoice : 'resume'));
 freshButton.addEventListener('click', () => start('bakery'));
@@ -497,111 +434,18 @@ cancelButton.addEventListener('click', () => {
 byId('replay-tour').addEventListener('click', () => {
   if (active?.content && !active.busy) tour.replay(active.starter);
 });
-itemSelect.addEventListener('change', showPrice);
-priceField.addEventListener('input', () => priceField.setCustomValidity(''));
-
-designForm.addEventListener('submit', event => {
-  event.preventDefault();
-  const design = selectedDesign();
-  const feedback = byId('design-feedback');
-  update('Saving your design in WordPress…', async (launch, signal) => {
-    const nextDesign = launch.mode === 'admin' ? await reconcileDesign(launch, design, signal) : design;
-    reflectDesign(nextDesign);
-    const savedDesign = await askWordPress(launch.client, 'design', { design: nextDesign });
-    signal.throwIfAborted();
-    if (active !== launch) return;
-    launch.content.design = savedDesign;
-    reflectDesign(savedDesign);
-    await previewSavedChange(launch, '/', signal, 'Your design was saved. Open Preview my site to try again.');
-    if (active !== launch) return;
-    showMessage(feedback, 'Design applied.', 'success');
-    showMessage(notice, 'Your design is now on the Home preview.', 'success');
-    revealUpdate();
-  }, 'The design could not be saved. Your choices are still here.', feedback, { keepOpen: true });
-});
-
-templateForm.addEventListener('submit', event => {
-  event.preventDefault();
-  const template = byId('page-template-choice').value;
-  update('Creating your WordPress draft…', async launch => {
-    const { id } = await askWordPress(launch.client, 'page-template', { template });
-    if (active !== launch) return;
-    if (!Number.isSafeInteger(id) || id <= 0) throw new Error('Invalid draft identity.');
-    try {
-      await openNativePath(launch, `/wp-admin/post.php?post=${id}&action=edit`);
-    } catch {
-      throw new WorkspaceMessage('Your draft is in WordPress. Open Manage pages to continue editing.');
-    }
-    if (active === launch) showMessage(notice, 'Draft ready. Edit it in WordPress, then publish when ready.', 'success');
-  }, 'WordPress could not create this draft. Try again.');
-});
-
-byId('menu-edit').addEventListener('submit', event => {
-  event.preventDefault();
-  const price = parsePrice(priceField.value);
-  if (!price) {
-    priceField.setCustomValidity('Enter an amount like 4.75.');
-    priceField.reportValidity();
-    return;
-  }
-  const id = itemSelect.value;
-  const feedback = byId('price-feedback');
-  update('Saving this price in WordPress…', async (launch, signal) => {
-    const item = await askWordPress(launch.client, 'price', { id, price });
-    signal.throwIfAborted();
-    if (active !== launch) return;
-    const entry = launch.content.items.find(entry => entry.id === item.id);
-    if (entry) entry.price = item.price;
-    showPrice();
-    await previewSavedChange(launch, item.path, signal, 'Your price was saved. Open Preview my site to try again.');
-    if (active !== launch) return;
-    showMessage(feedback, item.label + ' is now ' + item.price + '.', 'success');
-    showMessage(notice, item.label + ' is now ' + item.price + ' on your Menu.', 'success');
-    revealUpdate();
-  }, 'The price or preview could not be updated. Try opening the Menu preview.', feedback, { keepOpen: true });
-});
-
-function changeHomePhoto(readPhoto, alt) {
-  const feedback = byId('photo-feedback');
-  update('Importing the photo into WordPress…', async (launch, signal) => {
-    const file = await readPhoto(signal);
-    if (signal.aborted) throw signal.reason;
-    const result = await uploadPhoto(launch.client, file, alt);
-    signal.throwIfAborted();
-    if (active !== launch) return;
-    byId('photo-edit').reset();
-    await previewSavedChange(launch, result.path, signal, 'Your photo was saved. Open Preview my site to try again.');
-    if (active !== launch) return;
-    showMessage(feedback, 'Photo updated on Home.', 'success');
-    showMessage(notice, 'The new photo is now on Home.', 'success');
-    revealUpdate();
-  }, 'The photo or preview could not be updated. Try opening the Home preview.', feedback, { budget: 65_000, keepOpen: true });
-}
-
-byId('photo-edit').addEventListener('submit', event => {
-  event.preventDefault();
-  const file = byId('photo').files[0];
-  changeHomePhoto(() => file, byId('photo-alt').value.trim());
-});
-
-byId('sample-photo').addEventListener('click', () => {
-  changeHomePhoto(async signal => {
-    const response = await fetch('/landing/pear-and-almond.jpg', { signal });
-    if (!response.ok) throw new WorkspaceMessage('The sample photo could not load. Try again or use your own.');
-    return new File([await response.blob()], 'pastry-counter.jpg', { type: 'image/jpeg' });
-  }, 'Pear and almond pastries on a ceramic plate');
-});
-
-async function openNativePath(launch, path) {
-  if (phoneLayout.matches && workspace.dataset.phoneView !== 'preview') showPhoneView('preview', true);
-  await goTo(launch, path, 'admin');
-}
-
 function openNative(key) {
-  update('Opening WordPress…', async launch => {
-    await openNativePath(launch, nativeScreen(launch.content, key));
-    if (active === launch) notice.hidden = true;
-  }, 'This WordPress screen could not open. Try again.');
+  update('Opening WordPress…', async (launch, signal) => {
+    setNavigation(false, workspace.dataset.navigation === 'open');
+    await goTo(launch, nativeScreen(launch.content, key), 'admin', signal);
+    if (active !== launch) return;
+    for (const button of nativeButtons) {
+      if (button.dataset.native === key) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+    }
+    byId('preview-title').focus({ preventScroll: true });
+    notice.hidden = true;
+  }, 'This WordPress screen could not open. Try again.', notice, { keepOpen: true });
 }
 
 byId('dashboard').addEventListener('click', () => openNative('dashboard'));
@@ -610,15 +454,17 @@ for (const button of nativeButtons) {
 }
 byId('view-site').addEventListener('click', () => {
   update('Opening the customer site…', async (launch, signal) => {
-    if (launch.mode === 'admin') {
-      const content = await askWordPress(launch.client, 'state');
-      signal.throwIfAborted();
-      if (active !== launch) return;
-      launch.content = content;
-      refreshControls(launch);
-    }
+    setNavigation(false, workspace.dataset.navigation === 'open');
+    const content = await askWordPress(launch.client, 'state');
+    signal.throwIfAborted();
+    if (active !== launch) return;
+    launch.content = content;
+    refreshControls(launch);
     await goTo(launch, launch.previewPath, 'customer', signal);
-    if (active === launch) notice.hidden = true;
+    if (active !== launch) return;
+    for (const button of nativeButtons) button.removeAttribute('aria-current');
+    byId('preview-title').focus({ preventScroll: true });
+    notice.hidden = true;
   }, 'This customer page could not open. Try again.', notice, { keepOpen: true });
 });
 pageSelect.addEventListener('change', () => {
@@ -651,6 +497,7 @@ function confirmReplacement(launch, revision) {
 
 function saveCurrentCopy(confirmation) {
   update('Checking the saved copy in this browser…', async (launch, signal) => {
+    if (workspace.dataset.navigation === 'open') setNavigation(false, true);
     try {
       const latest = await readCopyRevision(signal);
       signal.throwIfAborted();

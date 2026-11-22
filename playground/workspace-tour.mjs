@@ -1,40 +1,28 @@
-const sharedSteps = [
-  { panel: 'preview', target: '#view-site', title: 'Check the customer view',
-    detail: 'Preview my site opens the latest pages in your WordPress copy. Follow your navigation to see what a customer sees.' },
-  { target: '#save-copy', title: 'Keep your work',
-    detail: 'Save to this browser keeps your design, pages and photos here. You can resume this copy when you return.' },
-];
+const previewStep = { panel: 'navigation', target: '#view-site', title: 'Preview your site',
+  detail: 'See published pages and saved drafts in your private copy. Try the Full, Tablet or Phone width.' };
 
-const designStep = { panel: 'edit', target: '#design-layout-options', title: 'Choose your storefront design',
-  detail: 'Pick a Home layout, then choose a palette, type and header. Apply design shows your Home preview.',
-  button: 'Choose a layout', focus: '#layout-counter' };
+const designStep = { panel: 'navigation', target: '[data-native="design"]', title: 'Choose your storefront design',
+  detail: 'Choose a layout, colors and type in the WordPress Customizer. Publish there to keep your design.' };
 
-const templateStep = { panel: 'edit', target: '#page-template', title: 'Start a page from a template',
-  detail: 'Choose Home, Catering or Events to open an editable draft in WordPress. Publish it when it’s ready.',
-  button: 'Choose a template', focus: '#page-template-choice' };
+const pageStep = { panel: 'navigation', target: '[data-native="new-page"]', title: 'Create a page in WordPress',
+  detail: 'Start with an editable Home, Catering or Events pattern. Save a draft to preview it in Bagged.' };
+
+const saveStep = { panel: 'navigation', target: '#save-copy', title: 'Keep your work',
+  detail: 'Save to this browser keeps your WordPress pages, design and photos. You can resume this copy later.' };
 
 const stepsByStarter = {
   bakery: [
-    { panel: 'edit', target: '#menu-edit', title: 'Change a menu price',
-      detail: 'Pick a dish, enter a USD price and save. WordPress updates the Menu page in your copy.',
-      button: 'Try a price edit', focus: '#menu-item' },
-    designStep,
-    { panel: 'edit', target: '#native-tools', title: 'Make the site your own',
-      detail: 'Open the Menu in Elementor to change dishes, or use the WordPress tools here to manage pages and publish Specials.',
-      button: 'Open Menu in Elementor', action: '[data-native="menu"]' },
-    templateStep,
-    ...sharedSteps,
+    { panel: 'navigation', target: '#dashboard', title: 'Edit in WordPress',
+      detail: 'WordPress is where you manage the site. The sidebar takes you to the tools for pages, media and navigation.' },
+    pageStep, designStep, previewStep, saveStep,
   ],
   scratch: [
-    { panel: 'edit', target: '#business-tools [data-native="settings"]', title: 'Name your business',
-      detail: 'Set your business name in the WordPress Site Title field and save it. The name appears on your customer site.',
-      button: 'Open site settings', action: '[data-native="settings"]' },
-    templateStep,
-    { panel: 'edit', target: '#business-tools', title: 'Set up your home and navigation',
-      detail: 'Choose a published homepage in Reading settings. Use Arrange site navigation to give customers links to your pages.',
-      button: 'Choose a homepage', action: '[data-native="reading"]' },
-    designStep,
-    ...sharedSteps,
+    { panel: 'navigation', target: '[data-native="settings"]', title: 'Name your business',
+      detail: 'Change the Site Title in WordPress Settings.' },
+    pageStep,
+    { panel: 'navigation', target: '[data-native="reading"]', title: 'Set your homepage',
+      detail: 'Publish your Home page, then select it in Reading. Use Menus to add pages to the site navigation.' },
+    designStep, previewStep, saveStep,
   ],
 };
 
@@ -73,7 +61,6 @@ export function createWorkspaceTour({ onPanel } = {}) {
           <h2 id="workspace-tour-title"></h2>
           <p id="workspace-tour-description"></p>
         </div>
-        <button class="workspace-tour-action button secondary" type="button" hidden></button>
         <div class="workspace-tour-controls">
           <button class="button tertiary" data-tour="back" type="button">Back</button>
           <button class="button tertiary" data-tour="skip" type="button">Skip tour</button>
@@ -91,11 +78,8 @@ export function createWorkspaceTour({ onPanel } = {}) {
   const next = find('[data-tour="next"]');
   const back = find('[data-tour="back"]');
   const skip = find('[data-tour="skip"]');
-  const action = find('.workspace-tour-action');
   const count = find('.workspace-tour-count');
-  const replayButton = document.querySelector('#replay-tour');
-  const replayText = replayButton?.textContent;
-  let starter, steps, index, opener, anchor, paused;
+  let steps, index, opener, anchor;
   let animations = [];
   let version = 0;
   let reflow = 0;
@@ -187,8 +171,17 @@ export function createWorkspaceTour({ onPanel } = {}) {
     if (!target) return Promise.resolve();
     const first = target.getBoundingClientRect();
     const view = viewport();
-    if (first.top >= view.top + 10 && first.bottom <= view.bottom - 10) return Promise.resolve();
-    target.dispatchEvent(new CustomEvent('bagged:scroll-to', { bubbles: true, detail: { block: 'center', focus: false } }));
+    const rail = target.closest('.workspace-nav-content');
+    const bounds = rail?.getBoundingClientRect() || view;
+    if (first.top >= bounds.top + 10 && first.bottom <= bounds.bottom - 10) return Promise.resolve();
+    if (rail) {
+      rail.scrollTo({
+        top: rail.scrollTop + first.top + first.height / 2 - (bounds.top + bounds.bottom) / 2,
+        behavior: 'smooth',
+      });
+    } else {
+      target.dispatchEvent(new CustomEvent('bagged:scroll-to', { bubbles: true, detail: { block: 'center', focus: false } }));
+    }
     return new Promise(resolve => {
       const started = performance.now();
       let previous = first.top;
@@ -207,22 +200,18 @@ export function createWorkspaceTour({ onPanel } = {}) {
     });
   }
 
-  async function stepTo(stepIndex, first = false) {
+  async function stepTo(stepIndex) {
     if (moving) return;
     const visit = ++version;
     moving = true;
-    back.disabled = next.disabled = action.disabled = true;
-    if (!first) await fade(1, 0, 140);
+    back.disabled = next.disabled = true;
+    await fade(1, 0, 140);
     if (visit !== version) return;
 
     index = stepIndex;
     const step = steps[index];
     if (step.panel) onPanel?.(step.panel);
-    let target = document.querySelector(step.target);
-    target?.closest('details')?.setAttribute('open', '');
-    if ((!target || !target.getClientRects().length) && step.panel === 'preview') {
-      target = document.querySelector('button[data-phone-view="preview"]');
-    }
+    const target = document.querySelector(step.target);
     anchor = target?.getClientRects().length ? target : null;
     dialog.dataset.tourView = 'step';
     count.hidden = back.hidden = false;
@@ -230,8 +219,6 @@ export function createWorkspaceTour({ onPanel } = {}) {
     find('#workspace-tour-title').textContent = step.title;
     find('#workspace-tour-description').textContent = step.detail;
     next.textContent = index + 1 === steps.length ? 'Done' : 'Next';
-    action.hidden = !step.button || !anchor;
-    action.textContent = step.button || '';
     await targetSettled(anchor, visit);
     if (visit !== version) return;
     place();
@@ -239,7 +226,7 @@ export function createWorkspaceTour({ onPanel } = {}) {
     if (visit !== version) return;
     moving = false;
     back.disabled = index === 0;
-    next.disabled = action.disabled = false;
+    next.disabled = false;
     next.focus({ preventScroll: true });
   }
 
@@ -258,19 +245,19 @@ export function createWorkspaceTour({ onPanel } = {}) {
     if (restoreFocus) {
       const editTitle = document.querySelector('#edit-title');
       const visible = target => target && target !== document.body && target.getClientRects().length;
-      const target = visible(opener) ? opener : visible(editTitle) ? editTitle : replayButton;
+      const target = visible(opener) ? opener : visible(editTitle) ? editTitle : document.querySelector('#preview-title');
       target?.focus();
     }
   }
 
-  function open(selected, resume = null) {
+  function open(selected) {
     if (dialog.open) return;
-    starter = selected === 'scratch' ? 'scratch' : 'bakery';
+    const starter = selected === 'scratch' ? 'scratch' : 'bakery';
     steps = stepsByStarter[starter];
     index = -1;
     opener = document.activeElement;
     dialog.dataset.tourView = 'welcome';
-    count.hidden = back.hidden = action.hidden = true;
+    count.hidden = back.hidden = true;
     next.disabled = false;
     find('#workspace-tour-title').textContent = starter === 'scratch' ? 'Make it your business' : 'Make the Bakery yours';
     find('#workspace-tour-description').textContent = starter === 'scratch'
@@ -281,41 +268,17 @@ export function createWorkspaceTour({ onPanel } = {}) {
     observer.observe(card);
     for (const [event, target] of viewportEvents) target?.addEventListener(event, queuePlace, { capture: true, passive: true });
     place(null);
-    if (resume !== null) {
-      scene.style.opacity = '0';
-      stepTo(resume, true);
-    }
-    else { fade(0, 1, 200); next.focus({ preventScroll: true }); }
-  }
-
-  function clearPause() {
-    paused = null;
-    if (replayButton && replayText) replayButton.textContent = replayText;
+    fade(0, 1, 200);
+    next.focus({ preventScroll: true });
   }
 
   next.addEventListener('click', () => index + 1 === steps.length ? finish() : stepTo(index + 1));
   back.addEventListener('click', () => { if (index > 0) stepTo(index - 1); });
   skip.addEventListener('click', () => finish());
   dialog.addEventListener('cancel', event => { event.preventDefault(); finish(); });
-  action.addEventListener('click', () => {
-    const step = steps[index];
-    const target = document.querySelector(step.action || step.focus);
-    if (!target || target.disabled) return;
-    paused = { starter, index: Math.min(index + 1, steps.length - 1) };
-    if (replayButton) replayButton.textContent = 'Resume tour';
-    finish(false);
-    target.closest('details')?.setAttribute('open', '');
-    target.focus();
-    if (step.action) target.click();
-  });
-
   return {
-    welcome(selected) { clearPause(); open(selected); },
-    replay(selected) {
-      const resume = paused?.starter === selected ? paused.index : null;
-      clearPause();
-      open(selected, resume);
-    },
-    reset() { clearPause(); finish(false); },
+    welcome: open,
+    replay: open,
+    reset() { finish(false); },
   };
 }

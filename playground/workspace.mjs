@@ -1,15 +1,13 @@
 const scriptPath = '/bagged-layouts/workspace.php';
-const photoPath = '/tmp/bagged-workspace-image';
 const encoder = new TextEncoder();
-export const maximumPhotoBytes = 4 * 1024 * 1024;
 export class WorkspaceMessage extends Error {}
 
-export async function askWordPress(client, action, fields = {}) {
+export async function askWordPress(client, action) {
   const response = await client.run({
     scriptPath,
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: encoder.encode(JSON.stringify({ action, ...fields })),
+    body: encoder.encode(JSON.stringify({ action })),
     usePrimaryPhp: true,
   });
   if (response.exitCode !== 0) throw new Error('WordPress could not complete this action.');
@@ -24,18 +22,6 @@ export async function askWordPress(client, action, fields = {}) {
   return result.data;
 }
 
-export async function uploadPhoto(client, file, alt) {
-  if (!file?.size || file.size > maximumPhotoBytes || !/\.(?:jpe?g|png|webp)$/i.test(file.name)) {
-    throw new WorkspaceMessage('Choose a JPG, PNG, or WebP photo up to 4 MB.');
-  }
-  try {
-    await client.writeFile(photoPath, new Uint8Array(await file.arrayBuffer()));
-    return await askWordPress(client, 'photo', { name: Array.from(file.name).slice(-45).join(''), alt });
-  } finally {
-    if (await client.fileExists(photoPath)) await client.unlink(photoPath);
-  }
-}
-
 const standardScreens = {
   dashboard: '/wp-admin/',
   pages: '/wp-admin/edit.php?post_type=page',
@@ -45,6 +31,7 @@ const standardScreens = {
   specials: '/wp-admin/edit.php?post_type=food_special',
   media: '/wp-admin/upload.php',
   branding: '/wp-admin/customize.php?autofocus%5Bsection%5D=title_tagline',
+  design: '/wp-admin/customize.php?autofocus%5Bsection%5D=bagged_storefront',
   settings: '/wp-admin/options-general.php',
 };
 
@@ -54,9 +41,4 @@ export function nativeScreen(content, key) {
   if (!page) throw new WorkspaceMessage('This starter page is missing. Open Manage pages to restore it.');
   const action = key === 'about' ? 'edit' : 'elementor';
   return '/wp-admin/post.php?post=' + page.id + '&action=' + action;
-}
-
-export function parsePrice(value) {
-  const price = value.trim().replace(/^(?:US\$|\$)\s*/i, '');
-  return /^\d{1,5}(?:\.\d{1,2})?$/.test(price) ? price : '';
 }
