@@ -31,8 +31,8 @@
           <div class="launch-stage-copy">
             <h2 id="status" tabindex="-1">Choose a starting point.</h2>
             <p id="status-detail" role="status" aria-live="polite">Open a private WordPress copy in this browser.</p>
-            <div class="launch-progress">
-              <progress id="progress" aria-label="WordPress startup" hidden></progress>
+            <div id="progress-row" class="launch-progress" hidden>
+              <progress id="progress" aria-labelledby="status"></progress>
               <span id="progress-count" aria-hidden="true" hidden></span>
             </div>
             <div id="challenge"></div>

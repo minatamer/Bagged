@@ -21,6 +21,7 @@ const previewLoadingTitle = byId('preview-loading-title');
 const phoneLayout = matchMedia('(max-width: 820px)');
 const navigation = byId('workspace-nav');
 const navigationToggle = byId('toggle-navigation');
+const progressRow = byId('progress-row');
 const progress = byId('progress');
 const progressCount = byId('progress-count');
 const startupScene = byId('startup-scene');
@@ -66,10 +67,11 @@ function setStage(title, detail, options = {}) {
   launchPanel.dataset.choice = options.choice || (pending ? lastChoice : '') || '';
   byId('status').textContent = title;
   byId('status-detail').textContent = detail;
-  progress.hidden = !pending;
+  progressRow.hidden = !pending;
   progressCount.hidden = true;
   startupScene.hidden = !pending;
   progress.removeAttribute('value');
+  progress.removeAttribute('max');
   progress.removeAttribute('aria-valuetext');
   startButton.hidden = pending || !(options.retry || options.resume);
   startButton.textContent = options.retry ? 'Try again ↗' : 'Resume saved copy ↗';
@@ -278,6 +280,12 @@ async function mount(launch, configuration, savedCopy) {
   const remainingSetupSteps = (recipe.steps || []).flatMap(step =>
     typeof step?.step === 'string' ? [step.step] : []);
   const steps = remainingSetupSteps.length;
+  let openingWorkspace = false;
+  function showOpeningWorkspace() {
+    if (active !== launch || openingWorkspace) return;
+    openingWorkspace = true;
+    setStage('Opening your workspace', 'Connecting the editor and preparing your customer preview.', { pending: true });
+  }
   const client = await sdk.startPlaygroundWeb({
     iframe: frame,
     remoteUrl: 'https://playground.wordpress.net/remote.html',
@@ -285,7 +293,7 @@ async function mount(launch, configuration, savedCopy) {
     disableProgressBar: true,
     blueprint: recipe,
     onClientConnected() {
-      if (active === launch) {
+      if (active === launch && !openingWorkspace) {
         byId('status-detail').textContent = savedCopy
           ? 'WordPress is connected. Applying your saved copy.'
           : launch.starter === 'scratch' ? 'WordPress is connected. Preparing your blank site.'
@@ -293,15 +301,19 @@ async function mount(launch, configuration, savedCopy) {
       }
     },
     onBlueprintStepCompleted(_result, step) {
-      if (active !== launch) return;
+      if (active !== launch || openingWorkspace) return;
       const completedIndex = remainingSetupSteps.indexOf(step?.step);
       if (completedIndex === -1) return;
       remainingSetupSteps.splice(completedIndex, 1);
+      if (!remainingSetupSteps.length) {
+        showOpeningWorkspace();
+        return;
+      }
+      const completed = steps - remainingSetupSteps.length;
       progress.max = steps;
-      progress.value = steps - remainingSetupSteps.length;
-      const count = `${progress.value} of ${steps} setup steps complete`;
-      progress.setAttribute('aria-valuetext', count);
-      progressCount.textContent = count;
+      progress.value = completed;
+      progress.setAttribute('aria-valuetext', `${completed} of ${steps} setup steps complete`);
+      progressCount.textContent = `${completed} / ${steps} steps`;
       progressCount.hidden = false;
     },
   });
@@ -309,7 +321,7 @@ async function mount(launch, configuration, savedCopy) {
   if (active !== launch) return;
   launch.sdk = sdk;
   launch.client = client;
-  setStage('Opening your workspace', 'Connecting the editor and preparing your customer preview.', { pending: true });
+  showOpeningWorkspace();
   launch.content = await askWordPress(client, 'state');
   if (active !== launch) return;
   launch.starter = launch.content.starter;

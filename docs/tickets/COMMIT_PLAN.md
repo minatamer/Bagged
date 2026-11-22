@@ -123,3 +123,9 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | --- | --- |
 | BAG-046 plan | `BAG-046 Record the Elementor tour request`. Stage the ticket, index, and this plan. |
 | BAG-046 | `BAG-046 Teach a first Elementor edit in the tour`. Stage both Elementor tour flows in `playground/workspace-tour.mjs`, the ticket, shared evidence in `docs/validation/BAG-042-046.md`, `docs/LOCAL_WORKFLOW.md`, the canonical build progress record, the ticket index, and this file-level plan. |
+
+## WordPress startup progress
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-047](BAG-047-startup-progress-handoff.md) | `BAG-047 Refine WordPress startup progress`. Stage `playground/index.html`, `playground/guide.css`, `playground/onboarding.css`, `playground/guide.mjs`, the ticket, the ticket index, and this plan. |

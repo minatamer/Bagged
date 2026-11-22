@@ -24,15 +24,25 @@
 }
 
 #status-detail { min-height: 1.5em; max-width: 60ch; font-size: .94rem; }
-.launch-progress { min-height: 2.15rem; margin-top: .38rem; }
+.launch-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem;
+  align-items: center;
+  gap: .65rem;
+  width: min(20rem, 100%);
+  min-height: 1.75rem;
+  margin-top: .65rem;
+}
 .launch-progress progress {
   display: block;
   appearance: none;
+  width: 100%;
   height: .48rem;
   border: 0;
   border-radius: 999px;
   overflow: hidden;
   background: #ffffff36;
+  accent-color: var(--gold);
 }
 .launch-progress progress::-webkit-progress-bar { background: transparent; }
 .launch-progress progress[value]::-webkit-progress-value { border-radius: inherit; background: var(--gold); }
@@ -43,8 +53,21 @@
   background-size: 43% 100%;
   animation: waiting-track 1.35s ease-in-out infinite;
 }
-#progress-count { display: block; margin-top: .28rem; color: var(--card); font-size: .75rem; }
+#progress-count {
+  justify-self: start;
+  padding: .29rem .55rem;
+  border: 1px solid #ffffff40;
+  border-radius: 999px;
+  background: #14265e55;
+  color: var(--gold);
+  font-size: .75rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+}
 .launch-actions:has(> :not([hidden])) { margin-top: .3rem; }
+.launch[data-state="busy"] .launch-actions { margin-top: .75rem; }
 
 .startup-scene {
   position: absolute;
