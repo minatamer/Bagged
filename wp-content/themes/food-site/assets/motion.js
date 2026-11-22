@@ -1,15 +1,52 @@
 (() => {
+  if (document.body.classList.contains('elementor-editor-active')) return;
+
+  for (const menu of document.querySelectorAll('details.site-nav-disclosure')) {
+    const summary = menu.querySelector('summary');
+    if (!summary) continue;
+    menu.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !menu.open) return;
+      event.preventDefault();
+      menu.open = false;
+      summary.focus({ preventScroll: true });
+    });
+  }
+
   const content = document.querySelector('#content');
-  if (!content || !('IntersectionObserver' in window) ||
-      document.body.classList.contains('elementor-editor-active')) return;
+  if (!content) return;
 
   for (const frame of content.querySelectorAll('.bagged-photo, .story-page .wp-block-image, .special-photo')) {
     const image = frame.querySelector('img');
-    if (!image || image.complete) continue;
-    frame.dataset.bakeryPhoto = 'pending';
-    image.addEventListener('load', () => delete frame.dataset.bakeryPhoto, { once: true });
-    image.addEventListener('error', () => { frame.dataset.bakeryPhoto = 'error'; }, { once: true });
+    if (!image || !(image.currentSrc || image.getAttribute('src')?.trim() || image.getAttribute('srcset')?.trim())) continue;
+
+    let fallback;
+    function showLoadedPhoto() {
+      delete frame.dataset.bakeryPhoto;
+      fallback?.remove();
+      fallback = undefined;
+    }
+
+    function showUnavailablePhoto() {
+      frame.dataset.bakeryPhoto = 'error';
+      if (fallback) return;
+
+      const description = (image.getAttribute('aria-label') || image.alt).trim();
+      fallback = document.createElement('span');
+      fallback.className = 'bakery-photo-fallback';
+      fallback.textContent = 'Photo unavailable';
+      fallback.setAttribute('role', 'img');
+      fallback.setAttribute('aria-label', description ? `Photo unavailable. ${description}` : 'Photo unavailable');
+      const link = image.closest('a');
+      (link && frame.contains(link) ? link : frame).append(fallback);
+    }
+
+    image.addEventListener('load', showLoadedPhoto);
+    image.addEventListener('error', showUnavailablePhoto);
+    if (!image.complete) frame.dataset.bakeryPhoto = 'pending';
+    else if (image.naturalWidth === 0) showUnavailablePhoto();
   }
+
+  if (!('IntersectionObserver' in window)) return;
 
   const photos = [
     '.bagged-favourite .bagged-photo img',

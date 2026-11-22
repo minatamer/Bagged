@@ -108,6 +108,51 @@ body:not(.elementor-editor-active) #content .bagged-menu-group:is(:focus, :targe
   animation: none;
 }
 
+#content [data-bakery-photo="error"] {
+  position: relative;
+  isolation: isolate;
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 11px,
+    color-mix(in srgb, var(--tomato) 12%, transparent) 11px 12px
+  ), var(--rust);
+}
+
+#content [data-bakery-photo="error"] img {
+  visibility: hidden;
+  animation: none !important;
+}
+
+.bakery-photo-fallback {
+  position: absolute;
+  z-index: 1;
+  inset: 50% auto auto 50%;
+  display: flex;
+  inline-size: max-content;
+  max-inline-size: calc(100% - 1rem);
+  align-items: center;
+  gap: .5rem;
+  padding: .42rem .65rem;
+  border: 1px solid var(--rule);
+  border-radius: .35rem;
+  color: var(--ink);
+  background: var(--light);
+  font: 750 .8rem/1.35 var(--sans);
+  text-align: center;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.bakery-photo-fallback::before {
+  inline-size: 1.15rem;
+  block-size: .88rem;
+  flex: none;
+  border: 1px dashed var(--tomato-dark);
+  border-radius: .16rem;
+  background: linear-gradient(135deg, transparent 52%, var(--rust) 53%);
+  content: "";
+}
+
 @keyframes bakery-photo-loading {
   from { background-position: 110% 0; }
   to { background-position: -110% 0; }
