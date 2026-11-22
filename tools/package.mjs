@@ -46,13 +46,19 @@ async function zip(entries) {
 
 function lintHtml(buffer, file) {
   const html = buffer.toString('utf8');
-  if (!/<main\s[^>]*id=["']content["']/i.test(html) || /id=["']wpadminbar|playground_auto_login|wp-login\.php/i.test(html)) {
+  const headPattern = /<head\b[^>]*>[\s\S]*?<\/head\s*>/i;
+  if (!headPattern.test(html) || !/<main\s[^>]*id=["']content["']/i.test(html) ||
+      /id=["']wpadminbar|playground_auto_login|wp-login\.php/i.test(html)) {
     throw new Error(`Unexpected public markup in ${file}`);
   }
   return html
     .replace(/<link\b[^>]*rel=["'](?:alternate|https:\/\/api\.w\.org\/|EditURI|pingback|shortlink)["'][^>]*>\s*/gi, '')
     .replace(/<link\b[^>]*wp-json[^>]*>\s*/gi, '')
-    .replace(/<meta\b[^>]*name=["'](?:generator|robots)["'][^>]*>\s*/gi, '');
+    .replace(/<meta\b[^>]*name=["'](?:generator|robots)["'][^>]*>\s*/gi, '')
+    // The public sample shares the product hostname. Older exports may have no icon.
+    .replace(headPattern, head => head
+      .replace(/<link\b[^>]*\srel\s*=\s*(["'])(?:icon|shortcut\s+icon|apple-touch-icon(?:-precomposed)?|mask-icon)\1[^>]*>\s*/gi, '')
+      .replace(/<\/head\s*>$/i, '  <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">\n</head>'));
 }
 
 async function staticRelease(source, destination) {

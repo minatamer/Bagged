@@ -9,6 +9,7 @@ export const landingInputs = [
   ['tour.mjs', 'landing/tour.mjs'],
   ['product-sections.css', 'landing/product-sections.css'],
   ['bagged-mark.svg', 'landing/bagged-mark.svg'],
+  ['favicon.png', 'wp-content/themes/food-site/assets/favicon.png'],
   ['inter.woff2', 'landing/inter.woff2'],
   ['inter-OFL.txt', 'landing/inter-OFL.txt'],
   ['fraunces.woff2', 'landing/fraunces.woff2'],
@@ -32,7 +33,7 @@ export function archiveInputs(bakery) {
     'patterns/menu.php', 'patterns/about.php', 'patterns/visit.php',
     'patterns/section-menu-category.php', 'patterns/section-photo-story.php',
     'patterns/section-visit-details.php', 'patterns/section-call-to-action.php',
-    'assets/restaurant-starter.css',
+    'assets/restaurant-starter.css', 'assets/favicon.png',
     'assets/fonts/fraunces.woff2', 'assets/fonts/fraunces-OFL.txt',
     'assets/fonts/dm-sans.woff2', 'assets/fonts/dm-sans-OFL.txt',
   ].map(file => [`food-site/${file}`, `wp-content/themes/food-site/${file}`]);

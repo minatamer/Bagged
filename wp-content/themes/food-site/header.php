@@ -3,6 +3,9 @@
 <head>
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <?php if (!has_site_icon()) { ?>
+        <link rel="icon" type="image/png" sizes="96x96" href="<?php echo esc_url(get_theme_file_uri('assets/favicon.png')); ?>">
+    <?php } ?>
     <?php wp_head(); ?>
 </head>
 <body <?php body_class(); ?>>

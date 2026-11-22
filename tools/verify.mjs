@@ -22,6 +22,12 @@ const start = (props = {}) => get('/demo/start', {
   ...props,
 });
 
+function assertFavicon(html, path) {
+  const head = html.match(/<head\b[^>]*>[\s\S]*?<\/head\s*>/i)?.[0] || '';
+  const icons = head.match(/<link\b[^>]*\srel\s*=\s*["'](?:icon|shortcut\s+icon|apple-touch-icon(?:-precomposed)?|mask-icon)["'][^>]*>/gi) || [];
+  assert.deepEqual(icons, ['<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">'], path);
+}
+
 async function files(directory) {
   const result = [];
   for (const entry of await readdir(directory, { withFileTypes: true })) {
@@ -81,6 +87,7 @@ for (const [path, marker] of checks) {
   assert.equal(response.headers.get('x-robots-tag'), null, path);
   assert.doesNotMatch(response.headers.get('content-security-policy'), /playground\.wordpress\.net/, path);
   const body = await response.text();
+  assertFavicon(body, path);
   assert(body.includes(marker), `${path} must include ${marker}`);
   assert.doesNotMatch(body, /<\w+[^>]*\b(?:src|href)=["']https?:\/\/(?:localhost|127\.0\.0\.1)|id=["']wpadminbar|id=["']wp-login/i);
   assert.equal(migrateSamplePaths(body), body, `${path} contains legacy sample paths`);
@@ -111,13 +118,13 @@ for (const [from, to] of [
   assert.equal(redirect.status, 308);
   assert.equal(redirect.headers.get('location'), to);
 }
-const missing = await get('/missing-bagged-route/');
-assert.equal(missing.status, 404);
-assert.match(await missing.text(), /off the menu/);
-const sampleMissing = await get(sampleUrlPath + 'missing-bagged-route/');
-assert.equal(sampleMissing.status, 404);
-assert.match(await sampleMissing.text(), /off the menu/);
-assert.equal((await get(sampleUrlPath + '404.html')).status, 404);
+for (const path of ['/missing-bagged-route/', sampleUrlPath + 'missing-bagged-route/', sampleUrlPath + '404.html']) {
+  const missing = await get(path);
+  assert.equal(missing.status, 404, path);
+  const body = await missing.text();
+  assert.match(body, /off the menu/);
+  assertFavicon(body, path);
+}
 assert.equal((await get('/wp-admin/')).status, 404);
 assert.equal((await get('/wp-config.php')).status, 404);
 for (const path of ['/', sampleUrlPath + 'menu/', '/demo/']) {
@@ -141,6 +148,7 @@ assert.equal(landing.status, 200);
 assert.equal(landing.headers.get('x-robots-tag'), null);
 assert.doesNotMatch(landing.headers.get('content-security-policy'), /playground\.wordpress\.net/);
 const landingBody = await landing.text();
+assertFavicon(landingBody, '/');
 assert.match(landingBody, /href=["']\/demo\//);
 assert.match(landingBody, /href=["']\/demo\/sample\//);
 assert.doesNotMatch(landingBody, /href=["']\/(?:editor|bakery)\//);
@@ -154,6 +162,14 @@ for (const [key] of landingInputs) {
   assert.equal(asset.status, 200, key);
   assert.equal(Number(asset.headers.get('content-length')), release.files['product/' + key].bytes);
 }
+const favicon = await get('/favicon.png', { headers: { 'User-Agent': 'Googlebot-Image/1.0' } });
+assert.equal(favicon.status, 200);
+assert.equal(favicon.headers.get('content-type'), 'image/png');
+assert.equal(favicon.headers.get('x-robots-tag'), null);
+const faviconBytes = Buffer.from(await favicon.arrayBuffer());
+assert.deepEqual(faviconBytes, await readFile(join(root, 'product', 'favicon.png')));
+assert.equal(faviconBytes.toString('hex', 0, 8), '89504e470d0a1a0a');
+assert.deepEqual([faviconBytes.readUInt32BE(16), faviconBytes.readUInt32BE(20)], [96, 96]);
 for (const path of ['/landing/index.html', '/landing/missing.js', '/demo/workspace.php', `${sampleUrlPath}wp-admin/`]) {
   assert.equal((await get(path)).status, 404, path);
 }
@@ -163,6 +179,7 @@ assert.equal(guide.status, 200);
 assert.match(guide.headers.get('x-robots-tag'), /noindex/);
 assert.match(guide.headers.get('content-security-policy'), /https:\/\/playground\.wordpress\.net/);
 const guideBody = await guide.text();
+assertFavicon(guideBody, '/demo/');
 assert.match(guideBody, /WordPress/);
 assert.match(guideBody, /id="workspace-nav"/);
 assert.match(guideBody, /data-native="design"/);

@@ -14,6 +14,7 @@ const demoPath = '/demo';
 const samplePath = demoPath + '/sample';
 const legacyDemoPath = '/editor';
 const legacySamplePath = '/bakery';
+const faviconPath = '/favicon.png';
 const resourcePrefix = `${demoPath}/releases/${receipt.release}/`;
 const blueprintPaths = new Map([
   ['bakery', resourcePrefix + 'blueprint.json'],
@@ -190,7 +191,7 @@ const server = createServer(async (request, response) => {
     const legacyDemo = within(path, legacyDemoPath);
     const legacySample = within(path, legacySamplePath);
     const scope = legacyDemo || (within(path, demoPath) && !sample) ? 'editor'
-      : path === '/' || path.startsWith('/landing/') ? 'product' : 'bakery';
+      : path === '/' || path === faviconPath || path.startsWith('/landing/') ? 'product' : 'bakery';
     securityHeaders(response, scope);
     if (!/^\/[a-zA-Z0-9_.@()+!\/-]*$/.test(path) || path.includes('//') || /(?:^|\/)\.{1,2}(?:\/|$)/.test(path)) {
       return respond(response, 400, 'Invalid path');
@@ -243,7 +244,7 @@ const server = createServer(async (request, response) => {
       return respond(response, 404, 'Guide resource not found');
     }
     if (scope === 'product') {
-      const key = path === '/' ? 'index.html' : path.slice('/landing/'.length);
+      const key = path === '/' ? 'index.html' : path === faviconPath ? path.slice(1) : path.slice('/landing/'.length);
       if (key && (path === '/' || key !== 'index.html') && await sendFile(request, response, 'product', key)) return;
       return respond(response, 404, 'Landing resource not found');
     }
