@@ -77,3 +77,11 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | [BAG-035](BAG-035-storefront-design.md) | `BAG-035 Add responsive WordPress storefront design presets`. Stage theme design settings, header, shared layout styles and motion, and release inputs for these theme files. |
 | [BAG-036](BAG-036-page-templates-and-design-workspace.md) | `BAG-036 Add a guided design picker and prepared WordPress pages`. Stage the workspace, native block patterns, any corresponding release inputs and the landing feature copy. |
 | BAG-035–036 records | `BAG-036 Record design research and storefront verification`. Stage both tickets, research, spec, ticket index and this plan. |
+
+## Manual-review acceptance fixes
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-037](BAG-037-workspace-acceptance-fixes.md) | `BAG-037 Preserve WordPress edits during preview and save`. Stage `playground/guide.mjs`, `playground/storage.mjs`, and `tools/workspace.php`. |
+| [BAG-038](BAG-038-storefront-acceptance-fixes.md) | `BAG-038 Improve storefront media recovery and keyboard navigation`. Stage `wp-content/themes/food-site/assets/motion.js` and `wp-content/themes/food-site/assets/motion.css`. |
+| BAG-037–038 records | `BAG-038 Record manual-review acceptance`. Stage both tickets, the ticket index, this plan, `docs/PORTFOLIO_HANDOFF.md`, and `docs/validation/BAG-037-038.md`. |

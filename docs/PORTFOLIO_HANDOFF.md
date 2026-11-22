@@ -8,7 +8,7 @@ Bagged is a WordPress restaurant-site builder demo. The landing lets a visitor t
 - [Sample Bakery](http://localhost:46235/demo/sample/)
 - [WordPress workspace](http://localhost:46235/demo/)
 
-Release `cfc5fb42c0933771` and local image `bagged-local:cfc5fb42c0933771` passed the route, 404, package and non-root container checks. The Codex browser changed a real menu price, applied a photo, and reopened both in a fresh tab. Native About and Add Page opened after resume. A native WordPress rehearsal verified adding a custom page to the primary navigation. [Browser acceptance](validation/BAG-018.md) · [Quality and defensive checks](validation/BAG-019.md) · [Authoring and hosting guide](LOCAL_WORKFLOW.md)
+The earlier portfolio rehearsal used release `cfc5fb42c0933771` and local image `bagged-local:cfc5fb42c0933771` for the route, 404, package and non-root container checks. The current local build and checks are recorded in the [acceptance notes](validation/BAG-037-038.md). [Earlier browser acceptance](validation/BAG-018.md) · [Quality and defensive checks](validation/BAG-019.md) · [Authoring and hosting guide](LOCAL_WORKFLOW.md)
 
 ## Artwork
 

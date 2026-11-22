@@ -58,3 +58,5 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-034](BAG-034-loading-and-empty-states.md) | Design animated startup, preview and empty states | BAG-024, BAG-032 | Live startup, preview, blank and recovery states checked |
 | [BAG-035](BAG-035-storefront-design.md) | Choose the storefront layout, palette, typography and header | BAG-032 | Both editors, responsive layouts and release checked |
 | [BAG-036](BAG-036-page-templates-and-design-workspace.md) | Apply the design and add prepared WordPress pages from the demo | BAG-035 | Draft, publish, navigation and browser resume checked |
+| [BAG-037](BAG-037-workspace-acceptance-fixes.md) | Preserve native edits and protect the browser save during review | BAG-036 | [Local acceptance](../validation/BAG-037-038.md) |
+| [BAG-038](BAG-038-storefront-acceptance-fixes.md) | Style failed media and dismiss compact navigation with Escape | BAG-034, BAG-035 | [Local acceptance](../validation/BAG-037-038.md) |
