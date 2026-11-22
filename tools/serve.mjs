@@ -40,7 +40,7 @@ let liveChecks = 0;
 const resourceOrigins = new Set([officialPlayground, wordpressSandbox]);
 const routeFiles = new Map(receipt.routes.map(route => [route, route === '/404.html'
   ? '404.html' : route.slice(1) + 'index.html']));
-const guideAssets = new Set(['guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs', 'workspace-tour.mjs', 'onboarding.css']);
+const guideAssets = new Set(['guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs', 'session-changes.mjs', 'workspace-tour.mjs', 'onboarding.css']);
 const contentTypes = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',

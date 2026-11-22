@@ -290,6 +290,13 @@ body:has(#workspace:not([hidden])) .workspace-head { display: none; }
 }
 .workspace-copy-tools .button { min-width: 0; padding-inline: .25rem; font-size: .79rem; }
 #save-copy { grid-column: 1 / -1; }
+.copy-status {
+  grid-column: 1 / -1;
+  padding-inline: .15rem;
+  color: var(--muted);
+  font-size: .73rem;
+  font-weight: 650;
+}
 
 .preview-panel {
   display: grid;

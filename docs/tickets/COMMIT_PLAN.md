@@ -135,3 +135,9 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | Ticket | Planned commit |
 | --- | --- |
 | [BAG-048](BAG-048-preview-inspect-mode.md) | `BAG-048 Route preview inspection to native WordPress controls`. Stage the Inspect hunks in `playground/index.html`, `playground/guide.css` and `playground/guide.mjs`, `playground/workspace.mjs`, `tools/workspace.php`, `tools/release-inputs.mjs`, `tools/verify.mjs`, theme `inspect-preview.php`, `inspect-admin.php` and their four related assets, theme template markers in `functions.php`, `header.php`, `footer.php`, `parts/site-brand.php`, `index.php`, `page.php`, `archive-food_special.php` and `single-food_special.php`, plus the ticket and shared ticket records. |
+
+## Browser session recovery
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-049](BAG-049-browser-session-recovery.md) | `BAG-049 Restore WordPress demo sessions for two hours`. Stage `playground/storage.mjs`, `playground/session-changes.mjs`, the recovery hunks in `playground/guide.mjs`, copy status in `playground/index.html` and `playground/guide.css`, module delivery in `tools/release-inputs.mjs` and `tools/serve.mjs`, the ticket and index, `docs/LOCAL_WORKFLOW.md`, `docs/REDESIGN.md`, and this plan. |

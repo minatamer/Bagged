@@ -1,6 +1,7 @@
-import { clearCopy, copyRevision, InvalidSavedCopy, loadCopy, readCopyRevision, saveCopy, SavedCopyConflict } from './storage.mjs';
+import { clearCopy, copyRevision, ExpiredSavedCopy, InvalidSavedCopy, loadCopy, readCopyRevision, saveCopy, SavedCopyConflict, SESSION_LIFETIME_MS } from './storage.mjs';
 import { askWordPress, currentPreviewPath, nativeScreen, playgroundOrigins, WorkspaceMessage } from './workspace.mjs';
 import { createWorkspaceTour } from './workspace-tour.mjs';
+import { noSessionObserver, observeSessionChanges } from './session-changes.mjs';
 
 const byId = id => document.getElementById(id);
 const startButton = byId('start');
@@ -29,6 +30,7 @@ const fallback = byId('fallback');
 const dialog = byId('confirm-reset');
 const saveDialog = byId('confirm-save');
 const notice = byId('editor-notice');
+const copyStatus = byId('copy-status');
 const launchPanel = byId('stage-message');
 const pageSelect = byId('preview-page');
 const sizeButtons = [...document.querySelectorAll('button[data-size]')];
@@ -52,6 +54,7 @@ let resetting = false;
 let checkingStorage = true;
 let lastChoice;
 const tour = createWorkspaceTour({ onPanel: () => setNavigation(true) });
+const viewKey = 'bagged-workspace-view';
 
 function timed(operation, signal, milliseconds) {
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(milliseconds)]);
@@ -101,6 +104,10 @@ function retire() {
   if (saveDialog.open) saveDialog.close();
   if (previous) {
     previous.abort.abort();
+    clearTimeout(previous.checkpointTimer);
+    clearTimeout(previous.expiryTimer);
+    clearInterval(previous.checkpointPoll);
+    if (previous.stopObserving) void Promise.resolve(previous.stopObserving()).catch(() => {});
     cleanupChallenge(previous);
   }
   tour.reset();
@@ -110,6 +117,7 @@ function retire() {
   for (const button of sizeButtons) button.setAttribute('aria-pressed', String(button.dataset.size === 'full'));
   for (const button of nativeButtons) button.removeAttribute('aria-current');
   byId('copy-tools').hidden = true;
+  copyStatus.textContent = '';
   workspace.hidden = true;
   setNavigation(false);
   launchPanel.hidden = false;
@@ -119,7 +127,7 @@ function retire() {
 function welcome(focus = false, message = '', choice = '') {
   const resume = Boolean(saved && offeredSaved);
   setStage('Choose a starting point.', 'Open a private WordPress workspace and make the site yours.', { resume });
-  byId('storage-notice').textContent = message || (saved ? 'This saved copy stays in this browser.' : '');
+  byId('storage-notice').textContent = message || (saved ? 'Your current copy can reopen in this browser for two hours from when it started.' : '');
   if (focus) (choice === 'scratch' ? scratchButton : resume && choice !== 'bakery' ? startButton : freshButton)
     .focus({ preventScroll: true });
 }
@@ -191,6 +199,7 @@ function setBusy(launch, busy) {
   for (const control of liveControls) {
     if (control !== navigationToggle) control.disabled = busy;
   }
+  if (!busy) scheduleCheckpoint(launch);
 }
 
 function refreshControls(launch) {
@@ -236,6 +245,24 @@ function showMode(launch, mode) {
     button.setAttribute('aria-pressed', String(button.dataset.previewMode === launch.previewMode));
   }
   runtime.dataset.size = mode === 'admin' ? 'full' : launch.size;
+  saveView(launch);
+}
+
+function saveView(launch) {
+  try {
+    sessionStorage.setItem(viewKey, JSON.stringify({
+      createdAt: launch.createdAt, mode: launch.mode, size: launch.size, path: launch.previewPath,
+    }));
+  } catch { /* The editor can still work with tab storage disabled. */ }
+}
+
+function restoredView(launch) {
+  try {
+    const view = JSON.parse(sessionStorage.getItem(viewKey));
+    return view?.createdAt === launch.createdAt ? view : {};
+  } catch {
+    return {};
+  }
 }
 
 async function goTo(launch, path, mode, signal = launch.abort.signal, previewMode = launch.previewMode) {
@@ -292,6 +319,9 @@ async function mount(launch, configuration, savedCopy) {
       steps: [
         ...starterRecipe.steps.filter(step => step.step === 'unzip'),
         { step: 'importWordPressFiles', wordPressFilesZip: { resource: 'literal', name: 'bagged.zip', contents } },
+        ...starterRecipe.steps.filter(step => savedCopy.release !== launch.release &&
+          (step.step === 'installTheme' || (step.step === 'installPlugin' && step.pluginData?.url?.endsWith('/food-site-core.zip'))))
+          .map(step => ({ ...step, ifAlreadyInstalled: 'overwrite', options: { ...step.options, activate: false } })),
         { step: 'login' },
       ],
     };
@@ -347,23 +377,28 @@ async function mount(launch, configuration, savedCopy) {
   showOpeningWorkspace();
   launch.content = await askWordPress(client, 'state');
   if (active !== launch) return;
+  if (savedCopy && savedCopy.release !== launch.release) launch.dirty = true;
   launch.starter = launch.content.starter;
-  launch.previewPath = '/';
-  if (launch.starter === 'scratch' && !savedCopy) {
+  const view = savedCopy ? restoredView(launch) : {};
+  launch.previewPath = launch.content.previewPages.some(page => page.path === view.path) ? view.path : '/';
+  launch.size = ['full', 'tablet', 'phone'].includes(view.size) ? view.size : 'full';
+  for (const button of sizeButtons) button.setAttribute('aria-pressed', String(button.dataset.size === launch.size));
+  if (view.mode === 'admin' || (launch.starter === 'scratch' && !savedCopy)) {
     await goTo(launch, nativeScreen(launch.content, 'dashboard'), 'admin');
   } else {
-    await goTo(launch, '/', 'customer');
+    await goTo(launch, launch.previewPath, 'customer');
   }
 }
 
 async function start(choice) {
   if (active || resetting || checkingStorage) return;
-  const savedCopy = choice === 'resume' && offeredSaved ? saved : null;
+  let savedCopy = choice === 'resume' && offeredSaved ? saved : null;
   if (choice === 'resume' && !savedCopy) return;
   lastChoice = choice;
   const starter = savedCopy ? savedCopy.starter || 'bakery' : choice;
   const launch = {
     abort: new AbortController(), size: 'full', previewMode: 'preview', busy: false, starter, savedCopy,
+    createdAt: savedCopy?.createdAt ?? Date.now(), dirty: !savedCopy,
   };
   active = launch;
   const signal = launch.abort.signal;
@@ -371,6 +406,18 @@ async function start(choice) {
   setStage('Verifying your start', 'Complete the security check if it appears.', { pending: true });
   cancelButton.focus();
   try {
+    if (savedCopy) {
+      const latest = await loadCopy();
+      if (active !== launch) return;
+      if (latest?.createdAt !== savedCopy.createdAt || (latest?.starter || 'bakery') !== starter) {
+        retire();
+        saved = latest;
+        welcome(true, latest ? 'A different copy is saved in this browser.'
+          : 'The saved copy is no longer available. Choose a starting point.');
+        return;
+      }
+      saved = savedCopy = launch.savedCopy = latest;
+    }
     const token = await proof(launch);
     if (active !== launch) return;
     cleanupChallenge(launch);
@@ -383,21 +430,17 @@ async function start(choice) {
     if (active !== launch) return;
     launch.fallback = configuration.fallback;
     launch.release = /^\/demo\/releases\/([a-f0-9]{16})\/(?:scratch-)?blueprint\.json$/.exec(configuration.blueprint)?.[1];
-    if (savedCopy && savedCopy.release !== launch.release) {
-      offeredSaved = false;
-      lastChoice = starter;
-      launchError('A new version is ready', 'The saved copy belongs to an earlier release. Choose a starting point to open a new copy.');
-      return;
-    }
     setStage('Preparing WordPress', starter === 'scratch' ? 'Starting WordPress with a blank site.'
       : 'Starting WordPress and loading the Bakery.', { pending: true });
     await timed(mount(launch, configuration, savedCopy), signal, 180_000);
     if (active !== launch) return;
+    if (isExpired(launch)) return expireSession(launch);
     refreshControls(launch);
     launchPanel.hidden = true;
     byId('copy-tools').hidden = false;
     workspace.hidden = false;
     setBusy(launch, false);
+    startRecovery(launch);
     if (!savedCopy) tour.welcome(launch.starter);
     else byId('preview-title').focus({ preventScroll: true });
   } catch {
@@ -500,6 +543,7 @@ for (const button of nativeButtons) {
 }
 byId('view-site').addEventListener('click', () => {
   update('Opening the customer site…', async (launch, signal) => {
+    if (!launch.stopObserving && launch.mode === 'admin') launch.dirty = true;
     setNavigation(false, workspace.dataset.navigation === 'open');
     const content = await askWordPress(launch.client, 'state');
     signal.throwIfAborted();
@@ -531,6 +575,7 @@ for (const button of sizeButtons) {
     active.size = button.dataset.size;
     runtime.dataset.size = active.size;
     for (const choice of sizeButtons) choice.setAttribute('aria-pressed', String(choice === button));
+    saveView(active);
   });
 }
 
@@ -591,31 +636,139 @@ window.addEventListener('message', event => {
 function confirmReplacement(launch, revision) {
   replacement = { launch, revision };
   notice.hidden = true;
+  byId('save-title').textContent = revision === null ? 'Save this open copy again?' : 'Replace your saved copy?';
+  byId('save-detail').textContent = revision === null
+    ? 'The saved copy was cleared in another tab. Saving again will keep this open copy in the browser.'
+    : 'This browser keeps one saved WordPress copy. Saving this copy will replace the one already saved here.';
+  saveDialog.querySelector('[value="replace"]').textContent = revision === null ? 'Save this copy' : 'Replace saved copy';
   saveDialog.returnValue = '';
   saveDialog.showModal();
+}
+
+const isExpired = launch => Date.now() >= launch.createdAt + SESSION_LIFETIME_MS;
+
+function clearView() {
+  try { sessionStorage.removeItem(viewKey); } catch { /* Tab storage may be disabled. */ }
+}
+
+async function expireSession(launch) {
+  if (active !== launch || !isExpired(launch)) return;
+  const revision = copyRevision(launch.savedCopy);
+  retire();
+  clearView();
+  saved = null;
+  welcome(false, 'Your two-hour session ended. Choose a starting point to open a new copy.');
+  try {
+    if (revision !== null) await clearCopy(revision);
+    const available = await loadCopy();
+    if (!active && !resetting && available) {
+      saved = available;
+      welcome();
+    }
+  } catch { /* The expired copy is no longer offered. */ }
+}
+
+function startRecovery(launch) {
+  launch.expiryTimer = setTimeout(() => void expireSession(launch),
+    Math.max(0, launch.createdAt + SESSION_LIFETIME_MS - Date.now()));
+  copyStatus.textContent = launch.savedCopy ? 'Saved in this browser'
+    : hasStorage ? 'Preparing browser recovery…' : 'Auto-save unavailable';
+  void observeSessionChanges(launch.client, () => {
+    if (active !== launch) return;
+    launch.dirty = true;
+    scheduleCheckpoint(launch);
+  }).then(stop => {
+    if (active !== launch) {
+      if (stop) void Promise.resolve(stop()).catch(() => {});
+      return;
+    }
+    launch.stopObserving = stop === noSessionObserver ? null : stop;
+    if (!launch.stopObserving) {
+      launch.checkpointPoll = setInterval(() => {
+        if (active === launch && launch.mode === 'admin' && !document.hidden) {
+          launch.dirty = true;
+          scheduleCheckpoint(launch);
+        }
+      }, 25_000);
+    }
+  });
+  scheduleCheckpoint(launch);
+}
+
+function scheduleCheckpoint(launch) {
+  if (active !== launch || !launch.dirty || launch.busy || launch.snapshot || launch.checkpointTimer ||
+      launch.autosaveBlocked || !hasStorage) return;
+  launch.checkpointTimer = setTimeout(() => {
+    launch.checkpointTimer = null;
+    void checkpoint(launch);
+  }, 800);
+}
+
+function captureCopy(launch, signal, revision) {
+  const abort = new AbortController();
+  const saveSignal = AbortSignal.any([signal, abort.signal]);
+  launch.snapshotAbort = abort;
+  const operation = (async () => {
+    const currentRevision = await readCopyRevision(saveSignal);
+    if (currentRevision !== revision) throw new SavedCopyConflict(currentRevision);
+    const bytes = await launch.sdk.zipWpContent(launch.client);
+    saveSignal.throwIfAborted();
+    const record = await saveCopy(launch.release, bytes, saveSignal, launch.starter, revision, launch.createdAt);
+    if (active !== launch) return;
+    saved = launch.savedCopy = record;
+    savedInvalid = false;
+    hasStorage = offeredSaved = true;
+    launch.autosaveBlocked = false;
+    copyStatus.textContent = 'Saved in this browser';
+  })();
+  launch.snapshot = operation;
+  return operation;
+}
+
+async function checkpoint(launch) {
+  if (active !== launch || !launch.dirty || launch.busy || launch.snapshot || launch.autosaveBlocked) return;
+  if (isExpired(launch)) return expireSession(launch);
+  launch.dirty = false;
+  copyStatus.textContent = 'Saving changes…';
+  try {
+    await captureCopy(launch, launch.abort.signal, copyRevision(launch.savedCopy));
+  } catch (error) {
+    if (active !== launch || resetting) return;
+    if (error instanceof ExpiredSavedCopy) return expireSession(launch);
+    launch.autosaveBlocked = error instanceof SavedCopyConflict || error instanceof RangeError;
+    copyStatus.textContent = error instanceof SavedCopyConflict
+      ? error.revision === null ? 'The saved copy was cleared' : 'Another copy is saved here'
+      : 'Auto-save unavailable';
+  } finally {
+    launch.snapshot = null;
+    launch.snapshotAbort = null;
+    scheduleCheckpoint(launch);
+  }
 }
 
 function saveCurrentCopy(confirmation) {
   update('Checking the saved copy in this browser…', async (launch, signal) => {
     if (workspace.dataset.navigation === 'open') setNavigation(false, true);
     try {
+      if (launch.snapshot) await launch.snapshot.catch(() => {});
       const latest = await readCopyRevision(signal);
       signal.throwIfAborted();
       const approved = confirmation ? confirmation.revision : copyRevision(launch.savedCopy);
-      if (latest !== null && latest !== approved) {
+      if (latest !== approved) {
         confirmReplacement(launch, latest);
         return;
       }
       showMessage(notice, 'Saving the WordPress copy to this browser…');
-      const bytes = await launch.sdk.zipWpContent(launch.client);
-      signal.throwIfAborted();
-      saved = await saveCopy(launch.release, bytes, signal, launch.starter, latest);
-      launch.savedCopy = saved;
-      savedInvalid = false;
-      hasStorage = true;
-      offeredSaved = true;
-      if (active === launch) showMessage(notice, 'Saved to this browser. You can resume after closing the tab.', 'success');
+      launch.dirty = false;
+      try {
+        await captureCopy(launch, signal, approved);
+      } finally {
+        launch.snapshot = null;
+        launch.snapshotAbort = null;
+      }
+      if (active === launch) showMessage(notice, 'Saved in this browser for the rest of this two-hour session.', 'success');
     } catch (error) {
+      if (error instanceof ExpiredSavedCopy) return expireSession(launch);
       if (error instanceof SavedCopyConflict && active === launch && !signal.aborted) {
         confirmReplacement(launch, error.revision);
         return;
@@ -646,6 +799,7 @@ dialog.addEventListener('close', async () => {
   const launch = active;
   if (launch) {
     setBusy(launch, true);
+    launch.snapshotAbort?.abort();
     showMessage(notice, 'Clearing this copy…');
   } else {
     byId('storage-notice').textContent = 'Clearing this copy…';
@@ -657,6 +811,7 @@ dialog.addEventListener('close', async () => {
     savedInvalid = false;
     offeredSaved = true;
     retire();
+    clearView();
     welcome(false, 'Reset complete. Choose a starting point to build again.');
   } catch {
     const message = 'This browser could not clear the saved copy. Try again.';
@@ -672,24 +827,36 @@ dialog.addEventListener('close', async () => {
 
 window.addEventListener('pagehide', retire);
 window.addEventListener('pageshow', event => {
-  if (event.persisted) welcome();
+  if (event.persisted) openSavedSession();
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && active) void expireSession(active);
 });
 
-loadCopy().then(record => {
-  hasStorage = true;
-  saved = record;
-  welcome();
-}).catch(error => {
-  if (error instanceof InvalidSavedCopy) {
-    savedInvalid = hasStorage = true;
-    if (!active && !resetting) welcome(false, 'The saved copy could not be read. You can clear it or start editing.');
-  } else if (!active && !resetting) {
-    byId('storage-notice').textContent = 'Browser storage is unavailable. You can still edit in this tab.';
+async function openSavedSession() {
+  checkingStorage = true;
+  try {
+    saved = await loadCopy();
+    hasStorage = true;
+    savedInvalid = false;
+    offeredSaved = true;
+    welcome();
+  } catch (error) {
+    saved = null;
+    savedInvalid = error instanceof InvalidSavedCopy;
+    hasStorage = savedInvalid;
+    welcome(false, savedInvalid ? 'The saved copy could not be read. You can clear it or start editing.'
+      : 'Browser storage is unavailable. You can still edit in this tab.');
+  } finally {
+    checkingStorage = false;
+    for (const button of launchButtons) button.disabled = false;
   }
-}).finally(() => {
-  checkingStorage = false;
-  for (const button of launchButtons) button.disabled = false;
+  if (saved && (!starterHint || starterHint === (saved.starter || 'bakery'))) {
+    await start('resume');
+    return;
+  }
   if (preferredStarter && document.activeElement === document.body) {
     preferredStarter.dispatchEvent(new CustomEvent('bagged:scroll-to', { bubbles: true, detail: { block: 'nearest' } }));
   }
-});
+}
+void openSavedSession();
