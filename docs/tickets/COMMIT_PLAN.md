@@ -116,3 +116,10 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | --- | --- |
 | BAG-045 plan | `BAG-045 Record Bagged favicon requirements`. Stage the ticket, ticket index and this plan. |
 | BAG-045 | `BAG-045 Serve the Bagged favicon across the demo`. Stage the icon assets, landing and workspace declarations, theme and release wiring, and verification. Record exact paths after implementation. |
+
+## Elementor onboarding
+
+| Ticket | Planned commit |
+| --- | --- |
+| BAG-046 plan | `BAG-046 Record the Elementor tour request`. Stage the ticket, index, and this plan. |
+| BAG-046 | `BAG-046 Teach a first Elementor edit in the tour`. Stage both tour flows in `playground/workspace-tour.mjs`, any required sidebar markup changes, and the verification record. |
