@@ -164,6 +164,10 @@ assert.match(guide.headers.get('x-robots-tag'), /noindex/);
 assert.match(guide.headers.get('content-security-policy'), /https:\/\/playground\.wordpress\.net/);
 const guideBody = await guide.text();
 assert.match(guideBody, /WordPress/);
+assert.match(guideBody, /id="workspace-nav"/);
+assert.match(guideBody, /data-native="design"/);
+assert.match(guideBody, /id="preview-draft"/);
+assert.doesNotMatch(guideBody, /id="(?:design-form|page-template|menu-edit|photo-edit)"/);
 assert.doesNotMatch(guideBody, /(?:href|src)=["']\/(?:editor|bakery)\//);
 assert.doesNotMatch(guideBody, /href=["'](?:[^"']*\/)?#/);
 for (const [starter, id] of [['bakery', 'fresh'], ['scratch', 'scratch']]) {
