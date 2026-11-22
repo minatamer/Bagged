@@ -63,8 +63,8 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-039](BAG-039-workspace-navigation.md) | Replace the boxed workspace with sidebar and full-height canvas | BAG-038 | [Launch, desktop and phone checked](../validation/BAG-039-041.md) |
 | [BAG-040](BAG-040-wordpress-owned-editing.md) | Route all site edits into WordPress and Elementor | BAG-039 | [Native Customizer preview and Publish checked](../validation/BAG-039-041.md) |
 | [BAG-041](BAG-041-live-draft-preview.md) | Preview private drafts and newly published pages | BAG-040 | [Live Catering draft and Bakery pages checked](../validation/BAG-039-041.md) |
-| [BAG-042](BAG-042-restaurant-page-patterns.md) | Complete the optional native restaurant pattern library | BAG-040 | Planned at the 10% usage checkpoint |
-| [BAG-043](BAG-043-optional-restaurant-starter-kit.md) | Help visitors build from optional drafts and native setup steps | BAG-042 | [Resume checkpoint](BAG-043-optional-restaurant-starter-kit.md#resume-checkpoint) |
-| [BAG-044](BAG-044-vertical-workspace-switcher.md) | Group WordPress and Preview into an animated vertical switcher | BAG-039 | Recorded at the 10% usage checkpoint |
-| [BAG-045](BAG-045-bagged-favicon.md) | Use the Bagged favicon throughout the browser experience and public search metadata | BAG-033 | Recorded at the 10% usage checkpoint |
-| [BAG-046](BAG-046-elementor-tour.md) | Teach visitors how to make and preview a first Elementor edit | BAG-040 | Recorded at the 10% usage checkpoint |
+| [BAG-042](BAG-042-restaurant-page-patterns.md) | Complete the optional native restaurant pattern library | BAG-040 | [Locally verified](../validation/BAG-042-046.md#bag-042) |
+| [BAG-043](BAG-043-optional-restaurant-starter-kit.md) | Help visitors build from optional drafts and native setup steps | BAG-042 | [Locally verified](../validation/BAG-042-046.md#bag-043) |
+| [BAG-044](BAG-044-vertical-workspace-switcher.md) | Group WordPress and Preview into an animated vertical switcher | BAG-039 | [Locally verified](../validation/BAG-042-046.md#bag-044) |
+| [BAG-045](BAG-045-bagged-favicon.md) | Use the Bagged favicon throughout the browser experience and public search metadata | BAG-033 | [Locally verified](../validation/BAG-042-046.md#bag-045) |
+| [BAG-046](BAG-046-elementor-tour.md) | Teach visitors how to make and preview a first Elementor edit | BAG-040 | [Locally verified](../validation/BAG-042-046.md#bag-046) |

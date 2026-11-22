@@ -1200,12 +1200,14 @@ The PM overview summarizes the current blueprint. Compatibility, app integration
 
 Local ticket commits are authorized by the owner's later instruction on November 21, independently of the provisional ticket-plan review. The file allocation and 10% usage checkpoint are recorded in the [commit plan](tickets/COMMIT_PLAN.md) and AFK decision ledger.
 
+On November 22 the owner resumed BAG-042 through BAG-046, lifted the usage cutoff for this work, and approved one local commit per ticket. The native restaurant patterns and setup kit, workspace switcher, Bagged favicon, and Elementor onboarding were verified in the local release. [Acceptance record](validation/BAG-042-046.md)
+
 <!-- build-progress:start -->
 ## Build command progress
 
 Current phase: **local workflow finished**
-Next action: When work resumes, implement BAG-042 native Menu, About, Visit and reusable section patterns, then BAG-043 optional native setup and draft creation.
-Active ticket: BAG-042
+Next action: BAG-042 through BAG-046 completed local acceptance. Continue with owner review of the local demo. Hosted and domain checks remain pending.
+Active ticket: none
 Phase prompts: delegated during AFK
 Local commits approved: no
 
@@ -1340,7 +1342,7 @@ This checklist records local work. Human approvals and unresolved external check
   "schema_version": 3,
   "repo_root": "C:\\Users\\minat\\Work\\Bagged",
   "main_document": "docs/WORDPRESS_DEMO.md",
-  "updated_at": "2026-11-22T10:09:55+00:00",
+  "updated_at": "2026-11-22T10:44:23+00:00",
   "context": {
     "PROJECT_NAME": {
       "value": "Bagged is the reusable starter, repository and portfolio name. The public example is a generic fictional bakery with the plain text label Bakery and the sample logo unset.",
@@ -1839,8 +1841,8 @@ This checklist records local work. Human approvals and unresolved external check
     "local_commits_approved": false,
     "approval_source": null
   },
-  "active_ticket": "BAG-042",
-  "next_action": "When work resumes, implement BAG-042 native Menu, About, Visit and reusable section patterns, then BAG-043 optional native setup and draft creation.",
+  "active_ticket": null,
+  "next_action": "BAG-042 through BAG-046 completed local acceptance. Continue with owner review of the local demo. Hosted and domain checks remain pending.",
   "phases": [
     {
       "id": "01-docs",

@@ -100,26 +100,26 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | Ticket | Planned commit |
 | --- | --- |
 | BAG-042–043 plan | `BAG-042 Record starter kit plan and usage checkpoint`. Stage both new tickets, this plan, the ticket index, and the canonical build progress record. |
-| BAG-042 | `BAG-042 Add native restaurant page and section patterns`. Stage the pattern files and pattern archive entries in `tools/release-inputs.mjs`. |
-| BAG-043 | `BAG-043 Add optional native restaurant setup guidance`. Stage the WordPress setup screen, its theme/release wiring, and the workspace shortcut. Record the exact paths after implementation and validation. |
+| BAG-042 | `BAG-042 Add native restaurant page and section patterns`. Stage `wp-content/themes/food-site/patterns/{menu,about,visit,section-menu-category,section-photo-story,section-visit-details,section-call-to-action}.php`, the category registration in theme `functions.php`, the corresponding archive entries in `tools/release-inputs.mjs`, and the ticket. |
+| BAG-043 | `BAG-043 Add optional native restaurant setup guidance`. Stage theme `restaurant-starter.php` and `assets/restaurant-starter.css`, the require in theme `functions.php`, the matching entries in `tools/release-inputs.mjs`, the workspace shortcut and hint in `playground/index.html`, its route in `playground/workspace.mjs`, and the ticket. |
 
 ## Workspace view switcher
 
 | Ticket | Planned commit |
 | --- | --- |
 | BAG-044 plan | `BAG-044 Record the workspace switcher request`. Stage the ticket, index and this plan. |
-| BAG-044 | `BAG-044 Add a vertical WordPress and Preview switcher`. Stage the switcher markup in `playground/index.html`, its styling in `playground/guide.css`, and the mode and tour integration in `playground/guide.mjs` and `playground/workspace-tour.mjs`. |
+| BAG-044 | `BAG-044 Add a vertical WordPress and Preview switcher`. Stage the switcher markup in `playground/index.html`, its styling in `playground/guide.css`, the mode and tour integration in `playground/guide.mjs` and `playground/workspace-tour.mjs`, and the ticket. |
 
 ## Bagged favicon
 
 | Ticket | Planned commit |
 | --- | --- |
 | BAG-045 plan | `BAG-045 Record Bagged favicon requirements`. Stage the ticket, ticket index and this plan. |
-| BAG-045 | `BAG-045 Serve the Bagged favicon across the demo`. Stage the icon assets, landing and workspace declarations, theme and release wiring, and verification. Record exact paths after implementation. |
+| BAG-045 | `BAG-045 Serve the Bagged favicon across the demo`. Stage theme `assets/favicon.png` and `header.php`, icon declarations in `landing/index.html` and `playground/index.html`, release wiring in `tools/release-inputs.mjs`, `tools/package.mjs`, and `tools/serve.mjs`, verification in `tools/verify.mjs`, and the ticket. |
 
 ## Elementor onboarding
 
 | Ticket | Planned commit |
 | --- | --- |
 | BAG-046 plan | `BAG-046 Record the Elementor tour request`. Stage the ticket, index, and this plan. |
-| BAG-046 | `BAG-046 Teach a first Elementor edit in the tour`. Stage both tour flows in `playground/workspace-tour.mjs`, any required sidebar markup changes, and the verification record. |
+| BAG-046 | `BAG-046 Teach a first Elementor edit in the tour`. Stage both Elementor tour flows in `playground/workspace-tour.mjs`, the ticket, shared evidence in `docs/validation/BAG-042-046.md`, `docs/LOCAL_WORKFLOW.md`, the canonical build progress record, the ticket index, and this file-level plan. |

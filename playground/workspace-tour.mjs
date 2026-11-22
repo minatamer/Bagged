@@ -5,20 +5,28 @@ const designStep = { panel: 'navigation', target: '[data-native="design"]', titl
   detail: 'Choose a layout, colors and type in the WordPress Customizer. Publish there to keep your design.' };
 
 const pageStep = { panel: 'navigation', target: '[data-native="new-page"]', title: 'Create a page in WordPress',
-  detail: 'Start with an editable Home, Catering or Events pattern. Save a draft to preview it in Bagged.' };
+  detail: 'Use the block editor to insert a restaurant pattern. The optional Restaurant starter kit can prepare several editable drafts at once.' };
+
+const bakeryElementorStep = { panel: 'navigation', target: '[data-native="home"]', fallback: '[data-native="pages"]',
+  title: 'Edit a Bakery heading in Elementor',
+  detail: 'Open Home in Elementor and select the large heading. In the left panel, change its Title under Content. Click Publish to save it in your copy, then switch to Preview my site. The About story uses the WordPress block editor.' };
+
+const scratchElementorStep = { panel: 'navigation', target: '[data-native="pages"]',
+  title: 'Build a page in Elementor',
+  detail: 'In Add a page, close Choose a pattern, then choose Edit with Elementor. In the left panel, select Heading under Basic and replace its Title under Content. Open Save Options and choose Save Draft. In Preview my site, choose the page under Draft pages.' };
 
 const saveStep = { panel: 'navigation', target: '#save-copy', title: 'Keep your work',
   detail: 'Save to this browser keeps your WordPress pages, design and photos. You can resume this copy later.' };
 
 const stepsByStarter = {
   bakery: [
-    switcherStep, pageStep, designStep, saveStep,
+    switcherStep, pageStep, bakeryElementorStep, designStep, saveStep,
   ],
   scratch: [
     switcherStep,
     { panel: 'navigation', target: '[data-native="settings"]', title: 'Name your business',
       detail: 'Change the Site Title in WordPress Settings.' },
-    pageStep,
+    pageStep, scratchElementorStep,
     { panel: 'navigation', target: '[data-native="reading"]', title: 'Set your homepage',
       detail: 'Publish your Home page, then select it in Reading. Use Menus to add pages to the site navigation.' },
     designStep, saveStep,
@@ -210,7 +218,8 @@ export function createWorkspaceTour({ onPanel } = {}) {
     index = stepIndex;
     const step = steps[index];
     if (step.panel) onPanel?.(step.panel);
-    const target = document.querySelector(step.target);
+    const primary = document.querySelector(step.target);
+    const target = primary?.getClientRects().length ? primary : step.fallback && document.querySelector(step.fallback);
     anchor = target?.getClientRects().length ? target : null;
     dialog.dataset.tourView = 'step';
     count.hidden = back.hidden = false;

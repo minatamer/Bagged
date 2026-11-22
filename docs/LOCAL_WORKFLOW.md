@@ -32,6 +32,8 @@ Run `node tools/wordpress.mjs export` against a stopped authoring site. The scri
 
 The workspace starts a private WordPress copy in Playground. **Edit the Bakery** loads the sample pages, menu, Specials and photos. **Start from scratch** opens the same editors and theme with an empty site. The sidebar opens WordPress, native page patterns, the Storefront Design Customizer and Media. Use **Preview my site** to view published pages or saved drafts at Full, Tablet and Phone widths. Replay the guided tour from the sidebar.
 
+Use **Restaurant starter kit** to create editable Home, Menu, About, Visit, Catering or Events drafts in WordPress. Open **Add a page** to insert a restaurant page or section pattern directly in the block editor. The tour demonstrates Elementor in both starters. Bakery starts with a Home heading edit. Scratch starts with adding a Heading widget and saving a draft.
+
 **Save to this browser** keeps one compatible snapshot of native WordPress changes and attachments in first-party IndexedDB, up to 50 MiB. **Resume saved copy** opens that starter and its edits. Starting a fresh copy leaves the saved one available. Saving a different session prompts before replacing it, and **Reset** clears the temporary session and the local saved copy.
 
 ### Google Cloud and Cloudflare

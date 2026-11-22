@@ -4,4 +4,6 @@ Give both starters a short walkthrough that explains what Elementor edits and sh
 
 Show where to select a widget, where its editing controls appear, how to save, and how to verify the result in Bagged Preview. Confirm the actual button names against the pinned Elementor version. Keep the tour instructional, with the existing Back, Next, Done, and Skip controls.
 
-Verify the common steps in both starters with the Codex in-app browser. The owner’s 10% cutoff is still in effect. Implementation and browser verification are pending.
+## Implemented
+
+Bakery shows how to change a seeded Home heading and publish the edit within the private copy. Scratch shows how to open a blank page in Elementor, add a Heading widget, and use **Save Options → Save Draft** before choosing the draft in Bagged Preview. Both tours introduce native block patterns separately and keep their existing navigation controls. [Elementor preview and publishing guide](https://elementor.com/help/preview-publish-your-page/)
