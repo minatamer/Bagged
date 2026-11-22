@@ -218,6 +218,7 @@ function setPreviewPage(launch, path) {
 
 function showMode(launch, mode) {
   launch.mode = mode;
+  byId('workspace-switcher').dataset.mode = mode;
   byId('preview-title').textContent = mode === 'customer' ? 'Customer preview' : 'WordPress editor';
   byId('view-site').setAttribute('aria-pressed', String(mode === 'customer'));
   byId('dashboard').setAttribute('aria-pressed', String(mode === 'admin'));

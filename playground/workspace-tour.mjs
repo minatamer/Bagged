@@ -1,5 +1,5 @@
-const previewStep = { panel: 'navigation', target: '#view-site', title: 'Preview your site',
-  detail: 'See published pages and saved drafts in your private copy. Try the Full, Tablet or Phone width.' };
+const switcherStep = { panel: 'navigation', target: '#workspace-switcher', title: 'Edit and preview your site',
+  detail: 'Open WordPress to make changes. Switch to Preview my site to check published pages and saved drafts at different widths.' };
 
 const designStep = { panel: 'navigation', target: '[data-native="design"]', title: 'Choose your storefront design',
   detail: 'Choose a layout, colors and type in the WordPress Customizer. Publish there to keep your design.' };
@@ -12,17 +12,16 @@ const saveStep = { panel: 'navigation', target: '#save-copy', title: 'Keep your 
 
 const stepsByStarter = {
   bakery: [
-    { panel: 'navigation', target: '#dashboard', title: 'Edit in WordPress',
-      detail: 'WordPress is where you manage the site. The sidebar takes you to the tools for pages, media and navigation.' },
-    pageStep, designStep, previewStep, saveStep,
+    switcherStep, pageStep, designStep, saveStep,
   ],
   scratch: [
+    switcherStep,
     { panel: 'navigation', target: '[data-native="settings"]', title: 'Name your business',
       detail: 'Change the Site Title in WordPress Settings.' },
     pageStep,
     { panel: 'navigation', target: '[data-native="reading"]', title: 'Set your homepage',
       detail: 'Publish your Home page, then select it in Reading. Use Menus to add pages to the site navigation.' },
-    designStep, previewStep, saveStep,
+    designStep, saveStep,
   ],
 };
 

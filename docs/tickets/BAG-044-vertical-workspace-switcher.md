@@ -6,4 +6,6 @@ Use the existing mode state and keep one clear selected choice even while a scre
 
 Remove the visible **Business workspace** heading under the Bagged wordmark in the sidebar. Preserve the accessible sidebar name and keyboard focus target.
 
-Check the full animation in both directions, keyboard focus, interrupted switches, phone layout, and restored device width. The usage check remained at the owner's 10% cutoff. This ticket records the request and file-level plan before any implementation.
+## Implemented
+
+The two icon-labeled controls sit above the scrolling shortcuts. A shared indicator slides to the selected view after it opens. Keyboard and touch can activate either view. Customer preview retains the chosen device width when visitors return from WordPress. The phone menu keeps the same controls.

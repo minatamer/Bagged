@@ -88,12 +88,19 @@
       <nav id="workspace-nav" class="workspace-nav" aria-labelledby="edit-title">
         <div class="workspace-nav-heading">
           <a class="brand" href="/" aria-label="Bagged home"><span class="bag-mark" aria-hidden="true"></span>Bagged<span class="brand-dot">.</span></a>
-          <h1 id="edit-title" tabindex="-1">Business workspace</h1>
+          <h1 id="edit-title" class="visually-hidden" tabindex="-1">Business workspace</h1>
+        </div>
+        <div id="workspace-switcher" class="workspace-modes" role="group" aria-label="Workspace view" data-mode="customer">
+          <button id="view-site" type="button" aria-controls="preview-panel" aria-pressed="true">
+            <span class="workspace-mode-icon workspace-mode-icon--preview" aria-hidden="true"></span>
+            Preview my site
+          </button>
+          <button id="dashboard" type="button" aria-controls="preview-panel" aria-pressed="false">
+            <span class="workspace-mode-icon workspace-mode-icon--wordpress" aria-hidden="true">W</span>
+            WordPress
+          </button>
         </div>
         <div class="workspace-nav-content">
-          <div class="workspace-modes">
-            <button id="dashboard" type="button" aria-controls="preview-panel" aria-pressed="false">WordPress</button>
-          </div>
 
           <section id="business-tools" class="workspace-group" aria-labelledby="business-tools-title">
             <h2 id="business-tools-title">Business identity</h2>
@@ -130,10 +137,7 @@
           </section>
         </div>
 
-        <div id="copy-tools" class="workspace-copy-tools" aria-label="Preview and manage your private copy" hidden>
-          <div class="workspace-modes">
-            <button id="view-site" type="button" aria-controls="preview-panel" aria-pressed="true">Preview my site</button>
-          </div>
+        <div id="copy-tools" class="workspace-copy-tools" aria-label="Manage your private copy" hidden>
           <button id="save-copy" class="button primary" type="button">Save to this browser</button>
           <button id="replay-tour" class="button tertiary" type="button">Replay tour</button>
           <button id="reset" class="button tertiary" type="button">Reset</button>
