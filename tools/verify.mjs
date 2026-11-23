@@ -218,6 +218,14 @@ for (const key of guideFiles.filter(file => file !== 'index.html')) {
 const startMethod = await get('/demo/start');
 assert.equal(startMethod.status, 405);
 assert.equal(startMethod.headers.get('allow'), 'POST');
+const assistantMethod = await get('/demo/assistant');
+assert.equal(assistantMethod.status, 405);
+assert.equal(assistantMethod.headers.get('cache-control'), 'no-store');
+assert.equal((await get('/demo/assistant', { method: 'POST', headers: { Origin: 'https://other.example' } })).status, 403);
+const invalidAssistantSession = await get('/demo/assistant', {
+  method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: '{}',
+});
+assert([403, 503].includes(invalidAssistantSession.status));
 const legacyStart = await get('/editor/start?from=legacy', { method: 'POST' });
 assert.equal(legacyStart.status, 308);
 assert.equal(legacyStart.headers.get('location'), '/demo/start?from=legacy');

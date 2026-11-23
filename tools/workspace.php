@@ -247,12 +247,17 @@ function bagged_workspace_inspect(array $target): ?string {
 }
 
 try {
-    $raw = file_get_contents('php://input', false, null, 0, 4097);
-    if (strlen($raw) > 4096) {
+    $raw = file_get_contents('php://input', false, null, 0, 65537);
+    if (strlen($raw) > 65536) {
         echo wp_json_encode(['error' => 'This request contains too much information.']);
         return;
     }
     $input = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
+    if (in_array($input['action'] ?? null, ['assistant-fields', 'assistant-apply'], true)) {
+        require_once __DIR__ . '/workspace-assistant.php';
+        bagged_workspace_assistant($input['action'], $input['target'] ?? null);
+        return;
+    }
     if (($input['action'] ?? null) === 'change-id') {
         echo wp_json_encode(['data' => ['changeId' => bagged_workspace_change_id()]]);
         return;

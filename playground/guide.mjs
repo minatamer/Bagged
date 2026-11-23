@@ -2,6 +2,7 @@ import { clearCopy, CONTENT_ARCHIVE_FORMAT, copyRevision, ExpiredSavedCopy, Inva
 import { askWordPress, currentPreviewPath, exportWordPressCopy, nativeScreen, playgroundOrigins, WorkspaceMessage } from './workspace.mjs';
 import { createWorkspaceTour } from './workspace-tour.mjs';
 import { observeSessionChanges } from './session-changes.mjs';
+import { createEditingAssistant } from './assistant.mjs';
 
 const byId = id => document.getElementById(id);
 const startButton = byId('start');
@@ -60,6 +61,17 @@ let lastChoice;
 let saveToastTimer;
 const tour = createWorkspaceTour({ onPanel: () => setNavigation(true) });
 const viewKey = 'bagged-workspace-view';
+const assistant = createEditingAssistant({
+  context: () => active?.client && !workspace.hidden ? {
+    identity: active.client, starter: active.starter, access: active.assistant, admin: active.mode === 'admin',
+    checkpoint: copyRevision(active.savedCopy),
+  } : null,
+  read: signal => timed(askWordPress(active.client, 'assistant-fields'), signal, 12_000),
+  apply: applyAssistantEdits,
+  open: openAssistantControl,
+  preview: () => byId('view-site').click(),
+  undo: () => undoButton.click(),
+});
 
 function requestedStarter() {
   const starter = new URLSearchParams(location.search).get('starter');
@@ -122,6 +134,7 @@ function cleanupChallenge(launch) {
 function retire() {
   const previous = active;
   active = null;
+  assistant.reset();
   replacement = null;
   if (saveDialog.open) saveDialog.close();
   if (undoDialog.open) undoDialog.close();
@@ -509,6 +522,7 @@ async function start(choice) {
     const configuration = await verified.json();
     if (active !== launch) return;
     launch.fallback = configuration.fallback;
+    launch.assistant = configuration.assistant;
     launch.release = /^\/demo\/releases\/([a-f0-9]{16})\/(?:scratch-)?blueprint\.json$/.exec(configuration.blueprint)?.[1];
     setStage('Preparing WordPress', starter === 'scratch' ? 'Starting WordPress with a blank site.'
       : 'Starting WordPress and loading the Bakery.', { pending: true });
@@ -526,6 +540,7 @@ async function start(choice) {
     workspace.hidden = false;
     setBusy(launch, false);
     startRecovery(launch);
+    assistant.activate();
     if (!savedCopy) tour.welcome(launch.starter);
     else byId('preview-title').focus({ preventScroll: true });
   } catch {
@@ -689,6 +704,77 @@ function openInspectedTarget(target) {
     for (const button of nativeButtons) button.removeAttribute('aria-current');
     notice.hidden = true;
   }, 'This WordPress control could not open. Try the area again.', { keepOpen: true });
+}
+
+function openAssistantControl(screen) {
+  if (typeof screen !== 'string' || !screen.startsWith('/wp-admin/')) return;
+  return update('Finding the WordPress control…', async (launch, signal) => {
+    await goTo(launch, screen, 'admin', signal);
+    if (active !== launch) return;
+    for (const button of nativeButtons) button.removeAttribute('aria-current');
+    notice.hidden = true;
+  }, 'This WordPress control could not open. Try the area again.', { keepOpen: true });
+}
+
+async function applyAssistantEdits(revision, edits) {
+  const launch = active;
+  if (!launch?.client || launch.busy || isExpired(launch)) throw new WorkspaceMessage('WordPress isn’t ready. Try the review again.');
+  const signal = launch.abort.signal;
+  setBusy(launch, true);
+
+  async function saveCheckpoint() {
+    try {
+      await captureCopy(launch, signal, copyRevision(launch.savedCopy), true);
+      return !launch.tooLarge;
+    } catch (error) {
+      if (error instanceof SavedCopyConflict) {
+        launch.autosaveBlocked = true;
+        setCopyStatus('attention', 'The saved copy changed in another tab');
+      }
+      return false;
+    } finally {
+      launch.snapshot = null;
+      launch.snapshotAbort = null;
+    }
+  }
+
+  try {
+    if (launch.snapshot) await launch.snapshot.catch(() => {});
+    signal.throwIfAborted();
+    if (await wordpressChangeId(launch.client, signal) !== revision) {
+      throw new WorkspaceMessage('WordPress has newer changes. Let me review the request again first.');
+    }
+    const canCheckpoint = hasStorage && !launch.autosaveBlocked;
+    const before = canCheckpoint && await saveCheckpoint();
+    signal.throwIfAborted();
+    let result;
+    try {
+      result = await timed(askWordPress(launch.client, 'assistant-apply', { revision, edits }), signal, 55_000);
+    } catch (error) {
+      if (error.name !== 'TimeoutError') throw error;
+      launch.dirty = true;
+      throw new WorkspaceMessage('WordPress hasn’t confirmed the save. Check your preview before sending the edit again.');
+    }
+    signal.throwIfAborted();
+    let undo = false;
+    let preview = false;
+    if (result.saved.length || result.failed) {
+      launch.dirty = true;
+      if (canCheckpoint && !launch.autosaveBlocked) undo = await saveCheckpoint() && before;
+      signal.throwIfAborted();
+      try {
+        launch.content = await timed(askWordPress(launch.client, 'state'), signal, 15_000);
+        signal.throwIfAborted();
+        refreshControls(launch);
+        await goTo(launch, launch.previewPath, 'customer', signal, 'preview');
+        for (const button of nativeButtons) button.removeAttribute('aria-current');
+        preview = true;
+      } catch { /* The write receipt is still valid if the preview could not reload. */ }
+    }
+    return { ...result, preview, undo: undo && launch.savedCopy?.history?.length ? copyRevision(launch.savedCopy) : null };
+  } finally {
+    if (active === launch) setBusy(launch, false);
+  }
 }
 
 for (const button of previewModeButtons) {
@@ -980,6 +1066,7 @@ async function openPreviousVersion(launch, signal) {
     frame.id = 'wordpress-copy';
     frame.hidden = false;
     launch.client = client;
+    assistant.invalidate();
     launch.content = content;
     launch.savedCopy = saved = record;
     launch.savedChangeId = restoredChangeId;

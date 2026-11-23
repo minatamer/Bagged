@@ -1,0 +1,336 @@
+const byId = id => document.getElementById(id);
+const node = (tag, className, text) => {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text) element.textContent = text;
+  return element;
+};
+
+const errors = {
+  provider: 'I can’t reach the editing assistant right now. Give it another try, or keep editing in WordPress.',
+  session: 'This assistant session ended. Reload to reconnect to your saved copy.',
+  interpretation: 'I couldn’t turn that into a reliable set of edits. Try naming the page or field you mean.',
+  quota: 'The model’s allowance is used up for now. You can still open the WordPress controls.',
+  limit: 'The assistant has reached its request limit for now. You can still edit in WordPress.',
+  busy: 'I’m at capacity for a moment. Try again shortly.',
+  size: 'This request is too large. Try a shorter message or fewer edits.',
+};
+
+export function createEditingAssistant({ context, read, apply, open, preview, undo }) {
+  const launcher = byId('assistant-launcher');
+  const panel = byId('assistant-panel');
+  const close = byId('assistant-close');
+  const scroll = byId('assistant-scroll');
+  const log = byId('assistant-history');
+  const welcome = byId('assistant-welcome');
+  const examples = byId('assistant-starters');
+  const form = byId('assistant-form');
+  const input = byId('assistant-input');
+  const send = byId('assistant-send');
+  const stop = byId('assistant-stop');
+  const pending = byId('assistant-pending');
+  const status = byId('assistant-pending-text');
+  const note = byId('assistant-provider-note');
+  byId('assistant-avatar').append(launcher.querySelector('.assistant-mark').cloneNode(true));
+  let history = [];
+  let job = null;
+  let review = null;
+  let editing = false;
+
+  function follow() {
+    if (panel.open && scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 150) {
+      requestAnimationFrame(() => scroll.scrollTo({ top: scroll.scrollHeight, behavior: 'smooth' }));
+    }
+  }
+
+  function action(label, handler, { primary = false } = {}) {
+    const button = node('button', 'assistant-action', label);
+    button.type = 'button';
+    if (primary) button.dataset.primary = '';
+    button.addEventListener('click', handler);
+    return button;
+  }
+
+  function message(text, speaker = 'assistant', kind = '') {
+    follow();
+    const article = node('div', 'assistant-message', text);
+    article.dataset.speaker = speaker;
+    if (kind) article.dataset.kind = kind;
+    log.append(article);
+    return article;
+  }
+
+  function working(text, cancelable) {
+    follow();
+    pending.hidden = !text;
+    status.textContent = text;
+    stop.hidden = !cancelable;
+    close.disabled = editing;
+    updateSend();
+  }
+
+  function updateSend() {
+    const available = Boolean(context()?.access?.token);
+    send.disabled = !available || editing || Boolean(job) || !input.value.trim();
+    input.disabled = !available || editing;
+    for (const item of examples.querySelectorAll('button')) {
+      if (item.dataset.prompt) item.disabled = !available || editing || Boolean(job);
+    }
+  }
+
+  function retireReview() {
+    if (review) {
+      review.apply.disabled = true;
+      review.apply.textContent = 'Review again to apply';
+      review.cancel.hidden = true;
+    }
+    review = null;
+  }
+
+  function valueLabel(field, value, choices) {
+    if (field.options) return choices[field.options]?.find(option => option.value === value)?.label ?? value;
+    return field.type === 'usd' ? 'US$' + Number(value).toFixed(2) : value;
+  }
+
+  function card(field, identity, edit, choices) {
+    const article = node('article', 'assistant-card');
+    article.append(node('h3', '', field.label), node('small', '', field.editor));
+    if (edit) {
+      const values = node('dl', 'assistant-diff');
+      const arrow = node('span', '', '→');
+      arrow.setAttribute('aria-hidden', 'true');
+      const previous = field.options && choices[field.options]?.find(option => option.label === field.current)?.value;
+      for (const [title, value, key] of [
+        ['Before', field.current || 'Empty', previous],
+        ['After', valueLabel(field, edit.value, choices) || 'Clear text', edit.value],
+      ]) {
+        const group = node('div');
+        const detail = node('dd', '', value);
+        if (key && ['layout', 'palette'].includes(field.options)) {
+          const swatch = node('span', 'assistant-swatch');
+          swatch.setAttribute('aria-hidden', 'true');
+          swatch.dataset.sample = key;
+          detail.prepend(swatch);
+        }
+        group.append(node('dt', '', title), detail);
+        if (title === 'After') values.append(arrow);
+        values.append(group);
+      }
+      article.append(values);
+    } else if (field.current) {
+      article.append(node('p', 'assistant-apply-note', 'Currently: ' + field.current));
+    }
+    article.append(action('Open in WordPress ↗', () => {
+      if (editing || context()?.identity !== identity) return;
+      panel.close();
+      open(field.screen);
+    }));
+    return article;
+  }
+
+  function errorReply(text, retry) {
+    message(text, 'assistant', 'error');
+    if (retry) log.append(action('Try again', event => {
+      if (job || editing) return;
+      event.currentTarget.remove();
+      void ask(retry, false);
+    }));
+  }
+
+  async function applyReview(proposal) {
+    if (proposal !== review || job || editing || context()?.identity !== proposal.identity) return;
+    editing = true;
+    retireReview();
+    proposal.apply.textContent = 'Applying…';
+    working('Saving the reviewed changes in WordPress…', false);
+    try {
+      const result = await apply(proposal.revision, proposal.edits);
+      if (context()?.identity !== proposal.identity) return;
+      proposal.apply.textContent = result.failed ? 'Review ended' : 'Applied';
+      const count = result.saved.length;
+      if (result.failed) {
+        const field = proposal.lookup.get(result.failed)?.label ?? 'a field';
+        message(count
+          ? `WordPress saved ${count} of ${proposal.edits.length} changes and stopped at ${field}. Check the preview or Undo the changes that were saved.`
+          : `WordPress couldn’t save ${field}. Open the field to finish the edit there.`, 'assistant', 'error');
+      } else {
+        message(`Done — WordPress saved ${count === 1 ? 'your change' : `all ${count} changes`}.` +
+          (result.preview ? ' The customer preview is up to date.' : ' Open Preview to see the updated site.'), 'assistant', 'receipt');
+      }
+      if (count) {
+        const actions = node('div', 'assistant-review-actions');
+        actions.append(action('See my site', () => {
+          panel.close();
+          if (!result.preview) preview();
+        }, { primary: true }));
+        if (result.undo) {
+          const revert = action('Undo changes…', () => {
+            const current = context();
+            if (current?.identity !== proposal.identity || current.checkpoint !== result.undo) {
+              revert.disabled = true;
+              message('A newer WordPress version is saved. Use the workspace Undo for the latest change.');
+              return;
+            }
+            panel.close();
+            undo();
+          });
+          revert.dataset.undoReceipt = '';
+          actions.append(revert);
+        }
+        log.append(actions);
+      }
+    } catch (error) {
+      if (context()?.identity !== proposal.identity) return;
+      proposal.apply.textContent = 'Review ended';
+      errorReply(error.message || 'I couldn’t apply this review.', proposal.prompt);
+    } finally {
+      editing = false;
+      working('', false);
+    }
+  }
+
+  function renderResult(result, catalog, current, prompt) {
+    const lookup = new Map(catalog.fields.map(field => [field.id, field]));
+    const changes = node('div', 'assistant-review');
+    for (const edit of result.edits) changes.append(card(lookup.get(edit.id), current.identity, edit, catalog.choices));
+    for (const id of result.guides) {
+      if (!result.edits.some(edit => edit.id === id)) changes.append(card(lookup.get(id), current.identity));
+    }
+    if (result.edits.length) {
+      const controls = node('div', 'assistant-review-actions');
+      const proposal = { identity: current.identity, revision: catalog.revision, edits: result.edits, lookup, prompt };
+      proposal.apply = action(result.edits.length === 1 ? 'Apply change' : `Apply ${result.edits.length} changes`,
+        () => void applyReview(proposal), { primary: true });
+      proposal.cancel = action('Dismiss review', () => {
+        if (review === proposal) retireReview();
+        proposal.apply.textContent = 'Review dismissed';
+      });
+      controls.append(proposal.apply, proposal.cancel);
+      if (current.admin) changes.append(node('p', 'assistant-apply-note', 'Save any open editor work before applying this review.'));
+      changes.append(controls);
+      review = proposal;
+    }
+    if (changes.childElementCount) log.append(changes);
+  }
+
+  async function ask(text, append = true) {
+    const current = context();
+    if (!current?.access?.token || job || editing || !text.trim()) return;
+    const controller = new AbortController();
+    job = controller;
+    retireReview();
+    welcome.hidden = true;
+    input.value = '';
+    const previous = history.slice(-8);
+    if (append) {
+      message(text, 'visitor');
+      history.push({ role: 'visitor', text });
+    } else if (previous.at(-1)?.role === 'visitor' && previous.at(-1)?.text === text) {
+      previous.pop();
+    }
+    working('Finding the right WordPress fields…', true);
+    try {
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(82_000)]);
+      const catalog = await read(signal);
+      signal.throwIfAborted();
+      if (context()?.identity !== current.identity) return;
+      const fields = catalog.fields.map(({ id, label, type, current, options }) => ({ id, label, type, current, options }));
+      working('Putting your request together…', true);
+      const response = await fetch('/demo/assistant', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: current.access.token, message: text, fields, choices: catalog.choices, history: previous }),
+        signal,
+      });
+      const result = await response.json();
+      signal.throwIfAborted();
+      if (context()?.identity !== current.identity) return;
+      if (!response.ok) {
+        errorReply(errors[result.error] || errors.provider, ['session', 'limit', 'size', 'quota'].includes(result.error) ? null : text);
+        return;
+      }
+      message(result.reply);
+      history = [...history, { role: 'assistant', text: result.reply }].slice(-8);
+      renderResult(result, catalog, current, text);
+    } catch {
+      if (context()?.identity !== current.identity) return;
+      if (controller.signal.aborted) message('Stopped. Tell me when you’re ready to try again.');
+      else errorReply(errors.provider, text);
+    } finally {
+      if (job === controller) {
+        job = null;
+        working('', false);
+      }
+    }
+  }
+
+  function fitViewport() {
+    const visible = window.visualViewport;
+    if (visible && panel.open) panel.style.setProperty('--assistant-visible-height', `${visible.height}px`);
+  }
+  window.visualViewport?.addEventListener('resize', fitViewport);
+  launcher.addEventListener('click', () => {
+    if (!context() || panel.open) return;
+    panel.showModal();
+    fitViewport();
+    byId('assistant-title').focus({ preventScroll: true });
+  });
+  close.addEventListener('click', () => panel.close());
+  panel.addEventListener('cancel', event => { if (editing) event.preventDefault(); });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!send.disabled) void ask(input.value.trim());
+  });
+  input.addEventListener('input', updateSend);
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
+  stop.addEventListener('click', () => job?.abort());
+
+  return {
+    activate() {
+      const current = context();
+      launcher.hidden = false;
+      examples.replaceChildren();
+      const mode = current?.access?.mode;
+      if (current?.access?.token) {
+        const prompts = current.starter === 'bakery'
+          ? ['Set Country Sourdough to $9.25 and use the Editorial layout.', 'Show me where to edit the opening hours.']
+          : ['Rename my business to Juniper Kitchen and draft a Catering page.', 'Where can I change the site logo?'];
+        for (const prompt of prompts) {
+          const example = action(prompt, () => void ask(prompt));
+          const arrow = node('span', '', '↗');
+          arrow.setAttribute('aria-hidden', 'true');
+          example.append(arrow);
+          example.dataset.prompt = '';
+          examples.append(example);
+        }
+      } else {
+        examples.append(action('Open WordPress', () => { panel.close(); open('/wp-admin/'); }));
+      }
+      note.textContent = mode === 'fixture' ? 'Local demo responses · WordPress edits are real'
+        : current?.access?.token ? 'Your request and relevant site fields go to the AI provider. You review every edit.'
+          : 'AI is unavailable here. You can keep editing directly in WordPress.';
+      updateSend();
+    },
+    reset() {
+      job?.abort();
+      job = null;
+      editing = false;
+      review = null;
+      history = [];
+      log.replaceChildren();
+      input.value = '';
+      welcome.hidden = false;
+      launcher.hidden = true;
+      if (panel.open) panel.close();
+      working('', false);
+    },
+    invalidate() {
+      retireReview();
+      for (const button of log.querySelectorAll('.assistant-card button, [data-undo-receipt]')) button.disabled = true;
+    },
+  };
+}

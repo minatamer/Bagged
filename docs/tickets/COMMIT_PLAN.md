@@ -180,3 +180,9 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | Ticket | Planned commit |
 | --- | --- |
 | [BAG-058](BAG-058-sample-bakery-editor-cta.md) | `BAG-058 Link the sample Bakery directly to its editor`. Stage `landing/sample-editor-cta.css`, `landing/sample-editor-cta.mjs`, the public sample markup in `tools/package.mjs`, the new asset entries in `tools/release-inputs.mjs`, the sample-route checks in `tools/verify.mjs`, and the BAG-058 ticket and shared ticket records. |
+
+## WordPress editing assistant
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-059](BAG-059-wordpress-editing-assistant.md) | `BAG-059 Add a reviewed WordPress editing assistant`. Stage `playground/assistant.css`, `playground/assistant.mjs`, assistant hunks in `playground/index.html` and `playground/guide.mjs`, `tools/workspace-assistant.php`, assistant bridge and packaging/server hunks, `tools/assistant*.mjs`, provider configuration, validation, workflow and BAG-059 ticket records. |

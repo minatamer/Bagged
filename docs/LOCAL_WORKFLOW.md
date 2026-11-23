@@ -38,6 +38,14 @@ Bagged keeps one recovery copy of WordPress edits and attachments in first-party
 
 Opening `/demo/` or choosing the saved copy’s starter reopens it within two hours of the original start. The latest version and up to four Undo versions share a 50 MiB budget. **Save** captures the current WordPress state on demand. **Undo** opens the previous checkpoint and preserves the original deadline. Edits saved together can share one checkpoint. Use the native editor’s own Undo for work that has yet to reach WordPress. **Replay Tour** reopens the walkthrough, and **Reset** clears the live session and saved versions. Selecting a different starter keeps the earlier saved copy available until you confirm replacement.
 
+### Editing assistant
+
+Open **Ask Bagged** after the Bakery or Scratch workspace is ready. Use one message for a set of changes. Review the exact fields and values, then choose **Apply** or **Open in WordPress**. The assistant works on saved WordPress fields. Save any edits still open in a native form before applying a review. Applying uses the existing browser checkpoint and Undo when available.
+
+The loopback server defaults to Codex with a signed-in ChatGPT CLI. Use the installed official executable or set the absolute `CODEX_EXECUTABLE` in the ignored `.env.local` when discovery needs a path. To use the API locally, set `BAGGED_AI_PROVIDER=openai` and `OPENAI_API_KEY` in that file and restart the server. `BAGGED_OPENAI_MODEL` optionally overrides the OpenAI model. For repeatable UI checks use `BAGGED_AI_PROVIDER=fixture` locally. Fixture replies are labeled and still exercise real WordPress writes.
+
+Cloud Run defaults to OpenAI. Supply `OPENAI_API_KEY` from Secret Manager if deploying the assistant. With the key absent, the workspace retains manual editing and the assistant explains its unavailable state. Hosted chat reuses the Start verification and uses an in-memory token, per-session request allowance and instance limit. Conversations are transient and relevant field values are sent with each request. Local Codex and test fixtures are excluded from hosted selection.
+
 ### Google Cloud and Cloudflare
 
 The Dockerfile packages the three surfaces and a small Node server. Cloud Run serves one immutable revision. Use Cloudflare Registrar and DNS for `trybagged.com`. Use the approved Google-managed HTTPS path and the confirmed registrar records during cutover. [Cloud Run container contract](https://cloud.google.com/run/docs/container-contract)

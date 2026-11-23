@@ -80,3 +80,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-056](BAG-056-save-and-undo-controls.md) | Design the save status and Save, Undo, Replay Tour, Reset grid | BAG-053–055 | [Locally verified](BAG-056-save-and-undo-controls.md#local-evidence) |
 | [BAG-057](BAG-057-landing-product-film.md) | Show the real Bakery editing workflow in a short landing hero loop | BAG-035, BAG-040 | [Locally verified](BAG-057-landing-product-film.md#local-evidence) |
 | [BAG-058](BAG-058-sample-bakery-editor-cta.md) | Link the sample Bakery to its editor | BAG-033, BAG-050 | [Locally verified](BAG-058-sample-bakery-editor-cta.md#local-evidence) |
+| [BAG-059](BAG-059-wordpress-editing-assistant.md) | Plan, guide and apply reviewed WordPress edits from an AI conversation | BAG-048, BAG-054–056 | [Locally verified](BAG-059-wordpress-editing-assistant.md#local-evidence) |

@@ -170,6 +170,8 @@ const sources = [
   ['runtime.json', 'tools/wordpress-versions.json'],
   ['release-packager.mjs', 'tools/package.mjs'],
   ['release-server.mjs', 'tools/serve.mjs'],
+  ['assistant-server.mjs', 'tools/assistant.mjs'],
+  ['assistant-provider.mjs', 'tools/assistant-provider.mjs'],
   ['public-assets.mjs', 'tools/public-assets.mjs'],
   ['release-inputs.mjs', 'tools/release-inputs.mjs'],
   ['package-lock.json', 'package-lock.json'],

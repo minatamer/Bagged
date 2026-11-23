@@ -1,5 +1,8 @@
 **
 !tools/
 !tools/serve.mjs
+!tools/assistant.mjs
+!tools/assistant-provider.mjs
+!tools/release-inputs.mjs
 !dist/
 !dist/**

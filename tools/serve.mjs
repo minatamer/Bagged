@@ -4,6 +4,8 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Readable } from 'node:stream';
+import { createAssistant } from './assistant.mjs';
+import { guideFiles } from './release-inputs.mjs';
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const bakery = join(root, 'bakery');
@@ -22,6 +24,14 @@ const blueprintPaths = new Map([
 ]);
 const testing = process.argv.includes('--local') && !process.env.K_SERVICE;
 const container = Boolean(process.env.K_SERVICE || process.env.BAGGED_CONTAINER === '1');
+if (testing && !container) {
+  try {
+    process.loadEnvFile(fileURLToPath(new URL('../.env.local', import.meta.url)));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
+const assistant = createAssistant({ local: testing && !container });
 const port = Number(process.env.PORT || 46235);
 const configured = process.env.BAGGED_GUIDE_ORIGIN || (testing ? `http://localhost:${port}` : '');
 const parsedOrigin = configured ? new URL(configured) : null;
@@ -40,7 +50,7 @@ let liveChecks = 0;
 const resourceOrigins = new Set([officialPlayground, wordpressSandbox]);
 const routeFiles = new Map(receipt.routes.map(route => [route, route === '/404.html'
   ? '404.html' : route.slice(1) + 'index.html']));
-const guideAssets = new Set(['guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs', 'session-changes.mjs', 'workspace-tour.mjs', 'onboarding.css']);
+const guideAssets = new Set(guideFiles.filter(file => file !== 'index.html'));
 const contentTypes = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -146,8 +156,34 @@ async function verifyStart(request, response) {
   fallback.searchParams.set('can-save', 'no');
   fallback.searchParams.set('blueprint-url', origin + blueprint);
   return json(response, 200, {
-    blueprint, client: resourcePrefix + 'client/index.js', fallback: fallback.href,
+    blueprint, client: resourcePrefix + 'client/index.js', fallback: fallback.href, assistant: assistant.grant(),
   });
+}
+
+async function workspaceAction(request, response, maxBody, handler) {
+  response.setHeader('Cache-Control', 'no-store');
+  if (request.method !== 'POST') {
+    response.setHeader('Allow', 'POST');
+    return json(response, 405, { error: 'method' });
+  }
+  if (!origin || request.headers.origin !== origin) return json(response, 403, { error: 'origin' });
+  if (request.headers['content-type']?.split(';', 1)[0].trim() !== 'application/json') {
+    return json(response, 415, { error: 'content_type' });
+  }
+  if (Number(request.headers['content-length']) > maxBody) return json(response, 413, { error: 'size' });
+  const raw = await bounded(request, maxBody);
+  if (raw === null) return json(response, 413, { error: 'size' });
+  let data;
+  try { data = JSON.parse(raw); } catch { return json(response, 400, { error: 'request' }); }
+  const abort = new AbortController();
+  const disconnected = () => { if (!response.writableEnded) abort.abort(); };
+  response.once('close', disconnected);
+  try {
+    const { status, ...result } = await handler(data, abort.signal);
+    if (!abort.signal.aborted) return json(response, status, result);
+  } finally {
+    response.off('close', disconnected);
+  }
 }
 
 function securityHeaders(response, scope) {
@@ -223,6 +259,7 @@ const server = createServer(async (request, response) => {
     }
     const redirect = destination => response.writeHead(308, { Location: destination + request.url.slice(path.length) }).end();
     if (path === demoPath + '/start') return await verifyStart(request, response);
+    if (path === demoPath + '/assistant') return await workspaceAction(request, response, 100_000, assistant.plan);
     if (path === legacyDemoPath + '/start') {
       if (request.method !== 'POST') return await verifyStart(request, response);
       response.setHeader('Cache-Control', 'no-store');

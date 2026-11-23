@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { assistantRequest, assistantResult, createAssistant } from './assistant.mjs';
+import { interpret } from './assistant-provider.mjs';
+
+const fields = [
+  { id: 'design.layout', label: 'Homepage layout', type: 'choice', options: 'layout', current: 'Counter' },
+  { id: 'widget.1.aaaaaaa.editor', label: 'Country Sourdough price', type: 'usd', options: null, current: 'US$8.50' },
+  { id: 'guide.media', label: 'Media Library', type: 'guide', options: null, current: '' },
+];
+const choices = { layout: [{ value: 'editorial', label: 'Editorial' }] };
+const request = { fields, choices, history: [], message: 'Set Country Sourdough to $9.25 and use the Editorial layout.' };
+const reply = { reply: 'Here are the two changes to review.', edits: [
+  { id: 'design.layout', value: 'editorial' }, { id: 'widget.1.aaaaaaa.editor', value: '9.25' },
+], guides: [] };
+
+test('the proposal contract accepts exact IDs and rejects invented, duplicate or invalid edits', () => {
+  const context = assistantRequest(request);
+  assert.deepEqual(assistantResult(reply, context), reply);
+  assert.equal(assistantResult({ ...reply, edits: [reply.edits[0], reply.edits[0]] }, context), null);
+  for (const [id, value] of [
+    ['guide.media', 'upload'], ['post.1.status', 'publish'],
+    ['design.layout', 'Editorial'], ['widget.1.aaaaaaa.editor', 'EUR 9.25'],
+  ]) {
+    assert.equal(assistantResult({ ...reply, edits: [{ id, value }] }, context), null);
+  }
+  assert.equal(assistantResult({ ...reply, guides: ['/wp-admin/users.php'] }, context), null);
+  assert.equal(assistantRequest({ ...request, fields: [fields[0], fields[0]] }), null);
+  assert.equal(assistantRequest({ ...request, message: 'a'.repeat(1801) }), null);
+});
+
+test('local defaults to Codex, local override and hosted default use OpenAI, and hosted Codex/fixture are blocked', async () => {
+  const dispatches = [];
+  const run = async (provider, turn) => {
+    dispatches.push(provider);
+    assert.deepEqual(turn.fields, fields);
+    return reply;
+  };
+  for (const config of [
+    { local: true, env: {} },
+    { local: true, env: { BAGGED_AI_PROVIDER: 'openai', OPENAI_API_KEY: 'test' } },
+    { local: false, env: { OPENAI_API_KEY: 'test' } },
+  ]) {
+    const assistant = createAssistant({ ...config, run });
+    const { token } = assistant.grant();
+    assert.equal((await assistant.plan({ ...request, token })).status, 200);
+  }
+  for (const env of [{}, { BAGGED_AI_PROVIDER: 'codex' }, { BAGGED_AI_PROVIDER: 'fixture' }]) {
+    const assistant = createAssistant({ local: false, env, run });
+    const grant = assistant.grant();
+    assert.equal(grant.mode, 'unavailable');
+    assert.equal(grant.token, undefined);
+    assert.equal((await assistant.plan(request)).status, 503);
+  }
+  assert.deepEqual(dispatches, ['codex', 'openai', 'openai']);
+});
+
+test('verified grants have finite lifetime, allowance, and no duplicate in-flight requests', async () => {
+  let now = 0;
+  let dispatches = 0;
+  let finish;
+  const run = async () => {
+    if (++dispatches === 1) await new Promise(resolve => { finish = resolve; });
+    return reply;
+  };
+  const assistant = createAssistant({ local: true, env: {}, now: () => now, run });
+  assert.equal((await assistant.plan(request)).status, 403);
+  const { token } = assistant.grant();
+  const turn = { ...request, token };
+  const first = assistant.plan(turn);
+  assert.equal((await assistant.plan(turn)).error, 'busy');
+  finish();
+  assert.equal((await first).status, 200);
+  for (let turnIndex = 1; turnIndex < 18; turnIndex++) assert.equal((await assistant.plan(turn)).status, 200);
+  assert.equal((await assistant.plan(turn)).error, 'limit');
+  now += 2 * 60 * 60 * 1000;
+  assert.equal((await assistant.plan(turn)).error, 'session');
+});
+
+test('the demo prompt proposes both native edits as valid values', async () => {
+  const fixture = createAssistant({ local: true, env: { BAGGED_AI_PROVIDER: 'fixture' } });
+  const { token } = fixture.grant();
+  const result = await fixture.plan({ ...request, token });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.edits, reply.edits);
+  const scratch = await fixture.plan({
+    ...request, token, message: 'Rename my business to Juniper Kitchen and draft a Catering page.',
+    fields: [
+      { id: 'site.title', label: 'Site name', type: 'text', options: null, current: 'Your business' },
+      { id: 'new.catering', label: 'Create Catering draft', type: 'draft', options: null, current: 'New draft' },
+    ],
+  });
+  assert.deepEqual(scratch.edits, [{ id: 'site.title', value: 'Juniper Kitchen' }, { id: 'new.catering', value: 'Catering' }]);
+});
+
+test('Responses uses a closed schema and handles incomplete responses without returning an edit', async t => {
+  const schema = { type: 'object', additionalProperties: false };
+  const turn = { instructions: 'Test only', schema, ...request };
+  const transport = t.mock.method(globalThis, 'fetch', async (url, config) => {
+    assert.equal(url, 'https://api.openai.com/v1/responses');
+    const body = JSON.parse(config.body);
+    assert.equal(body.store, false);
+    assert.deepEqual(body.text.format.schema, schema);
+    assert.equal(body.text.format.strict, true);
+    assert.equal(body.tools, undefined);
+    return Response.json({
+      status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(reply) }] }],
+    });
+  });
+  assert.deepEqual(await interpret('openai', turn, { OPENAI_API_KEY: 'unit-test' }, new AbortController().signal), reply);
+  transport.mock.mockImplementation(async () => Response.json({ status: 'incomplete', output: [] }));
+  await assert.rejects(interpret('openai', turn, { OPENAI_API_KEY: 'unit-test' }, new AbortController().signal), /interpretation/);
+});

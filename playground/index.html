@@ -7,6 +7,7 @@
   <meta name="description" content="Edit the Bakery or start from scratch in your own private WordPress workspace.">
   <link rel="stylesheet" href="/demo/guide.css">
   <link rel="stylesheet" href="/demo/onboarding.css">
+  <link rel="stylesheet" href="/demo/assistant.css">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
   <script src="/landing/section-scroll.js" defer></script>
   <title>Business workspace · Bagged</title>
@@ -224,6 +225,45 @@
       <button class="button secondary" value="cancel" autofocus>Keep editing</button>
       <button class="button primary" value="undo">Undo change</button>
     </form>
+  </dialog>
+  <button id="assistant-launcher" class="assistant-launcher" type="button" aria-haspopup="dialog" aria-controls="assistant-panel" hidden>
+    <span class="assistant-mark" aria-hidden="true">
+      <svg viewBox="0 0 28 28" fill="none"><path d="M14 2.5c.7 7 3.9 10.3 11 11.5-7.1 1.1-10.3 4.5-11 11.5C13.2 18.5 10 15.1 3 14c7-1.2 10.2-4.5 11-11.5Z" fill="currentColor"/><path d="M23 3v6M20 6h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </span>
+    <span>Ask Bagged</span>
+  </button>
+  <dialog id="assistant-panel" class="assistant-panel" aria-labelledby="assistant-title">
+    <header class="assistant-header">
+      <span id="assistant-avatar" class="assistant-avatar" aria-hidden="true"></span>
+      <div>
+        <h2 id="assistant-title" tabindex="-1">Ask Bagged</h2>
+        <p>Your WordPress editing assistant</p>
+      </div>
+      <button id="assistant-close" class="assistant-icon-button" type="button" aria-label="Close assistant">×</button>
+    </header>
+    <div id="assistant-scroll" class="assistant-scroll" tabindex="0" aria-label="Assistant conversation">
+      <div id="assistant-welcome" class="assistant-welcome">
+        <h3>What are we changing?</h3>
+        <p>Tell me what you want to edit. I can line up the WordPress changes or show you where to make them yourself.</p>
+        <div id="assistant-starters" class="assistant-starters"></div>
+      </div>
+      <div id="assistant-history" class="assistant-history" role="log" aria-live="polite"></div>
+      <div id="assistant-pending" class="assistant-pending" hidden>
+        <span class="assistant-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <p id="assistant-pending-text" role="status"></p>
+        <button id="assistant-stop" type="button">Stop</button>
+      </div>
+    </div>
+    <footer class="assistant-footer">
+      <form id="assistant-form" class="assistant-form">
+        <label class="visually-hidden" for="assistant-input">Message Bagged</label>
+        <textarea id="assistant-input" placeholder="Tell me what you’d like to change…" rows="2" maxlength="1800"></textarea>
+        <button id="assistant-send" type="submit" aria-label="Send message">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        </button>
+      </form>
+      <p id="assistant-provider-note" class="assistant-note"></p>
+    </footer>
   </dialog>
   <script type="module" src="/demo/guide.mjs"></script>
 </body>
