@@ -46,13 +46,14 @@ const contentTypes = {
   '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.gif': 'image/gif',
+  '.mp4': 'video/mp4',
   '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.eot': 'application/vnd.ms-fontobject',
   '.json': 'application/json; charset=utf-8', '.zip': 'application/zip', '.txt': 'text/plain; charset=utf-8',
 };
 const baseCsp = "default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'";
 const bakeryCsp = baseCsp + "; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'";
 const guideCsp = baseCsp + `; img-src 'self' data:; style-src 'self'; script-src 'self' ${verification}; font-src 'self'; connect-src 'self' ${verification}; frame-src ${officialPlayground} ${wordpressSandbox} ${verification}`;
-const productCsp = baseCsp + "; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'";
+const productCsp = baseCsp + "; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; media-src 'self'";
 const fileGroups = { bakery, 'portfolio-demo': editor, product };
 const guideHtml = (await readFile(join(editor, 'index.html'), 'utf8'))
   .replace('__BAGGED_LOCAL__', testing ? 'yes' : 'no')
@@ -161,6 +162,14 @@ function securityHeaders(response, scope) {
   if (scope === 'editor') response.setHeader('X-Robots-Tag', 'noindex, nofollow');
 }
 
+function mediaRange(range, size) {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+  if (!match || (!match[1] && !match[2])) return null;
+  const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+  const end = match[1] && match[2] ? Math.min(size - 1, Number(match[2])) : size - 1;
+  return start <= end ? { start, end } : null;
+}
+
 async function sendFile(request, response, group, key, status = 200) {
   const receiptKey = `${group}/${key}`;
   if (!Object.hasOwn(receipt.files, receiptKey)) return false;
@@ -176,6 +185,22 @@ async function sendFile(request, response, group, key, status = 200) {
   if (request.headers['if-none-match'] === headers.ETag && status === 200) {
     response.writeHead(304, { ETag: headers.ETag }).end();
     return true;
+  }
+  if (headers['Content-Type'] === 'video/mp4' && status === 200) {
+    headers['Accept-Ranges'] = 'bytes';
+    if (request.method === 'GET' && request.headers.range &&
+        (!request.headers['if-range'] || request.headers['if-range'] === headers.ETag)) {
+      const range = mediaRange(request.headers.range, information.size);
+      if (!range) {
+        response.writeHead(416, { 'Content-Range': `bytes */${information.size}` }).end();
+        return true;
+      }
+      headers['Content-Length'] = range.end - range.start + 1;
+      headers['Content-Range'] = `bytes ${range.start}-${range.end}/${information.size}`;
+      response.writeHead(206, headers);
+      createReadStream(file, range).on('error', () => response.destroy()).pipe(response);
+      return true;
+    }
   }
   response.writeHead(status, headers);
   if (request.method === 'HEAD') response.end();

@@ -78,3 +78,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-054](BAG-054-wordpress-autosave.md) | Recover native WordPress autosaves | BAG-049 | [Locally verified](BAG-054-wordpress-autosave.md#local-evidence) |
 | [BAG-055](BAG-055-wordpress-undo.md) | Restore a previous saved version of the WordPress copy | BAG-054 | [Locally verified](BAG-055-wordpress-undo.md#local-evidence) |
 | [BAG-056](BAG-056-save-and-undo-controls.md) | Design the save status and Save, Undo, Replay Tour, Reset grid | BAG-053–055 | [Locally verified](BAG-056-save-and-undo-controls.md#local-evidence) |
+| [BAG-057](BAG-057-landing-product-film.md) | Show the real Bakery editing workflow in a short landing hero loop | BAG-035, BAG-040 | [Locally verified](BAG-057-landing-product-film.md#local-evidence) |

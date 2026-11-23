@@ -4,6 +4,8 @@ export const landingInputs = [
   ['index.html', 'landing/index.html'],
   ['landing.css', 'landing/landing.css'],
   ['landing.mjs', 'landing/landing.mjs'],
+  ['hero-film.mp4', 'landing/hero-film.mp4'],
+  ['hero-film.jpg', 'landing/hero-film.jpg'],
   ['section-scroll.js', 'wp-content/themes/food-site/assets/section-scroll.js'],
   ['tour.css', 'landing/tour.css'],
   ['tour.mjs', 'landing/tour.mjs'],

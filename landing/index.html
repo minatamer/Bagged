@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Try a live menu edit, then build a restaurant site in your own WordPress demo. Edit the sample Bakery or start with a blank site.">
+  <meta name="description" content="See how Bagged edits a restaurant site in WordPress. Customize the sample Bakery or start with a blank site.">
   <meta name="theme-color" content="#f6efe2">
   <title>Bagged · A restaurant website you can keep fresh</title>
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
   <link rel="preload" href="/landing/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/landing/hero-film.jpg" as="image" fetchpriority="high">
   <link rel="stylesheet" href="/landing/landing.css">
   <link rel="stylesheet" href="/landing/tour.css">
   <link rel="stylesheet" href="/landing/product-sections.css">
@@ -48,41 +49,11 @@
           </div>
         </div>
 
-        <div class="showcase" aria-labelledby="showcase-title">
-          <img class="showcase-photo" src="/landing/country-sourdough.jpg" alt="" width="1122" height="1402" fetchpriority="high">
-          <h2 class="showcase-title" id="showcase-title">Try a menu edit</h2>
-          <button class="replay-handoff" type="button" aria-label="Replay menu handoff" hidden>↻</button>
-
-          <div class="receipt">
-            <p class="paper-label">Menu editor</p>
-            <p class="receipt-item">Country Sourdough</p>
-            <div id="sample-controls" hidden>
-              <label class="control-label" for="sample-price">Price in USD</label>
-              <div class="stepper">
-                <button id="price-down" type="button" aria-label="Lower price by 50 cents">−</button>
-                <input id="sample-price" type="text" inputmode="decimal" value="8.50" maxlength="6" aria-describedby="price-feedback" autocomplete="off" spellcheck="false">
-                <button id="price-up" type="button" aria-label="Raise price by 50 cents">+</button>
-              </div>
-              <p class="price-feedback" id="price-feedback" aria-live="polite">Type a price or use + and −.</p>
-            </div>
-            <div id="sample-static">
-              <p class="control-label">Price in USD</p>
-              <p class="sample-static-price">8.50</p>
-              <noscript><p class="price-feedback">Price editing needs JavaScript.</p></noscript>
-            </div>
-          </div>
-
-          <span class="transfer" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
-          </span>
-
-          <div class="customer-menu">
-            <p class="paper-label">Customer menu</p>
-            <h3>Country Sourdough</h3>
-            <p class="dish-note">Slow-fermented with a crackling crust and a softly tangy crumb.</p>
-            <output id="menu-price" for="sample-price" aria-label="Customer menu price">US$8.50</output>
-          </div>
-          <span class="price-ticket" aria-hidden="true" hidden></span>
+        <div class="showcase" role="group" aria-label="Bakery editing demo" aria-describedby="hero-film-description">
+          <img class="film-poster" src="/landing/hero-film.jpg" width="1200" height="876" alt="" fetchpriority="high">
+          <video id="hero-film" src="/landing/hero-film.mp4" poster="/landing/hero-film.jpg" width="1200" height="876" preload="none" muted playsinline loop aria-hidden="true"></video>
+          <p class="visually-hidden" id="hero-film-description">The Bakery’s homepage layout, colors and fonts change in WordPress. In Elementor, the hero photo changes and a menu price updates in USD. The customer site shows each result.</p>
+          <button class="film-control" type="button" aria-label="Play demo video" aria-controls="hero-film" hidden><span aria-hidden="true"></span></button>
         </div>
       </section>
     </div>

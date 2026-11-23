@@ -149,6 +149,7 @@ const landing = await get('/');
 assert.equal(landing.status, 200);
 assert.equal(landing.headers.get('x-robots-tag'), null);
 assert.doesNotMatch(landing.headers.get('content-security-policy'), /playground\.wordpress\.net/);
+assert.match(landing.headers.get('content-security-policy'), /media-src 'self'/);
 const landingBody = await landing.text();
 assertFavicon(landingBody, '/');
 assert.match(landingBody, /href=["']\/demo\//);
@@ -164,6 +165,15 @@ for (const [key] of landingInputs) {
   assert.equal(asset.status, 200, key);
   assert.equal(Number(asset.headers.get('content-length')), release.files['product/' + key].bytes);
 }
+const film = '/landing/hero-film.mp4';
+assert.match(landingBody, /<video[^>]+id="hero-film"[^>]+muted playsinline loop/);
+const filmRange = await get(film, { headers: { Range: 'bytes=0-31' } });
+assert.equal(filmRange.status, 206);
+assert.equal(filmRange.headers.get('content-type'), 'video/mp4');
+assert.equal(filmRange.headers.get('content-range'), `bytes 0-31/${release.files['product/hero-film.mp4'].bytes}`);
+assert.equal(Buffer.from(await filmRange.arrayBuffer()).toString('ascii', 4, 8), 'ftyp');
+assert.equal((await get(film, { headers: { Range: 'bytes=99999999-' } })).status, 416);
+assert(release.files['product/hero-film.mp4'].bytes < 2.5 * 1024 * 1024);
 const favicon = await get('/favicon.png', { headers: { 'User-Agent': 'Googlebot-Image/1.0' } });
 assert.equal(favicon.status, 200);
 assert.equal(favicon.headers.get('content-type'), 'image/png');

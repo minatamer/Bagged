@@ -168,3 +168,9 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | [BAG-054](BAG-054-wordpress-autosave.md) | `BAG-054 Recover native WordPress autosaves`. Stage the Blueprint autosave setting in `tools/package.mjs`, change tracking in `tools/workspace.php` and `playground/guide.mjs`, its workflow note and ticket records. |
 | [BAG-055](BAG-055-wordpress-undo.md) | `BAG-055 Undo saved WordPress changes`. Stage `playground/storage.mjs`, compact export in `tools/workspace.php` and `playground/workspace.mjs`, Undo startup and action hunks in `playground/guide.mjs`, the Undo control and confirmation markup, the history paragraph in `docs/LOCAL_WORKFLOW.md`, the recovery bullet in `docs/REDESIGN.md`, and its ticket records. |
 | [BAG-056](BAG-056-save-and-undo-controls.md) | `BAG-056 Design the save and undo controls`. Stage the sidebar styling, copy status rendering and layout hunks in `playground/index.html`, `playground/guide.css` and `playground/guide.mjs`, the updated button labels in `docs/LOCAL_WORKFLOW.md`, and the ticket records. |
+
+## Landing product film
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-057](BAG-057-landing-product-film.md) | `BAG-057 Show the Bakery workflow in the landing hero`. Stage the hero HTML, CSS, playback module, film, poster and source captures under `landing/`, `tools/render-hero.py`, the media packaging and verifier hunks, and the BAG-057 ticket and shared ticket records. |
