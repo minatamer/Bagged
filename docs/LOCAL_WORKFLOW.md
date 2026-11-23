@@ -50,6 +50,8 @@ Use **Run a launch check** in Ask Bagged to review published pages. The check re
 
 Open **Restaurant starter kit** and choose a seasonal campaign to create a native WordPress draft. Eight patterns cover Valentine’s Day, Mother’s Day, summer, Halloween, Thanksgiving, Black Friday, Christmas and winter/New Year. Drafts can be previewed and edited before publishing.
 
+Open **Owner handoff** for the editor shortcuts and portable ZIP. It contains WordPress WXR, local uploads and a map of their old URLs. Enable the corresponding theme and plugins on the destination, import the WXR through WordPress, use the included uploads to reconnect media, then review homepage and navigation assignments. The round-trip check uses WordPress Importer 0.9.7 in two temporary copies. Place the [official importer archive](https://downloads.wordpress.org/plugin/wordpress-importer.0.9.7.zip) at `.local/packages/wordpress-importer.0.9.7.zip` and run `node tools/verify-content-handoff.mjs` after preparing the local WordPress files.
+
 ### Google Cloud and Cloudflare
 
 The Dockerfile packages the three surfaces and a small Node server. Cloud Run serves one immutable revision. Use Cloudflare Registrar and DNS for `trybagged.com`. Use the approved Google-managed HTTPS path and the confirmed registrar records during cutover. [Cloud Run container contract](https://cloud.google.com/run/docs/container-contract)

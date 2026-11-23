@@ -544,6 +544,11 @@ dialog { width: min(100% - 2rem, 30rem); border: 1px solid var(--edge); border-r
 dialog h2 { font: 650 2rem/1 var(--display); letter-spacing: -.04em; }
 dialog p { margin-block: .75rem; color: var(--muted); }
 dialog::backdrop { background: #1924439e; }
+.handoff-panel { width: min(calc(100% - 1.5rem), 32rem); }
+.handoff-links { display: flex; flex-wrap: wrap; gap: .4rem; margin: .8rem 0; padding: 0; list-style: none; }
+.handoff-status { padding: .54rem .7rem; border-radius: .45rem; background: var(--light-blue); color: var(--blue); font-size: .82rem; font-weight: 720; }
+.handoff-status[aria-busy="true"] { animation: handoff-activity 1.05s ease-in-out infinite alternate; }
+@keyframes handoff-activity { to { background: var(--card); } }
 
 dialog.workspace-tour {
   position: fixed;

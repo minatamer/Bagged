@@ -1,5 +1,5 @@
 import { clearCopy, CONTENT_ARCHIVE_FORMAT, copyRevision, ExpiredSavedCopy, InvalidSavedCopy, loadCopy, readCopyRevision, restorePreviousCopy, saveCopy, SavedCopyConflict, SESSION_LIFETIME_MS } from './storage.mjs';
-import { askWordPress, currentPreviewPath, exportWordPressCopy, nativeScreen, playgroundOrigins, WorkspaceMessage } from './workspace.mjs';
+import { askWordPress, currentPreviewPath, downloadWordPressContent, exportWordPressContent, exportWordPressCopy, nativeScreen, playgroundOrigins, WorkspaceMessage } from './workspace.mjs';
 import { createWorkspaceTour } from './workspace-tour.mjs';
 import { observeSessionChanges } from './session-changes.mjs';
 import { createEditingAssistant } from './assistant.mjs';
@@ -28,6 +28,7 @@ const fallback = byId('fallback');
 const dialog = byId('confirm-reset');
 const saveDialog = byId('confirm-save');
 const undoDialog = byId('confirm-undo');
+const handoff = byId('handoff-panel');
 const notice = byId('editor-notice');
 const copyStatus = byId('copy-status');
 const saveCopyButton = byId('save-copy');
@@ -173,6 +174,7 @@ function retire() {
   replacement = null;
   if (saveDialog.open) saveDialog.close();
   if (undoDialog.open) undoDialog.close();
+  if (handoff.open) handoff.close();
   if (previous) {
     previous.abort.abort();
     clearTimeout(previous.checkpointTimer);
@@ -674,6 +676,38 @@ function openNative(key) {
 }
 
 byId('dashboard').addEventListener('click', () => openNative('dashboard'));
+byId('owner-handoff').addEventListener('click', () => {
+  if (active?.client && !handoff.open) handoff.showModal();
+});
+for (const button of handoff.querySelectorAll('[data-handoff]')) {
+  button.addEventListener('click', () => {
+    const key = button.dataset.handoff;
+    handoff.close();
+    openNative(['menu', 'visit'].includes(key) && !active?.content.pages[key] ? 'pages' : key);
+  });
+}
+byId('handoff-download').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  const live = active;
+  if (!live?.client || button.disabled) return;
+  const status = byId('handoff-status');
+  button.disabled = true;
+  status.hidden = false;
+  status.setAttribute('aria-busy', 'true');
+  status.textContent = 'Packing your WordPress pages and media…';
+  try {
+    const bytes = await timed(exportWordPressContent(live.client), live.abort.signal, 40_000);
+    if (active === live) {
+      downloadWordPressContent(bytes);
+      status.textContent = 'WordPress content ZIP sent to Downloads.';
+    }
+  } catch (error) {
+    if (active === live) status.textContent = error instanceof WorkspaceMessage ? error.message : 'The export could not finish. Try again.';
+  } finally {
+    status.removeAttribute('aria-busy');
+    button.disabled = false;
+  }
+});
 for (const button of nativeButtons) {
   button.addEventListener('click', () => openNative(button.dataset.native));
 }

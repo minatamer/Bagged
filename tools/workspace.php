@@ -254,6 +254,11 @@ try {
         return;
     }
     $input = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
+    if (($input['action'] ?? null) === 'handoff') {
+        require_once __DIR__ . '/workspace-handoff.php';
+        bagged_workspace_handoff();
+        return;
+    }
     if (in_array($input['action'] ?? null, ['assistant-fields', 'assistant-apply'], true)) {
         require_once __DIR__ . '/workspace-assistant.php';
         bagged_workspace_assistant($input['action'], $input['target'] ?? null);

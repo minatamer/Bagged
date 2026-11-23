@@ -25,6 +25,27 @@ export async function exportWordPressCopy(client) {
   return response.bytes;
 }
 
+export async function exportWordPressContent(client) {
+  const response = await workspaceRequest(client, 'handoff');
+  if (response.httpStatusCode === 413) {
+    throw new WorkspaceMessage(response.json?.error || 'This copy is too large to export.');
+  }
+  if (response.exitCode !== 0 || response.httpStatusCode !== 200 ||
+      !response.headers['content-type']?.includes('application/zip') || !response.bytes.length) {
+    throw new WorkspaceMessage('WordPress couldn’t create the export. Try again.');
+  }
+  return response.bytes;
+}
+
+export function downloadWordPressContent(bytes) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'bagged-wordpress-content.zip';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
 export async function askWordPress(client, action, target) {
   const response = await workspaceRequest(client, action, target);
   if (response.exitCode !== 0) throw new Error('WordPress could not complete this action.');

@@ -81,7 +81,8 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-057](BAG-057-landing-product-film.md) | Show the real Bakery editing workflow in a short landing hero loop | BAG-035, BAG-040 | [Locally verified](BAG-057-landing-product-film.md#local-evidence) |
 | [BAG-058](BAG-058-sample-bakery-editor-cta.md) | Link the sample Bakery to its editor | BAG-033, BAG-050 | [Locally verified](BAG-058-sample-bakery-editor-cta.md#local-evidence) |
 | [BAG-059](BAG-059-wordpress-editing-assistant.md) | Plan, guide and apply reviewed WordPress edits from an AI conversation | BAG-048, BAG-054–056 | [Locally verified](BAG-059-wordpress-editing-assistant.md#local-evidence) |
-| [BAG-060](BAG-060-wordpress-follow-up-ideas.md) | Research and plan optional WordPress portfolio follow-ups | BAG-059 | Planning recorded |
+| [BAG-060](BAG-060-wordpress-follow-up-ideas.md) | Research and plan optional WordPress portfolio follow-ups | BAG-059 | Approved ideas delivered in BAG-062–064 |
 | [BAG-061](BAG-061-assistant-motion-and-dock.md) | Compact, expanded and minimized assistant states with motion | BAG-059 | [Locally verified](BAG-061-assistant-motion-and-dock.md#local-evidence) |
 | [BAG-062](BAG-062-assistant-launch-review.md) | Read-only storefront review and grounded advice in chat | BAG-061 | [Locally verified](BAG-062-assistant-launch-review.md#local-evidence) |
 | [BAG-063](BAG-063-seasonal-restaurant-campaigns.md) | Editable seasonal campaign drafts for eight occasions | BAG-043, BAG-059 | [Locally verified](BAG-063-seasonal-restaurant-campaigns.md#local-evidence) |
+| [BAG-064](BAG-064-wordpress-owner-handoff.md) | Owner handoff and portable WordPress content download | BAG-059 | [Locally verified](BAG-064-wordpress-owner-handoff.md#local-evidence) |
