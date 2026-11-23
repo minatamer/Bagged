@@ -1,4 +1,6 @@
-export const guideFiles = ['index.html', 'guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs', 'session-changes.mjs', 'workspace-tour.mjs', 'onboarding.css', 'assistant.css', 'assistant.mjs', 'launch-check.mjs'];
+export const guideFiles = ['index.html', 'guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs', 'session-changes.mjs', 'workspace-tour.mjs', 'onboarding.css', 'assistant.css', 'assistant.mjs', 'launch-check.mjs', 'migration.mjs', 'migration.css', 'html2canvas.mjs', 'html2canvas-LICENSE.txt'];
+export const guideSource = file => file === 'html2canvas.mjs' ? 'node_modules/html2canvas/dist/html2canvas.esm.js'
+  : file === 'html2canvas-LICENSE.txt' ? 'node_modules/html2canvas/LICENSE' : 'playground/' + file;
 
 export const landingInputs = [
   ['index.html', 'landing/index.html'],
@@ -59,6 +61,7 @@ export function archiveInputs(bakery) {
       ['bagged-layouts/workspace.php', 'tools/workspace.php'],
       ['bagged-layouts/workspace-assistant.php', 'tools/workspace-assistant.php'],
       ['bagged-layouts/workspace-handoff.php', 'tools/workspace-handoff.php'],
+      ['bagged-layouts/workspace-migration.php', 'tools/workspace-migration.php'],
       ...media,
     ]],
   ];

@@ -51,6 +51,7 @@ test('local defaults to Codex, local override and hosted default use OpenAI, and
     const grant = assistant.grant();
     assert.equal(grant.mode, 'unavailable');
     assert.equal(grant.token, undefined);
+    assert.match(grant.captureToken, /^[a-zA-Z0-9_-]{32}$/);
     assert.equal((await assistant.plan(request)).status, 503);
   }
   assert.deepEqual(dispatches, ['codex', 'openai', 'openai']);

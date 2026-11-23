@@ -259,6 +259,11 @@ try {
         bagged_workspace_handoff();
         return;
     }
+    if (($input['action'] ?? null) === 'migration') {
+        require_once __DIR__ . '/workspace-migration.php';
+        bagged_workspace_migrate($input['target'] ?? null);
+        return;
+    }
     if (in_array($input['action'] ?? null, ['assistant-fields', 'assistant-apply'], true)) {
         require_once __DIR__ . '/workspace-assistant.php';
         bagged_workspace_assistant($input['action'], $input['target'] ?? null);

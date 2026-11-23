@@ -11,6 +11,7 @@ const importer = await readFile('.local/packages/wordpress-importer.0.9.7.zip');
 assert.equal(createHash('sha256').update(importer).digest('hex'), 'd1b4d5c516351a5433fd98a58e1ff965c7822048d63de38840b6c7c506f422a6');
 const photo = await readFile('fixtures/media/country-sourdough.jpg');
 const bridge = await readFile('tools/workspace-handoff.php');
+const migrationBridge = await readFile('tools/workspace-migration.php');
 
 async function fresh(siteUrl) {
   const temp = await mkdtemp(resolve('.local/bagged-handoff-proof-'));
@@ -45,9 +46,11 @@ async function run(php, code) {
 const source = await fresh('https://source.example.org');
 source.writeFile('/tmp/bagged-source.jpg', photo);
 source.writeFile('/tmp/handoff.php', bridge);
+source.writeFile('/tmp/migration.php', migrationBridge);
 const archive = await run(source, String.raw`<?php
 require '/wordpress/wp-load.php';
 require '/tmp/handoff.php';
+require '/tmp/migration.php';
 wp_set_current_user(1);
 $campaigns = food_site_campaigns();
 if (count($campaigns) !== 8) throw new Exception('Wrong campaign count');
@@ -57,6 +60,12 @@ foreach ($campaigns as $key => $campaign) {
 }
 if (food_site_starter_prepare(['christmas','halloween'])['created'] !== 2 ||
     food_site_starter_prepare(['christmas','halloween'])['existing'] !== 2) throw new Exception('Duplicate campaign draft');
+$built = bagged_migration_content(['menu' => [['name'=>'Proof loaf','price'=>'US$8.75','detail'=>'Sourdough']]]);
+if (!str_contains($built['menu'][1], 'US$8.75')) throw new Exception('Menu import missing USD value');
+try {
+  bagged_migration_content(['menu' => [['name'=>'Proof loaf','price'=>'EUR 8.75']]]);
+  throw new Exception('Unexpected unconfirmed currency');
+} catch (InvalidArgumentException $expected) {}
 $upload = wp_upload_bits('handoff-proof.jpg', null, file_get_contents('/tmp/bagged-source.jpg'));
 $attachment = wp_insert_attachment(['post_title'=>'Handoff hero','post_mime_type'=>'image/jpeg','post_status'=>'inherit'], $upload['file']);
 update_post_meta($attachment, '_wp_attachment_image_alt', 'A proof loaf');

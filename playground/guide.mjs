@@ -4,6 +4,7 @@ import { createWorkspaceTour } from './workspace-tour.mjs';
 import { observeSessionChanges } from './session-changes.mjs';
 import { createEditingAssistant } from './assistant.mjs';
 import { checkStorefront } from './launch-check.mjs';
+import { createSiteMigration } from './migration.mjs';
 
 const byId = id => document.getElementById(id);
 const startButton = byId('start');
@@ -108,6 +109,11 @@ const assistant = createEditingAssistant({
   preview: () => byId('view-site').click(),
   undo: () => undoButton.click(),
 });
+const migration = createSiteMigration({
+  access: () => active?.assistant?.captureToken,
+  revision: signal => wordpressChangeId(active.client, signal),
+  apply: (revision, content) => applyWorkspaceChange(revision, 'migration', { content }),
+});
 
 function requestedStarter() {
   const starter = new URLSearchParams(location.search).get('starter');
@@ -171,6 +177,7 @@ function retire() {
   const previous = active;
   active = null;
   assistant.reset();
+  migration.reset();
   replacement = null;
   if (saveDialog.open) saveDialog.close();
   if (undoDialog.open) undoDialog.close();
@@ -785,7 +792,11 @@ function openAssistantControl(screen) {
   }, 'This WordPress control could not open. Try the area again.', { keepOpen: true });
 }
 
-async function applyAssistantEdits(revision, edits) {
+function applyAssistantEdits(revision, edits) {
+  return applyWorkspaceChange(revision, 'assistant-apply', { edits });
+}
+
+async function applyWorkspaceChange(revision, action, target) {
   const launch = active;
   if (!launch?.client || launch.busy || isExpired(launch)) throw new WorkspaceMessage('WordPress isn’t ready. Try the review again.');
   const signal = launch.abort.signal;
@@ -818,7 +829,7 @@ async function applyAssistantEdits(revision, edits) {
     signal.throwIfAborted();
     let result;
     try {
-      result = await timed(askWordPress(launch.client, 'assistant-apply', { revision, edits }), signal, 55_000);
+      result = await timed(askWordPress(launch.client, action, { revision, ...target }), signal, 55_000);
     } catch (error) {
       if (error.name !== 'TimeoutError') throw error;
       launch.dirty = true;

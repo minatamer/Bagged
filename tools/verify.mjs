@@ -226,6 +226,16 @@ const invalidAssistantSession = await get('/demo/assistant', {
   method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: '{}',
 });
 assert([403, 503].includes(invalidAssistantSession.status));
+const captureMethod = await get('/demo/capture');
+assert.equal(captureMethod.status, 405);
+assert.equal(captureMethod.headers.get('cache-control'), 'no-store');
+const captureHeaders = { Origin: origin, 'Content-Type': 'application/json' };
+assert.equal((await get('/demo/capture', {
+  method: 'POST', headers: captureHeaders, body: JSON.stringify({ url: 'https://www.iana.org/' }),
+})).status, 403);
+assert.equal((await get('/demo/capture', {
+  method: 'POST', headers: captureHeaders, body: JSON.stringify({ url: 'https://127.0.0.1/' }),
+})).status, 400);
 const legacyStart = await get('/editor/start?from=legacy', { method: 'POST' });
 assert.equal(legacyStart.status, 308);
 assert.equal(legacyStart.headers.get('location'), '/demo/start?from=legacy');

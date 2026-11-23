@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/demo/guide.css">
   <link rel="stylesheet" href="/demo/onboarding.css">
   <link rel="stylesheet" href="/demo/assistant.css">
+  <link rel="stylesheet" href="/demo/migration.css">
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">
   <script src="/landing/section-scroll.js" defer></script>
   <title>Business workspace · Bagged</title>
@@ -135,6 +136,7 @@
               <li><button type="button" data-native="design">Storefront design <span aria-hidden="true">↗</span></button></li>
               <li><button type="button" data-native="navigation">Arrange navigation <span aria-hidden="true">↗</span></button></li>
               <li><button id="owner-handoff" type="button" aria-haspopup="dialog">Owner handoff <span aria-hidden="true">↗</span></button></li>
+              <li><button id="public-migration" type="button" aria-haspopup="dialog">Import a public site <span aria-hidden="true">↗</span></button></li>
             </ul>
           </section>
         </div>
@@ -226,6 +228,40 @@
       <button class="button secondary" value="cancel" autofocus>Keep editing</button>
       <button class="button primary" value="undo">Undo change</button>
     </form>
+  </dialog>
+  <dialog id="migration-panel" class="migration-panel" aria-labelledby="migration-title">
+    <h2 id="migration-title">Import a public restaurant site</h2>
+    <p>Use a site you own or have permission to reuse. Review the capture before adding private drafts.</p>
+    <form id="migration-form">
+      <label for="migration-url">Public HTTPS address</label>
+      <input id="migration-url" type="url" maxlength="600" placeholder="https://your-restaurant.com/" required>
+      <div class="actions">
+        <button id="migration-start" class="button primary" type="submit">Capture site</button>
+        <button id="migration-stop" class="button secondary" type="button" hidden>Stop capture</button>
+      </div>
+    </form>
+    <p id="migration-status" class="migration-status" role="status" hidden></p>
+    <section id="migration-review" class="migration-review" aria-labelledby="migration-review-label" hidden>
+      <h3 id="migration-review-label"></h3>
+      <p id="migration-source-detail"></p>
+      <div class="migration-columns">
+        <figure class="migration-shot">
+          <img id="migration-snapshot" alt="Static screenshot of the captured public restaurant page" hidden>
+          <figcaption id="migration-snapshot-note"></figcaption>
+        </figure>
+        <fieldset class="migration-fields">
+          <legend>Choose what to import</legend>
+          <label><input type="checkbox" value="home"> Homepage text <small id="migration-home-detail"></small></label>
+          <label><input type="checkbox" value="menu"> Menu items</label>
+          <ul id="migration-menu-detail"></ul>
+          <p id="migration-currency"></p>
+          <label><input type="checkbox" value="visit"> Hours and visit details <small id="migration-visit-detail"></small></label>
+          <label><input type="checkbox" value="layout"> Apply the suggested <span id="migration-layout-detail"></span> layout</label>
+        </fieldset>
+      </div>
+      <div class="actions"><button id="migration-apply" class="button primary" type="button">Create selected drafts</button></div>
+    </section>
+    <form class="actions" method="dialog"><button class="button secondary" type="submit">Close</button></form>
   </dialog>
   <dialog id="handoff-panel" class="handoff-panel" aria-labelledby="handoff-title">
     <h2 id="handoff-title">Owner handoff</h2>

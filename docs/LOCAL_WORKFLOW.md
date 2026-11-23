@@ -52,6 +52,8 @@ Open **Restaurant starter kit** and choose a seasonal campaign to create a nativ
 
 Open **Owner handoff** for the editor shortcuts and portable ZIP. It contains WordPress WXR, local uploads and a map of their old URLs. Enable the corresponding theme and plugins on the destination, import the WXR through WordPress, use the included uploads to reconnect media, then review homepage and navigation assignments. The round-trip check uses WordPress Importer 0.9.7 in two temporary copies. Place the [official importer archive](https://downloads.wordpress.org/plugin/wordpress-importer.0.9.7.zip) at `.local/packages/wordpress-importer.0.9.7.zip` and run `node tools/verify-content-handoff.mjs` after preparing the local WordPress files.
 
+**Import a public site** scans a public HTTPS restaurant page and, when available, up to two related pages on the same hostname. The preview screenshot is rendered from sanitized static data. Menu amounts are imported only when the source establishes USD. Applying creates private draft pages and can optionally select a Bagged layout. Existing pages and menus remain available. Capture reuses the verified Start session with up to four captures per session, two active per instance and a 60-capture rolling day window. Hostname, DNS, TLS, content type and byte limits apply to every allowed file.
+
 ### Google Cloud and Cloudflare
 
 The Dockerfile packages the three surfaces and a small Node server. Cloud Run serves one immutable revision. Use Cloudflare Registrar and DNS for `trybagged.com`. Use the approved Google-managed HTTPS path and the confirmed registrar records during cutover. [Cloud Run container contract](https://cloud.google.com/run/docs/container-contract)

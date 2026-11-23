@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { Readable } from 'node:stream';
 import { createAssistant } from './assistant.mjs';
 import { guideFiles } from './release-inputs.mjs';
+import { capturePublicSite } from './migration-capture.mjs';
+import { CaptureError, normalizePublicUrl } from './public-capture.mjs';
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const bakery = join(root, 'bakery');
@@ -186,6 +188,18 @@ async function workspaceAction(request, response, maxBody, handler) {
   }
 }
 
+async function captureSite(data, signal) {
+  let url;
+  try { url = normalizePublicUrl(data?.url); } catch { return { status: 400, error: 'url' }; }
+  return assistant.capture(data?.token, async () => {
+    try {
+      return { status: 200, capture: await capturePublicSite(url.href, signal) };
+    } catch (error) {
+      return { status: 422, error: error instanceof CaptureError ? error.message : 'network' };
+    }
+  });
+}
+
 function securityHeaders(response, scope) {
   response.setHeader('X-Content-Type-Options', 'nosniff');
   response.setHeader('Referrer-Policy', 'no-referrer');
@@ -260,6 +274,7 @@ const server = createServer(async (request, response) => {
     const redirect = destination => response.writeHead(308, { Location: destination + request.url.slice(path.length) }).end();
     if (path === demoPath + '/start') return await verifyStart(request, response);
     if (path === demoPath + '/assistant') return await workspaceAction(request, response, 100_000, assistant.plan);
+    if (path === demoPath + '/capture') return await workspaceAction(request, response, 1200, captureSite);
     if (path === legacyDemoPath + '/start') {
       if (request.method !== 'POST') return await verifyStart(request, response);
       response.setHeader('Cache-Control', 'no-store');

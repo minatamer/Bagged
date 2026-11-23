@@ -1,8 +1,12 @@
 **
+!package.json
+!package-lock.json
 !tools/
 !tools/serve.mjs
 !tools/assistant.mjs
 !tools/assistant-provider.mjs
 !tools/release-inputs.mjs
+!tools/public-capture.mjs
+!tools/migration-capture.mjs
 !dist/
 !dist/**

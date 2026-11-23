@@ -80,28 +80,47 @@ export function createAssistant({ local, env = process.env, run = interpret, now
   const sessionLimit = 18;
   let busy = 0;
   let used = 0;
+  let captures = 0;
+  let captureBusy = 0;
   let windowStart = now();
 
   function grant() {
-    if (!available) return { mode };
     for (const [token, session] of sessions) {
       if (session.expires <= now()) sessions.delete(token);
     }
     if (sessions.size >= 512) sessions.delete(sessions.keys().next().value);
     const token = randomBytes(24).toString('base64url');
-    sessions.set(token, { expires: now() + sessionMs, remaining: sessionLimit, pending: false });
-    return { mode, token };
+    sessions.set(token, { expires: now() + sessionMs, remaining: sessionLimit, captures: 4, pending: false, capturing: false });
+    return { mode, ...(available ? { token } : {}), captureToken: token };
   }
 
   function refreshWindow() {
     if (now() - windowStart >= 24 * 60 * 60 * 1000) {
       windowStart = now();
       used = 0;
+      captures = 0;
     }
   }
   function sessionFor(token) {
     const session = short(token, 40) ? sessions.get(token) : null;
     return session?.expires > now() ? session : null;
+  }
+  async function capture(token, runCapture) {
+    const session = sessionFor(token);
+    if (!session) return { status: 403, error: 'session' };
+    refreshWindow();
+    if (!session.captures || captures >= 60) return { status: 429, error: 'limit' };
+    if (session.capturing || captureBusy >= 2) return { status: 429, error: 'busy' };
+    --session.captures;
+    ++captures;
+    ++captureBusy;
+    session.capturing = true;
+    try {
+      return await runCapture();
+    } finally {
+      session.capturing = false;
+      --captureBusy;
+    }
   }
   async function plan(data, signal) {
     if (!available) return { status: 503, error: 'provider' };
@@ -132,5 +151,5 @@ export function createAssistant({ local, env = process.env, run = interpret, now
       --busy;
     }
   }
-  return { grant, plan };
+  return { grant, plan, capture };
 }

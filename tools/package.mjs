@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Uint8ArrayReader, Uint8ArrayWriter, ZipWriter } from '@zip.js/zip.js';
 import { assetReferences, migrateSamplePaths } from './public-assets.mjs';
-import { archiveInputs, guideFiles, landingInputs } from './release-inputs.mjs';
+import { archiveInputs, guideFiles, guideSource, landingInputs } from './release-inputs.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const local = join(root, '.local');
@@ -165,13 +165,15 @@ if (!/^export-[a-zA-Z0-9]+$/.test(relative(local, exportRoot)) || await realpath
 const bundleInputs = archiveInputs(bakery);
 const sources = [
   ...bundleInputs.flatMap(([, entries]) => entries),
-  ...guideFiles.map(file => ['guide/' + file, 'playground/' + file]),
+  ...guideFiles.map(file => ['guide/' + file, guideSource(file)]),
   ...landingInputs.map(([key, source]) => ['product/' + key, source]),
   ['runtime.json', 'tools/wordpress-versions.json'],
   ['release-packager.mjs', 'tools/package.mjs'],
   ['release-server.mjs', 'tools/serve.mjs'],
   ['assistant-server.mjs', 'tools/assistant.mjs'],
   ['assistant-provider.mjs', 'tools/assistant-provider.mjs'],
+  ['public-capture.mjs', 'tools/public-capture.mjs'],
+  ['migration-capture.mjs', 'tools/migration-capture.mjs'],
   ['public-assets.mjs', 'tools/public-assets.mjs'],
   ['release-inputs.mjs', 'tools/release-inputs.mjs'],
   ['package-lock.json', 'package-lock.json'],
@@ -195,7 +197,7 @@ const sdkRoot = join(resources, 'client');
 await mkdir(sdkRoot, { recursive: true });
 
 const routes = await staticRelease(exportRoot, bakeryRoot);
-for (const file of guideFiles) await cp(join(root, 'playground', file), join(editorRoot, file));
+for (const file of guideFiles) await cp(join(root, guideSource(file)), join(editorRoot, file));
 await mkdir(landingRoot);
 for (const [key, source] of landingInputs) await cp(join(root, source), join(landingRoot, key));
 for (const name of await readdir(sdk)) {

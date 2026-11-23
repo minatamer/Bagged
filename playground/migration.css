@@ -1,0 +1,19 @@
+.migration-panel { width: min(calc(100% - 1.25rem), 56rem); max-height: calc(100dvh - 1.5rem); overflow: auto; }
+.migration-panel .actions { margin-block-start: .65rem; }
+.migration-panel label { display: block; color: var(--ink); font-size: .83rem; font-weight: 720; }
+.migration-panel input[type="url"] { display: block; width: 100%; min-height: 44px; margin: .25rem 0 .55rem; padding: .5rem .7rem; border: 1px solid var(--blue-edge); border-radius: .6rem; background: var(--card); font: inherit; }
+.migration-status { margin-block: .6rem; padding: .55rem .7rem; border-radius: .55rem; border: 1px solid var(--blue-edge); background: var(--light-blue); color: var(--ink); }
+.migration-status[data-pending="true"] { animation: migration-loading .85s alternate infinite ease-in-out; }
+.migration-review { margin-block-start: .8rem; animation: migration-enter .33s ease both; }
+.migration-columns { display: grid; gap: .75rem; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: start; }
+.migration-shot { margin: 0; padding: .6rem; min-height: 6rem; border: 1px solid var(--edge); border-radius: .55rem; background: var(--card); }
+.migration-shot img { width: 100%; border-radius: .35rem; animation: migration-enter .35s ease both; }
+.migration-shot figcaption, .migration-fields small { color: var(--muted); font-size: .76rem; }
+.migration-fields { padding: .48rem .62rem; min-width: 0; border: 1px solid var(--blue-edge); border-radius: .55rem; }
+.migration-fields label { min-height: 44px; padding: .45rem .16rem; border-bottom: 1px solid var(--edge); }
+.migration-fields label:last-of-type { border: 0; }
+.migration-fields small { display: block; margin: .22rem 0 0 1.3rem; font-weight: 500; overflow-wrap: anywhere; }
+.migration-fields ul { max-height: 8rem; overflow: auto; font-size: .76rem; }
+@keyframes migration-loading { to { border-color: var(--blue); background: var(--card); } }
+@keyframes migration-enter { from { transform: translateY(8px); opacity: 0; } }
+@media (max-width: 650px) { .migration-columns { grid-template-columns: 1fr; } }

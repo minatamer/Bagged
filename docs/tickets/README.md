@@ -86,3 +86,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-062](BAG-062-assistant-launch-review.md) | Read-only storefront review and grounded advice in chat | BAG-061 | [Locally verified](BAG-062-assistant-launch-review.md#local-evidence) |
 | [BAG-063](BAG-063-seasonal-restaurant-campaigns.md) | Editable seasonal campaign drafts for eight occasions | BAG-043, BAG-059 | [Locally verified](BAG-063-seasonal-restaurant-campaigns.md#local-evidence) |
 | [BAG-064](BAG-064-wordpress-owner-handoff.md) | Owner handoff and portable WordPress content download | BAG-059 | [Locally verified](BAG-064-wordpress-owner-handoff.md#local-evidence) |
+| [BAG-065](BAG-065-secure-public-site-migration.md) | Public-site capture, screenshot review and optional WordPress draft import | BAG-059, BAG-062 | [Locally verified](BAG-065-secure-public-site-migration.md#local-evidence) |
