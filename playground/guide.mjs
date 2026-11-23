@@ -27,6 +27,12 @@ const dialog = byId('confirm-reset');
 const saveDialog = byId('confirm-save');
 const notice = byId('editor-notice');
 const copyStatus = byId('copy-status');
+const saveCopyButton = byId('save-copy');
+const saveToast = byId('save-toast');
+const saveToastTitle = byId('save-toast-title');
+const saveToastDetail = byId('save-toast-detail');
+const saveToastStatus = byId('save-toast-status');
+const saveToastDismiss = byId('save-toast-dismiss');
 const launchPanel = byId('stage-message');
 const pageSelect = byId('preview-page');
 const sizeButtons = [...document.querySelectorAll('button[data-size]')];
@@ -49,6 +55,7 @@ let offeredSaved = true;
 let resetting = false;
 let checkingStorage = true;
 let lastChoice;
+let saveToastTimer;
 const tour = createWorkspaceTour({ onPanel: () => setNavigation(true) });
 const viewKey = 'bagged-workspace-view';
 
@@ -135,6 +142,7 @@ function retire() {
   setNavigation(false);
   launchPanel.hidden = false;
   notice.hidden = true;
+  hideSaveToast();
 }
 
 function welcome(focus = false, message = '', choice = '') {
@@ -152,10 +160,34 @@ function launchError(label, detail, fallbackUrl) {
   startButton.focus({ preventScroll: true });
 }
 
-function showMessage(element, text, kind = 'pending') {
-  element.dataset.kind = kind;
-  element.textContent = text;
-  element.hidden = false;
+function showEditorMessage(text, kind = 'pending') {
+  notice.dataset.kind = kind;
+  notice.textContent = text;
+  notice.hidden = false;
+}
+
+const saveToastTitles = {
+  pending: 'Saving your copy…',
+  success: 'Saved to this browser',
+  error: 'Couldn’t save your copy',
+};
+
+function hideSaveToast() {
+  clearTimeout(saveToastTimer);
+  delete saveToast.dataset.kind;
+  saveToastStatus.textContent = '';
+  saveToastDismiss.hidden = true;
+}
+
+function showSaveToast(detail, kind = 'pending', titles = saveToastTitles) {
+  clearTimeout(saveToastTimer);
+  const title = titles[kind];
+  saveToastTitle.textContent = title;
+  saveToastDetail.textContent = detail;
+  saveToastStatus.textContent = `${title} ${detail}`;
+  saveToastDismiss.hidden = kind !== 'error';
+  saveToast.dataset.kind = kind;
+  if (kind === 'success') saveToastTimer = setTimeout(hideSaveToast, 5000);
 }
 
 function loadTurnstile(signal) {
@@ -473,23 +505,23 @@ async function start(choice) {
   }
 }
 
-async function update(label, operation, failure, feedback = notice, options = {}) {
+async function update(label, operation, failure, { feedback = showEditorMessage, budget = 50_000, keepOpen = false } = {}) {
   const launch = active;
   if (!launch?.client || launch.busy || !launch.content) return;
   const focused = document.activeElement;
   const job = new AbortController();
   const signal = AbortSignal.any([job.signal, launch.abort.signal]);
   setBusy(launch, true);
-  showMessage(feedback, label);
+  feedback(label);
   try {
-    await timed(operation(launch, signal), signal, options.budget ?? 50_000);
+    await timed(operation(launch, signal), signal, budget);
   } catch (error) {
     job.abort(error);
     if (active !== launch) return;
-    if (error.name === 'TimeoutError' && !options.keepOpen) {
+    if (error.name === 'TimeoutError' && !keepOpen) {
       launchError('WordPress stopped responding', 'Try again to restart WordPress. Any previously saved copy stays available.', launch.fallback);
     } else {
-      showMessage(feedback, error instanceof WorkspaceMessage ? error.message : failure, 'error');
+      feedback(error instanceof WorkspaceMessage ? error.message : failure, 'error');
     }
   } finally {
     if (active === launch) {
@@ -551,7 +583,7 @@ function openNative(key) {
     }
     byId('preview-title').focus({ preventScroll: true });
     notice.hidden = true;
-  }, 'This WordPress screen could not open. Try again.', notice, { keepOpen: true });
+  }, 'This WordPress screen could not open. Try again.', { keepOpen: true });
 }
 
 byId('dashboard').addEventListener('click', () => openNative('dashboard'));
@@ -572,7 +604,7 @@ byId('view-site').addEventListener('click', () => {
     for (const button of nativeButtons) button.removeAttribute('aria-current');
     byId('preview-title').focus({ preventScroll: true });
     notice.hidden = true;
-  }, 'This customer page could not open. Try again.', notice, { keepOpen: true });
+  }, 'This customer page could not open. Try again.', { keepOpen: true });
 });
 pageSelect.addEventListener('change', () => {
   const path = pageSelect.value;
@@ -584,7 +616,7 @@ pageSelect.addEventListener('change', () => {
       throw error;
     }
     if (active === launch) notice.hidden = true;
-  }, 'This customer page could not open. Choose a page to try again.', notice, { keepOpen: true });
+  }, 'This customer page could not open. Choose a page to try again.', { keepOpen: true });
 });
 for (const button of sizeButtons) {
   button.addEventListener('click', () => {
@@ -604,7 +636,7 @@ function changePreviewMode(mode) {
     if (active !== launch) return;
     await goTo(launch, currentPreviewPath(current) ?? launch.previewPath, 'customer', signal, mode);
     if (active === launch) notice.hidden = true;
-  }, 'This preview mode could not open. Try again.', notice, { keepOpen: true });
+  }, 'This preview mode could not open. Try again.', { keepOpen: true });
 }
 
 function openInspectedTarget(target) {
@@ -619,7 +651,7 @@ function openInspectedTarget(target) {
     if (active !== launch) return;
     for (const button of nativeButtons) button.removeAttribute('aria-current');
     notice.hidden = true;
-  }, 'This WordPress control could not open. Try the area again.', notice, { keepOpen: true });
+  }, 'This WordPress control could not open. Try the area again.', { keepOpen: true });
 }
 
 for (const button of previewModeButtons) {
@@ -653,6 +685,7 @@ window.addEventListener('message', event => {
 function confirmReplacement(launch, revision) {
   replacement = { launch, revision };
   notice.hidden = true;
+  hideSaveToast();
   byId('save-title').textContent = revision === null ? 'Save this open copy again?' : 'Replace your saved copy?';
   byId('save-detail').textContent = revision === null
     ? 'The saved copy was cleared in another tab. Saving again will keep this open copy in the browser.'
@@ -764,7 +797,8 @@ async function checkpoint(launch) {
 }
 
 function saveCurrentCopy(confirmation) {
-  update('Checking the saved copy in this browser…', async (launch, signal) => {
+  const failure = 'Your WordPress session is still open. Try saving again.';
+  update('Storing your WordPress edits in this browser.', async (launch, signal) => {
     if (workspace.dataset.navigation === 'open') setNavigation(false, true);
     try {
       if (launch.snapshot) await launch.snapshot.catch(() => {});
@@ -775,7 +809,6 @@ function saveCurrentCopy(confirmation) {
         confirmReplacement(launch, latest);
         return;
       }
-      showMessage(notice, 'Saving the WordPress copy to this browser…');
       launch.dirty = false;
       try {
         await captureCopy(launch, signal, approved);
@@ -783,20 +816,23 @@ function saveCurrentCopy(confirmation) {
         launch.snapshot = null;
         launch.snapshotAbort = null;
       }
-      if (active === launch) showMessage(notice, 'Saved in this browser for the rest of this two-hour session.', 'success');
+      if (active === launch) showSaveToast('Reopen your copy during this two-hour session.', 'success');
     } catch (error) {
       if (error instanceof ExpiredSavedCopy) return expireSession(launch);
       if (error instanceof SavedCopyConflict && active === launch && !signal.aborted) {
         confirmReplacement(launch, error.revision);
         return;
       }
-      throw new WorkspaceMessage(error instanceof RangeError ? error.message
-        : 'This browser could not save the copy. Your current WordPress session stays open.');
+      throw new WorkspaceMessage(error instanceof RangeError ? error.message : failure);
     }
-  }, 'This browser could not save the copy. Your current WordPress session stays open.', notice,
-  { budget: 90_000, keepOpen: true });
+  }, failure, { feedback: showSaveToast, budget: 90_000, keepOpen: true });
 }
-byId('save-copy').addEventListener('click', () => saveCurrentCopy());
+saveCopyButton.addEventListener('click', () => saveCurrentCopy());
+saveToastDismiss.addEventListener('click', () => {
+  hideSaveToast();
+  (phoneLayout.matches && workspace.dataset.navigation !== 'open' ? navigationToggle : saveCopyButton)
+    .focus({ preventScroll: true });
+});
 saveDialog.addEventListener('close', () => {
   const confirmation = replacement;
   replacement = null;
@@ -817,7 +853,7 @@ dialog.addEventListener('close', async () => {
   if (launch) {
     setBusy(launch, true);
     launch.snapshotAbort?.abort();
-    showMessage(notice, 'Clearing this copy…');
+    showEditorMessage('Clearing this copy…');
   } else {
     byId('storage-notice').textContent = 'Clearing this copy…';
   }
@@ -833,7 +869,7 @@ dialog.addEventListener('close', async () => {
     welcome(false, 'Reset complete. Choose a starting point to build again.');
   } catch {
     const message = 'This browser could not clear the saved copy. Try again.';
-    if (launch) showMessage(notice, message, 'error');
+    if (launch) showEditorMessage(message, 'error');
     else byId('storage-notice').textContent = message;
   } finally {
     if (launch && active === launch) setBusy(launch, false);

@@ -154,3 +154,9 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | Ticket | Planned commit |
 | --- | --- |
 | [BAG-052](BAG-052-customizer-preview-loading.md) | `BAG-052 Show Customizer preview loading feedback`. Stage `design.php` and `assets/customize-loading.css` and `assets/customize-loading.js` under the Food Site theme, `tools/release-inputs.mjs`, and the BAG-052 ticket and shared ticket records. |
+
+## Browser save toast
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-053](BAG-053-browser-save-toast.md) | `BAG-053 Float browser save feedback in a toast`. Stage the toast hunks in `playground/index.html`, `playground/guide.css` and `playground/guide.mjs`, the BAG-053 ticket, and its entries in the ticket index and this plan. |

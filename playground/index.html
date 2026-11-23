@@ -18,6 +18,7 @@
   </header>
 
   <main id="guide" class="wrap" tabindex="-1">
+    <p id="save-toast-status" class="visually-hidden" role="status"></p>
     <div class="workspace-head">
       <h1>Business workspace</h1>
       <p class="kicker"><span aria-hidden="true"></span> WordPress demo</p>
@@ -187,6 +188,14 @@
           </div>
         </div>
       </section>
+    </div>
+    <div id="save-toast" class="save-toast">
+      <span class="save-toast-mark" aria-hidden="true"></span>
+      <div aria-hidden="true">
+        <p id="save-toast-title" class="save-toast-title"></p>
+        <p id="save-toast-detail" class="save-toast-detail"></p>
+      </div>
+      <button id="save-toast-dismiss" class="save-toast-dismiss" type="button" aria-label="Dismiss notification" hidden>×</button>
     </div>
     <noscript><p>Enable JavaScript to try editing in WordPress. You can still <a href="/demo/sample/">browse the bakery</a>.</p></noscript>
   </main>
