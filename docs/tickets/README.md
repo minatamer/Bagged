@@ -77,3 +77,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-053](BAG-053-browser-save-toast.md) | Show manual browser-save feedback in a bottom-right toast | BAG-049 | [Locally verified](BAG-053-browser-save-toast.md#local-evidence) |
 | [BAG-054](BAG-054-wordpress-autosave.md) | Recover native WordPress autosaves | BAG-049 | [Locally verified](BAG-054-wordpress-autosave.md#local-evidence) |
 | [BAG-055](BAG-055-wordpress-undo.md) | Restore a previous saved version of the WordPress copy | BAG-054 | [Locally verified](BAG-055-wordpress-undo.md#local-evidence) |
+| [BAG-056](BAG-056-save-and-undo-controls.md) | Design the save status and Save, Undo, Replay Tour, Reset grid | BAG-053–055 | [Locally verified](BAG-056-save-and-undo-controls.md#local-evidence) |

@@ -170,6 +170,11 @@ function showEditorMessage(text, kind = 'pending') {
   notice.hidden = false;
 }
 
+function setCopyStatus(state, message) {
+  copyStatus.dataset.state = state;
+  if (copyStatus.textContent !== message) copyStatus.textContent = message;
+}
+
 const saveToastTitles = {
   pending: 'Saving your copy…',
   success: 'Saved to this browser',
@@ -755,11 +760,11 @@ function startRecovery(launch) {
     Math.max(0, launch.createdAt + SESSION_LIFETIME_MS - Date.now()));
   if (!launch.savedCopy && saved) {
     launch.autosaveBlocked = true;
-    copyStatus.textContent = 'Another copy is saved here';
+    setCopyStatus('attention', 'Another copy is saved here');
   } else if (!copyStatus.textContent) {
-    if (launch.savedCopy) copyStatus.textContent = 'Saved in this browser';
-    else if (!hasStorage) copyStatus.textContent = 'Auto-save unavailable';
-    else copyStatus.textContent = 'Preparing browser recovery…';
+    if (launch.savedCopy) setCopyStatus('saved', 'Saved to this browser');
+    else if (!hasStorage) setCopyStatus('attention', 'Auto-save unavailable');
+    else setCopyStatus('pending', 'Preparing browser recovery…');
   }
   refreshUndo(launch);
   watchChanges(launch);
@@ -814,10 +819,10 @@ function captureCopy(launch, signal, revision, onlyIfChanged = false) {
     if (onlyIfChanged && changeId === launch.tooLarge) return;
     if (onlyIfChanged && changeId === launch.savedChangeId && launch.release === launch.savedCopy?.release &&
         launch.savedCopy.format === CONTENT_ARCHIVE_FORMAT) {
-      copyStatus.textContent = 'Saved in this browser';
+      setCopyStatus('saved', 'Saved to this browser');
       return;
     }
-    copyStatus.textContent = 'Saving changes…';
+    setCopyStatus('pending', 'Saving to this browser…');
     for (let attempt = 0; attempt < 2; attempt++) {
       let bytes;
       try {
@@ -842,7 +847,7 @@ function captureCopy(launch, signal, revision, onlyIfChanged = false) {
         hasStorage = offeredSaved = true;
         launch.autosaveBlocked = false;
         launch.tooLarge = null;
-        copyStatus.textContent = 'Saved in this browser';
+        setCopyStatus('saved', 'Saved to this browser');
         refreshUndo(launch);
         return;
       } catch (error) {
@@ -867,9 +872,9 @@ async function checkpoint(launch) {
     if (error instanceof ExpiredSavedCopy) return expireSession(launch);
     launch.autosaveBlocked = error instanceof SavedCopyConflict;
     refreshUndo(launch);
-    copyStatus.textContent = error instanceof SavedCopyConflict
+    setCopyStatus('attention', error instanceof SavedCopyConflict
       ? error.revision === null ? 'The saved copy was cleared' : 'Another copy is saved here'
-      : error instanceof RangeError ? 'Copy is too large to save' : 'Auto-save interrupted';
+      : error instanceof RangeError ? 'Copy is too large to save' : 'Auto-save interrupted');
   } finally {
     launch.snapshot = null;
     launch.snapshotAbort = null;
@@ -988,7 +993,7 @@ async function openPreviousVersion(launch, signal) {
     refreshControls(launch);
     showMode(launch, mode);
     watchChanges(launch);
-    copyStatus.textContent = 'Saved in this browser';
+    setCopyStatus('saved', 'Saved to this browser');
     showSaveToast('Your previous WordPress version is active.', 'success', undoToastTitles);
   } finally {
     if (frame.hidden) frame.remove();
@@ -1010,13 +1015,13 @@ undoDialog.addEventListener('close', () => {
       if (error instanceof ExpiredSavedCopy) return expireSession(launch);
       if (error instanceof SavedCopyConflict) {
         launch.autosaveBlocked = true;
-        copyStatus.textContent = 'The saved copy changed in another tab';
+        setCopyStatus('attention', 'The saved copy changed in another tab');
         throw new WorkspaceMessage('Open the current saved copy before trying Undo again.');
       }
       if (active === launch && launch.savedCopy) {
-        if (error instanceof RangeError || launch.tooLarge) copyStatus.textContent = 'Copy is too large to save';
-        else if (launch.dirty) copyStatus.textContent = 'Saving changes…';
-        else copyStatus.textContent = 'Saved in this browser';
+        if (error instanceof RangeError || launch.tooLarge) setCopyStatus('attention', 'Copy is too large to save');
+        else if (launch.dirty) setCopyStatus('pending', 'Saving to this browser…');
+        else setCopyStatus('saved', 'Saved to this browser');
       }
       throw error;
     }
