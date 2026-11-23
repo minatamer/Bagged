@@ -52,9 +52,9 @@ a { color: var(--blue); text-underline-offset: .2em; }
 .brand { display: inline-flex; align-items: center; color: var(--ink); text-decoration: none; font-size: 1.53rem; font-weight: 800; line-height: 1; letter-spacing: -.075em; }
 .bag-mark { display: inline-block; width: 2rem; height: 2.2rem; margin-right: .43rem; background: url("/landing/bagged-mark.svg") center / contain no-repeat; }
 .brand-dot { color: var(--blue); }
-.workspace-head { display: flex; align-items: end; flex-wrap: wrap; gap: .6rem 1rem; justify-content: space-between; padding-block: clamp(.8rem, 1.8vw, 1.5rem) clamp(.7rem, 1.6vw, 1.2rem); }
-.workspace-head h1 { margin-top: .26rem; font: 650 clamp(1.9rem, 3.25vw, 2.8rem)/1.06 var(--display); letter-spacing: -.055em; }
-.kicker { display: flex; align-items: center; gap: .5rem; color: var(--blue); font-size: .67rem; font-weight: 790; letter-spacing: .1em; text-transform: uppercase; }
+.workspace-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-block: clamp(.8rem, 1.8vw, 1.5rem) clamp(.7rem, 1.6vw, 1.2rem); }
+.workspace-head h1 { font: 650 clamp(1.9rem, 3.25vw, 2.8rem)/1.06 var(--display); letter-spacing: -.055em; }
+.kicker { display: flex; flex: none; align-items: center; gap: clamp(.25rem, 1.3vw, .5rem); color: var(--blue); font-size: .67rem; font-weight: 790; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
 .kicker > span { inline-size: .5rem; block-size: .5rem; flex: none; border-radius: 50%; background: currentColor; }
 
 .launch {
@@ -541,12 +541,15 @@ dialog.workspace-tour[data-tour-view="welcome"] .workspace-tour-card {
 @keyframes workspace-drawer-in { from { transform: translateX(-14px); opacity: .83; } }
 
 @media (max-width: 530px) {
+  .workspace-head h1 { font-size: clamp(1.12rem, 5.55vw, 1.9rem); }
   .site-header { min-height: 3.8rem; }
   .launch { grid-template-columns: minmax(0, 1fr); min-height: 0; border-radius: .9rem; }
   .preview-tools, .editor-notice { padding-inline: .59rem; }
   .inspect-hint { flex-basis: 100%; }
 }
 @media (max-width: 370px) {
+  .workspace-head { gap: .375rem; }
+  .workspace-head .kicker { letter-spacing: .045em; }
   .preview-tools { gap: .34rem; }
   .segmented button { padding-inline: .46rem; }
 }
