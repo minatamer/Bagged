@@ -170,6 +170,8 @@ function fixture(turn) {
     [/\b(?:ink|olive|tomato)(?: & (?:butter|linen|cream))?(?: palette| colors)\b/i, 'design.palette', word => word.split(' ')[0].toLowerCase()],
     [/\bcountry sourdough\b[^.!?]{0,30}?\$\s*(\d+(?:\.\d{1,2})?)/i, find(/country sourdough.*price/i), null],
     [/\b(?:draft|create) (?:a )?catering page\b/i, 'new.catering', () => 'Catering'],
+    [/\b(?:draft|create) (?:a )?christmas (?:menu|page|campaign)\b/i, 'new.christmas', () => 'Christmas menu'],
+    [/\b(?:draft|create) (?:a )?summer (?:specials|campaign)\b/i, 'new.summer-specials', () => 'Summer specials'],
   ]) {
     const match = turn.message.match(pattern);
     if (match && id && fields.some(field => field.id === id)) edits.push({ id, value: (fallback ? fallback(match[0]) : match[1]).trim() });

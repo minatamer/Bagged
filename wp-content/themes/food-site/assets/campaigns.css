@@ -1,0 +1,23 @@
+.bagged-campaign {
+  --campaign-accent: #8c3d25;
+  --campaign-paper: #fff2dc;
+  display: grid;
+  gap: .8rem;
+  padding: clamp(1.25rem, 4.5vw, 3.7rem);
+  border-inline-start: .32rem solid var(--campaign-accent);
+  background: var(--campaign-paper);
+  color: #261b19;
+  box-shadow: inset 0 -1px #38251324;
+}
+.bagged-campaign > * { margin: 0; }
+.bagged-campaign .bagged-campaign-kicker { color: var(--campaign-accent); font: 760 .76rem/1.4 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+.bagged-campaign h2 { max-width: 19ch; color: var(--campaign-accent); }
+.bagged-campaign h3 { margin-block-start: .8rem; }
+.bagged-campaign--valentines { --campaign-accent: #86264d; --campaign-paper: #fff0f2; }
+.bagged-campaign--mothers-day { --campaign-accent: #61437a; --campaign-paper: #f6effb; }
+.bagged-campaign--summer-specials { --campaign-accent: #486222; --campaign-paper: #f4f6d4; }
+.bagged-campaign--halloween { --campaign-accent: #6c2d13; --campaign-paper: #fee5ce; }
+.bagged-campaign--thanksgiving { --campaign-accent: #813727; --campaign-paper: #f9e7d9; }
+.bagged-campaign--black-friday { --campaign-accent: #293662; --campaign-paper: #eff0fb; }
+.bagged-campaign--christmas { --campaign-accent: #2d5b3f; --campaign-paper: #eef6e6; }
+.bagged-campaign--winter-new-year { --campaign-accent: #36546a; --campaign-paper: #ecf4f7; }

@@ -48,6 +48,8 @@ Cloud Run defaults to OpenAI. Supply `OPENAI_API_KEY` from Secret Manager if dep
 
 Use **Run a launch check** in Ask Bagged to review published pages. The check reads the rendered WordPress copy without requesting links found in the content. When available, the AI provider prioritizes recommendations using the findings and related editable fields. Use the header buttons to expand, return to compact mode or minimize the chat into its icon.
 
+Open **Restaurant starter kit** and choose a seasonal campaign to create a native WordPress draft. Eight patterns cover Valentine’s Day, Mother’s Day, summer, Halloween, Thanksgiving, Black Friday, Christmas and winter/New Year. Drafts can be previewed and edited before publishing.
+
 ### Google Cloud and Cloudflare
 
 The Dockerfile packages the three surfaces and a small Node server. Cloud Run serves one immutable revision. Use Cloudflare Registrar and DNS for `trybagged.com`. Use the approved Google-managed HTTPS path and the confirmed registrar records during cutover. [Cloud Run container contract](https://cloud.google.com/run/docs/container-contract)

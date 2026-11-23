@@ -84,3 +84,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-060](BAG-060-wordpress-follow-up-ideas.md) | Research and plan optional WordPress portfolio follow-ups | BAG-059 | Planning recorded |
 | [BAG-061](BAG-061-assistant-motion-and-dock.md) | Compact, expanded and minimized assistant states with motion | BAG-059 | [Locally verified](BAG-061-assistant-motion-and-dock.md#local-evidence) |
 | [BAG-062](BAG-062-assistant-launch-review.md) | Read-only storefront review and grounded advice in chat | BAG-061 | [Locally verified](BAG-062-assistant-launch-review.md#local-evidence) |
+| [BAG-063](BAG-063-seasonal-restaurant-campaigns.md) | Editable seasonal campaign drafts for eight occasions | BAG-043, BAG-059 | [Locally verified](BAG-063-seasonal-restaurant-campaigns.md#local-evidence) |

@@ -2,6 +2,8 @@
 
 defined('ABSPATH') || exit;
 
+require_once __DIR__ . '/campaigns.php';
+
 function food_site_starter_templates(): array {
     return [
         'home' => __('Home', 'food-site'),
@@ -10,7 +12,7 @@ function food_site_starter_templates(): array {
         'visit' => __('Visit', 'food-site'),
         'catering' => __('Catering', 'food-site'),
         'events' => __('Events', 'food-site'),
-    ];
+    ] + array_map(static fn (array $campaign): string => $campaign[0], food_site_campaigns());
 }
 
 function food_site_starter_existing_page(string $key, string $title): ?WP_Post {
@@ -162,8 +164,17 @@ function food_site_starter_screen(): void {
                 <?php wp_nonce_field('food_site_prepare_restaurant', 'food_site_setup_nonce'); ?>
                 <fieldset>
                     <legend><?php esc_html_e('Choose pages one by one, or prepare Home, Menu, About and Visit together.', 'food-site'); ?></legend>
+                    <?php
+                    $templates = food_site_starter_templates();
+                    $groups = [
+                        [__('Restaurant pages', 'food-site'), array_diff_key($templates, food_site_campaigns())],
+                        [__('Seasonal campaigns', 'food-site'), array_intersect_key($templates, food_site_campaigns())],
+                    ];
+                    foreach ($groups as [$label, $group_pages]) :
+                        echo '<h3>' . esc_html($label) . '</h3>';
+                        ?>
                     <div class="food-site-starter-options">
-                    <?php foreach (food_site_starter_templates() as $key => $title) :
+                    <?php foreach ($group_pages as $key => $title) :
                         $existing = food_site_starter_existing_page($key, $title);
                         $edit_link = $existing ? get_edit_post_link($existing->ID, 'raw') : '';
                         $status = $existing ? get_post_status_object($existing->post_status) : null;
@@ -181,6 +192,7 @@ function food_site_starter_screen(): void {
                         </div>
                     <?php endforeach; ?>
                     </div>
+                    <?php endforeach; ?>
                 </fieldset>
                 <div class="food-site-starter-actions">
                     <button type="submit" class="button button-primary" name="prepare_mode" value="selected"><?php esc_html_e('Create selected drafts', 'food-site'); ?></button>

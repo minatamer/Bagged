@@ -30,7 +30,7 @@ export function archiveInputs(bakery) {
     return [`bagged-fixtures/media/${key}.jpg`, `fixtures/media/${key}.jpg`];
   });
   const theme = [
-    'style.css', 'functions.php', 'design.php', 'restaurant-starter.php', 'index.php', 'page.php', 'header.php', 'footer.php',
+    'style.css', 'functions.php', 'design.php', 'restaurant-starter.php', 'campaigns.php', 'index.php', 'page.php', 'header.php', 'footer.php',
     'archive-food_special.php', 'single-food_special.php', '404.php', 'assets/bakery.css',
     'parts/site-brand.php', 'assets/design.css', 'assets/customize-loading.css', 'assets/customize-loading.js',
     'assets/menu.css', 'assets/menu.js', 'assets/motion.css', 'assets/motion.js', 'assets/section-scroll.js',
@@ -38,7 +38,7 @@ export function archiveInputs(bakery) {
     'patterns/menu.php', 'patterns/about.php', 'patterns/visit.php',
     'patterns/section-menu-category.php', 'patterns/section-photo-story.php',
     'patterns/section-visit-details.php', 'patterns/section-call-to-action.php',
-    'assets/restaurant-starter.css', 'assets/favicon.png',
+    'assets/restaurant-starter.css', 'assets/campaigns.css', 'assets/favicon.png',
     'inspect-preview.php', 'inspect-admin.php', 'assets/inspect-preview.js', 'assets/inspect-preview.css',
     'assets/inspect-admin.js', 'assets/inspect-admin.css',
     'assets/fonts/fraunces.woff2', 'assets/fonts/fraunces-OFL.txt',
