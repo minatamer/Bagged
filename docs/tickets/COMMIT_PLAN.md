@@ -148,3 +148,9 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | --- | --- |
 | [BAG-050](BAG-050-landing-starter-handoff.md) | `BAG-050 Carry the landing starter into the workspace`. Stage `playground/guide.mjs`, `playground/index.html`, `docs/LOCAL_WORKFLOW.md`, the BAG-049 follow-up, the BAG-050 ticket, the ticket index, and this plan. |
 | [BAG-051](BAG-051-workspace-header-alignment.md) | `BAG-051 Align the WordPress demo label`. Stage the header markup hunk in `playground/index.html`, `playground/guide.css`, the BAG-051 ticket and its entries in the ticket index and this plan. Keep the preceding loader edits in BAG-050. |
+
+## Customizer preview loading
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-052](BAG-052-customizer-preview-loading.md) | `BAG-052 Show Customizer preview loading feedback`. Stage `design.php` and `assets/customize-loading.css` and `assets/customize-loading.js` under the Food Site theme, `tools/release-inputs.mjs`, and the BAG-052 ticket and shared ticket records. |

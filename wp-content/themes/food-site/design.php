@@ -49,6 +49,26 @@ add_action('customize_controls_enqueue_scripts', static function (): void {
     wp_enqueue_style('food-site-design-controls', get_theme_file_uri($path), [], (string) filemtime(get_theme_file_path($path)));
 });
 
+add_action('wp_enqueue_scripts', static function (): void {
+    if (!is_customize_preview()) return;
+    $style = '/assets/customize-loading.css';
+    $script = '/assets/customize-loading.js';
+    wp_enqueue_style('food-site-customize-loading', get_theme_file_uri($style), [], (string) filemtime(get_theme_file_path($style)));
+    wp_enqueue_script('food-site-customize-loading', get_theme_file_uri($script), ['customize-preview'], (string) filemtime(get_theme_file_path($script)), true);
+});
+
+add_action('wp_body_open', static function (): void {
+    if (!is_customize_preview()) return;
+    ?>
+    <div class="bagged-preview-refresh">
+        <p class="bagged-preview-refresh__card" role="status">
+            <span class="bagged-preview-refresh__spinner" aria-hidden="true"></span>
+            <span class="bagged-preview-refresh__label" data-message="<?php esc_attr_e('Updating your preview…', 'food-site'); ?>"></span>
+        </p>
+    </div>
+    <?php
+});
+
 add_action('customize_register', static function (WP_Customize_Manager $customizer): void {
     $description = esc_html__('Choose a layout, palette, type pairing, and navigation style. The site preview updates as you choose. Publish to keep the design in this WordPress copy.', 'food-site');
     if (food_site_is_scratch() && (get_option('show_on_front') !== 'page'

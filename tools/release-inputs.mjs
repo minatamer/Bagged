@@ -28,7 +28,8 @@ export function archiveInputs(bakery) {
   const theme = [
     'style.css', 'functions.php', 'design.php', 'restaurant-starter.php', 'index.php', 'page.php', 'header.php', 'footer.php',
     'archive-food_special.php', 'single-food_special.php', '404.php', 'assets/bakery.css',
-    'parts/site-brand.php', 'assets/design.css', 'assets/menu.css', 'assets/menu.js', 'assets/motion.css', 'assets/motion.js', 'assets/section-scroll.js',
+    'parts/site-brand.php', 'assets/design.css', 'assets/customize-loading.css', 'assets/customize-loading.js',
+    'assets/menu.css', 'assets/menu.js', 'assets/motion.css', 'assets/motion.js', 'assets/section-scroll.js',
     'patterns/home.php', 'patterns/catering.php', 'patterns/events.php',
     'patterns/menu.php', 'patterns/about.php', 'patterns/visit.php',
     'patterns/section-menu-category.php', 'patterns/section-photo-story.php',

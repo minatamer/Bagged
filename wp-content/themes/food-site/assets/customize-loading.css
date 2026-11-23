@@ -1,0 +1,47 @@
+/* Dim the preview with a separate layer so WordPress's busy state leaves the status readable. */
+html body.wp-customizer-unloading { opacity: 1; }
+
+.bagged-preview-refresh {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(249 242 226 / .72);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.wp-customizer-unloading .bagged-preview-refresh { opacity: 1; }
+
+.bagged-preview-refresh__card {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: .8rem 1rem;
+  border: 1px solid #263dad45;
+  border-radius: .65rem;
+  background: #fff9ed;
+  color: #1b2440;
+  box-shadow: 0 8px 26px #14224024;
+  font: 750 1rem/1.35 "DM Sans", system-ui, sans-serif;
+}
+
+.bagged-preview-refresh__spinner {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border: 2px solid #263dad29;
+  border-top-color: #263dad;
+  border-right-color: #263dad;
+  border-radius: 50%;
+}
+
+.wp-customizer-unloading .bagged-preview-refresh__spinner {
+  animation: bagged-preview-spin .8s linear infinite;
+}
+
+@keyframes bagged-preview-spin { to { rotate: 1turn; } }
