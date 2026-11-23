@@ -20,6 +20,7 @@ export function createEditingAssistant({ context, read, apply, open, preview, un
   const launcher = byId('assistant-launcher');
   const panel = byId('assistant-panel');
   const close = byId('assistant-close');
+  const expand = byId('assistant-expand');
   const scroll = byId('assistant-scroll');
   const log = byId('assistant-history');
   const welcome = byId('assistant-welcome');
@@ -36,9 +37,10 @@ export function createEditingAssistant({ context, read, apply, open, preview, un
   let job = null;
   let review = null;
   let editing = false;
+  let following = true;
 
   function follow() {
-    if (panel.open && scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 150) {
+    if (panel.open && following) {
       requestAnimationFrame(() => scroll.scrollTo({ top: scroll.scrollHeight, behavior: 'smooth' }));
     }
   }
@@ -65,7 +67,6 @@ export function createEditingAssistant({ context, read, apply, open, preview, un
     pending.hidden = !text;
     status.textContent = text;
     stop.hidden = !cancelable;
-    close.disabled = editing;
     updateSend();
   }
 
@@ -268,14 +269,46 @@ export function createEditingAssistant({ context, read, apply, open, preview, un
     if (visible && panel.open) panel.style.setProperty('--assistant-visible-height', `${visible.height}px`);
   }
   window.visualViewport?.addEventListener('resize', fitViewport);
+  scroll.addEventListener('scroll', () => {
+    following = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 100;
+  });
+  const saveToast = byId('save-toast');
+  new ResizeObserver(() => {
+    document.body.style.setProperty('--assistant-toast-clearance', `${Math.ceil(saveToast.getBoundingClientRect().height) + 16}px`);
+  }).observe(saveToast);
   launcher.addEventListener('click', () => {
     if (!context() || panel.open) return;
-    panel.showModal();
+    panel.show();
+    launcher.tabIndex = -1;
+    launcher.setAttribute('aria-hidden', 'true');
     fitViewport();
     byId('assistant-title').focus({ preventScroll: true });
+    follow();
   });
-  close.addEventListener('click', () => panel.close());
-  panel.addEventListener('cancel', event => { if (editing) event.preventDefault(); });
+  function minimize() {
+    panel.close();
+    launcher.removeAttribute('aria-hidden');
+    launcher.tabIndex = 0;
+    launcher.focus({ preventScroll: true });
+  }
+  close.addEventListener('click', minimize);
+  panel.addEventListener('close', () => {
+    launcher.tabIndex = 0;
+    launcher.removeAttribute('aria-hidden');
+  });
+  panel.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    event.preventDefault();
+    minimize();
+  });
+  expand.addEventListener('click', () => {
+    const reading = panel.toggleAttribute('data-expanded');
+    const label = reading ? 'Make chat compact' : 'Expand chat';
+    expand.setAttribute('aria-label', label);
+    expand.setAttribute('aria-pressed', String(reading));
+    expand.title = label;
+    if (following) panel.addEventListener('transitionend', follow, { once: true });
+  });
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (!send.disabled) void ask(input.value.trim());
@@ -311,8 +344,8 @@ export function createEditingAssistant({ context, read, apply, open, preview, un
         examples.append(action('Open WordPress', () => { panel.close(); open('/wp-admin/'); }));
       }
       note.textContent = mode === 'fixture' ? 'Local demo responses · WordPress edits are real'
-        : current?.access?.token ? 'Your request and relevant site fields go to the AI provider. You review every edit.'
-          : 'AI is unavailable here. You can keep editing directly in WordPress.';
+        : current?.access?.token ? 'AI receives your message and the related site fields.'
+          : 'AI unavailable · WordPress editing is still open';
       updateSend();
     },
     reset() {
@@ -321,6 +354,7 @@ export function createEditingAssistant({ context, read, apply, open, preview, un
       editing = false;
       review = null;
       history = [];
+      following = true;
       log.replaceChildren();
       input.value = '';
       welcome.hidden = false;

@@ -477,6 +477,13 @@ body:has(#workspace:not([hidden])) .workspace-head { display: none; }
 }
 
 .save-toast[data-kind] { opacity: 1; visibility: visible; translate: 0; }
+body:has(.assistant-launcher:not([hidden])) .save-toast {
+  inset-block-end: calc(max(1rem, env(safe-area-inset-bottom)) + 64px);
+}
+body:has(.assistant-panel[open]) .save-toast {
+  z-index: 9;
+  inset-block: max(.75rem, env(safe-area-inset-top)) auto;
+}
 .save-toast[data-kind="error"] { grid-template-columns: auto minmax(0, 1fr) auto; border-top-color: var(--rose); }
 .save-toast-title { font: 680 1.15rem/1.13 var(--display); }
 .save-toast-detail { margin-block-start: .2rem; color: var(--muted); font-size: .8rem; line-height: 1.4; }

@@ -46,6 +46,8 @@ The loopback server defaults to Codex with a signed-in ChatGPT CLI. Use the inst
 
 Cloud Run defaults to OpenAI. Supply `OPENAI_API_KEY` from Secret Manager if deploying the assistant. With the key absent, the workspace retains manual editing and the assistant explains its unavailable state. Hosted chat reuses the Start verification and uses an in-memory token, per-session request allowance and instance limit. Conversations are transient and relevant field values are sent with each request. Local Codex and test fixtures are excluded from hosted selection.
 
+Use the header buttons to expand, return to compact mode or minimize the chat into its icon.
+
 ### Google Cloud and Cloudflare
 
 The Dockerfile packages the three surfaces and a small Node server. Cloud Run serves one immutable revision. Use Cloudflare Registrar and DNS for `trybagged.com`. Use the approved Google-managed HTTPS path and the confirmed registrar records during cutover. [Cloud Run container contract](https://cloud.google.com/run/docs/container-contract)

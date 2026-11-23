@@ -187,3 +187,9 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | --- | --- |
 | [BAG-059](BAG-059-wordpress-editing-assistant.md) | `BAG-059 Add a reviewed WordPress editing assistant`. Stage `playground/assistant.css`, `playground/assistant.mjs`, assistant hunks in `playground/index.html` and `playground/guide.mjs`, `tools/workspace-assistant.php`, assistant bridge and packaging/server hunks, `tools/assistant*.mjs`, provider configuration, validation, workflow and BAG-059 ticket records. |
 | [BAG-060](BAG-060-wordpress-follow-up-ideas.md) | `BAG-060 Document WordPress portfolio follow-ups`. Stage its planning document and its shared ticket records. |
+
+## Assistant, campaigns, handoff and migration
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-061](BAG-061-assistant-motion-and-dock.md) | `BAG-061 Refine the animated assistant dock`. Stage the dock structure in `playground/index.html`, animation and responsive layout in `playground/assistant.css`, interaction in `playground/assistant.mjs`, and toast clearance in `playground/guide.css`. |
