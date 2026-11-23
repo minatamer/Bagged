@@ -10,6 +10,8 @@ export const landingInputs = [
   ['tour.css', 'landing/tour.css'],
   ['tour.mjs', 'landing/tour.mjs'],
   ['product-sections.css', 'landing/product-sections.css'],
+  ['sample-editor-cta.css', 'landing/sample-editor-cta.css'],
+  ['sample-editor-cta.mjs', 'landing/sample-editor-cta.mjs'],
   ['bagged-mark.svg', 'landing/bagged-mark.svg'],
   ['favicon.png', 'wp-content/themes/food-site/assets/favicon.png'],
   ['inter.woff2', 'landing/inter.woff2'],

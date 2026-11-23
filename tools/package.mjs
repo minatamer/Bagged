@@ -61,6 +61,23 @@ function lintHtml(buffer, file) {
       .replace(/<\/head\s*>$/i, '  <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">\n</head>'));
 }
 
+function addSampleEditorCta(html) {
+  return html
+    .replace(/<\/head\s*>/i, '  <link rel="stylesheet" href="/landing/sample-editor-cta.css">\n</head>')
+    .replace(/<\/body\s*>/i, `
+<aside class="sample-editor-cta" aria-label="Bakery editor">
+  <a class="sample-editor-cta__link" href="/demo/?starter=bakery">
+    <img src="/landing/bagged-mark.svg" width="36" height="36" alt="">
+    <span>Have edits in mind?<strong>Edit the Bakery <span aria-hidden="true">→</span></strong></span>
+  </a>
+  <button class="sample-editor-cta__dismiss" type="button" aria-label="Dismiss editor invitation" hidden>
+    <span aria-hidden="true">×</span>
+  </button>
+</aside>
+<script type="module" src="/landing/sample-editor-cta.mjs"></script>
+</body>`);
+}
+
 async function staticRelease(source, destination) {
   const additional = (await readdir(join(source, 'specials'), { withFileTypes: true }))
     .filter(entry => entry.isDirectory() && /^[a-z0-9-]+$/.test(entry.name))
@@ -71,7 +88,7 @@ async function staticRelease(source, destination) {
     const html = migrateSamplePaths(lintHtml(await readFile(join(source, path)), path));
     for (const asset of assetReferences(html, path)) assets.add(asset);
     await mkdir(dirname(join(destination, path)), { recursive: true });
-    await writeFile(join(destination, path), html);
+    await writeFile(join(destination, path), path === '404.html' ? html : addSampleEditorCta(html));
   }
   // Elementor's browser loader composes these names at runtime.
   const loader = 'wp-content/plugins/elementor/assets/js/';

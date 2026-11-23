@@ -174,3 +174,9 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | Ticket | Planned commit |
 | --- | --- |
 | [BAG-057](BAG-057-landing-product-film.md) | `BAG-057 Show the Bakery workflow in the landing hero`. Stage the hero HTML, CSS, playback module, film, poster and source captures under `landing/`, `tools/render-hero.py`, the media packaging and verifier hunks, and the BAG-057 ticket and shared ticket records. |
+
+## Sample Bakery editor link
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-058](BAG-058-sample-bakery-editor-cta.md) | `BAG-058 Link the sample Bakery directly to its editor`. Stage `landing/sample-editor-cta.css`, `landing/sample-editor-cta.mjs`, the public sample markup in `tools/package.mjs`, the new asset entries in `tools/release-inputs.mjs`, the sample-route checks in `tools/verify.mjs`, and the BAG-058 ticket and shared ticket records. |

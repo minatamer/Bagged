@@ -91,6 +91,8 @@ for (const [path, marker] of checks) {
   assert(body.includes(marker), `${path} must include ${marker}`);
   assert.doesNotMatch(body, /<\w+[^>]*\b(?:src|href)=["']https?:\/\/(?:localhost|127\.0\.0\.1)|id=["']wpadminbar|id=["']wp-login/i);
   assert.doesNotMatch(body, /data-bagged-target|bagged-inspect-token|assets\/inspect-/, path);
+  assert.equal((body.match(/class="sample-editor-cta"/g) || []).length, 1, path);
+  assert.match(body, /class="sample-editor-cta__link" href="\/demo\/\?starter=bakery"/, path);
   assert.equal(migrateSamplePaths(body), body, `${path} contains legacy sample paths`);
   assert.match(body, /href=["']\/demo\/sample\/about\//, path);
   assert.match(body, /href=["']\/demo\/sample\/wp-content\/themes\/food-site\/assets\/motion\.css/, path);
@@ -124,6 +126,7 @@ for (const path of ['/missing-bagged-route/', sampleUrlPath + 'missing-bagged-ro
   assert.equal(missing.status, 404, path);
   const body = await missing.text();
   assert.match(body, /off the menu/);
+  assert.doesNotMatch(body, /sample-editor-cta/, path);
   assertFavicon(body, path);
   assert.doesNotMatch(body, /data-bagged-target|bagged-inspect-token|assets\/inspect-/, path);
 }
@@ -151,6 +154,7 @@ assert.equal(landing.headers.get('x-robots-tag'), null);
 assert.doesNotMatch(landing.headers.get('content-security-policy'), /playground\.wordpress\.net/);
 assert.match(landing.headers.get('content-security-policy'), /media-src 'self'/);
 const landingBody = await landing.text();
+assert.doesNotMatch(landingBody, /sample-editor-cta/);
 assertFavicon(landingBody, '/');
 assert.match(landingBody, /href=["']\/demo\//);
 assert.match(landingBody, /href=["']\/demo\/sample\//);
@@ -191,6 +195,7 @@ assert.equal(guide.status, 200);
 assert.match(guide.headers.get('x-robots-tag'), /noindex/);
 assert.match(guide.headers.get('content-security-policy'), /https:\/\/playground\.wordpress\.net/);
 const guideBody = await guide.text();
+assert.doesNotMatch(guideBody, /sample-editor-cta/);
 assertFavicon(guideBody, '/demo/');
 assert.match(guideBody, /WordPress/);
 assert.match(guideBody, /id="workspace-nav"/);
