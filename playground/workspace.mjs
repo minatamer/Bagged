@@ -3,14 +3,30 @@ const encoder = new TextEncoder();
 export const playgroundOrigins = new Set(['https://playground.wordpress.net', 'https://wpsandbox.wordpress.net']);
 export class WorkspaceMessage extends Error {}
 
-export async function askWordPress(client, action, target) {
-  const response = await client.run({
+function workspaceRequest(client, action, target) {
+  return client.run({
     scriptPath,
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: encoder.encode(JSON.stringify({ action, target })),
     usePrimaryPhp: true,
   });
+}
+
+export async function exportWordPressCopy(client) {
+  const response = await workspaceRequest(client, 'checkpoint');
+  if (response.httpStatusCode === 413) {
+    throw new RangeError('This copy is too large to save. Remove unused photos in Media and try again.');
+  }
+  if (response.exitCode !== 0 || response.httpStatusCode !== 200 ||
+      !response.headers['content-type']?.includes('application/zip')) {
+    throw new Error('WordPress could not create a browser checkpoint.');
+  }
+  return response.bytes;
+}
+
+export async function askWordPress(client, action, target) {
+  const response = await workspaceRequest(client, action, target);
   if (response.exitCode !== 0) throw new Error('WordPress could not complete this action.');
   let result;
   try {

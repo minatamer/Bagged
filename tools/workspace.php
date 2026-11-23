@@ -43,6 +43,41 @@ function bagged_workspace_change_id(): string {
     return hash_final($hash);
 }
 
+function bagged_workspace_archive(): void {
+    $path = tempnam(sys_get_temp_dir(), 'bagged-');
+    if ($path === false) throw new RuntimeException('Could not create a browser checkpoint.');
+    try {
+        $zip = new ZipArchive();
+        if ($zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) throw new RuntimeException('Could not open the checkpoint.');
+        $root = rtrim(WP_CONTENT_DIR, '/');
+        // Pinned theme and editor packages are installed from the release during restore.
+        $excluded = ['themes/food-site', 'plugins/food-site-core', 'plugins/elementor',
+            'cache', 'upgrade', 'uploads/elementor/css', 'uploads/elementor/google-fonts'];
+        $files = new RecursiveCallbackFilterIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
+            static function (SplFileInfo $file) use ($root, $excluded): bool {
+                $relative = substr($file->getPathname(), strlen($root) + 1);
+                return !$file->isLink() && !in_array($relative, $excluded, true);
+            });
+        foreach (new RecursiveIteratorIterator($files) as $file) {
+            if (!$file->isFile()) continue;
+            $relative = substr($file->getPathname(), strlen($root) + 1);
+            if (!$zip->addFile($file->getPathname(), 'wp-content/' . $relative)) {
+                throw new RuntimeException('Could not add a WordPress file to the checkpoint.');
+            }
+        }
+        $zip->addFromString('playground-export.json', wp_json_encode(['formatVersion' => 2, 'siteUrl' => home_url('/')]));
+        if (!$zip->close()) throw new RuntimeException('Could not finish the checkpoint.');
+        if (filesize($path) > 50 * 1024 * 1024) {
+            http_response_code(413);
+            return;
+        }
+        header('Content-Type: application/zip');
+        readfile($path);
+    } finally {
+        unlink($path);
+    }
+}
+
 function bagged_workspace_relative_url(string $url): string {
     $base = (string) wp_parse_url(home_url('/'), PHP_URL_PATH);
     $parts = wp_parse_url($url);
@@ -220,6 +255,10 @@ try {
     $input = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
     if (($input['action'] ?? null) === 'change-id') {
         echo wp_json_encode(['data' => ['changeId' => bagged_workspace_change_id()]]);
+        return;
+    }
+    if (($input['action'] ?? null) === 'checkpoint') {
+        bagged_workspace_archive();
         return;
     }
     if (($input['action'] ?? null) === 'inspect' && is_array($input['target'] ?? null)) {

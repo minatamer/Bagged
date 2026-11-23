@@ -166,3 +166,4 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | Ticket | Planned commit |
 | --- | --- |
 | [BAG-054](BAG-054-wordpress-autosave.md) | `BAG-054 Recover native WordPress autosaves`. Stage the Blueprint autosave setting in `tools/package.mjs`, change tracking in `tools/workspace.php` and `playground/guide.mjs`, its workflow note and ticket records. |
+| [BAG-055](BAG-055-wordpress-undo.md) | `BAG-055 Undo saved WordPress changes`. Stage `playground/storage.mjs`, compact export in `tools/workspace.php` and `playground/workspace.mjs`, Undo startup and action hunks in `playground/guide.mjs`, the Undo control and confirmation markup, the history paragraph in `docs/LOCAL_WORKFLOW.md`, the recovery bullet in `docs/REDESIGN.md`, and its ticket records. |

@@ -1,8 +1,11 @@
 const databaseName = 'bagged-workspace';
 const MAX_ARCHIVE_SIZE = 50 * 1024 * 1024;
+const MAX_UNDO_VERSIONS = 4;
 export const SESSION_LIFETIME_MS = 2 * 60 * 60 * 1000;
+export const CONTENT_ARCHIVE_FORMAT = 'content-v1';
 const validRelease = release => typeof release === 'string' && /^[a-f0-9]{16}$/.test(release);
 const validStarter = starter => starter === 'bakery' || starter === 'scratch';
+const validChangeId = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 export class InvalidSavedCopy extends Error {}
 export class ExpiredSavedCopy extends Error {
   constructor() {
@@ -88,6 +91,20 @@ const hasArchive = record => validRelease(record.release) &&
   (record.starter === undefined || validStarter(record.starter)) &&
   record.archive instanceof Blob && record.archive.size > 0 && record.archive.size <= MAX_ARCHIVE_SIZE;
 
+function boundedHistory(entries, archive) {
+  const history = [];
+  let bytes = archive.size;
+  for (const entry of entries) {
+    if (!entry || !hasArchive(entry) || !validChangeId(entry.changeId)) continue;
+    bytes += entry.archive.size;
+    if (bytes > MAX_ARCHIVE_SIZE || history.length === MAX_UNDO_VERSIONS) break;
+    history.push({ release: entry.release, changeId: entry.changeId, archive: entry.archive, format: entry.format });
+  }
+  return history;
+}
+
+const historyOf = record => boundedHistory(Array.isArray(record.history) ? record.history : [], record.archive);
+
 export async function loadCopy() {
   let record = null;
   await withStore('readwrite', store => readLatest(store, saved => {
@@ -107,7 +124,7 @@ export async function loadCopy() {
   if (record && (!hasArchive(record) || !hasDeadline(record))) {
     throw new InvalidSavedCopy('The saved copy could not be read.');
   }
-  return record;
+  return record && { ...record, history: historyOf(record) };
 }
 
 export async function readCopyRevision(signal) {
@@ -119,14 +136,8 @@ export async function readCopyRevision(signal) {
   return revision;
 }
 
-export async function saveCopy(release, bytes, signal, starter, expectedRevision, createdAt) {
-  if (!validRelease(release) || !validStarter(starter) || !bytes.byteLength || bytes.byteLength > MAX_ARCHIVE_SIZE) {
-    throw new RangeError('This copy is too large to save. Remove unused photos in Media and try again.');
-  }
-  const expiresAt = expiryFor(createdAt);
-  if (expiresAt === null) throw new RangeError('The workspace deadline is unavailable.');
-  const archive = new Blob([bytes], { type: 'application/zip' });
-  const record = { release, archive, starter, revision: crypto.randomUUID(), createdAt, expiresAt };
+async function writeCopy(signal, expectedRevision, makeRecord) {
+  let record;
   let previousRevision = null;
   let expired = false;
   try {
@@ -135,11 +146,13 @@ export async function saveCopy(release, bytes, signal, starter, expectedRevision
       if (isExpired(saved, now)) store.delete('latest');
       else previousRevision = copyRevision(saved);
       if (previousRevision !== expectedRevision) return;
-      expired = now >= expiresAt;
+      record = makeRecord(previousRevision === null ? null : saved);
+      if (!record) return;
+      expired = now >= record.expiresAt;
       if (expired) return;
       const write = store.put(record, 'latest');
       write.onsuccess = () => {
-        expired = Date.now() >= expiresAt;
+        expired = Date.now() >= record.expiresAt;
         if (expired) store.transaction.abort();
       };
     }), signal);
@@ -147,9 +160,41 @@ export async function saveCopy(release, bytes, signal, starter, expectedRevision
     if (expired) throw new ExpiredSavedCopy();
     throw error;
   }
-  if (previousRevision !== expectedRevision) throw new SavedCopyConflict(previousRevision);
   if (expired) throw new ExpiredSavedCopy();
+  if (!record) throw new SavedCopyConflict(previousRevision);
   return record;
+}
+
+export async function saveCopy(release, bytes, signal, starter, expectedRevision, createdAt, changeId, format, retainPrevious = true) {
+  if (!validRelease(release) || !validStarter(starter) || !bytes.byteLength || bytes.byteLength > MAX_ARCHIVE_SIZE) {
+    throw new RangeError('This copy is too large to save. Remove unused photos in Media and try again.');
+  }
+  const expiresAt = expiryFor(createdAt);
+  if (expiresAt === null) throw new RangeError('The workspace deadline is unavailable.');
+  const archive = new Blob([bytes], { type: 'application/zip' });
+  return writeCopy(signal, expectedRevision, previous => {
+    let history = [];
+    if (previous && hasArchive(previous) && previous.createdAt === createdAt && (previous.starter || 'bakery') === starter) {
+      history = historyOf(previous);
+      if (retainPrevious && validChangeId(previous.changeId) && changeId !== previous.changeId) history.unshift(previous);
+    }
+    return {
+      release, archive, starter, revision: crypto.randomUUID(), createdAt, expiresAt, changeId, format,
+      history: boundedHistory(history, archive),
+    };
+  });
+}
+
+export function restorePreviousCopy(expectedRevision, signal) {
+  return writeCopy(signal, expectedRevision, current => {
+    if (!current || !hasArchive(current) || !hasDeadline(current)) return null;
+    const [previous, ...history] = historyOf(current);
+    if (!previous) return null;
+    return {
+      ...current, ...previous, revision: crypto.randomUUID(),
+      history: boundedHistory(history, previous.archive),
+    };
+  });
 }
 
 export async function clearCopy(expectedRevision) {

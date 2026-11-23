@@ -1,5 +1,5 @@
-import { clearCopy, copyRevision, ExpiredSavedCopy, InvalidSavedCopy, loadCopy, readCopyRevision, saveCopy, SavedCopyConflict, SESSION_LIFETIME_MS } from './storage.mjs';
-import { askWordPress, currentPreviewPath, nativeScreen, playgroundOrigins, WorkspaceMessage } from './workspace.mjs';
+import { clearCopy, CONTENT_ARCHIVE_FORMAT, copyRevision, ExpiredSavedCopy, InvalidSavedCopy, loadCopy, readCopyRevision, restorePreviousCopy, saveCopy, SavedCopyConflict, SESSION_LIFETIME_MS } from './storage.mjs';
+import { askWordPress, currentPreviewPath, exportWordPressCopy, nativeScreen, playgroundOrigins, WorkspaceMessage } from './workspace.mjs';
 import { createWorkspaceTour } from './workspace-tour.mjs';
 import { observeSessionChanges } from './session-changes.mjs';
 
@@ -25,9 +25,11 @@ const startupScene = byId('startup-scene');
 const fallback = byId('fallback');
 const dialog = byId('confirm-reset');
 const saveDialog = byId('confirm-save');
+const undoDialog = byId('confirm-undo');
 const notice = byId('editor-notice');
 const copyStatus = byId('copy-status');
 const saveCopyButton = byId('save-copy');
+const undoButton = byId('undo-copy');
 const saveToast = byId('save-toast');
 const saveToastTitle = byId('save-toast-title');
 const saveToastDetail = byId('save-toast-detail');
@@ -122,6 +124,7 @@ function retire() {
   active = null;
   replacement = null;
   if (saveDialog.open) saveDialog.close();
+  if (undoDialog.open) undoDialog.close();
   if (previous) {
     previous.abort.abort();
     clearTimeout(previous.checkpointTimer);
@@ -138,6 +141,7 @@ function retire() {
   for (const button of nativeButtons) button.removeAttribute('aria-current');
   byId('copy-tools').hidden = true;
   copyStatus.textContent = '';
+  undoButton.disabled = true;
   workspace.hidden = true;
   setNavigation(false);
   launchPanel.hidden = false;
@@ -244,7 +248,16 @@ function setBusy(launch, busy) {
   for (const control of liveControls) {
     if (control !== navigationToggle) control.disabled = busy;
   }
-  if (!busy) scheduleCheckpoint(launch);
+  if (!busy) {
+    refreshUndo(launch);
+    scheduleCheckpoint(launch);
+  }
+}
+
+function refreshUndo(launch) {
+  undoButton.disabled = launch.busy || launch.autosaveBlocked || !launch.savedCopy?.history?.length;
+  undoButton.title = launch.savedCopy?.history?.length && !launch.autosaveBlocked
+    ? 'Undo the last saved WordPress change' : 'Undo becomes available after a WordPress change is saved';
 }
 
 function refreshControls(launch) {
@@ -343,6 +356,31 @@ async function goTo(launch, path, mode, signal = launch.abort.signal, previewMod
   }
 }
 
+async function restoredRecipe(starterRecipe, savedCopy, release) {
+  const contents = new Uint8Array(await savedCopy.archive.arrayBuffer());
+  const compact = savedCopy.format === CONTENT_ARCHIVE_FORMAT;
+  // Install the saved database before Playground issues its first WordPress auth cookie.
+  return {
+    ...starterRecipe,
+    steps: [
+      ...starterRecipe.steps.filter(step => step.step === 'unzip'),
+      { step: 'importWordPressFiles', wordPressFilesZip: { resource: 'literal', name: 'bagged.zip', contents } },
+      { step: 'defineWpConfigConsts', consts: starterRecipe.constants },
+      ...starterRecipe.steps.filter(step => (compact || savedCopy.release !== release) &&
+        (step.step === 'installTheme' || (step.step === 'installPlugin' && (compact || step.pluginData?.url?.endsWith('/food-site-core.zip')))))
+        .map(step => ({ ...step, ifAlreadyInstalled: 'overwrite', options: { ...step.options, activate: false } })),
+      { step: 'login' },
+    ],
+  };
+}
+
+function bootPlayground(sdk, iframe, blueprint, callbacks = {}) {
+  return sdk.startPlaygroundWeb({
+    iframe, blueprint, remoteUrl: 'https://playground.wordpress.net/remote.html',
+    workerMode: 'dedicated', disableProgressBar: true, ...callbacks,
+  });
+}
+
 async function mount(launch, configuration, savedCopy) {
   const signal = launch.abort.signal;
   const [sdk, starterRecipe] = await Promise.all([
@@ -357,21 +395,8 @@ async function mount(launch, configuration, savedCopy) {
   if (savedCopy) {
     setStage('Restoring your copy', 'Opening the pages and photos saved in this browser.', { pending: true });
     launch.restoring = true;
-    const contents = new Uint8Array(await savedCopy.archive.arrayBuffer());
+    recipe = await restoredRecipe(starterRecipe, savedCopy, launch.release);
     if (active !== launch) return;
-    // Install the saved database before Playground visits WordPress and issues its first auth cookie.
-    recipe = {
-      ...starterRecipe,
-      steps: [
-        ...starterRecipe.steps.filter(step => step.step === 'unzip'),
-        { step: 'importWordPressFiles', wordPressFilesZip: { resource: 'literal', name: 'bagged.zip', contents } },
-        { step: 'defineWpConfigConsts', consts: starterRecipe.constants },
-        ...starterRecipe.steps.filter(step => savedCopy.release !== launch.release &&
-          (step.step === 'installTheme' || (step.step === 'installPlugin' && step.pluginData?.url?.endsWith('/food-site-core.zip'))))
-          .map(step => ({ ...step, ifAlreadyInstalled: 'overwrite', options: { ...step.options, activate: false } })),
-        { step: 'login' },
-      ],
-    };
   }
   const frame = document.createElement('iframe');
   frame.id = 'wordpress-copy';
@@ -386,12 +411,7 @@ async function mount(launch, configuration, savedCopy) {
     openingWorkspace = true;
     setStage('Opening your workspace', 'Connecting the editor and preparing your customer preview.', { pending: true });
   }
-  const client = await sdk.startPlaygroundWeb({
-    iframe: frame,
-    remoteUrl: 'https://playground.wordpress.net/remote.html',
-    workerMode: 'dedicated',
-    disableProgressBar: true,
-    blueprint: recipe,
+  const client = await bootPlayground(sdk, frame, recipe, {
     onClientConnected() {
       if (active === launch && !openingWorkspace) {
         byId('status-detail').textContent = savedCopy
@@ -420,6 +440,7 @@ async function mount(launch, configuration, savedCopy) {
   await client.isReady();
   if (active !== launch) return;
   launch.sdk = sdk;
+  launch.starterRecipe = starterRecipe;
   launch.client = client;
   showOpeningWorkspace();
   launch.content = await askWordPress(client, 'state');
@@ -488,7 +509,7 @@ async function start(choice) {
       : 'Starting WordPress and loading the Bakery.', { pending: true });
     await timed(mount(launch, configuration, savedCopy), signal, 180_000);
     if (active !== launch) return;
-    if (hasStorage && !saved) {
+    if (hasStorage && (!saved || savedCopy) && (!savedCopy?.changeId || savedCopy.format !== CONTENT_ARCHIVE_FORMAT)) {
       launch.dirty = true;
       await checkpoint(launch);
       if (active !== launch) return;
@@ -740,6 +761,7 @@ function startRecovery(launch) {
     else if (!hasStorage) copyStatus.textContent = 'Auto-save unavailable';
     else copyStatus.textContent = 'Preparing browser recovery…';
   }
+  refreshUndo(launch);
   watchChanges(launch);
 }
 
@@ -790,7 +812,8 @@ function captureCopy(launch, signal, revision, onlyIfChanged = false) {
     if (currentRevision !== revision) throw new SavedCopyConflict(currentRevision);
     let changeId = await wordpressChangeId(launch.client, saveSignal);
     if (onlyIfChanged && changeId === launch.tooLarge) return;
-    if (onlyIfChanged && changeId === launch.savedChangeId && launch.release === launch.savedCopy?.release) {
+    if (onlyIfChanged && changeId === launch.savedChangeId && launch.release === launch.savedCopy?.release &&
+        launch.savedCopy.format === CONTENT_ARCHIVE_FORMAT) {
       copyStatus.textContent = 'Saved in this browser';
       return;
     }
@@ -798,7 +821,7 @@ function captureCopy(launch, signal, revision, onlyIfChanged = false) {
     for (let attempt = 0; attempt < 2; attempt++) {
       let bytes;
       try {
-        bytes = await timed(launch.sdk.zipWpContent(launch.client), saveSignal, 50_000);
+        bytes = await timed(exportWordPressCopy(launch.client), saveSignal, 50_000);
       } catch (error) {
         if (error instanceof RangeError) launch.tooLarge = changeId;
         throw error;
@@ -810,7 +833,8 @@ function captureCopy(launch, signal, revision, onlyIfChanged = false) {
       }
       saveSignal.throwIfAborted();
       try {
-        const record = await saveCopy(launch.release, bytes, saveSignal, launch.starter, revision, launch.createdAt);
+        const record = await saveCopy(launch.release, bytes, saveSignal, launch.starter, revision, launch.createdAt,
+          changeId, CONTENT_ARCHIVE_FORMAT, changeId !== launch.savedChangeId);
         if (active !== launch) return;
         saved = launch.savedCopy = record;
         launch.savedChangeId = changeId;
@@ -819,6 +843,7 @@ function captureCopy(launch, signal, revision, onlyIfChanged = false) {
         launch.autosaveBlocked = false;
         launch.tooLarge = null;
         copyStatus.textContent = 'Saved in this browser';
+        refreshUndo(launch);
         return;
       } catch (error) {
         if (error instanceof RangeError) launch.tooLarge = changeId;
@@ -841,6 +866,7 @@ async function checkpoint(launch) {
     if (active !== launch || resetting) return;
     if (error instanceof ExpiredSavedCopy) return expireSession(launch);
     launch.autosaveBlocked = error instanceof SavedCopyConflict;
+    refreshUndo(launch);
     copyStatus.textContent = error instanceof SavedCopyConflict
       ? error.revision === null ? 'The saved copy was cleared' : 'Another copy is saved here'
       : error instanceof RangeError ? 'Copy is too large to save' : 'Auto-save interrupted';
@@ -892,6 +918,113 @@ saveDialog.addEventListener('close', () => {
   const confirmation = replacement;
   replacement = null;
   if (saveDialog.returnValue === 'replace' && confirmation?.launch === active) saveCurrentCopy(confirmation);
+});
+
+const undoToastTitles = {
+  pending: 'Undoing your last change…',
+  success: 'Change undone',
+  error: 'Couldn’t undo the change',
+};
+
+async function openPreviousVersion(launch, signal) {
+  if (workspace.dataset.navigation === 'open') setNavigation(false, true);
+  if (launch.snapshot) await launch.snapshot.catch(() => {});
+  signal.throwIfAborted();
+  // If WordPress saved while the confirmation was open, Undo must start at that version.
+  launch.dirty = false;
+  try {
+    await captureCopy(launch, signal, copyRevision(launch.savedCopy), true);
+  } finally {
+    launch.snapshot = null;
+    launch.snapshotAbort = null;
+  }
+  if (launch.tooLarge) throw new WorkspaceMessage('The current changes are too large to save. Remove unused photos and try again.');
+  const current = launch.savedCopy;
+  const previous = current?.history?.[0];
+  if (!previous) throw new WorkspaceMessage('There is no earlier saved version of this copy.');
+
+  const frame = document.createElement('iframe');
+  frame.title = 'Your live WordPress site';
+  frame.hidden = true;
+  runtime.append(frame);
+  previewLoadingTitle.textContent = 'Restoring your previous version…';
+  previewLoading.hidden = false;
+  try {
+    const recipe = await restoredRecipe(launch.starterRecipe, previous, launch.release);
+    signal.throwIfAborted();
+    const client = await timed(bootPlayground(launch.sdk, frame, recipe), signal, 130_000);
+    await timed(client.isReady(), signal, 15_000);
+    const content = await timed(askWordPress(client, 'state'), signal, 15_000);
+    const mode = launch.mode;
+    const path = content.previewPages.some(page => page.path === launch.previewPath) ? launch.previewPath : '/';
+    if (content.starter !== launch.starter) {
+      throw new WorkspaceMessage('The previous version could not be verified. Your current copy is still open.');
+    }
+    await timed(client.goTo(mode === 'admin' ? nativeScreen(content, 'dashboard') : path), signal, 22_000);
+    const restoredChangeId = await wordpressChangeId(client, signal);
+    if (await wordpressChangeId(launch.client, signal) !== launch.savedChangeId) {
+      launch.dirty = true;
+      throw new WorkspaceMessage('WordPress saved another change while Undo was opening. Try again.');
+    }
+    signal.throwIfAborted();
+    const record = await restorePreviousCopy(copyRevision(current), signal);
+    if (active !== launch) return;
+
+    if (launch.stopObserving) void Promise.resolve(launch.stopObserving()).catch(() => {});
+    byId('wordpress-copy').remove();
+    frame.id = 'wordpress-copy';
+    frame.hidden = false;
+    launch.client = client;
+    launch.content = content;
+    launch.savedCopy = saved = record;
+    launch.savedChangeId = restoredChangeId;
+    launch.tooLarge = null;
+    launch.previewMode = 'preview';
+    launch.inspectToken = null;
+    launch.previewPath = path;
+    launch.previewId = undefined;
+    launch.dirty = record.release !== launch.release;
+    for (const button of nativeButtons) button.removeAttribute('aria-current');
+    refreshControls(launch);
+    showMode(launch, mode);
+    watchChanges(launch);
+    copyStatus.textContent = 'Saved in this browser';
+    showSaveToast('Your previous WordPress version is active.', 'success', undoToastTitles);
+  } finally {
+    if (frame.hidden) frame.remove();
+    if (active === launch) previewLoading.hidden = true;
+  }
+}
+
+undoButton.addEventListener('click', () => {
+  if (!active || undoButton.disabled) return;
+  undoDialog.returnValue = '';
+  undoDialog.showModal();
+});
+undoDialog.addEventListener('close', () => {
+  if (undoDialog.returnValue !== 'undo') return;
+  update('Opening the previous saved WordPress version.', async (launch, signal) => {
+    try {
+      await openPreviousVersion(launch, signal);
+    } catch (error) {
+      if (error instanceof ExpiredSavedCopy) return expireSession(launch);
+      if (error instanceof SavedCopyConflict) {
+        launch.autosaveBlocked = true;
+        copyStatus.textContent = 'The saved copy changed in another tab';
+        throw new WorkspaceMessage('Open the current saved copy before trying Undo again.');
+      }
+      if (active === launch && launch.savedCopy) {
+        if (error instanceof RangeError || launch.tooLarge) copyStatus.textContent = 'Copy is too large to save';
+        else if (launch.dirty) copyStatus.textContent = 'Saving changes…';
+        else copyStatus.textContent = 'Saved in this browser';
+      }
+      throw error;
+    }
+  }, 'Your current WordPress copy is still open. Try again.', {
+    budget: 230_000,
+    keepOpen: true,
+    feedback: (text, kind) => showSaveToast(text, kind, undoToastTitles),
+  });
 });
 
 const askReset = () => {
