@@ -8,10 +8,6 @@ const startButton = byId('start');
 const cancelButton = byId('cancel');
 const freshButton = byId('fresh');
 const scratchButton = byId('scratch');
-const legacyStarter = location.hash === '#fresh' ? freshButton : location.hash === '#scratch' ? scratchButton : null;
-const starterHint = new URLSearchParams(location.search).get('starter');
-const preferredStarter = starterHint === 'bakery' ? freshButton : starterHint === 'scratch' ? scratchButton : legacyStarter;
-if (legacyStarter) history.replaceState(history.state, '', location.pathname + location.search);
 const clearButton = byId('clear-copy');
 const starterOptions = byId('starter-options');
 const runtime = byId('runtime');
@@ -55,6 +51,23 @@ let checkingStorage = true;
 let lastChoice;
 const tour = createWorkspaceTour({ onPanel: () => setNavigation(true) });
 const viewKey = 'bagged-workspace-view';
+
+function requestedStarter() {
+  const starter = new URLSearchParams(location.search).get('starter');
+  return starter === 'bakery' || starter === 'scratch' ? starter : null;
+}
+
+function replaceStarterHint(starter) {
+  const url = new URL(location.href);
+  if (starter) url.searchParams.set('starter', starter);
+  else if (url.searchParams.has('starter')) url.searchParams.delete('starter');
+  if (url.hash === '#fresh' || url.hash === '#scratch') url.hash = '';
+  if (url.href !== location.href) history.replaceState(history.state, '', url);
+}
+
+if (location.hash === '#fresh' || location.hash === '#scratch') {
+  replaceStarterHint(requestedStarter() ?? (location.hash === '#scratch' ? 'scratch' : 'bakery'));
+}
 
 function timed(operation, signal, milliseconds) {
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(milliseconds)]);
@@ -396,6 +409,8 @@ async function start(choice) {
   if (choice === 'resume' && !savedCopy) return;
   lastChoice = choice;
   const starter = savedCopy ? savedCopy.starter || 'bakery' : choice;
+  const starterHint = requestedStarter();
+  if (starterHint && starterHint !== starter) replaceStarterHint(starter);
   const launch = {
     abort: new AbortController(), size: 'full', previewMode: 'preview', busy: false, starter, savedCopy,
     createdAt: savedCopy?.createdAt ?? Date.now(), dirty: !savedCopy,
@@ -412,6 +427,7 @@ async function start(choice) {
       if (latest?.createdAt !== savedCopy.createdAt || (latest?.starter || 'bakery') !== starter) {
         retire();
         saved = latest;
+        if (starterHint) return start(starter);
         welcome(true, latest ? 'A different copy is saved in this browser.'
           : 'The saved copy is no longer available. Choose a starting point.');
         return;
@@ -517,6 +533,7 @@ startButton.addEventListener('click', () => start(launchPanel.dataset.state === 
 freshButton.addEventListener('click', () => start('bakery'));
 scratchButton.addEventListener('click', () => start('scratch'));
 cancelButton.addEventListener('click', () => {
+  replaceStarterHint(null);
   retire();
   welcome(true, 'Setup canceled. Both starting points are ready.', lastChoice);
 });
@@ -812,6 +829,7 @@ dialog.addEventListener('close', async () => {
     offeredSaved = true;
     retire();
     clearView();
+    replaceStarterHint(null);
     welcome(false, 'Reset complete. Choose a starting point to build again.');
   } catch {
     const message = 'This browser could not clear the saved copy. Try again.';
@@ -835,28 +853,24 @@ document.addEventListener('visibilitychange', () => {
 
 async function openSavedSession() {
   checkingStorage = true;
+  let message = '';
   try {
     saved = await loadCopy();
     hasStorage = true;
     savedInvalid = false;
     offeredSaved = true;
-    welcome();
   } catch (error) {
     saved = null;
     savedInvalid = error instanceof InvalidSavedCopy;
     hasStorage = savedInvalid;
-    welcome(false, savedInvalid ? 'The saved copy could not be read. You can clear it or start editing.'
-      : 'Browser storage is unavailable. You can still edit in this tab.');
+    message = savedInvalid ? 'The saved copy could not be read. You can clear it or start editing.'
+      : 'Browser storage is unavailable. You can still edit in this tab.';
   } finally {
     checkingStorage = false;
-    for (const button of launchButtons) button.disabled = false;
   }
-  if (saved && (!starterHint || starterHint === (saved.starter || 'bakery'))) {
-    await start('resume');
-    return;
-  }
-  if (preferredStarter && document.activeElement === document.body) {
-    preferredStarter.dispatchEvent(new CustomEvent('bagged:scroll-to', { bubbles: true, detail: { block: 'nearest' } }));
-  }
+  const starter = requestedStarter();
+  if (saved && (!starter || starter === (saved.starter || 'bakery'))) return start('resume');
+  if (starter) return start(starter);
+  welcome(false, message);
 }
 void openSavedSession();

@@ -2,6 +2,8 @@
 
 Match the fixed two-hour lifetime in Retrosum, Retailor, and Roomedy. Keep one recoverable WordPress copy in this browser. Reopen it automatically on a normal return or reload, and offer it separately when the visitor explicitly chooses another starter.
 
+[BAG-050](BAG-050-landing-starter-handoff.md) updates the explicit landing handoff. A different starter opens immediately and the previous copy remains recoverable at `/demo/`.
+
 Checkpoint native WordPress changes in the background, including pages, drafts, Elementor data, media, menus, and design. Keep the current session usable while saving. Let the existing Save action retry or replace a different copy after confirmation. Base expiration on the original start time. Reset and expiry clear the browser checkpoint, and an old write must not resurrect it. Keep the newest compatible checkpoint across ordinary Bagged rebuilds.
 
 Verify an actual edit through the browser runtime, reload and return across tabs, the fixed deadline, reset, both starter modes, and release checks.

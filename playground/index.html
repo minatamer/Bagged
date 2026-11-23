@@ -25,13 +25,13 @@
       </div>
     </div>
 
-    <section id="stage-message" class="launch" aria-labelledby="status">
+    <section id="stage-message" class="launch" data-state="busy" aria-labelledby="status">
       <div class="launch-content">
         <div class="launch-stage">
           <div class="launch-stage-copy">
-            <h2 id="status" tabindex="-1">Choose a starting point.</h2>
-            <p id="status-detail" role="status" aria-live="polite">Open a private WordPress copy in this browser.</p>
-            <div id="progress-row" class="launch-progress" hidden>
+            <h2 id="status" tabindex="-1">Opening your demo</h2>
+            <p id="status-detail" role="status" aria-live="polite">Checking this browser for a saved WordPress copy.</p>
+            <div id="progress-row" class="launch-progress">
               <progress id="progress" aria-labelledby="status"></progress>
               <span id="progress-count" aria-hidden="true" hidden></span>
             </div>
@@ -42,11 +42,11 @@
               <button id="clear-copy" class="button ghost" type="button" hidden>Clear saved copy</button>
             </div>
           </div>
-          <div class="startup-scene" id="startup-scene" aria-hidden="true" hidden>
+          <div class="startup-scene" id="startup-scene" aria-hidden="true">
             <span class="loading-window"><span class="loading-window-toolbar"></span><span class="loading-window-body"></span></span>
           </div>
         </div>
-        <div id="starter-options" class="starter-options" role="group" aria-label="Start a new WordPress copy">
+        <div id="starter-options" class="starter-options" role="group" aria-label="Start a new WordPress copy" hidden>
           <button id="fresh" class="starter-card starter-bakery" type="button" data-starter="bakery" aria-labelledby="bakery-starter-title" aria-describedby="bakery-starter-description" disabled>
             <span class="starter-art" aria-hidden="true">
               <img src="/landing/country-sourdough.jpg" width="1122" height="1402" alt="" decoding="async">
@@ -72,7 +72,7 @@
             </span>
           </button>
         </div>
-        <p id="storage-notice" class="storage-note" role="status">Checking this browser for a saved copy…</p>
+        <p id="storage-notice" class="storage-note" role="status"></p>
         <a id="fallback" target="_blank" rel="noopener noreferrer" hidden>Open a fresh copy in WordPress Playground ↗</a>
       </div>
     </section>

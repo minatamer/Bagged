@@ -141,3 +141,9 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | Ticket | Planned commit |
 | --- | --- |
 | [BAG-049](BAG-049-browser-session-recovery.md) | `BAG-049 Restore WordPress demo sessions for two hours`. Stage `playground/storage.mjs`, `playground/session-changes.mjs`, the recovery hunks in `playground/guide.mjs`, copy status in `playground/index.html` and `playground/guide.css`, module delivery in `tools/release-inputs.mjs` and `tools/serve.mjs`, the ticket and index, `docs/LOCAL_WORKFLOW.md`, `docs/REDESIGN.md`, and this plan. |
+
+## Starter handoff from the landing
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-050](BAG-050-landing-starter-handoff.md) | `BAG-050 Carry the landing starter into the workspace`. Stage `playground/guide.mjs`, `playground/index.html`, `docs/LOCAL_WORKFLOW.md`, the BAG-049 follow-up, the BAG-050 ticket, the ticket index, and this plan. |

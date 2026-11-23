@@ -71,3 +71,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-047](BAG-047-startup-progress-handoff.md) | Integrate the setup count into the loader and clarify the handoff | BAG-034 | [Locally verified](BAG-047-startup-progress-handoff.md#local-evidence) |
 | [BAG-048](BAG-048-preview-inspect-mode.md) | Select editable content in Preview and jump to the native WordPress control | BAG-039–046 | [Locally verified](BAG-048-preview-inspect-mode.md#local-evidence) |
 | [BAG-049](BAG-049-browser-session-recovery.md) | Restore the local WordPress session within a fixed two-hour lifetime | BAG-017, BAG-037 | [Locally verified](BAG-049-browser-session-recovery.md#local-evidence) |
+| [BAG-050](BAG-050-landing-starter-handoff.md) | Start WordPress with the starter selected on the landing | BAG-033, BAG-049 | [Locally verified](BAG-050-landing-starter-handoff.md#local-evidence) |
