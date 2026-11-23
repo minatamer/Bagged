@@ -34,7 +34,9 @@ The workspace starts a private WordPress copy in Playground. **Edit the Bakery**
 
 Use **Restaurant starter kit** to create editable Home, Menu, About, Visit, Catering or Events drafts in WordPress. Open **Add a page** to insert a restaurant page or section pattern directly in the block editor. The tour demonstrates Elementor in both starters. Bakery starts with a Home heading edit. Scratch starts with adding a Heading widget and saving a draft.
 
-Bagged keeps one recovery copy of saved WordPress edits and attachments in first-party IndexedDB, up to 50 MiB. Opening `/demo/` or choosing the saved copy’s starter reopens it within two hours of the original start. Reloading and saving keep the same deadline. **Save to this browser** also creates a checkpoint on demand. Starting a different starter leaves the saved copy available until you confirm replacing it. **Reset** clears the live session and saved copy.
+Bagged keeps one recovery copy of WordPress edits and attachments in first-party IndexedDB. It checkpoints successful native saves and autosaves. Playground sets the native block editor and Elementor autosave interval to 10 seconds. WordPress keeps autosaves for published content as drafts until you update or publish them. Settings screens that require submission still use their native Save or Publish button.
+
+Opening `/demo/` or choosing the saved copy’s starter reopens it within two hours of the original start. Reloading and saving keep the same deadline. The saved copy can contain up to 50 MiB. **Save to this browser** also creates a checkpoint on demand. Starting a different starter leaves the saved copy available until you confirm replacing it. **Reset** clears the live session and saved copy.
 
 ### Google Cloud and Cloudflare
 

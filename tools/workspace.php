@@ -3,6 +3,46 @@
 require_once '/wordpress/wp-load.php';
 wp_set_current_user(1);
 
+function bagged_workspace_change_id(): string {
+    global $wpdb;
+
+    // Draft content and native autosave revisions are recoverable. Editor locks,
+    // empty auto-drafts, caches and pending Customizer experiments are not edits.
+    $content = "p.post_status <> 'auto-draft' AND p.post_type <> 'customize_changeset'
+        AND (p.post_type <> 'revision' OR p.post_name LIKE '%-autosave-v%')";
+    $queries = [
+        "SELECT p.ID, p.post_author, p.post_date, p.post_title, p.post_content, p.post_excerpt,
+            p.post_status, p.post_name, p.post_parent, p.post_password, p.post_type, p.menu_order,
+            p.comment_status, p.ping_status, p.post_mime_type FROM {$wpdb->posts} p WHERE $content ORDER BY p.ID",
+        "SELECT m.post_id, m.meta_key, m.meta_value FROM {$wpdb->postmeta} m
+            JOIN {$wpdb->posts} p ON p.ID = m.post_id WHERE $content AND m.meta_key NOT IN ('_edit_lock', '_edit_last')
+            AND (m.meta_key NOT LIKE '_elementor_%' OR m.meta_key IN
+            ('_elementor_data', '_elementor_page_settings', '_elementor_edit_mode', '_elementor_template_type', '_elementor_conditions'))
+            ORDER BY m.post_id, m.meta_key, m.meta_id",
+        "SELECT term_id, name, slug, term_group FROM {$wpdb->terms} ORDER BY term_id",
+        "SELECT term_taxonomy_id, term_id, taxonomy, description, parent FROM {$wpdb->term_taxonomy} ORDER BY term_taxonomy_id",
+        "SELECT object_id, term_taxonomy_id, term_order FROM {$wpdb->term_relationships} ORDER BY object_id, term_taxonomy_id",
+        "SELECT term_id, meta_key, meta_value FROM {$wpdb->termmeta} ORDER BY term_id, meta_key, meta_id",
+        "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE 'theme_mods_%'
+            OR option_name LIKE 'widget_%' OR option_name IN
+            ('blogname','blogdescription','site_icon','show_on_front','page_on_front','page_for_posts',
+            'sidebars_widgets','nav_menu_options','posts_per_page','posts_per_rss','rss_use_excerpt',
+            'permalink_structure','category_base','tag_base','admin_email','timezone_string','gmt_offset',
+            'date_format','time_format','start_of_week','WPLANG','blog_public','template','stylesheet',
+            'active_plugins','default_category','default_post_format','default_comment_status','default_ping_status',
+            'thumbnail_size_w','thumbnail_size_h','thumbnail_crop','medium_size_w','medium_size_h',
+            'large_size_w','large_size_h','uploads_use_yearmonth_folders','wp_page_for_privacy_policy') ORDER BY option_name",
+    ];
+
+    $hash = hash_init('sha256');
+    foreach ($queries as $query) {
+        $rows = $wpdb->get_results($query, ARRAY_N);
+        if ($wpdb->last_error || !is_array($rows)) throw new RuntimeException('Could not read the current WordPress version.');
+        hash_update($hash, wp_json_encode($rows, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
+    }
+    return hash_final($hash);
+}
+
 function bagged_workspace_relative_url(string $url): string {
     $base = (string) wp_parse_url(home_url('/'), PHP_URL_PATH);
     $parts = wp_parse_url($url);
@@ -178,6 +218,10 @@ try {
         return;
     }
     $input = json_decode($raw, true, 16, JSON_THROW_ON_ERROR);
+    if (($input['action'] ?? null) === 'change-id') {
+        echo wp_json_encode(['data' => ['changeId' => bagged_workspace_change_id()]]);
+        return;
+    }
     if (($input['action'] ?? null) === 'inspect' && is_array($input['target'] ?? null)) {
         $screen = bagged_workspace_inspect($input['target']);
         echo wp_json_encode($screen ? ['data' => ['screen' => $screen]] :

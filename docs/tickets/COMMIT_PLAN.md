@@ -160,3 +160,9 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | Ticket | Planned commit |
 | --- | --- |
 | [BAG-053](BAG-053-browser-save-toast.md) | `BAG-053 Float browser save feedback in a toast`. Stage the toast hunks in `playground/index.html`, `playground/guide.css` and `playground/guide.mjs`, the BAG-053 ticket, and its entries in the ticket index and this plan. |
+
+## WordPress autosave and Undo
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-054](BAG-054-wordpress-autosave.md) | `BAG-054 Recover native WordPress autosaves`. Stage the Blueprint autosave setting in `tools/package.mjs`, change tracking in `tools/workspace.php` and `playground/guide.mjs`, its workflow note and ticket records. |

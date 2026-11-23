@@ -114,6 +114,7 @@ function createBlueprint(release, starter = 'bakery') {
   });
   return {
     preferredVersions: { php: pins.php, wp: pins.wordpress },
+    constants: { AUTOSAVE_INTERVAL: 10 },
     landingPage: '/wp-admin/',
     features: { networking: false },
     steps: [

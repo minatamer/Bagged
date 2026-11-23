@@ -75,3 +75,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-051](BAG-051-workspace-header-alignment.md) | Right-align the WordPress demo label on the workspace title row | BAG-039 | [Locally verified](BAG-051-workspace-header-alignment.md#local-evidence) |
 | [BAG-052](BAG-052-customizer-preview-loading.md) | Show loading feedback while WordPress updates the dimmed Customizer preview | BAG-034, BAG-040 | [Locally verified](BAG-052-customizer-preview-loading.md#local-evidence) |
 | [BAG-053](BAG-053-browser-save-toast.md) | Show manual browser-save feedback in a bottom-right toast | BAG-049 | [Locally verified](BAG-053-browser-save-toast.md#local-evidence) |
+| [BAG-054](BAG-054-wordpress-autosave.md) | Recover native WordPress autosaves | BAG-049 | [Locally verified](BAG-054-wordpress-autosave.md#local-evidence) |
