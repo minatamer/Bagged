@@ -149,6 +149,8 @@ body:has(.save-toast[data-kind]) .assistant-panel[open] { --dock-toast: var(--as
 .assistant-message[data-kind="error"] { border-left: 3px solid #af542d; background: #fff6e9; }
 .assistant-message[data-kind="receipt"] { border-left: 3px solid #4f7656; background: #f5f8ef; }
 .assistant-review { display: grid; gap: .55rem; min-width: 0; }
+.assistant-check-list > summary { cursor: pointer; color: var(--blue); padding: .42rem 0; font-size: .82rem; font-weight: 760; }
+.assistant-check-list .assistant-card p { color: var(--muted); font-size: .77rem; }
 .assistant-card {
   display: grid;
   gap: .45rem;

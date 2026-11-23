@@ -3,6 +3,7 @@ import { askWordPress, currentPreviewPath, exportWordPressCopy, nativeScreen, pl
 import { createWorkspaceTour } from './workspace-tour.mjs';
 import { observeSessionChanges } from './session-changes.mjs';
 import { createEditingAssistant } from './assistant.mjs';
+import { checkStorefront } from './launch-check.mjs';
 
 const byId = id => document.getElementById(id);
 const startButton = byId('start');
@@ -67,6 +68,40 @@ const assistant = createEditingAssistant({
     checkpoint: copyRevision(active.savedCopy),
   } : null,
   read: signal => timed(askWordPress(active.client, 'assistant-fields'), signal, 12_000),
+  check: async signal => {
+    const launch = active;
+    const { previewPages, siteOrigin, starter } = await timed(askWordPress(launch.client, 'state'), signal, 12_000);
+    return checkStorefront({
+      pages: previewPages.filter(page => !(starter === 'scratch' && page.path === '/' && !page.id)),
+      origin: siteOrigin, signal,
+      request: async (path, scanSignal) => {
+        const query = new URLSearchParams({ bagged_inspect: crypto.randomUUID().replaceAll('-', ''), bagged_parent: location.origin });
+        const response = await timed(launch.client.request({ url: path + (path.includes('?') ? '&' : '?') + query }), scanSignal, 8000);
+        if (response.httpStatusCode === 200) return response;
+        if (path === '/') {
+          // Playground can turn the scoped root into a directory redirect. Render that same front page locally.
+          const home = new URL(siteOrigin);
+          const uri = home.pathname + '?' + query;
+          return timed(launch.client.run({
+            code: `<?php
+              define('WP_USE_THEMES', true);
+              // Skip Playground's auto-login redirect for this anonymous public-page render.
+              $_COOKIE['playground_auto_login_already_happened'] = '1';
+              require '/wordpress/wp-load.php';
+              remove_action('template_redirect', 'redirect_canonical');
+              require '/wordpress/wp-blog-header.php';`,
+            relativeUri: uri, protocol: home.protocol.slice(0, -1),
+            $_SERVER: { HTTP_HOST: home.host, REQUEST_URI: uri, SERVER_NAME: home.hostname, REQUEST_METHOD: 'GET',
+              SCRIPT_NAME: home.pathname + 'index.php', PHP_SELF: home.pathname + 'index.php' },
+            usePrimaryPhp: true,
+          }), scanSignal, 8000);
+        }
+        // Retry only the same trusted path without the inspect arguments.
+        return timed(launch.client.request({ url: path }), scanSignal, 8000);
+      },
+    });
+  },
+  openFinding: (target, screen) => target ? openInspectedTarget(target) : openAssistantControl(screen),
   apply: applyAssistantEdits,
   open: openAssistantControl,
   preview: () => byId('view-site').click(),

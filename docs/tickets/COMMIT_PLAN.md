@@ -193,3 +193,4 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | Ticket | Planned commit |
 | --- | --- |
 | [BAG-061](BAG-061-assistant-motion-and-dock.md) | `BAG-061 Refine the animated assistant dock`. Stage the dock structure in `playground/index.html`, animation and responsive layout in `playground/assistant.css`, interaction in `playground/assistant.mjs`, and toast clearance in `playground/guide.css`. |
+| [BAG-062](BAG-062-assistant-launch-review.md) | `BAG-062 Add assistant-led storefront readiness review`. Stage `playground/launch-check.mjs`, its request and chat hunks in `playground/guide.mjs`, `playground/assistant.mjs` and `playground/index.html`, preview inventory in `tools/workspace.php`, and the read-only contract hunks in `tools/assistant.mjs`, `tools/assistant-provider.mjs` and `tools/assistant.test.mjs`. Include the scanner in `tools/release-inputs.mjs`. |

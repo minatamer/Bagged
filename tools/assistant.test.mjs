@@ -27,6 +27,7 @@ test('the proposal contract accepts exact IDs and rejects invented, duplicate or
   assert.equal(assistantResult({ ...reply, guides: ['/wp-admin/users.php'] }, context), null);
   assert.equal(assistantRequest({ ...request, fields: [fields[0], fields[0]] }), null);
   assert.equal(assistantRequest({ ...request, message: 'a'.repeat(1801) }), null);
+  assert.equal(assistantResult(reply, assistantRequest({ ...request, review: ['Check the menu link.'] })), null);
 });
 
 test('local defaults to Codex, local override and hosted default use OpenAI, and hosted Codex/fixture are blocked', async () => {

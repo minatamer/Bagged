@@ -1,3 +1,5 @@
+import { isLaunchCheck } from './launch-check.mjs';
+
 const byId = id => document.getElementById(id);
 const node = (tag, className, text) => {
   const element = document.createElement(tag);
@@ -16,7 +18,7 @@ const errors = {
   size: 'This request is too large. Try a shorter message or fewer edits.',
 };
 
-export function createEditingAssistant({ context, read, apply, open, preview, undo }) {
+export function createEditingAssistant({ context, read, check, apply, open, openFinding, preview, undo }) {
   const launcher = byId('assistant-launcher');
   const panel = byId('assistant-panel');
   const close = byId('assistant-close');
@@ -214,9 +216,34 @@ export function createEditingAssistant({ context, read, apply, open, preview, un
     if (changes.childElementCount) log.append(changes);
   }
 
+  function renderCheck(result, current) {
+    const count = result.scanned;
+    message(count
+      ? `Checked ${count} published ${count === 1 ? 'page' : 'pages'}${count < result.available ? ' of ' + result.available : ''}. ${result.findings.length ? 'Here’s what needs a look.' : 'Nothing was flagged by the automatic checks.'}`
+      : 'I couldn’t inspect a published page. Publish a page or check the customer preview, then try again.');
+    if (!result.findings.length) return;
+    const group = node('details', 'assistant-check-list');
+    group.open = true;
+    group.append(node('summary', '', `${result.findings.length} storefront ${result.findings.length === 1 ? 'finding' : 'findings'}`));
+    const cards = node('div', 'assistant-review');
+    for (const finding of result.findings) {
+      const article = node('article', 'assistant-card');
+      article.append(node('small', '', finding.page), node('h3', '', finding.label), node('p', '', finding.detail));
+      article.append(action('Open in WordPress ↗', () => {
+        if (context()?.identity !== current.identity) return;
+        panel.close();
+        openFinding(finding.target, finding.screen);
+      }));
+      cards.append(article);
+    }
+    group.append(cards);
+    log.append(group);
+  }
+
   async function ask(text, append = true) {
     const current = context();
-    if (!current?.access?.token || job || editing || !text.trim()) return;
+    const audit = isLaunchCheck(text);
+    if (!current || (!current.access?.token && !audit) || job || editing || !text.trim()) return;
     const controller = new AbortController();
     job = controller;
     retireReview();
@@ -229,17 +256,28 @@ export function createEditingAssistant({ context, read, apply, open, preview, un
     } else if (previous.at(-1)?.role === 'visitor' && previous.at(-1)?.text === text) {
       previous.pop();
     }
-    working('Finding the right WordPress fields…', true);
+    working(audit ? 'Checking your published pages…' : 'Finding the right WordPress fields…', true);
     try {
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(82_000)]);
+      let review;
+      if (audit) {
+        const result = await check(signal);
+        signal.throwIfAborted();
+        if (context()?.identity !== current.identity) return;
+        renderCheck(result, current);
+        if (!result.scanned || !current.access?.token) return;
+        review = [`${result.scanned} published pages inspected.`,
+          ...result.observations.slice(0, 6), ...result.findings.slice(0, 9).map(item => `${item.page} · ${item.label}. ${item.detail}`)]
+          .map(entry => entry.slice(0, 450));
+      }
       const catalog = await read(signal);
       signal.throwIfAborted();
       if (context()?.identity !== current.identity) return;
       const fields = catalog.fields.map(({ id, label, type, current, options }) => ({ id, label, type, current, options }));
-      working('Putting your request together…', true);
+      working(audit ? 'Prioritizing improvements…' : 'Putting your request together…', true);
       const response = await fetch('/demo/assistant', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: current.access.token, message: text, fields, choices: catalog.choices, history: previous }),
+        body: JSON.stringify({ token: current.access.token, message: text, fields, choices: catalog.choices, history: previous, review }),
         signal,
       });
       const result = await response.json();
@@ -249,7 +287,7 @@ export function createEditingAssistant({ context, read, apply, open, preview, un
         errorReply(errors[result.error] || errors.provider, ['session', 'limit', 'size', 'quota'].includes(result.error) ? null : text);
         return;
       }
-      message(result.reply);
+      message(audit ? 'My suggestions\n' + result.reply : result.reply);
       history = [...history, { role: 'assistant', text: result.reply }].slice(-8);
       renderResult(result, catalog, current, text);
     } catch {
@@ -328,6 +366,7 @@ export function createEditingAssistant({ context, read, apply, open, preview, un
       launcher.hidden = false;
       examples.replaceChildren();
       const mode = current?.access?.mode;
+      examples.append(action('Run a launch check', () => void ask('Run a launch check.')));
       if (current?.access?.token) {
         const prompts = current.starter === 'bakery'
           ? ['Set Country Sourdough to $9.25 and use the Editorial layout.', 'Show me where to edit the opening hours.']

@@ -180,6 +180,7 @@ function bagged_workspace_state(): array {
 
     return [
         'starter' => $starter,
+        'siteOrigin' => trailingslashit(home_url('/')),
         'name' => wp_specialchars_decode(get_bloginfo('name', 'raw'), ENT_QUOTES),
         'pages' => (object) $pages,
         'previewPages' => $preview,

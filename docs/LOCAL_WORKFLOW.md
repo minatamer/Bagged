@@ -46,7 +46,7 @@ The loopback server defaults to Codex with a signed-in ChatGPT CLI. Use the inst
 
 Cloud Run defaults to OpenAI. Supply `OPENAI_API_KEY` from Secret Manager if deploying the assistant. With the key absent, the workspace retains manual editing and the assistant explains its unavailable state. Hosted chat reuses the Start verification and uses an in-memory token, per-session request allowance and instance limit. Conversations are transient and relevant field values are sent with each request. Local Codex and test fixtures are excluded from hosted selection.
 
-Use the header buttons to expand, return to compact mode or minimize the chat into its icon.
+Use **Run a launch check** in Ask Bagged to review published pages. The check reads the rendered WordPress copy without requesting links found in the content. When available, the AI provider prioritizes recommendations using the findings and related editable fields. Use the header buttons to expand, return to compact mode or minimize the chat into its icon.
 
 ### Google Cloud and Cloudflare
 

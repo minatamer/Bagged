@@ -1,4 +1,4 @@
-export const guideFiles = ['index.html', 'guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs', 'session-changes.mjs', 'workspace-tour.mjs', 'onboarding.css', 'assistant.css', 'assistant.mjs'];
+export const guideFiles = ['index.html', 'guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs', 'session-changes.mjs', 'workspace-tour.mjs', 'onboarding.css', 'assistant.css', 'assistant.mjs', 'launch-check.mjs'];
 
 export const landingInputs = [
   ['index.html', 'landing/index.html'],

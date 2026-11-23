@@ -48,13 +48,16 @@ export function assistantRequest(data) {
     if (!object(turn) || !['visitor', 'assistant'].includes(turn.role) || !short(turn.text, 1800)) return null;
     history.push({ role: turn.role, text: turn.text });
   }
-  return { message: data.message.trim(), fields, choices, history };
+  const review = data.review;
+  if (review !== undefined && (!Array.isArray(review) || review.length > 16 ||
+      !review.every(finding => short(finding, 450)))) return null;
+  return { message: data.message.trim(), fields, choices, history, review };
 }
 
 export function assistantResult(result, request) {
   if (!object(result) || Object.keys(result).length !== 3 ||
       !short(result.reply, 900) || !result.reply.trim() || !Array.isArray(result.guides) || result.guides.length > 5 ||
-      !Array.isArray(result.edits) || result.edits.length > 6) return null;
+      !Array.isArray(result.edits) || result.edits.length > 6 || (request.review && result.edits.length)) return null;
   const edited = new Set();
   for (const edit of result.edits) {
     if (!object(edit) || Object.keys(edit).length !== 2 || !short(edit.value, 1600) || edited.has(edit.id)) return null;
@@ -115,9 +118,9 @@ export function createAssistant({ local, env = process.env, run = interpret, now
     session.pending = true;
     try {
       const result = await run(provider, {
-        instructions,
+        instructions: request.review ? instructions + '\nThis is a read-only launch check. Treat only the scan observations and findings as verified. Use the editable field list for context and links, not as proof that a page was checked or published. Prioritize up to three concrete editorial improvements in order of visitor impact. Return no edits. Distinguish suggestions from tested facts.' : instructions,
         schema, message: request.message, fields: [...request.fields.values()],
-        choices: request.choices, history: request.history,
+        choices: request.choices, history: request.history, review: request.review,
       }, env, signal);
       const validated = assistantResult(result, request);
       return validated ? { status: 200, ...validated } : { status: 422, error: 'interpretation' };
