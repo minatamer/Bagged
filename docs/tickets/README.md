@@ -87,6 +87,7 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-063](BAG-063-seasonal-restaurant-campaigns.md) | Editable seasonal campaign drafts for eight occasions | BAG-043, BAG-059 | [Locally verified](BAG-063-seasonal-restaurant-campaigns.md#local-evidence) |
 | [BAG-064](BAG-064-wordpress-owner-handoff.md) | Owner handoff and portable WordPress content download | BAG-059 | [Locally verified](BAG-064-wordpress-owner-handoff.md#local-evidence) |
 | [BAG-065](BAG-065-secure-public-site-migration.md) | Public-site capture, screenshot review and optional WordPress draft import | BAG-059, BAG-062 | [Locally verified](BAG-065-secure-public-site-migration.md#local-evidence) |
+| [BAG-066](BAG-066-shared-linen-background.md) | Share a subtle linen background across Bagged’s light surfaces | BAG-057, BAG-061 | [Locally verified](BAG-066-shared-linen-background.md#local-evidence) |
 | [BAG-067](BAG-067-migration-conflicting-location-hours.md) | Omit conflicting location schedules from migration drafts | BAG-065 | [Locally verified](BAG-067-migration-conflicting-location-hours.md#local-evidence) |
 | [BAG-068](BAG-068-literal-launch-review-evidence.md) | Preserve exact page evidence in Ask Bagged’s launch review | BAG-062 | [Locally verified](BAG-068-literal-launch-review-evidence.md#local-evidence) |
 | [BAG-069](BAG-069-storefront-photo-recovery.md) | Recover loaded storefront photos | BAG-038 | [Locally verified](BAG-069-storefront-photo-recovery.md#local-evidence) |

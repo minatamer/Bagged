@@ -63,7 +63,7 @@ function lintHtml(buffer, file) {
 
 function addSampleEditorCta(html) {
   return html
-    .replace(/<\/head\s*>/i, '  <link rel="stylesheet" href="/landing/sample-editor-cta.css">\n</head>')
+    .replace(/<\/head\s*>/i, '  <link rel="stylesheet" href="/landing/linen.css">\n  <link rel="stylesheet" href="/landing/sample-editor-cta.css">\n</head>')
     .replace(/<\/body\s*>/i, `
 <aside class="sample-editor-cta" aria-label="Bakery editor">
   <a class="sample-editor-cta__link" href="/demo/?starter=bakery">

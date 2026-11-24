@@ -2,7 +2,6 @@
   --chooser-edge: color-mix(in srgb, var(--blue) 28%, var(--ticket));
   padding-block: clamp(2.35rem, 4.35vw, 3.95rem);
   border-block: 1px solid var(--rule);
-  background: linear-gradient(115deg, var(--ticket), var(--paper));
   scroll-margin-top: 1rem;
 }
 
@@ -55,7 +54,7 @@
 }
 
 .demo-path-scratch {
-  background: var(--ticket);
+  background: var(--linen-pattern), var(--ticket);
   color: var(--ink);
 }
 

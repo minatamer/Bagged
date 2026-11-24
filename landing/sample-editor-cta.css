@@ -10,7 +10,7 @@
   padding: .25rem;
   border: 1px solid #cbd1ed;
   border-radius: .95rem;
-  background: #fff9ed;
+  background: var(--linen-pattern), #fff9ed;
   color: #192448;
   box-shadow: 0 2px 0 var(--sample-cta-blue), 0 8px 28px #19244826;
   animation: sample-editor-cta-enter 240ms cubic-bezier(.22, 1, .36, 1) both;

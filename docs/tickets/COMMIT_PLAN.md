@@ -200,6 +200,12 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 
 Stage each ticket document and its matching `docs/tickets/README.md` row with the feature. When a new file is introduced by one ticket and extended by a later ticket, stage the earlier implementation first and the later feature hunks in their own commit.
 
+## Shared product background
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-066](BAG-066-shared-linen-background.md) | `BAG-066 Share a subtle linen background across Bagged`. Stage the shared texture and its landing, workspace, chat and sample card uses, the linked stylesheet delivery in `tools/release-inputs.mjs` and `tools/package.mjs`, and the ticket records. |
+
 ## Migration review corrections
 
 | Ticket | Planned commit |

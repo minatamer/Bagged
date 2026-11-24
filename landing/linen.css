@@ -1,0 +1,9 @@
+:root {
+  --linen-base: #f8f4eb;
+  --linen-stripe: transparent 0 2px, rgb(127 105 76 / .026) 2px 15px,
+    rgb(127 105 76 / .035) 15px 16px, transparent 16px 32px;
+  --linen-pattern:
+    repeating-linear-gradient(90deg, var(--linen-stripe)),
+    repeating-linear-gradient(0deg, var(--linen-stripe));
+  --linen-background: var(--linen-pattern), var(--linen-base);
+}

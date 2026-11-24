@@ -171,7 +171,7 @@
   overflow: hidden;
   border: 2px solid transparent;
   border-radius: .92rem;
-  background: var(--card);
+  background: var(--linen-pattern), var(--card);
   color: var(--ink);
   cursor: pointer;
   text-align: start;

@@ -4,6 +4,7 @@ export const guideSource = file => file === 'html2canvas.mjs' ? 'node_modules/ht
 
 export const landingInputs = [
   ['index.html', 'landing/index.html'],
+  ['linen.css', 'landing/linen.css'],
   ['landing.css', 'landing/landing.css'],
   ['landing.mjs', 'landing/landing.mjs'],
   ['hero-film.mp4', 'landing/hero-film.mp4'],

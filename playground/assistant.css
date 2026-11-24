@@ -46,7 +46,7 @@ body:has(.assistant-panel[open]) .assistant-launcher { opacity: 0; scale: .74; p
   overflow: hidden;
   border: 1px solid #aeb9de;
   border-radius: 1.1rem;
-  background: #f9f3e7;
+  background: var(--linen-background);
   color: var(--ink);
   box-shadow: 0 6px 0 #17244325, 0 24px 72px #101b4840;
   opacity: 0;
@@ -112,7 +112,7 @@ body:has(.save-toast[data-kind]) .assistant-panel[open] { --dock-toast: var(--as
   padding: .75rem;
   border: 1px solid #d6d6e8;
   border-radius: .8rem;
-  background: linear-gradient(145deg,#fffdf6 60%,#f4e6c8);
+  background: var(--linen-pattern), #fffaf1;
   box-shadow: 2px 3px 0 #ded8cd;
   animation: assistant-row .35s ease both;
 }
@@ -222,7 +222,7 @@ body:has(.save-toast[data-kind]) .assistant-panel[open] { --dock-toast: var(--as
 .assistant-dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: assistant-dots .85s ease infinite; }
 .assistant-dots i:nth-child(2) { animation-delay: 120ms; }
 .assistant-dots i:nth-child(3) { animation-delay: 240ms; }
-.assistant-footer { padding: .43rem .58rem .5rem; border-top: 1px solid #d8d7e4; background: #fffaf0; }
+.assistant-footer { padding: .43rem .58rem .5rem; border-top: 1px solid #d8d7e4; }
 .assistant-form {
   display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: end; gap: .4rem;
   padding: .32rem; border: 1px solid #a9b5e2; border-radius: .72rem; background: #fffdf8;

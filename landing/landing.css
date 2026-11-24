@@ -16,7 +16,7 @@
 
 :root {
   color-scheme: light;
-  --paper: #f6efe2;
+  --paper: var(--linen-base);
   --ticket: #fff9ed;
   --ink: #192448;
   --blue: #263dad;
@@ -32,7 +32,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-html { background: var(--paper); }
+html { background: var(--linen-background); }
 body {
   margin: 0;
   color: var(--ink);
@@ -120,27 +120,6 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
 }
 
 .text-link svg, .action svg { flex: none; width: 19px; height: 19px; }
-
-.hero-band {
-  position: relative;
-  isolation: isolate;
-  background:
-    radial-gradient(ellipse at 78% 56%, #efd8b2, transparent 69%),
-    linear-gradient(180deg, transparent 55%, #efe1ca);
-}
-
-.hero-band::before {
-  --check: 21px;
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background:
-    repeating-linear-gradient(90deg, #b9764d23 0 var(--check), transparent var(--check) calc(2 * var(--check))),
-    repeating-linear-gradient(0deg, #b9764d23 0 var(--check), transparent var(--check) calc(2 * var(--check)));
-  mask-image: radial-gradient(ellipse 55% 90% at 95% 70%, #000 24%, transparent 94%);
-  content: "";
-  pointer-events: none;
-}
 
 .hero {
   display: grid;
@@ -297,10 +276,6 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
 }
 
 @media (max-width: 580px) {
-  .hero-band::before {
-    --check: 14px;
-    mask-image: radial-gradient(ellipse 73% 68% at 98% 78%, #000 9%, transparent 91%);
-  }
   .masthead { min-height: 62px; }
   .masthead .brand { font-size: 1.4rem; }
   .masthead .brand img { width: 33px; height: 33px; }
