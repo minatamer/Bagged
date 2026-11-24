@@ -16,11 +16,10 @@ function food_site_campaigns(): array {
 }
 
 function food_site_campaign_content(string $key, array $campaign): string {
-    [$title, $headline, $details, $when, $menu, $offer] = array_map('esc_html', $campaign);
+    [, $headline, $details, $when, $menu, $offer] = array_map('esc_html', $campaign);
     $class = 'bagged-campaign bagged-campaign--' . $key;
     return '<!-- wp:group {"className":"' . $class . '"} -->' .
         '<div class="wp-block-group ' . $class . '">' .
-        '<!-- wp:paragraph {"className":"bagged-campaign-kicker"} --><p class="bagged-campaign-kicker">' . $title . '</p><!-- /wp:paragraph -->' .
         '<!-- wp:heading --><h2 class="wp-block-heading">' . $headline . '</h2><!-- /wp:heading -->' .
         '<!-- wp:paragraph --><p>' . $offer . '</p><!-- /wp:paragraph -->' .
         '<!-- wp:heading {"level":3} --><h3 class="wp-block-heading">' . $menu . '</h3><!-- /wp:heading -->' .
