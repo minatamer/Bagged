@@ -1,6 +1,6 @@
 # Bagged portfolio handoff
 
-Bagged is a WordPress restaurant-site builder demo. The landing lets a visitor try a menu change before opening a guided workspace. Each visitor can edit the fictional Bakery in a private WordPress copy, try a photo, preview the result, and save the copy in their browser. Home, Menu and Visit use native Elementor Free widgets. About, additional pages, site navigation and Specials use native WordPress.
+Bagged is a WordPress restaurant-site builder demo. The landing film shows a menu change before a visitor opens the guided workspace. Each visitor can edit the fictional Bakery in a private WordPress copy, try a photo, preview the result, and save the copy in their browser. Home, Menu and Visit use native Elementor Free widgets. About, additional pages, site navigation and Specials use native WordPress.
 
 ## Local preview
 
@@ -9,6 +9,8 @@ Bagged is a WordPress restaurant-site builder demo. The landing lets a visitor t
 - [WordPress workspace](http://localhost:46235/demo/)
 
 The earlier portfolio rehearsal used release `cfc5fb42c0933771` and local image `bagged-local:cfc5fb42c0933771` for the route, 404, package and non-root container checks. The current local build and checks are recorded in the [acceptance notes](validation/BAG-037-038.md). [Earlier browser acceptance](validation/BAG-018.md) · [Quality and defensive checks](validation/BAG-019.md) · [Authoring and hosting guide](LOCAL_WORKFLOW.md)
+
+The refreshed local release is `ed54bbbec109d058`. The workspace checks, security selection and subsequent fix are documented in the [quality ticket](tickets/BAG-079-code-quality-review.md), [security review](validation/BAG-080-security.md) and [launch-review privacy ticket](tickets/BAG-081-minimize-launch-review-data.md). The deployed provider and service limits remain a hosted release check. The existing portfolio artwork is retained with the release it originally captured.
 
 ## Artwork
 

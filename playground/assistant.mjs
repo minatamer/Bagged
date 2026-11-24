@@ -257,7 +257,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
     retireReview();
     welcome.hidden = true;
     input.value = '';
-    const previous = history.slice(-8);
+    const previous = audit ? [] : history.slice(-8);
     if (append) {
       message(text, 'visitor');
       history.push({ role: 'visitor', text });
@@ -267,25 +267,29 @@ export function createEditingAssistant({ context, read, check, apply, open, open
     working(audit ? 'Checking your published pages…' : 'Finding the right WordPress fields…', true);
     try {
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(82_000)]);
-      let review;
+      let catalog;
+      let payload;
       if (audit) {
         const result = await check(signal);
         signal.throwIfAborted();
         if (context()?.identity !== current.identity) return;
         renderCheck(result, current);
         if (!result.scanned || !current.access?.token) return;
-        review = [`${result.scanned} published pages inspected.`,
+        const review = [`${result.scanned} published pages inspected.`,
           ...result.observations.slice(0, 6),
           ...result.findings.slice(0, 9).map(item => `Finding: ${item.page} · ${item.label}. ${item.detail}`.slice(0, 450))];
+        payload = { review };
+      } else {
+        catalog = await read(signal);
+        const fields = catalog.fields.map(({ id, label, type, current, options }) => ({ id, label, type, current, options }));
+        payload = { fields, choices: catalog.choices, history: previous };
       }
-      const catalog = await read(signal);
       signal.throwIfAborted();
       if (context()?.identity !== current.identity) return;
-      const fields = catalog.fields.map(({ id, label, type, current, options }) => ({ id, label, type, current, options }));
       working(audit ? 'Prioritizing improvements…' : 'Putting your request together…', true);
       const response = await fetch('/demo/assistant', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: current.access.token, message: text, fields, choices: catalog.choices, history: previous, review }),
+        body: JSON.stringify({ token: current.access.token, message: text, ...payload }),
         signal,
       });
       const result = await response.json();
@@ -297,7 +301,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
       }
       message(result.reply, 'assistant', audit ? 'suggestions' : '');
       history = [...history, { role: 'assistant', text: result.reply }].slice(-8);
-      renderResult(result, catalog, current, text);
+      if (catalog) renderResult(result, catalog, current, text);
     } catch {
       if (context()?.identity !== current.identity) return;
       if (controller.signal.aborted) message('Stopped. Tell me when you’re ready to try again.');
@@ -393,7 +397,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
         examples.append(action('Open WordPress', () => { panel.close(); open('/wp-admin/'); }));
       }
       note.textContent = mode === 'fixture' ? 'Local demo responses · WordPress edits are real'
-        : current?.access?.token ? 'AI receives your message and the related site fields.'
+        : current?.access?.token ? 'Edits send site fields, including drafts. Launch checks send scan findings.'
           : 'AI unavailable · WordPress editing is still open';
       updateSend();
     },

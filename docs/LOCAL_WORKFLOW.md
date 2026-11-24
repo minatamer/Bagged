@@ -46,7 +46,7 @@ The loopback server defaults to Codex with a signed-in ChatGPT CLI. Use the inst
 
 Cloud Run defaults to OpenAI. Supply `OPENAI_API_KEY` from Secret Manager if deploying the assistant. With the key absent, the workspace retains manual editing and the assistant explains its unavailable state. Hosted chat reuses the Start verification and uses an in-memory token, per-session request allowance and instance limit. Conversations are transient and relevant field values are sent with each request. Local Codex and test fixtures are excluded from hosted selection.
 
-Use **Run a launch check** in Ask Bagged to review published pages. The check reads the rendered WordPress copy without requesting links found in the content. When available, the AI provider prioritizes recommendations using the findings and related editable fields. Use the header buttons to expand, return to compact mode or minimize the chat into its icon.
+Use **Run a launch check** in Ask Bagged to review published pages. The check reads the rendered WordPress copy without requesting links found in the content. When available, the AI provider prioritizes recommendations from your current question and the scan’s published-page observations and findings. Edit requests use editable fields, including draft values, and prior chat turns. Use the header buttons to expand, return to compact mode or minimize the chat into its icon.
 
 Open **Restaurant starter kit** and choose a seasonal campaign to create a native WordPress draft. Eight patterns cover Valentine’s Day, Mother’s Day, summer, Halloween, Thanksgiving, Black Friday, Christmas and winter/New Year. Drafts can be previewed and edited before publishing.
 

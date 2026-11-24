@@ -65,13 +65,36 @@ test('launch review passes the literal page title and keeps long observations pa
   const review = ['1 published page inspected.', observation];
   const assistant = createAssistant({ local: true, env: {}, run: async (_provider, turn) => {
     assert.deepEqual(turn.review, review);
-    assert.match(turn.instructions, /punctuation.*quoted field values/);
+    assert.match(turn.instructions, /quoted field values, including punctuation/);
     return { reply: 'Check mobile navigation.', edits: [], guides: [] };
   } });
   const { token } = assistant.grant();
   const result = await assistant.plan({ ...request, token, review });
   assert.equal(result.status, 200);
   assert.deepEqual(result.edits, []);
+});
+
+test('launch requests never pass draft fields, media choices or earlier chat to the provider', async () => {
+  const review = ['1 published page inspected.', 'Finding: Give the Home link a useful label.'];
+  const legacy = {
+    message: 'Run a launch check.', review,
+    fields: [...fields, { id: 'post.6.body', label: 'Draft', type: 'copy', options: null, current: 'Synthetic private text' }],
+    choices: { ...choices, media: [{ value: '9', label: 'Synthetic private image' }] },
+    history: [{ role: 'visitor', text: 'Synthetic private chat' }],
+  };
+  const assistant = createAssistant({ local: false, env: { OPENAI_API_KEY: 'unit-test' }, run: async (provider, turn) => {
+    assert.equal(provider, 'openai');
+    assert.deepEqual(Object.keys(turn).sort(), ['instructions', 'message', 'review', 'schema']);
+    assert.equal(turn.message, legacy.message);
+    assert.deepEqual(turn.review, review);
+    return { reply: 'Give the Home link a useful label.', edits: [], guides: [] };
+  } });
+  const { token } = assistant.grant();
+  assert.equal((await assistant.plan({ ...legacy, token })).status, 200);
+  assert.equal((await assistant.plan({ message: legacy.message, review, token })).status, 200);
+  assert.equal(assistantResult({ reply: 'Try this link.', edits: [], guides: ['guide.media'] }, assistantRequest(legacy)), null);
+  assert.equal(assistantRequest({ ...legacy, review: ['a'.repeat(451)] }), null);
+  assert.equal(assistantRequest({ ...legacy, review: undefined }).fields.get('post.6.body').current, 'Synthetic private text');
 });
 
 test('the local launch review distinguishes observations from flagged findings', async () => {

@@ -216,6 +216,7 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | --- | --- |
 | [BAG-079](BAG-079-code-quality-review.md) | `BAG-079 Consolidate workspace UI and save lifecycle`. Stage the shared workspace UI, checkpoint ownership, message policy, checks and AFK progress record. |
 | [BAG-080](BAG-080-security-review-refresh.md) | `BAG-080 Refresh the security review and release safeguards`. Stage the STRIDE report, PM summary, release checklist and audit ticket records. |
+| [BAG-081](BAG-081-minimize-launch-review-data.md) | `BAG-081 Keep private fields out of launch reviews`. Stage request minimization on both sides, workspace disclosure, regression checks, final AFK evidence and ticket records. |
 
 ## Migration review corrections
 

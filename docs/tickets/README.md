@@ -102,3 +102,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-078](BAG-078-hero-film-menu-transformation.md) | Refine hero film framing and show a complete menu edit | BAG-057, BAG-077 | [Locally verified](BAG-078-hero-film-menu-transformation.md#capture-and-local-evidence) |
 | [BAG-079](BAG-079-code-quality-review.md) | Consolidate repeated workspace UI and behavior | BAG-078 | [Locally verified](BAG-079-code-quality-review.md#local-evidence) |
 | [BAG-080](BAG-080-security-review-refresh.md) | Refresh security and deployment risk review | BAG-079 | Audit documented |
+| [BAG-081](BAG-081-minimize-launch-review-data.md) | Limit AI launch reviews to published evidence | BAG-080 | [Locally verified](BAG-081-minimize-launch-review-data.md#local-evidence) |
