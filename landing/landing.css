@@ -16,8 +16,6 @@
 
 :root {
   color-scheme: light;
-  --bistro-ticking: url("/landing/bistro-ticking.webp");
-  --bistro-depth: clamp(12px, 2vw, 24px);
   --masthead-min-height: 85px;
   --paper: var(--linen-base);
   --ticket: #fff9ed;
@@ -125,9 +123,19 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
 .text-link svg, .action svg { flex: none; width: 19px; height: 19px; }
 
 .hero-band {
-  background:
-    var(--bistro-ticking) center top / auto var(--bistro-depth) repeat-x,
-    var(--bistro-ticking) center bottom / auto var(--bistro-depth) repeat-x;
+  position: relative;
+  isolation: isolate;
+}
+
+.hero-band::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  block-size: min(56%, 34rem);
+  background: url("/landing/hero-honey-oak.webp") center bottom / 100% 100% no-repeat;
+  mask-image: linear-gradient(transparent, #000 28%);
+  pointer-events: none;
 }
 
 .hero {
@@ -228,14 +236,9 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
   object-fit: cover;
 }
 
-.footer-band {
-  background: var(--bistro-ticking) center bottom / auto var(--bistro-depth) repeat-x;
-}
-
 .footer {
   display: flex;
-  min-height: calc(90px + var(--bistro-depth));
-  padding-bottom: var(--bistro-depth);
+  min-height: 90px;
   align-items: center;
   justify-content: space-between;
   gap: 14px;

@@ -7,7 +7,7 @@ export const landingInputs = [
   ['linen.css', 'landing/linen.css'],
   ['cloth-breeze.css', 'wp-content/themes/food-site/assets/cloth-breeze.css'],
   ['cafe-tablecloth.jpg', 'landing/cafe-tablecloth.jpg'],
-  ['bistro-ticking.webp', 'landing/bistro-ticking.webp'],
+  ['hero-honey-oak.webp', 'landing/hero-honey-oak.webp'],
   ['landing.css', 'landing/landing.css'],
   ['landing.mjs', 'landing/landing.mjs'],
   ['hero-film.mp4', 'landing/hero-film.mp4'],
