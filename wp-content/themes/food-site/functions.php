@@ -49,6 +49,8 @@ add_action('init', static function (): void {
 add_action('wp_enqueue_scripts', static function (): void {
     $path = '/assets/bakery.css';
     wp_enqueue_style('food-site', get_theme_file_uri($path), [], (string) filemtime(get_theme_file_path($path)));
+    $breeze_style = '/assets/cloth-breeze.css';
+    wp_enqueue_style('food-site-cloth-breeze', get_theme_file_uri($breeze_style), ['food-site'], (string) filemtime(get_theme_file_path($breeze_style)));
     $scroll_script = '/assets/section-scroll.js';
     wp_enqueue_script('food-site-section-scroll', get_theme_file_uri($scroll_script), [], (string) filemtime(get_theme_file_path($scroll_script)), [
         'in_footer' => true,

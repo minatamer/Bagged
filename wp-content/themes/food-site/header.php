@@ -10,6 +10,7 @@
 </head>
 <body <?php body_class(); ?>>
 <?php wp_body_open(); ?>
+<div id="bagged-cloth-breeze" aria-hidden="true"></div>
 <button class="skip-link" type="button" data-scroll-to="content" aria-controls="content"><?php esc_html_e('Skip to content', 'food-site'); ?></button>
 <header class="site-header"<?php echo food_site_inspect_attrs(['kind' => 'design', 'field' => 'header']); ?>>
     <div class="site-width header-row">

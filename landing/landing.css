@@ -122,36 +122,6 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
 
 .text-link svg, .action svg { flex: none; width: 19px; height: 19px; }
 
-.hero-band {
-  position: relative;
-  isolation: isolate;
-  overflow: clip;
-}
-
-.hero-band::before {
-  position: absolute;
-  z-index: -1;
-  inset: -8% auto -5% 0;
-  width: min(92vw, 56rem);
-  background: linear-gradient(109deg,
-    transparent 28%, rgb(118 85 41 / .12) 43%,
-    rgb(255 254 249 / .7) 52%, rgb(255 254 249 / .18) 58%,
-    transparent 72%);
-  mask-image: linear-gradient(transparent 4%, #000 28% 70%, transparent 94%);
-  opacity: 0;
-  pointer-events: none;
-  content: "";
-  animation: cloth-breeze 14s .45s cubic-bezier(.27, .23, .34, 1) infinite both;
-}
-
-@keyframes cloth-breeze {
-  0% { transform: translate3d(-90%, 3%, 0) skewX(-7deg) scaleX(.86); opacity: 0; }
-  7% { opacity: .86; }
-  19% { opacity: .67; }
-  /* The 4.2-second sweep leaves the fold invisible for the rest of the loop. */
-  30%, 100% { transform: translate3d(100vw, -3%, 0) skewX(5deg) scaleX(1.06); opacity: 0; }
-}
-
 .hero {
   display: grid;
   grid-template-columns: minmax(0, .92fr) minmax(0, 1.2fr);
@@ -199,8 +169,8 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
 .hero-copy > p { animation-delay: 125ms; }
 
 @keyframes copy-arrival {
-  from { transform: translateY(24px); }
-  to { transform: none; }
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
 }
 
 .action {
