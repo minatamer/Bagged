@@ -115,3 +115,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-098](BAG-098-inspect-block-editor-welcome.md) | Keep Inspect focus through block-editor onboarding | BAG-097 | [Locally verified](BAG-098-inspect-block-editor-welcome.md#local-evidence) |
 | [BAG-099](BAG-099-refresh-elementor-media-alt.md) | Refresh Elementor image text after a native Media edit | BAG-097 | [Locally verified](BAG-099-refresh-elementor-media-alt.md#local-evidence) |
 | [BAG-100](BAG-100-keyboard-elementor-image-picker.md) | Make the inspected Elementor image picker keyboard-operable | BAG-097, BAG-098 | [Locally verified](BAG-100-keyboard-elementor-image-picker.md#local-evidence) |
+| [BAG-101](BAG-101-inspect-menu-item-details.md) | Inspect individual fields in the Menu details dialog | BAG-088, BAG-097 | [Local evidence](BAG-101-inspect-menu-item-details.md#local-evidence) |

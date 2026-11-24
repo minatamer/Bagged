@@ -98,14 +98,14 @@
     element.dataset.baggedTarget = JSON.stringify({ kind: 'post', id, field: elementorField(element, widgetType), widget });
   }
 
-  for (const element of document.querySelectorAll(targetSelector)) {
+  function prepareTarget(element) {
     const entry = getTarget(element);
-    if (!entry || element.closest('[hidden], [inert], [aria-hidden="true"]')) continue;
+    if (!entry || element.closest('[hidden], [inert], [aria-hidden="true"]')) return;
     const hasNestedTarget = element.querySelector(targetSelector);
     if (!hasNestedTarget) element.classList.add('bagged-inspect-leaf');
     if (!element.matches(nativeFocusSelector)) {
       // Interactive children and more specific nested targets already give this area a keyboard entry.
-      if (hasNestedTarget || element.querySelector(nativeFocusSelector)) continue;
+      if (hasNestedTarget || element.querySelector(nativeFocusSelector)) return;
       element.tabIndex = 0;
     }
     element.setAttribute('aria-keyshortcuts', 'Enter Space');
@@ -113,8 +113,42 @@
       element.setAttribute('aria-description', entry.label);
     }
   }
+  for (const element of document.querySelectorAll(targetSelector)) prepareTarget(element);
+
+  const dishDialog = 'dialog.bagged-dish[open]';
+  const dishTrigger = '.bagged-menu-open';
+  const dishControls = `${dishTrigger}, .bagged-dish-close`;
+
+  document.addEventListener('click', event => {
+    const trigger = event.target instanceof Element && event.target.closest(dishTrigger);
+    const row = trigger && trigger.closest('.bagged-menu-item');
+    const dialog = row && document.querySelector(dishDialog);
+    if (!dialog) return;
+    const fields = [
+      ['.bagged-dish-category', row.closest('.bagged-menu-group')?.querySelector('h2')],
+      ['#bagged-dish-name', row.querySelector('h3')],
+      ['.bagged-dish-price', row.querySelector('.bagged-price')],
+      ['.bagged-dish-description', row.querySelector('.bagged-description')],
+      ['.bagged-dish-details', row.querySelector('.bagged-menu-description')],
+      ['.bagged-dish-photo img', row.querySelector('.bagged-menu-details img')],
+    ];
+    for (const [selector, source] of fields) {
+      const field = dialog.querySelector(selector);
+      if (!field) continue;
+      const target = source?.closest(targetSelector);
+      if (target && getTarget(target)) {
+        field.setAttribute('data-bagged-target', target.getAttribute('data-bagged-target'));
+        field.removeAttribute('aria-description');
+        prepareTarget(field);
+      } else if (field.hasAttribute('data-bagged-target')) {
+        for (const name of ['data-bagged-target', 'tabindex', 'aria-description', 'aria-keyshortcuts']) field.removeAttribute(name);
+        field.classList.remove('bagged-inspect-leaf');
+      }
+    }
+  });
 
   function inspectAt(node) {
+    if (node instanceof Element && node.closest(dishControls)) return null;
     const element = node instanceof Element && node.closest(targetSelector);
     if (!element || element.closest('[hidden], [inert], [aria-hidden="true"]')) return null;
     const entry = getTarget(element);
@@ -153,6 +187,9 @@
       outline.hidden = true;
       return;
     }
+
+    const layer = element.closest('dialog[open]') || document.body;
+    if (outline.parentElement !== layer) layer.append(outline);
 
     const rect = element.getBoundingClientRect();
     const left = Math.max(2, rect.left);
@@ -213,6 +250,7 @@
   document.addEventListener('keydown', event => {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === 'Escape') {
+      if (document.querySelector(dishDialog)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       send('bagged:inspect:exit');
