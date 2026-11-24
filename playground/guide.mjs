@@ -404,7 +404,8 @@ async function goTo(launch, path, mode, signal = launch.abort.signal, previewMod
       url.searchParams.set('bagged_parent', window.location.origin);
       destination = url.pathname + url.search + url.hash;
     }
-    await timed(Promise.all([launch.client.goTo(destination), inspectorReady]), signal, 22_000);
+    const elementor = mode === 'admin' && new URL(destination, window.location.origin).searchParams.get('action') === 'elementor';
+    await timed(Promise.all([launch.client.goTo(destination), inspectorReady]), signal, elementor ? 45_000 : 22_000);
     if (active !== launch) return;
     if (launch.mode === 'admin') launch.dirty = true;
     if (mode === 'customer') {
