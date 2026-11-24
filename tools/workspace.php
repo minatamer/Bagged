@@ -287,7 +287,11 @@ try {
         echo wp_json_encode(['error' => 'Choose a supported workspace action.']);
         return;
     }
-    echo wp_json_encode(['data' => bagged_workspace_state()]);
+    $state = bagged_workspace_state();
+    if (($input['target']['includeChangeId'] ?? false) === true) {
+        $state['changeId'] = bagged_workspace_change_id();
+    }
+    echo wp_json_encode(['data' => $state]);
 } catch (Throwable $error) {
     error_log('[Bagged workspace] ' . $error->getMessage());
     echo wp_json_encode(['error' => 'WordPress could not read this copy. Try again.']);

@@ -1,5 +1,5 @@
 import { clearCopy, CONTENT_ARCHIVE_FORMAT, copyRevision, ExpiredSavedCopy, InvalidSavedCopy, loadCopy, readCopyRevision, restorePreviousCopy, saveCopy, SavedCopyConflict, SESSION_LIFETIME_MS } from './storage.mjs';
-import { askWordPress, currentPreviewPath, downloadWordPressContent, exportWordPressContent, exportWordPressCopy, nativeScreen, playgroundOrigins, WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from './workspace.mjs';
+import { askWordPress, currentPreviewPath, downloadWordPressContent, exportWordPressContent, exportWordPressCopy, isWordPressDashboard, nativeScreen, playgroundOrigins, WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from './workspace.mjs';
 import { createWorkspaceTour } from './workspace-tour.mjs';
 import { observeSessionChanges } from './session-changes.mjs';
 import { createEditingAssistant } from './assistant.mjs';
@@ -420,8 +420,8 @@ async function goTo(launch, path, mode, signal = launch.abort.signal, previewMod
   }
 }
 
-async function restoredRecipe(starterRecipe, savedCopy, release) {
-  const contents = new Uint8Array(await savedCopy.archive.arrayBuffer());
+function restoredRecipe(starterRecipe, savedCopy, release, archive) {
+  const contents = new Uint8Array(archive);
   const compact = savedCopy.format === CONTENT_ARCHIVE_FORMAT;
   // Install the saved database before Playground issues its first WordPress auth cookie.
   return {
@@ -447,21 +447,25 @@ function bootPlayground(sdk, iframe, blueprint, callbacks = {}) {
 
 async function mount(launch, configuration, savedCopy) {
   const signal = launch.abort.signal;
-  const [sdk, starterRecipe] = await Promise.all([
+  const view = savedCopy ? restoredView(launch) : {};
+  const mode = view.mode === 'admin' || (launch.starter === 'scratch' && !savedCopy) ? 'admin' : 'customer';
+  if (savedCopy) {
+    setStage('Restoring your copy', 'Opening the pages and photos saved in this browser.', { pending: true });
+    launch.restoring = true;
+  }
+  const [sdk, starterRecipe, archive] = await Promise.all([
     import(configuration.client),
     fetch(configuration.blueprint, { signal }).then(response => {
       if (!response.ok) throw new Error('Could not load starting content');
       return response.json();
     }),
+    savedCopy?.archive.arrayBuffer(),
   ]);
   if (active !== launch) return;
-  let recipe = starterRecipe;
-  if (savedCopy) {
-    setStage('Restoring your copy', 'Opening the pages and photos saved in this browser.', { pending: true });
-    launch.restoring = true;
-    recipe = await restoredRecipe(starterRecipe, savedCopy, launch.release);
-    if (active !== launch) return;
-  }
+  const recipe = {
+    ...(savedCopy ? restoredRecipe(starterRecipe, savedCopy, launch.release, archive) : starterRecipe),
+    landingPage: mode === 'admin' ? '/wp-admin/' : '/',
+  };
   const frame = document.createElement('iframe');
   frame.id = 'wordpress-copy';
   frame.title = 'Your live WordPress site';
@@ -507,26 +511,29 @@ async function mount(launch, configuration, savedCopy) {
   launch.starterRecipe = starterRecipe;
   launch.client = client;
   showOpeningWorkspace();
-  launch.content = await askWordPress(client, 'state');
+  const [content, current] = await Promise.all([
+    askWordPress(client, 'state', savedCopy ? { includeChangeId: true } : undefined),
+    timed(client.getCurrentURL(), signal, 2500).catch(() => null),
+  ]);
   if (active !== launch) return;
+  launch.content = content;
   if (savedCopy && savedCopy.release !== launch.release) launch.dirty = true;
-  launch.starter = launch.content.starter;
-  const view = savedCopy ? restoredView(launch) : {};
-  launch.previewPath = launch.content.previewPages.some(page => page.path === view.path) ? view.path : '/';
+  launch.starter = content.starter;
+  launch.previewPath = content.previewPages.some(page => page.path === view.path) ? view.path : '/';
   launch.size = ['full', 'tablet', 'phone'].includes(view.size) ? view.size : 'full';
   for (const button of sizeButtons) button.setAttribute('aria-pressed', String(button.dataset.size === launch.size));
-  if (view.mode === 'admin' || (launch.starter === 'scratch' && !savedCopy)) {
-    await goTo(launch, nativeScreen(launch.content, 'dashboard'), 'admin');
-  } else {
-    await goTo(launch, launch.previewPath, 'customer');
-  }
+  const path = mode === 'admin' ? nativeScreen(content, 'dashboard') : launch.previewPath;
+  const alreadyOpen = mode === 'admin' ? isWordPressDashboard(current) : currentPreviewPath(current) === path;
+  if (alreadyOpen) showMode(launch, mode);
+  else await goTo(launch, path, mode);
   if (savedCopy && active === launch) {
     // Playground rebases the site's own URLs when loading an archived database.
-    launch.savedChangeId = await wordpressChangeId(client, signal);
+    launch.savedChangeId = alreadyOpen && validChangeId(content.changeId)
+      ? content.changeId : await wordpressChangeId(client, signal);
   }
 }
 
-async function start(choice) {
+async function start(choice, freshCopy = null) {
   if (active || resetting || checkingStorage) return;
   let savedCopy = choice === 'resume' && offeredSaved ? saved : null;
   if (choice === 'resume' && !savedCopy) return;
@@ -544,7 +551,7 @@ async function start(choice) {
   setStage('Verifying your start', 'Complete the security check if it appears.', { pending: true });
   cancelButton.focus();
   try {
-    if (savedCopy) {
+    if (savedCopy && savedCopy !== freshCopy) {
       const latest = await loadCopy();
       if (active !== launch) return;
       if (latest?.createdAt !== savedCopy.createdAt || (latest?.starter || 'bakery') !== starter) {
@@ -570,13 +577,15 @@ async function start(choice) {
     launch.fallback = configuration.fallback;
     launch.assistant = configuration.assistant;
     launch.release = /^\/demo\/releases\/([a-f0-9]{16})\/(?:scratch-)?blueprint\.json$/.exec(configuration.blueprint)?.[1];
-    setStage('Preparing WordPress', starter === 'scratch' ? 'Starting WordPress with a blank site.'
-      : 'Starting WordPress and loading the Bakery.', { pending: true });
+    if (!savedCopy) {
+      setStage('Preparing WordPress', starter === 'scratch' ? 'Starting WordPress with a blank site.'
+        : 'Starting WordPress and loading the Bakery.', { pending: true });
+    }
     await timed(mount(launch, configuration, savedCopy), signal, 180_000);
     if (active !== launch) return;
     if (hasStorage && (!saved || savedCopy) && (!savedCopy?.changeId || savedCopy.format !== CONTENT_ARCHIVE_FORMAT)) {
       launch.dirty = true;
-      await checkpoint(launch);
+      if (!savedCopy) await checkpoint(launch);
       if (active !== launch) return;
     }
     if (isExpired(launch)) return expireSession(launch);
@@ -974,9 +983,11 @@ function scheduleCheckpoint(launch) {
   }, launch.checkpointRetries ? 1200 * launch.checkpointRetries : 800);
 }
 
+const validChangeId = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+
 async function wordpressChangeId(client, signal) {
   const { changeId } = await timed(askWordPress(client, 'change-id'), signal, 12_000);
-  if (!/^[a-f0-9]{64}$/.test(changeId)) throw new Error('WordPress returned an invalid saved version.');
+  if (!validChangeId(changeId)) throw new Error('WordPress returned an invalid saved version.');
   return changeId;
 }
 
@@ -1129,7 +1140,7 @@ async function openPreviousVersion(launch, signal) {
   previewLoadingTitle.textContent = 'Restoring your previous version…';
   previewLoading.hidden = false;
   try {
-    const recipe = await restoredRecipe(launch.starterRecipe, previous, launch.release);
+    const recipe = restoredRecipe(launch.starterRecipe, previous, launch.release, await previous.archive.arrayBuffer());
     signal.throwIfAborted();
     const client = await timed(bootPlayground(launch.sdk, frame, recipe), signal, 130_000);
     await timed(client.isReady(), signal, 15_000);
@@ -1273,7 +1284,7 @@ async function openSavedSession() {
     checkingStorage = false;
   }
   const starter = requestedStarter();
-  if (saved && (!starter || starter === (saved.starter || 'bakery'))) return start('resume');
+  if (saved && (!starter || starter === (saved.starter || 'bakery'))) return start('resume', saved);
   if (starter) return start(starter);
   welcome(false, message);
 }

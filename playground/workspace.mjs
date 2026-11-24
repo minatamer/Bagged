@@ -69,7 +69,7 @@ export async function askWordPress(client, action, target) {
   return result.data;
 }
 
-export function currentPreviewPath(current) {
+function currentPlaygroundLocation(current) {
   if (typeof current !== 'string' || !current) return null;
   let url;
   try {
@@ -79,6 +79,18 @@ export function currentPreviewPath(current) {
   }
   if (!playgroundOrigins.has(url.origin)) return null;
   const path = url.pathname.replace(/^\/scope:[^/]+(?=\/|$)/, '') || '/';
+  return { url, path };
+}
+
+export function isWordPressDashboard(current) {
+  const location = currentPlaygroundLocation(current);
+  return Boolean(location && !location.url.search && /^\/wp-admin\/(?:index\.php)?$/.test(location.path));
+}
+
+export function currentPreviewPath(current) {
+  const location = currentPlaygroundLocation(current);
+  if (!location) return null;
+  const { url, path } = location;
   if (path.startsWith('//') || /^\/wp-(?:admin(?:\/|$)|login\.php$)/.test(path)) return null;
   url.searchParams.delete('bagged_inspect');
   url.searchParams.delete('bagged_parent');
