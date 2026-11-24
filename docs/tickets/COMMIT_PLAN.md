@@ -152,6 +152,7 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | [BAG-101](BAG-101-inspect-menu-item-details.md) | `BAG-101 Inspect individual fields in the Menu details dialog`. Stage `wp-content/themes/food-site/assets/inspect-preview.js` and its ticket entries. |
 | [BAG-102](BAG-102-inspect-from-wordpress-code-mode.md) | `BAG-102 Inspect blocks from WordPress Code editor mode`. Stage the native block focus logic, its automated case, and its ticket entries. |
 | [BAG-103](BAG-103-fresh-wordpress-media-upload.md) | `BAG-103 Plan the fresh WordPress media upload check`. Stage the upload handoff and its ticket entries. |
+| [BAG-104](BAG-104-remaining-bakery-widget-settings.md) | `BAG-104 Plan the remaining Bakery widget checks`. Stage the widget handoff and its ticket entries. |
 
 ## Starter handoff from the landing
 

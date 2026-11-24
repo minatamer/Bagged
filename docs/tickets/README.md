@@ -119,3 +119,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-101](BAG-101-inspect-menu-item-details.md) | Inspect individual fields in the Menu details dialog | BAG-088, BAG-097 | [Local evidence](BAG-101-inspect-menu-item-details.md#local-evidence) |
 | [BAG-102](BAG-102-inspect-from-wordpress-code-mode.md) | Open the visual block editor for an inspected field | BAG-097, BAG-098 | [Local evidence](BAG-102-inspect-from-wordpress-code-mode.md#local-evidence) |
 | [BAG-103](BAG-103-fresh-wordpress-media-upload.md) | Verify a fresh WordPress Media Library upload | BAG-097 | Queued for the next editor QA session |
+| [BAG-104](BAG-104-remaining-bakery-widget-settings.md) | Verify remaining Bakery widget settings | BAG-097, BAG-103 | Queued for the next editor QA session |
