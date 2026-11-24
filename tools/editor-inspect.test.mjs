@@ -57,3 +57,39 @@ test('ordinary input after onboarding still cancels pending automatic focus', ()
   editor.continue();
   assert.deepEqual(editor.highlighted, []);
 });
+
+test('Inspect switches from Code editor mode before selecting and highlighting a block', () => {
+  const pending = [];
+  const actions = [];
+  let mode = 'text';
+  const block = { clientId: 'about-photo' };
+  const document = {
+    readyState: 'complete',
+    getElementById: () => null,
+    addEventListener() {},
+    querySelector: () => null,
+    querySelectorAll: selector => selector === '[data-block="about-photo"]' && mode === 'visual' ? [field] : [],
+  };
+  const field = {
+    ownerDocument: document,
+    getClientRects: () => [{}],
+    matches: () => true,
+    setAttribute: name => actions.push(name),
+    querySelectorAll: () => [],
+    scrollIntoView() {},
+    focus() {},
+  };
+  const editor = { getCurrentPostId: () => 8, getEditorMode: () => mode };
+  const data = {
+    select: store => store === 'core/editor' ? editor : { getBlocks: () => [block] },
+    dispatch: store => store === 'core/editor'
+      ? { switchEditorMode(value) { mode = value; actions.push(value); } }
+      : { selectBlock(id) { actions.push(id); } },
+  };
+  const location = { pathname: '/wp-admin/post.php', search: '?bagged_focus=block&bagged_block=0' };
+  const window = { location, wp: { data }, setTimeout: callback => pending.push(callback) };
+  runInNewContext(script, { window, document, CSS: { escape: value => value }, URLSearchParams, AbortController });
+  assert.deepEqual(actions, ['visual']);
+  pending.shift()();
+  assert.deepEqual(actions, ['visual', 'about-photo', 'data-bagged-focus-highlight']);
+});

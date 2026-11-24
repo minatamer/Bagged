@@ -74,6 +74,11 @@
     const blocks = data?.select('core/block-editor');
     if (!editor?.getCurrentPostId?.() || !blocks) return false;
 
+    if (['title', 'block', 'content'].includes(target) && editor.getEditorMode?.() === 'text') {
+      data.dispatch('core/editor')?.switchEditorMode?.('visual');
+      return false;
+    }
+
     if (newPage && data.select('core/preferences')?.get('core', 'enableChoosePatternModal') && editor.isEditedPostEmpty?.()) {
       const core = data.select('core');
       if (core?.hasFinishedResolution && !core.hasFinishedResolution('getBlockPatterns', [])) return false;

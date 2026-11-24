@@ -149,6 +149,7 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | [BAG-099](BAG-099-refresh-elementor-media-alt.md) | `BAG-099 Refresh Elementor image text after a native Media edit`. Stage only the attachment alt-text cache hook in `wp-content/themes/food-site/functions.php` and the matching ticket entries. |
 | [BAG-100](BAG-100-keyboard-elementor-image-picker.md) | `BAG-100 Make the inspected Elementor image picker keyboard-operable`. Stage the image action in `wp-content/themes/food-site/assets/inspect-admin.js` and its ticket entries. |
 | [BAG-101](BAG-101-inspect-menu-item-details.md) | `BAG-101 Inspect individual fields in the Menu details dialog`. Stage `wp-content/themes/food-site/assets/inspect-preview.js` and its ticket entries. |
+| [BAG-102](BAG-102-inspect-from-wordpress-code-mode.md) | `BAG-102 Inspect blocks from WordPress Code editor mode`. Stage the native block focus logic, its automated case, and its ticket entries. |
 
 ## Starter handoff from the landing
 
