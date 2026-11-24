@@ -10,7 +10,8 @@
     "wordpress": "node tools/wordpress.mjs",
     "package": "node tools/package.mjs",
     "serve": "node tools/serve.mjs --local",
-    "verify": "node tools/verify.mjs"
+    "verify": "node tools/verify.mjs",
+    "verify:editor": "node --test tools/editor-autosave.test.mjs && node tools/verify-editor.mjs"
   },
   "devDependencies": {
     "@wp-playground/cli": "3.1.65",

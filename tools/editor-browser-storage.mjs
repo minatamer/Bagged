@@ -1,0 +1,73 @@
+import { clearCopy, CONTENT_ARCHIVE_FORMAT, copyRevision, loadCopy, restorePreviousCopy, saveCopy, SavedCopyConflict } from './storage.mjs';
+
+const status = document.querySelector('#status');
+const list = document.querySelector('#results');
+const buttons = [...document.querySelectorAll('[data-starter]')];
+
+function check(condition, detail) {
+  if (!condition) throw new Error(detail);
+}
+
+async function get(url, body) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Test artifact unavailable: ${url}`);
+  return response[body]();
+}
+
+async function digest(bytes) {
+  return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)).toHex();
+}
+
+async function verify(starter) {
+  const root = `/checkpoints/${starter}/`;
+  const { release, history } = await get(`${root}index.json`, 'json');
+  check(history.length > 1, 'The test needs a baseline and at least one edit.');
+  const createdAt = Date.now();
+  const signal = AbortSignal.timeout(180_000);
+  await clearCopy();
+  const baseline = history[0];
+  const firstBytes = await get(root + baseline.file, 'arrayBuffer');
+  const write = (record, bytes, revision) => saveCopy(release, bytes, signal, starter, revision, createdAt, record.changeId, CONTENT_ARCHIVE_FORMAT);
+  let previous = await write(baseline, firstBytes, null);
+  let previousHash = await digest(firstBytes);
+  for (const edit of history.slice(1)) {
+    status.textContent = `Checking ${edit.key}…`;
+    const bytes = await get(root + edit.file, 'arrayBuffer');
+    const saved = await write(edit, bytes, copyRevision(previous));
+    const opened = await loadCopy();
+    const currentHash = await digest(bytes);
+    check(opened?.changeId === edit.changeId && await digest(await opened.archive.arrayBuffer()) === currentHash,
+      `Reload lost the ${edit.key} change or archive.`);
+    try {
+      await restorePreviousCopy(copyRevision(previous), signal);
+      throw new Error('A stale browser tab was allowed to undo the current edit.');
+    } catch (error) {
+      if (!(error instanceof SavedCopyConflict)) throw error;
+    }
+    const undone = await restorePreviousCopy(copyRevision(saved), signal);
+    const restored = await loadCopy();
+    check(restored?.changeId === previous.changeId && await digest(await restored.archive.arrayBuffer()) === previousHash,
+      `Undo restored the wrong version before ${edit.key}.`);
+    check(restored.createdAt === createdAt && restored.expiresAt === saved.expiresAt, 'Undo changed the session deadline.');
+    previous = await write(edit, bytes, copyRevision(undone));
+    previousHash = currentHash;
+    const item = document.createElement('li');
+    item.textContent = `${edit.key}: checkpoint reopened and Undo restored the previous archive`;
+    list.append(item);
+  }
+  await clearCopy(copyRevision(previous));
+  status.textContent = `${starter}: ${history.length - 1} checkpoint and Undo cases passed.`;
+}
+
+for (const button of buttons) button.addEventListener('click', async () => {
+  for (const option of buttons) option.disabled = true;
+  list.replaceChildren();
+  status.textContent = 'Opening browser test storage…';
+  try {
+    await verify(button.dataset.starter);
+  } catch (error) {
+    status.textContent = `Failed: ${error.message}`;
+  } finally {
+    for (const option of buttons) option.disabled = false;
+  }
+});

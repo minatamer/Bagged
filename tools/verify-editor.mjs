@@ -1,0 +1,308 @@
+import assert from 'node:assert/strict';
+import { cp, mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { createNodeFsMountHandler, loadNodeRuntime } from '@php-wasm/node';
+import { importWordPressFiles } from '@wp-playground/blueprints';
+import { bootWordPressAndRequestHandler } from '@wp-playground/wordpress';
+import { Uint8ArrayReader, Uint8ArrayWriter, ZipReader } from '@zip.js/zip.js';
+import { parse } from 'parse5';
+import { nativeScreen } from '../playground/workspace.mjs';
+import { createAssistant } from './assistant.mjs';
+
+const root = resolve('.local/site');
+const results = await mkdtemp(resolve('.local/editor-regression-'));
+const receipt = JSON.parse(await readFile('dist/release.json', 'utf8'));
+const release = join('dist', 'portfolio-demo', 'releases', receipt.release);
+const packages = await Promise.all(['food-site.zip', 'food-site-core.zip', 'elementor.zip', 'bakery-fixtures.zip']
+  .map(async name => [name, await readFile(join(release, name))]));
+const sqlite = await readFile('node_modules/@wp-playground/cli/sqlite-database-integration.zip');
+const mutationScript = await readFile(new URL('./editor-regression.php', import.meta.url));
+const guide = await readFile('playground/index.html', 'utf8');
+const common = ['settings', 'media', 'branding', 'new-page', 'native-autosave', 'restaurant-kit', 'pages', 'design', 'navigation', 'reading', 'remove-logo'];
+const cases = { bakery: [...common.slice(0, -1), 'home', 'menu', 'about', 'specials', common.at(-1)], scratch: common };
+const encoder = new TextEncoder();
+const cms = "<?php require '/wordpress/wp-load.php'; wp_set_current_user(1); ";
+const databasePath = /^wp-content\/database\/(?:[^/]+\/)*[^/]+\.sqlite$/i;
+
+function descendants(node, predicate) {
+  return [...(predicate(node) ? [node] : []), ...(node.childNodes ?? []).flatMap(child => descendants(child, predicate))];
+}
+const attr = (node, key) => node.attrs?.find(item => item.name === key)?.value;
+const hasClass = (node, value) => attr(node, 'class')?.split(/\s+/).includes(value);
+const text = node => node.nodeName === '#text' ? node.value : (node.childNodes ?? []).map(text).join('');
+
+async function boot(starter) {
+  const directory = join(results, starter);
+  const site = join(directory, 'site');
+  await mkdir(site, { recursive: true });
+  const entries = await readdir(root);
+  for (const name of entries) {
+    if (['wp-admin', 'wp-includes', 'index.php'].includes(name) || (/^wp-.*\.php$/.test(name) && name !== 'wp-config.php')) {
+      await cp(join(root, name), join(site, name), { recursive: true });
+    }
+  }
+  const origin = `https://${starter}.bagged-qa.example`;
+  const runtime = await bootWordPressAndRequestHandler({
+    siteUrl: origin, phpVersion: '8.3', maxPhpInstances: 1, cookieStore: false,
+    createPhpRuntime: () => loadNodeRuntime('8.3', { emscriptenOptions: { processId: 1 } }),
+    wordpressInstallMode: 'install-from-existing-files',
+    hooks: { beforeWordPressFiles: async php => {
+      php.mkdir('/wordpress');
+      await php.mount('/wordpress', createNodeFsMountHandler(site));
+    } },
+    sqliteIntegrationPluginZip: new File([sqlite], 'sqlite-database-integration.zip'),
+  });
+  const php = await runtime.getPrimaryPhp();
+  const run = async options => {
+    const result = await php.run(options);
+    assert.equal(result.exitCode, 0, result.errors);
+    return result;
+  };
+  async function unpack(archives) {
+    for (const [name, data] of archives) php.writeFile('/tmp/' + name, data);
+    const paths = { 'food-site.zip': '/wordpress/wp-content/themes', 'food-site-core.zip': '/wordpress/wp-content/plugins',
+      'elementor.zip': '/wordpress/wp-content/plugins', 'bakery-fixtures.zip': '/' };
+    for (const [name] of archives) {
+      php.mkdir(paths[name]);
+      await run({ code: `<?php $zip = new ZipArchive(); if ($zip->open('/tmp/${name}') !== true || !$zip->extractTo('${paths[name]}')) throw new Exception('Could not unpack ${name}'); $zip->close();` });
+    }
+  }
+  await unpack(packages);
+  await run({ code: cms + `require_once ABSPATH . 'wp-admin/includes/plugin.php'; switch_theme('food-site');
+    foreach (['food-site-core/food-site-core.php', 'elementor/elementor.php'] as $plugin) {
+      $activation = activate_plugin($plugin); if (is_wp_error($activation)) throw new Exception($activation->get_error_message());
+    }` });
+  await run({ code: `<?php require '/bagged-layouts/${starter === 'bakery' ? 'seed-site.php' : 'seed-scratch.php'}';` });
+  const auth = await run({ code: cms + `
+    $until = time() + HOUR_IN_SECONDS;
+    $token = WP_Session_Tokens::get_instance(1)->create($until);
+    echo SECURE_AUTH_COOKIE . '=' . wp_generate_auth_cookie(1, $until, 'secure_auth', $token)
+      . '; ' . LOGGED_IN_COOKIE . '=' . wp_generate_auth_cookie(1, $until, 'logged_in', $token);` });
+  php.writeFile('/tmp/editor-regression.php', mutationScript);
+  const call = (scriptPath, payload) => run({ scriptPath, method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: encoder.encode(JSON.stringify(payload)) });
+  const bridge = (action, target) => call('/bagged-layouts/workspace.php', { action, target });
+  async function state(action = 'state', target) {
+    const output = (await bridge(action, target)).json;
+    assert(output.data, `${starter}/${action}: ${output.error}`);
+    return output.data;
+  }
+  const fingerprint = async () => (await state('change-id')).changeId;
+  const archive = async () => {
+    const output = await bridge('checkpoint');
+    assert.equal(output.httpStatusCode, 200);
+    assert.match(output.headers['content-type'][0], /zip/);
+    return new Uint8Array(output.bytes);
+  };
+  async function preview(path, key, authenticated = false) {
+    const url = new URL(path, origin);
+    for (let redirect = 0; redirect < 3; redirect++) {
+      assert.equal(url.origin, origin);
+      const response = await runtime.request({ url: url.pathname + url.search, method: 'GET',
+        headers: authenticated ? { Cookie: auth.text } : {} });
+      if (response.httpStatusCode === 200) {
+        if (key) {
+          const target = join(directory, 'previews', key + '.html');
+          await mkdir(dirname(target), { recursive: true });
+          await writeFile(target, response.text);
+        }
+        return response.text;
+      }
+      const location = response.headers.location?.[0];
+      assert(location && response.httpStatusCode >= 300 && response.httpStatusCode < 400, `${key}: HTTP ${response.httpStatusCode}`);
+      url.href = new URL(location, url).href;
+    }
+    throw new Error(`Too many preview redirects for ${key}`);
+  }
+  return { php, archive, fingerprint, state, preview, bridge, unpack,
+    mutate: async key => (await call('/tmp/editor-regression.php', { key })).json };
+}
+
+async function saveCheckpoint(session, directory, key, changeId, attachment) {
+  const bytes = await session.archive();
+  const file = `${key}.zip`;
+  await writeFile(join(directory, file), bytes);
+  const database = await readZip(bytes, async entries => {
+    const entry = entries.find(item => databasePath.test(item.filename));
+    assert(entry?.uncompressedSize, `${key} has no SQLite checkpoint`);
+    assert(!entries.some(item => item.filename === `${entry.filename}-wal`), 'Unexpected uncheckpointed SQLite journal');
+    if (attachment) assert(entries.some(item => /uploads\/.*regression-logo\.jpg$/.test(item.filename)));
+    return { path: '/wordpress/' + entry.filename, bytes: await entry.getData(new Uint8ArrayWriter()) };
+  });
+  return { key, changeId, file, database };
+}
+
+async function restoreDatabase(session, checkpoint) {
+  session.php.writeFile(checkpoint.database.path, checkpoint.database.bytes);
+  assert.equal(await session.fingerprint(), checkpoint.changeId, `Unexpected WordPress state after restoring ${checkpoint.key}`);
+}
+
+const inspectQuery = 'bagged_inspect=0123456789abcdef0123456789abcdef&bagged_parent=http%3A%2F%2Flocalhost%3A46235';
+
+async function verifyInspect(session, starter, site) {
+  const read = async path => parse(await session.preview(`${path}${path.includes('?') ? '&' : '?'}${inspectQuery}`, null, true));
+  const targets = dom => descendants(dom, node => attr(node, 'data-bagged-target'))
+    .map(node => JSON.parse(attr(node, 'data-bagged-target')));
+  async function route(target, screen, focus, params = {}, load = false) {
+    assert(target, `${starter}/inspect: expected target for ${screen}/${focus}`);
+    const response = await session.state('inspect', target);
+    const editor = new URL(response.screen, 'https://verify.invalid');
+    assert.equal(editor.pathname, `/wp-admin/${screen}`);
+    assert.equal(editor.searchParams.get('bagged_focus'), focus);
+    for (const [key, value] of Object.entries(params)) assert.equal(editor.searchParams.get(key), String(value));
+    if (load) {
+      const html = await session.preview(response.screen, null, true);
+      assert.match(html, /inspect-admin\.js/, `${starter}/${focus} did not load the WordPress highlight script`);
+    }
+  }
+  const storefront = await read('/');
+  const main = targets(storefront);
+  const find = (kind, field) => main.find(target => target.kind === kind && (!field || target.field === field));
+  await route(find('identity', 'title'), 'customize.php', 'title', { 'autofocus[control]': 'blogname' }, true);
+  if (starter === 'scratch') {
+    assert(!find('identity', 'tagline'), 'The empty starter has no storefront tagline to inspect');
+    await route(find('settings', 'homepage'), 'options-reading.php', 'homepage', {}, true);
+    await route(find('new-page'), 'post-new.php', 'title', { post_type: 'page' }, true);
+  } else {
+    await route(find('identity', 'tagline'), 'customize.php', 'tagline', { 'autofocus[control]': 'blogdescription' });
+    const navigation = main.find(target => target.kind === 'navigation' && target.id);
+    assert(navigation, 'No rendered primary menu item is inspectable');
+    await route(navigation, 'nav-menus.php', 'navigation', { bagged_menu_item: navigation.id }, true);
+    const about = await read('/about/');
+    for (const field of ['content', 'image', 'button']) {
+      const target = targets(about).find(candidate => candidate.field === field && candidate.block);
+      assert(target, `Missing About ${field} block`);
+      await route(target, 'post.php', 'block', { post: site.pages.about.id, action: 'edit', bagged_block: target.block }, field === 'content');
+    }
+    const menu = await read('/menu/');
+    for (const [dom, name, field, id] of [[storefront, 'elementor-widget-heading', 'title', site.pages.home.id],
+      [storefront, 'bagged-photo', 'image', site.pages.home.id], [menu, 'bagged-price', 'price', site.pages.menu.id]]) {
+      const widget = descendants(dom, node => hasClass(node, name) && attr(node, 'data-id'))[0];
+      assert(widget, `Missing rendered Elementor ${field} widget`);
+      const token = attr(widget, 'data-id');
+      await route({ kind: 'post', id, field, widget: token }, 'post.php', field,
+        { post: id, action: 'elementor', bagged_widget: token }, field === 'price');
+    }
+  }
+  for (const [field, control] of [['layout', 'layout'], ['palette', 'palette'], ['fonts', 'type'], ['header', 'header']]) {
+    await route({ kind: 'design', field }, 'customize.php', field, { 'autofocus[control]': `bagged_storefront_design[${control}]` });
+  }
+  const plain = parse(await session.preview('/'));
+  assert.equal(targets(plain).length, 0, `${starter} marked up inspect targets for an anonymous customer`);
+  console.log(`${starter}: Inspect targets, editor routes and highlight assets passed`);
+}
+
+async function readZip(bytes, check) {
+  const zip = new ZipReader(new Uint8ArrayReader(bytes));
+  try { return await check(await zip.getEntries()); }
+  finally { await zip.close(); }
+}
+
+function assertBrand(html, expectedLogo) {
+  const dom = parse(html);
+  for (const tag of ['header', 'footer']) {
+    const section = descendants(dom, node => node.tagName === tag && hasClass(node, `site-${tag}`))[0];
+    assert(section, `Missing site ${tag}`);
+    assert.equal(descendants(section, node => hasClass(node, 'custom-logo')).length, Number(expectedLogo));
+    const label = descendants(section, node => hasClass(node, 'site-label'))[0];
+    assert(label && text(label).includes('Juniper Kitchen QA'), `${tag} lost the site name`);
+  }
+}
+
+async function verifyAssistant(session, starter) {
+  const service = createAssistant({ local: true, env: { BAGGED_AI_PROVIDER: 'fixture' } });
+  const { token } = service.grant();
+  const catalog = await session.state('assistant-fields');
+  const before = await session.fingerprint();
+  const plan = message => service.plan({ token, message, history: [], choices: catalog.choices,
+    fields: catalog.fields.map(({ id, label, type, current, options }) => ({ id, label, type, current, options })) });
+  const guide = await plan(starter === 'bakery' ? 'Show me where to edit opening hours.' : 'Where can I change the site logo?');
+  assert.equal(guide.status, 200);
+  assert(guide.guides.length);
+  assert.equal(guide.edits.length, 0);
+  const proposal = await plan('Rename my business to Cedar Kitchen.');
+  assert.equal(proposal.status, 200);
+  assert(proposal.edits.some(edit => edit.id === 'site.title'));
+  assert.equal(await session.fingerprint(), before);
+  const applied = await session.state('assistant-apply', { revision: catalog.revision, edits: proposal.edits });
+  assert(applied.saved.includes('site.title'));
+  assert((await session.preview('/', 'assistant-edit')).includes('Cedar Kitchen'));
+  const launch = await service.plan({ token, message: 'Run a launch check.', review: ['1 published pages inspected.'] });
+  assert.equal(launch.status, 200);
+  assert.deepEqual([launch.edits, launch.guides], [[], []]);
+}
+
+async function verifyStarter(starter) {
+  console.log(`${starter}: preparing isolated WordPress`);
+  const session = await boot(starter);
+  try {
+    const initial = await session.state();
+    const nav = descendants(parse(guide), node => attr(node, 'id') === 'workspace-nav')[0];
+    const displays = descendants(nav, node => attr(node, 'data-native')).map(node => attr(node, 'data-native'));
+    for (const key of displays) {
+      if (starter === 'scratch' && ['home', 'menu', 'about', 'specials'].includes(key)) continue;
+      assert(cases[starter].includes(key), `Add a regression case for ${key}`);
+      assert.match(nativeScreen(initial, key), /^\/wp-admin\//);
+    }
+    const directory = join(results, starter, 'checkpoints');
+    await mkdir(directory, { recursive: true });
+    await session.preview('/', 'before');
+    await verifyInspect(session, starter, initial);
+    let previous = await saveCheckpoint(session, directory, 'before', await session.fingerprint());
+    let previousExpected = { path: '/', text: initial.name };
+    const history = [{ key: previous.key, changeId: previous.changeId, file: previous.file }];
+    for (const key of cases[starter]) {
+      const expected = await session.mutate(key);
+      const after = await session.fingerprint();
+      assert.notEqual(after, previous.changeId, `${starter}/${key} was missed by the autosave fingerprint`);
+      const current = await saveCheckpoint(session, directory, key, after, expected.attachment);
+      if (key === 'branding') {
+        const html = await session.preview(`/?${inspectQuery}`, null, true);
+        const logo = descendants(parse(html), node => hasClass(node, 'custom-logo-link'))[0];
+        const inspection = await session.state('inspect', JSON.parse(attr(logo, 'data-bagged-target')));
+        assert.equal(new URL(inspection.screen, 'https://verify.invalid').searchParams.get('autofocus[control]'), 'custom_logo');
+      }
+      if (expected.draft) assert((await session.state()).previewPages.some(page => page.draft && page.label.includes(expected.draft)));
+      const html = await session.preview(expected.path, key);
+      if (expected.text) assert(html.includes(expected.text), `${starter}/${key}: missing ${expected.text}`);
+      if (expected.logo !== undefined) assertBrand(html, expected.logo);
+      if (expected.design) for (const token of ['bagged-layout-editorial', 'bagged-palette-olive', 'bagged-type-classic', 'bagged-header-compact']) assert(html.includes(token), token);
+      await restoreDatabase(session, previous);
+      const safePath = new URL(previousExpected.path, 'https://verify.invalid').pathname;
+      const restored = await session.preview(safePath, `undo-${key}`);
+      if (previousExpected.text) assert(restored.includes(previousExpected.text), `Undo lost ${previousExpected.text} before ${key}`);
+      await restoreDatabase(session, current);
+      previous = current;
+      previousExpected = expected;
+      history.push({ key, changeId: current.changeId, file: current.file });
+      console.log(`${starter}: ${key} checkpoint, preview and prior database restore passed`);
+    }
+    await writeFile(join(directory, 'index.json'), JSON.stringify({ release: receipt.release, starter, history }, null, 2));
+    const handoff = await session.bridge('handoff');
+    await readZip(new Uint8Array(handoff.bytes), async entries => {
+      const xml = entries.find(entry => entry.filename.endsWith('.xml'));
+      assert(xml);
+      assert.match(new TextDecoder().decode(await xml.getData(new Uint8ArrayWriter())), /Regression page published/);
+    });
+    const imported = await session.state('migration', { revision: await session.fingerprint(),
+      content: { menu: [{ name: 'Imported proof loaf', price: 'US$8.75', detail: 'Regression input' }] } });
+    assert(imported.saved.includes('menu'));
+    assert((await session.state()).previewPages.some(page => page.draft && page.label === 'Imported menu'));
+    await verifyAssistant(session, starter);
+    await session.archive();
+    for (const key of ['remove-logo', 'branding']) {
+      const bytes = await readFile(join(directory, `${key}.zip`));
+      await importWordPressFiles(session.php, { step: 'importWordPressFiles', wordPressFilesZip: new File([bytes], 'bagged.zip') });
+      await session.unpack(packages.slice(0, 3));
+      assertBrand(await session.preview('/', `restored-${key}`), key === 'branding');
+    }
+    console.log(`${starter}: handoff, reviewed migration, assistant guide/apply/launch, and restored checkpoint previews passed`);
+  } finally {
+    session.php.exit();
+  }
+}
+
+const selected = process.argv[2];
+assert(selected === undefined || Object.hasOwn(cases, selected), 'Select bakery or scratch.');
+for (const starter of selected ? [selected] : Object.keys(cases)) await verifyStarter(starter);
+console.log(`Editor regression previews saved in ${results}`);
