@@ -97,3 +97,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-073](BAG-073-seasonal-campaign-hierarchy.md) | Give campaign drafts a clearer page lead | BAG-063 | [Locally verified](BAG-073-seasonal-campaign-hierarchy.md#local-evidence) |
 | [BAG-074](BAG-074-elementor-section-gutters.md) | Align the Elementor storefront sections at every width | BAG-069 | [Locally verified](BAG-074-elementor-section-gutters.md#local-evidence) |
 | [BAG-075](BAG-075-woven-cafe-tablecloth.md) | Use woven café tablecloth for the shared background | BAG-066 | [Locally verified](BAG-075-woven-cafe-tablecloth.md#local-evidence) |
+| [BAG-076](BAG-076-landing-tablecloth-breeze.md) | Add a brief breeze to the landing cloth | BAG-075 | [Locally verified](BAG-076-landing-tablecloth-breeze.md#local-evidence) |

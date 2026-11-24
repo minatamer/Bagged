@@ -206,6 +206,7 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | --- | --- |
 | [BAG-066](BAG-066-shared-linen-background.md) | `BAG-066 Share a subtle linen background across Bagged`. Stage the shared texture and its landing, workspace, chat and sample card uses, the linked stylesheet delivery in `tools/release-inputs.mjs` and `tools/package.mjs`, and the ticket records. |
 | [BAG-075](BAG-075-woven-cafe-tablecloth.md) | `BAG-075 Use woven café tablecloth for the shared background`. Stage the cloth image and shared stylesheet, the fabric spacing and position hunks in `landing/landing.css`, the workspace and chat tint in `playground/guide.css` and `playground/assistant.css`, the entry in `tools/release-inputs.mjs`, and the ticket records. |
+| [BAG-076](BAG-076-landing-tablecloth-breeze.md) | `BAG-076 Animate a brief breeze across the landing cloth`. Stage the hero background animation in `landing/landing.css` and the ticket records. |
 
 ## Migration review corrections
 
