@@ -988,6 +988,7 @@ function captureCopy(launch, signal, revision, onlyIfChanged = false) {
     if (onlyIfChanged && changeId === launch.tooLarge) return;
     if (onlyIfChanged && changeId === launch.savedChangeId && launch.release === launch.savedCopy?.release &&
         launch.savedCopy.format === CONTENT_ARCHIVE_FORMAT) {
+      launch.checkpointRetries = 0;
       setCopyStatus('saved', 'Saved to this browser');
       return;
     }
@@ -1005,7 +1006,6 @@ function captureCopy(launch, signal, revision, onlyIfChanged = false) {
         changeId = after;
         continue;
       }
-      launch.checkpointRetries = 0;
       saveSignal.throwIfAborted();
       try {
         const record = await saveCopy(launch.release, bytes, saveSignal, launch.starter, revision, launch.createdAt,
@@ -1017,6 +1017,7 @@ function captureCopy(launch, signal, revision, onlyIfChanged = false) {
         hasStorage = offeredSaved = true;
         launch.autosaveBlocked = false;
         launch.tooLarge = null;
+        launch.checkpointRetries = 0;
         setCopyStatus('saved', 'Saved to this browser');
         refreshUndo(launch);
         return;
@@ -1034,7 +1035,6 @@ function captureCopy(launch, signal, revision, onlyIfChanged = false) {
   launch.snapshot = operation;
   return operation;
 }
-        launch.checkpointRetries = 0;
 
 async function checkpoint(launch) {
   if (active !== launch || !launch.dirty || launch.busy || launch.snapshot || launch.autosaveBlocked) return;
@@ -1047,6 +1047,14 @@ async function checkpoint(launch) {
     if (error instanceof ExpiredSavedCopy) return expireSession(launch);
     launch.autosaveBlocked = error instanceof SavedCopyConflict;
     refreshUndo(launch);
+    const attempts = launch.checkpointRetries ?? 0;
+    if (!launch.autosaveBlocked && !(error instanceof WorkspaceArchiveLimit) &&
+        !launch.abort.signal.aborted && attempts < 2) {
+      launch.checkpointRetries = attempts + 1;
+      launch.dirty = true;
+      setCopyStatus('pending', 'Retrying browser save…');
+      return;
+    }
     setCopyStatus('attention', error instanceof SavedCopyConflict
       ? error.revision === null ? 'The saved copy was cleared' : 'Another copy is saved here'
       : error instanceof WorkspaceArchiveLimit ? 'Copy is too large to save' : 'Auto-save interrupted');
@@ -1064,14 +1072,6 @@ function saveCurrentCopy(confirmation) {
       const latest = await readCopyRevision(signal);
       signal.throwIfAborted();
       const approved = confirmation ? confirmation.revision : copyRevision(launch.savedCopy);
-    const attempts = launch.checkpointRetries ?? 0;
-    if (!launch.autosaveBlocked && !(error instanceof WorkspaceArchiveLimit) &&
-        !launch.abort.signal.aborted && attempts < 2) {
-      launch.checkpointRetries = attempts + 1;
-      launch.dirty = true;
-      setCopyStatus('pending', 'Retrying browser save…');
-      return;
-    }
       if (latest !== approved) {
         confirmReplacement(launch, latest);
         return;
