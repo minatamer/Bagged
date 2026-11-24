@@ -140,6 +140,19 @@
     return true;
   }
 
+  function imagePickerAction(control) {
+    const action = find(control, '.elementor-control-media__replace', '.elementor-control-media__content__upload-button');
+    if (!action || action.matches('button, a[href]')) return action;
+    action.setAttribute('role', 'button');
+    action.tabIndex = 0;
+    action.addEventListener('keydown', event => {
+      if (event.target !== action || event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return;
+      event.preventDefault();
+      action.click();
+    });
+    return action;
+  }
+
   function elementorFocus() {
     const id = param('bagged_widget');
     const controls = {
@@ -175,7 +188,7 @@
         const control = find(panel, `.elementor-control-${setting}`);
         if (!control) continue;
         const richText = find(frameDocument(control.querySelector('iframe')), 'body[contenteditable="true"]');
-        const field = richText || find(control,
+        const field = richText || (setting === 'image' ? imagePickerAction(control) : null) || find(control,
           setting === 'image' ? '.elementor-control-media__content' : '',
           `[data-setting="${setting}"]:not([type="hidden"])`, '[data-setting="url"]', focusable);
         if (field) return mark(control, field);
