@@ -199,3 +199,9 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | [BAG-065](BAG-065-secure-public-site-migration.md) | `BAG-065 Add reviewed public restaurant site migration`. Stage `tools/public-capture.mjs`, `tools/migration-capture.mjs`, `tools/migration-capture.test.mjs`, `tools/workspace-migration.php`, `playground/migration.mjs`, `playground/migration.css`, the migration hunks in the shared workspace and release files, the endpoint in `tools/serve.mjs`, route and release verification in `tools/verify.mjs`, and dependency and container wiring in `package.json`, `package-lock.json`, `Dockerfile` and `.dockerignore`. Include the migration hunks in `tools/verify-content-handoff.mjs` and `docs/LOCAL_WORKFLOW.md`. |
 
 Stage each ticket document and its matching `docs/tickets/README.md` row with the feature. When a new file is introduced by one ticket and extended by a later ticket, stage the earlier implementation first and the later feature hunks in their own commit.
+
+## Migration review corrections
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-067](BAG-067-migration-conflicting-location-hours.md) | `BAG-067 Skip ambiguous hours during restaurant migration`. Stage the extraction and regression checks, the migration-specific UI hunk in `playground/index.html`, the review feedback in `playground/migration.mjs`, and the BAG-067 ticket records. |

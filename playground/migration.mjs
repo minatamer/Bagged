@@ -106,6 +106,7 @@ export function createSiteMigration({ access, revision, apply }) {
     byId('migration-source-detail').textContent = `Captured ${capture.pages.length} public ${capture.pages.length === 1 ? 'page' : 'pages'} from ${new URL(capture.source).hostname}.`;
     byId('migration-home-detail').textContent = [capture.heading, capture.description].filter(Boolean).join(' · ');
     byId('migration-visit-detail').textContent = [...capture.hours, ...capture.details].join(' · ');
+    byId('migration-visit-note').hidden = !capture.visitNeedsReview;
     const list = byId('migration-menu-detail');
     list.replaceChildren(...capture.menu.map(item => {
       const line = document.createElement('li');

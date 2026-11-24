@@ -82,3 +82,33 @@ test('content and screenshot data retain USD and exclude executable elements and
   assert.deepEqual(fetched, [root.href, new URL('menu/', root).href]);
   assert.equal(captured.pages.length, 2);
 });
+
+test('visit extraction recognizes matching hours and rejects a late conflicting schedule', () => {
+  const html = '<main><h1>Juniper Kitchen</h1><address>12 Pine Road</address>' +
+    '<p>Mon–Fri 9am – 5pm</p><p>MON 09:00–17:00</p><p>Sat 10am to 4pm</p>' +
+    '<p>Sunday Closed</p><p>Su closed</p></main>';
+  const single = analyzeCapture([{ url: root, html }], root);
+  assert.equal(single.visitNeedsReview, false);
+  assert.deepEqual(single.hours, ['Mon–Fri 9am – 5pm', 'Sat 10am to 4pm', 'Sunday Closed']);
+  assert.deepEqual(single.details, ['12 Pine Road']);
+
+  const other = new URL('/locations/', root);
+  const repeats = Array.from({ length: 10 }, (_, i) => `<p>Wednesday: 09:00–17:00 (listing ${i + 1})</p>`).join('');
+  const conflict = analyzeCapture([{ url: root, html }, { url: other, html: `<main>${repeats}<p>WED 8am – 4pm</p></main>` }], root);
+  assert.equal(conflict.visitNeedsReview, true);
+  assert.deepEqual(conflict.hours, []);
+  assert.deepEqual(conflict.details, []);
+  assert.equal(conflict.name, 'Juniper Kitchen');
+  assert.ok(conflict.snapshot.tree);
+});
+
+test('multiple structured restaurant addresses need a location choice even with matching hours', () => {
+  const schema = [12, 35].map(number => ({
+    '@type': 'Bakery', name: 'Juniper Kitchen', address: { streetAddress: `${number} Pine Road` }, openingHours: ['Mo 09:00-17:00'],
+  }));
+  const html = `<head><script type="application/ld+json">${JSON.stringify(schema)}</script></head><main><h1>Juniper Kitchen</h1></main>`;
+  const result = analyzeCapture([{ url: root, html }], root);
+  assert.equal(result.visitNeedsReview, true);
+  assert.deepEqual(result.hours, []);
+  assert.deepEqual(result.details, []);
+});
