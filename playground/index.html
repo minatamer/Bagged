@@ -230,39 +230,49 @@
     </form>
   </dialog>
   <dialog id="migration-panel" class="migration-panel" aria-labelledby="migration-title">
-    <h2 id="migration-title">Import a public restaurant site</h2>
-    <p>Use a site you own or have permission to reuse. Review the capture before adding private drafts.</p>
-    <form id="migration-form">
-      <label for="migration-url">Public HTTPS address</label>
-      <input id="migration-url" type="url" maxlength="600" placeholder="https://your-restaurant.com/" required>
+    <header class="migration-header"><h2 id="migration-title">Import a public restaurant site</h2></header>
+    <div class="migration-body">
+      <form id="migration-form">
+        <p>Use a site you own or have permission to reuse. You’ll review the capture before adding private WordPress drafts.</p>
+        <label for="migration-url">Public HTTPS address</label>
+        <input id="migration-url" type="url" maxlength="600" placeholder="https://your-restaurant.com/" required>
+      </form>
+      <section id="migration-review" class="migration-review" aria-labelledby="migration-review-label" hidden>
+        <h3 id="migration-review-label" tabindex="-1"></h3>
+        <p id="migration-source-detail"></p>
+        <div class="migration-columns">
+          <fieldset class="migration-fields">
+            <legend>Choose what to import</legend>
+            <label><input type="checkbox" value="home"> Homepage text <small id="migration-home-detail"></small></label>
+            <label><input type="checkbox" value="menu"> Menu items</label>
+            <ul id="migration-menu-detail" tabindex="0" aria-label="Captured menu items"></ul>
+            <p id="migration-currency"></p>
+            <label><input type="checkbox" value="visit"> Hours and visit details <small id="migration-visit-detail"></small></label>
+            <p id="migration-visit-note" class="migration-caution" hidden>Visit details were left out because the source showed conflicting hours or multiple locations. Try a specific location page or add the details in WordPress.</p>
+            <label><input type="checkbox" value="layout"> Apply the suggested <span id="migration-layout-detail"></span> layout</label>
+          </fieldset>
+          <figure class="migration-shot">
+            <div class="migration-image" id="migration-image"><img id="migration-snapshot" alt="Static screenshot of the captured public restaurant page" hidden></div>
+            <figcaption id="migration-snapshot-note"></figcaption>
+          </figure>
+        </div>
+      </section>
+      <section id="migration-complete" class="migration-complete" aria-labelledby="migration-complete-title" hidden>
+        <h3 id="migration-complete-title" tabindex="-1">Drafts ready</h3>
+        <p id="migration-receipt"></p>
+      </section>
+    </div>
+    <footer class="migration-footer">
+      <p id="migration-status" class="migration-status" role="status" hidden></p>
       <div class="actions">
-        <button id="migration-start" class="button primary" type="submit">Capture site</button>
+        <button id="migration-start" class="button primary" type="submit" form="migration-form">Capture site</button>
         <button id="migration-stop" class="button secondary" type="button" hidden>Stop capture</button>
+        <button id="migration-apply" class="button primary" type="button" hidden>Create selected drafts</button>
+        <button id="migration-preview" class="button primary" type="button" hidden>Open Preview</button>
+        <button id="migration-source" class="button tertiary" type="button" hidden>Change source</button>
+        <form method="dialog"><button id="migration-close" class="button secondary" type="submit">Close</button></form>
       </div>
-    </form>
-    <p id="migration-status" class="migration-status" role="status" hidden></p>
-    <section id="migration-review" class="migration-review" aria-labelledby="migration-review-label" hidden>
-      <h3 id="migration-review-label"></h3>
-      <p id="migration-source-detail"></p>
-      <div class="migration-columns">
-        <figure class="migration-shot">
-          <img id="migration-snapshot" alt="Static screenshot of the captured public restaurant page" hidden>
-          <figcaption id="migration-snapshot-note"></figcaption>
-        </figure>
-        <fieldset class="migration-fields">
-          <legend>Choose what to import</legend>
-          <label><input type="checkbox" value="home"> Homepage text <small id="migration-home-detail"></small></label>
-          <label><input type="checkbox" value="menu"> Menu items</label>
-          <ul id="migration-menu-detail"></ul>
-          <p id="migration-currency"></p>
-          <label><input type="checkbox" value="visit"> Hours and visit details <small id="migration-visit-detail"></small></label>
-          <p id="migration-visit-note" hidden>Visit details were left out because the source showed conflicting hours or multiple locations. Try a specific location page or add the details in WordPress.</p>
-          <label><input type="checkbox" value="layout"> Apply the suggested <span id="migration-layout-detail"></span> layout</label>
-        </fieldset>
-      </div>
-      <div class="actions"><button id="migration-apply" class="button primary" type="button">Create selected drafts</button></div>
-    </section>
-    <form class="actions" method="dialog"><button class="button secondary" type="submit">Close</button></form>
+    </footer>
   </dialog>
   <dialog id="handoff-panel" class="handoff-panel" aria-labelledby="handoff-title">
     <h2 id="handoff-title">Owner handoff</h2>

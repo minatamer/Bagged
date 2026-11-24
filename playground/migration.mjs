@@ -70,7 +70,7 @@ const captureErrors = {
   busy: 'A capture is already running. Try again shortly.',
 };
 
-export function createSiteMigration({ access, revision, apply }) {
+export function createSiteMigration({ access, revision, apply, preview }) {
   const panel = byId('migration-panel');
   const form = byId('migration-form');
   const input = byId('migration-url');
@@ -80,10 +80,24 @@ export function createSiteMigration({ access, revision, apply }) {
   const cancel = byId('migration-stop');
   const snapshot = byId('migration-snapshot');
   const applyButton = byId('migration-apply');
+  const source = byId('migration-source');
+  const close = byId('migration-close');
+  const view = byId('migration-preview');
+  const complete = byId('migration-complete');
+  const screenshotArea = byId('migration-image');
   const checkboxes = [...ready.querySelectorAll('input[type=checkbox]')];
   let job;
   let review;
   let writing = false;
+
+  function screen(state) {
+    panel.dataset.screen = state;
+    form.hidden = start.hidden = state !== 'entry';
+    ready.hidden = applyButton.hidden = state !== 'review';
+    complete.hidden = view.hidden = state !== 'complete';
+    source.hidden = state !== 'review';
+    panel.querySelector('.migration-body').scrollTop = 0;
+  }
 
   function progress(text, pending = false) {
     status.textContent = text;
@@ -91,6 +105,8 @@ export function createSiteMigration({ access, revision, apply }) {
     status.dataset.pending = String(pending);
     cancel.hidden = !pending || writing;
     start.disabled = pending;
+    close.disabled = writing;
+    source.disabled = pending || writing;
   }
 
   function updateApply() {
@@ -99,7 +115,7 @@ export function createSiteMigration({ access, revision, apply }) {
 
   function display(capture, baseline) {
     review = { capture, baseline };
-    ready.hidden = false;
+    screen('review');
     snapshot.hidden = true;
     snapshot.removeAttribute('src');
     byId('migration-review-label').textContent = capture.name || 'Captured restaurant';
@@ -129,7 +145,21 @@ export function createSiteMigration({ access, revision, apply }) {
 
   byId('public-migration').addEventListener('click', () => { if (access() && !panel.open) panel.showModal(); });
   panel.addEventListener('cancel', event => { if (writing) event.preventDefault(); });
+  panel.addEventListener('close', () => {
+    if (!job) return;
+    job.abort();
+    job = null;
+    review = null;
+    screen('entry');
+    progress('');
+  });
   cancel.addEventListener('click', () => job?.abort());
+  source.addEventListener('click', () => {
+    review = null;
+    screen('entry');
+    input.focus();
+  });
+  view.addEventListener('click', () => { panel.close(); preview(); });
   ready.addEventListener('change', updateApply);
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -138,7 +168,7 @@ export function createSiteMigration({ access, revision, apply }) {
     const controller = new AbortController();
     job = controller;
     review = null;
-    ready.hidden = true;
+    screen('entry');
     updateApply();
     progress('Reading the public page…', true);
     try {
@@ -156,18 +186,23 @@ export function createSiteMigration({ access, revision, apply }) {
       display(result.capture, baseline);
       const hidden = byId('migration-snapshot-note');
       hidden.textContent = 'Building a static screenshot…';
+      screenshotArea.hidden = false;
+      screenshotArea.dataset.loading = '';
       progress('Preparing the screenshot…', true);
       let image = '';
       try { image = await makeSnapshot(result.capture.snapshot, signal); } catch { /* Draft review remains usable. */ }
       if (job !== controller) return;
+      delete screenshotArea.dataset.loading;
       if (image) {
         snapshot.src = image;
         snapshot.hidden = false;
         hidden.textContent = 'Static screenshot reconstructed from the public page. Scripts, custom stylesheets and external assets may be missing.';
       } else {
+        screenshotArea.hidden = true;
         hidden.textContent = 'A screenshot was unavailable. You can still review the captured content.';
       }
       progress('');
+      byId('migration-review-label').focus({ preventScroll: true });
     } catch {
       if (job === controller) progress(controller.signal.aborted ? 'Capture stopped.' : 'The capture did not finish. Try again.');
     } finally {
@@ -196,18 +231,24 @@ export function createSiteMigration({ access, revision, apply }) {
       if (review !== current) return;
       const count = result.saved.filter(key => key !== 'layout').length;
       review = null;
-      ready.hidden = true;
       const receipt = count ? `Created ${count} private ${count === 1 ? 'draft' : 'drafts'}. Open the Preview page list to see them.`
         : 'These sections already have drafts or need another review.';
-      progress(result.failed ? receipt + ' WordPress stopped before completing part of the import.'
-        : receipt + (result.undo ? ' Use workspace Undo to revert this import.' : ''));
+      const detail = result.failed ? receipt + ' WordPress stopped before completing part of the import.'
+        : receipt + (result.undo ? ' Use workspace Undo to revert this import.' : '');
+      screen(count ? 'complete' : 'entry');
+      byId('migration-receipt').textContent = count ? detail : '';
+      progress(count ? '' : detail);
+      if (count) byId('migration-complete-title').focus({ preventScroll: true });
     } catch (error) {
       if (review === current) {
         review = null;
+        screen('entry');
         progress(error.message || 'The import could not finish.');
       }
     } finally {
       writing = false;
+      close.disabled = false;
+      source.disabled = false;
       updateApply();
     }
   });
@@ -218,7 +259,7 @@ export function createSiteMigration({ access, revision, apply }) {
       review = null;
       writing = false;
       input.value = '';
-      ready.hidden = true;
+      screen('entry');
       progress('');
       updateApply();
       if (panel.open) panel.close();

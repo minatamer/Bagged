@@ -113,6 +113,7 @@ const migration = createSiteMigration({
   access: () => active?.assistant?.captureToken,
   revision: signal => wordpressChangeId(active.client, signal),
   apply: (revision, content) => applyWorkspaceChange(revision, 'migration', { content }),
+  preview: () => byId('view-site').click(),
 });
 
 function requestedStarter() {
