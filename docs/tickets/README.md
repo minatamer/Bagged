@@ -92,3 +92,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-069](BAG-069-storefront-photo-recovery.md) | Recover loaded storefront photos | BAG-038 | [Locally verified](BAG-069-storefront-photo-recovery.md#local-evidence) |
 | [BAG-070](BAG-070-assistant-review-hierarchy.md) | Make assistant decisions easy to see | BAG-061 | [Locally verified](BAG-070-assistant-review-hierarchy.md#local-evidence) |
 | [BAG-071](BAG-071-migration-review-workspace.md) | Keep the migration decision in view | BAG-065 | [Locally verified](BAG-071-migration-review-workspace.md#local-evidence) |
+| [BAG-072](BAG-072-owner-handoff-hierarchy.md) | Clarify the handoff options | BAG-064 | [Locally verified](BAG-072-owner-handoff-hierarchy.md#local-evidence) |

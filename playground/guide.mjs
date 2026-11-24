@@ -701,18 +701,23 @@ byId('handoff-download').addEventListener('click', async event => {
   const status = byId('handoff-status');
   button.disabled = true;
   status.hidden = false;
-  status.setAttribute('aria-busy', 'true');
+  status.dataset.state = 'pending';
+  button.textContent = 'Packing ZIP…';
   status.textContent = 'Packing your WordPress pages and media…';
   try {
     const bytes = await timed(exportWordPressContent(live.client), live.abort.signal, 40_000);
     if (active === live) {
       downloadWordPressContent(bytes);
+      status.dataset.state = 'success';
       status.textContent = 'WordPress content ZIP sent to Downloads.';
     }
   } catch (error) {
-    if (active === live) status.textContent = error instanceof WorkspaceMessage ? error.message : 'The export could not finish. Try again.';
+    if (active === live) {
+      status.dataset.state = 'error';
+      status.textContent = error instanceof WorkspaceMessage ? error.message : 'The export could not finish. Try again.';
+    }
   } finally {
-    status.removeAttribute('aria-busy');
+    button.textContent = 'Download ZIP';
     button.disabled = false;
   }
 });
