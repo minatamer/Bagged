@@ -193,6 +193,7 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | --- | --- |
 | [BAG-058](BAG-058-sample-bakery-editor-cta.md) | `BAG-058 Link the sample Bakery directly to its editor`. Stage `landing/sample-editor-cta.css`, `landing/sample-editor-cta.mjs`, the public sample markup in `tools/package.mjs`, the new asset entries in `tools/release-inputs.mjs`, the sample-route checks in `tools/verify.mjs`, and the BAG-058 ticket and shared ticket records. |
 | [BAG-087](BAG-087-persistent-sample-bakery-navigation.md) | `BAG-087 Keep the Bakery sample navigation available`. Stage the card markup and styles, dismissal module and release-entry removal, the sample-route checks, and the ticket records. |
+| [BAG-088](BAG-088-menu-item-details.md) | `BAG-088 Open a dish from the menu`. Stage the Elementor and native menu rows, the menu assets and enqueue hunks, the Bakery fixtures and photo pairs, the local workflow, and the ticket records. |
 
 ## WordPress editing assistant
 

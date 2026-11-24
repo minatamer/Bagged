@@ -10,3 +10,5 @@ The JPEGs in `preview/` are compact editions of the same photographs. The Bakery
 | `seeded-loaves.jpg` | Vertical editorial image of one sliced seeded loaf and one longer loaf on a lightly floured dark wooden counter. |
 | `pear-and-almond.jpg` | Horizontal close-up of almond croissants and fresh pear slices on a ceramic plate in a bakery. |
 | `rosemary-focaccia.jpg` | Horizontal close-up of thick focaccia squares with flaky salt and rosemary on parchment and a worn baking tray. |
+
+BAG-088 adds eight item photographs in `fixtures/media/` and the corresponding smaller copies in `fixtures/media/preview/`. They show olive loaf, butter croissant, citrus morning bun, pear Danish, tomato focaccia sandwich, soup of the day, filter coffee and iced latte. Each was generated with the built-in image tool as a landscape editorial photo of a single item in warm window light. See the [ticket’s photo direction](../../docs/tickets/BAG-088-menu-item-details.md#photo-direction).

@@ -16,7 +16,10 @@
 
 <?php
 $bagged_menu_categories = [
-    ['Main dishes', [['First dish', 'Describe the ingredients and preparation.', 'US$12.00'], ['Second dish', 'Add a short description guests can scan.', 'US$16.00']]],
+    ['Main dishes', [
+        ['Roasted market vegetables', 'Seasonal vegetables with white beans and herbed oil.', 'US$12.00', 'Oven-roasted until golden, served over warm white beans with parsley, lemon and olive oil.'],
+        ['Second dish', 'Add a short description guests can scan.', 'US$16.00'],
+    ]],
     ['Drinks and sides', [['First item', 'Describe your drink or side.', 'US$4.00'], ['Second item', 'Mention size or serving details.', 'US$5.00']]],
 ];
 foreach ($bagged_menu_categories as $bagged_menu_category) {

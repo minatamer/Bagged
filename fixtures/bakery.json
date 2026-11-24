@@ -15,10 +15,10 @@
       "title": "Bread",
       "photo": "seeded-loaves",
       "items": [
-        ["Country Sourdough", "US$8.50", "Slow-fermented with a crackling crust and a softly tangy crumb."],
-        ["Seeded Rye", "US$9.00", "A darker loaf with toasted sunflower, flax and sesame."],
-        ["Olive Loaf", "US$9.50", "Country dough folded with chopped green and black olives."],
-        ["Rosemary Focaccia", "US$5.00", "A thick slice with olive oil, fresh rosemary and flaky salt."]
+        ["Country Sourdough", "US$8.50", "Slow-fermented with a crackling crust and a softly tangy crumb.", "country-sourdough", "Long fermentation gives the loaf a gentle tang. The thick, crackling crust opens onto an airy center. Try a thick slice toasted with butter."],
+        ["Seeded Rye", "US$9.00", "A darker loaf with toasted sunflower, flax and sesame.", "seeded-loaves", "Toasted sunflower, flax and sesame give the close rye crumb a nutty finish. Slice it thin for an open-faced sandwich."],
+        ["Olive Loaf", "US$9.50", "Country dough folded with chopped green and black olives.", "olive-loaf", "Chopped green and black olives are folded through the dough before baking. The briny crumb goes well with soup or a little olive oil."],
+        ["Rosemary Focaccia", "US$5.00", "A thick slice with olive oil, fresh rosemary and flaky salt.", "rosemary-focaccia", "Baked in a tray with olive oil for crisp edges and a soft center. We finish each thick square with fresh rosemary and flaky salt."]
       ]
     },
     {
@@ -26,10 +26,10 @@
       "title": "Pastries",
       "photo": "pear-and-almond",
       "items": [
-        ["Butter Croissant", "US$4.00", "Crisp, golden layers and a soft center."],
-        ["Citrus Morning Bun", "US$4.50", "A laminated swirl with orange zest and sugar."],
-        ["Almond Croissant", "US$5.25", "Twice baked with almond cream and toasted almonds."],
-        ["Pear Danish", "US$5.00", "Fanned pear over vanilla custard in flaky pastry."]
+        ["Butter Croissant", "US$4.00", "Crisp, golden layers and a soft center.", "butter-croissant", "Layers of dough and butter bake into a crisp shell around a light, tender center. Best with a hot coffee and a spare napkin."],
+        ["Citrus Morning Bun", "US$4.50", "A laminated swirl with orange zest and sugar.", "citrus-morning-bun", "Laminated dough is rolled into a spiral, baked until the edges caramelize, and finished with orange-zest sugar."],
+        ["Almond Croissant", "US$5.25", "Twice baked with almond cream and toasted almonds.", "pear-and-almond", "A butter croissant is split, filled with almond cream and returned to the oven with sliced almonds on top. The second bake crisps the edges."],
+        ["Pear Danish", "US$5.00", "Fanned pear over vanilla custard in flaky pastry.", "pear-danish", "Thin pear slices fan over vanilla custard in the center, leaving the corners free to puff and turn golden."]
       ]
     },
     {
@@ -37,10 +37,10 @@
       "title": "Lunch and coffee",
       "photo": "rosemary-focaccia",
       "items": [
-        ["Tomato Focaccia Sandwich", "US$10.50", "Roasted tomato, greens and lemon aioli on rosemary focaccia."],
-        ["Soup of the Day", "US$7.50", "A bowl from the counter with a slice of country bread."],
-        ["Filter Coffee", "US$3.00", "A fresh pour of our sample house roast."],
-        ["Iced Latte", "US$4.75", "Espresso and cold milk over ice."]
+        ["Tomato Focaccia Sandwich", "US$10.50", "Roasted tomato, greens and lemon aioli on rosemary focaccia.", "tomato-focaccia-sandwich", "Roasting concentrates the tomatoes before we layer them with greens and lemon aioli between slices of rosemary focaccia."],
+        ["Soup of the Day", "US$7.50", "A bowl from the counter with a slice of country bread.", "soup-of-the-day", "A bowl of the kitchen’s daily soup, served with country bread. Ask at the counter for today’s soup and ingredients."],
+        ["Filter Coffee", "US$3.00", "A fresh pour of our sample house roast.", "filter-coffee", "Our house roast is brewed in small batches and served black. Milk is available on the side."],
+        ["Iced Latte", "US$4.75", "Espresso and cold milk over ice.", "iced-latte", "Fresh espresso poured over cold milk and ice for a smooth, lightly layered drink."]
       ]
     }
   ],
@@ -63,7 +63,15 @@
     "country-sourdough": ["Country sourdough", "A sliced sourdough loaf on linen on a flour-dusted counter"],
     "pear-and-almond": ["Pear and almond pastry", "Two almond croissants with pear slices on a ceramic plate"],
     "rosemary-focaccia": ["Rosemary focaccia", "Squares of golden rosemary focaccia on a bakery tray"],
-    "seeded-loaves": ["Seeded loaves", "Two crusty loaves with slices of seeded bread"]
+    "seeded-loaves": ["Seeded loaves", "Two crusty loaves with slices of seeded bread"],
+    "olive-loaf": ["Olive loaf", "Slices of crusty bread with green and black olives in the crumb"],
+    "butter-croissant": ["Butter croissant", "A golden butter croissant on a ceramic plate"],
+    "citrus-morning-bun": ["Citrus morning bun", "A sugar-coated spiral pastry on a stoneware plate"],
+    "pear-danish": ["Pear Danish", "Fanned pears on custard in a golden Danish pastry"],
+    "tomato-focaccia-sandwich": ["Tomato focaccia sandwich", "Sliced focaccia sandwich filled with roasted tomato and greens"],
+    "soup-of-the-day": ["Soup of the day", "A bowl of vegetable soup with a slice of country bread"],
+    "filter-coffee": ["Filter coffee", "Black coffee in an off-white ceramic mug"],
+    "iced-latte": ["Iced latte", "Espresso and milk over ice in a ridged glass"]
   },
   "specials": [
     {

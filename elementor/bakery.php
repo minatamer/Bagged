@@ -92,12 +92,23 @@ function bagged_bakery_documents(array $bakery, array $media): array {
             $category_intro[] = $photo($category['photo']);
         }
         $rows = [];
-        foreach ($category['items'] as [$name, $price, $description]) {
+        foreach ($category['items'] as $row) {
+            [$name, $price, $description] = $row;
+            $details = [];
+            if (isset($row[3], $media[$row[3]])) {
+                $details[] = $photo($row[3]);
+            }
+            if (!empty($row[4])) {
+                $details[] = $text($row[4], 'bagged-menu-description');
+            }
             $item = [$heading($name, 'h3')];
             if ($price !== '') {
                 $item[] = $text($price, 'bagged-price');
             }
             $item[] = $text($description, 'bagged-description');
+            if ($details) {
+                $item[] = $group('bagged-menu-details', $details);
+            }
             $rows[] = $group('bagged-menu-item', $item);
         }
         $menu[] = $group('bagged-section bagged-stack bagged-menu-group', [

@@ -55,6 +55,15 @@ add_action('init', static function (): void {
     register_block_pattern_category('food-site-sections', ['label' => __('Restaurant sections', 'food-site')]);
 }, 9);
 
+function food_site_has_menu(): bool {
+    if (!is_page() || !(($page = get_queried_object()) instanceof WP_Post)) {
+        return false;
+    }
+    return get_post_meta($page->ID, '_bagged_fixture_key', true) === 'page-menu'
+        || str_contains($page->post_content, 'bagged-menu-item')
+        || str_contains((string) get_post_meta($page->ID, '_elementor_data', true), 'bagged-menu-item');
+}
+
 add_action('wp_enqueue_scripts', static function (): void {
     $path = '/assets/bakery.css';
     wp_enqueue_style('food-site', get_theme_file_uri($path), [], (string) filemtime(get_theme_file_path($path)));
@@ -74,7 +83,7 @@ add_action('wp_enqueue_scripts', static function (): void {
         'in_footer' => true,
         'strategy' => 'defer',
     ]);
-    if (is_page() && get_post_meta(get_queried_object_id(), '_bagged_fixture_key', true) === 'page-menu') {
+    if (food_site_has_menu()) {
         $styles = '/assets/menu.css';
         $script = '/assets/menu.js';
         wp_enqueue_style('food-site-menu', get_theme_file_uri($styles), ['food-site'], (string) filemtime(get_theme_file_path($styles)));
@@ -90,7 +99,12 @@ add_filter('elementor/frontend/print_google_fonts', '__return_false');
 if (defined('BAGGED_INLINE_FIXTURE_PHOTOS') && BAGGED_INLINE_FIXTURE_PHOTOS) {
     add_action('wp_footer', static function (): void {
         $photos = [];
-        foreach (['country-sourdough', 'pear-and-almond', 'rosemary-focaccia', 'seeded-loaves'] as $key) {
+        $photo_keys = ['country-sourdough', 'pear-and-almond', 'rosemary-focaccia', 'seeded-loaves'];
+        if (food_site_has_menu() && is_readable('/bagged-fixtures/bakery.json')) {
+            $bakery = json_decode(file_get_contents('/bagged-fixtures/bakery.json'), true);
+            $photo_keys = array_keys($bakery['media'] ?? array_fill_keys($photo_keys, null));
+        }
+        foreach ($photo_keys as $key) {
             $path = '/bagged-fixtures/media/preview/' . $key . '.jpg';
             if (is_readable($path)) {
                 $bytes = file_get_contents($path, false, null, 0, 90_001);
