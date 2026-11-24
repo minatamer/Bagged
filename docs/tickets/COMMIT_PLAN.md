@@ -145,6 +145,7 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | [BAG-094](BAG-094-preserve-title-with-logo.md) | `BAG-094 Keep the storefront name visible with a custom logo`. Stage `wp-content/themes/food-site/parts/site-brand.php`, the brand styles in `wp-content/themes/food-site/assets/bakery.css`, and the ticket entries. |
 | [BAG-095](BAG-095-autosave-retry.md) | `BAG-095 Retry temporarily interrupted browser checkpoints`. Stage the checkpoint retry hunks in `playground/guide.mjs`, `tools/editor-autosave.test.mjs`, and the ticket entries. |
 | [BAG-096](BAG-096-elementor-shortcut-loading.md) | `BAG-096 Keep Elementor shortcuts loading until the editor is ready`. Stage the Elementor navigation deadline in `playground/guide.mjs` and the ticket entries. |
+| [BAG-098](BAG-098-inspect-block-editor-welcome.md) | `BAG-098 Keep Inspect focus through block-editor onboarding`. Stage the theme Inspect script, `tools/editor-inspect.test.mjs`, and the matching ticket entries. |
 
 ## Starter handoff from the landing
 

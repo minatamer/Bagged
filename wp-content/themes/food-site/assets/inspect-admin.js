@@ -7,6 +7,7 @@
   const screen = window.location.pathname.split('/').pop();
   const newPage = screen === 'post-new.php';
   const pageChooser = '.editor-start-page-options__modal, .editor-start-template-options__modal';
+  const welcomeGuide = '.edit-post-welcome-guide';
   const highlight = 'data-bagged-focus-highlight';
   const stylesheet = 'food-site-inspect-admin-css';
   const focusable = '[contenteditable="true"], input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled), a[href], [tabindex]';
@@ -225,6 +226,8 @@
     const listeners = new AbortController();
     const observed = new WeakSet();
     let finished = false;
+    const onboardingOpen = () => (newPage || screen === 'post.php' && !isElementor) &&
+      Boolean(find(document, welcomeGuide, newPage ? pageChooser : ''));
     function stop() {
       finished = true;
       listeners.abort();
@@ -234,7 +237,7 @@
       observed.add(owner);
       for (const type of ['pointerdown', 'keydown']) {
         owner.addEventListener(type, (event) => {
-          if (event.isTrusted && !(newPage && find(document, pageChooser))) stop();
+          if (event.isTrusted && !onboardingOpen()) stop();
         }, { capture: true, signal: listeners.signal });
       }
     }
@@ -243,7 +246,7 @@
       observe(document);
       observe(editorCanvas());
       observe(frameDocument(document.getElementById('elementor-preview-iframe')));
-      if (newPage && find(document, pageChooser)) {
+      if (onboardingOpen()) {
         until = Date.now() + 22000;
         window.setTimeout(attempt, 250);
         return;
