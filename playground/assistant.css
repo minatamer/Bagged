@@ -133,6 +133,21 @@ body:has(.save-toast[data-kind]) .assistant-panel[open] { --dock-toast: var(--as
 .assistant-starters button > span { font-size: 1rem; }
 .assistant-starters button:hover, .assistant-card button:hover, .assistant-action:hover { background: #e9edff; transform: translateY(-1px); }
 .assistant-history { display: grid; gap: .55rem; }
+.assistant-launch-report {
+  display: grid;
+  gap: .48rem;
+  padding: .7rem .8rem;
+  border: 1px solid var(--blue-edge);
+  border-inline-start: 3px solid var(--blue);
+  border-radius: .7rem;
+  background: #fffaf0;
+  font-size: .84rem;
+  animation: assistant-row .33s ease both;
+}
+.assistant-launch-report h3 { font: 650 1.35rem/1.12 var(--display); }
+.assistant-launch-metrics { display: flex; flex-wrap: wrap; gap: .3rem; }
+.assistant-launch-metrics span { padding: .25rem .48rem; border-radius: .35rem; background: var(--light-blue); color: var(--blue); font-size: .73rem; font-weight: 750; }
+.assistant-message-label { display: block; margin-bottom: .25rem; color: var(--blue); font-size: .76rem; }
 .assistant-message {
   min-width: 0;
   max-width: 100%;
@@ -181,13 +196,23 @@ body:has(.save-toast[data-kind]) .assistant-panel[open] { --dock-toast: var(--as
 .assistant-swatch[data-sample="editorial"] { background: linear-gradient(#fff8e9 0 35%,#a83224 35% 48%,#d4ab78 48%); }
 .assistant-swatch[data-sample="market"] { background: linear-gradient(115deg,#fff8e9 47%,#d4ab78 47%) center/78% 70% no-repeat #a83224; }
 .assistant-review-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.assistant-review-bar {
+  margin-bottom: .42rem;
+  padding: .37rem;
+  border: 1px solid var(--blue-edge);
+  border-radius: .65rem;
+  background: var(--light-blue);
+  animation: assistant-row .2s ease both;
+}
+.assistant-review-bar .assistant-review-actions { display: grid; grid-template-columns: 1fr auto; }
+.assistant-review-bar .assistant-apply-note { margin: .05rem .2rem .28rem; }
 .assistant-action[data-primary] { background: var(--blue); color: #fff9ed; border-color: var(--blue); }
 .assistant-action[data-primary]:hover { background: #1d318e; }
 .assistant-action:disabled, .assistant-card button:disabled, .assistant-starters button:disabled { opacity: .56; cursor: default; transform: none; }
 .assistant-apply-note { color: var(--muted); font-size: .74rem; }
 .assistant-pending {
   display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
-  margin-top: .7rem; padding: .28rem .6rem;
+  margin-bottom: .42rem; padding: .28rem .6rem;
   border: 1px solid #becaf1; border-radius: .66rem; color: #263b86; background: #edf0ff;
   animation: assistant-row .25s ease both;
 }

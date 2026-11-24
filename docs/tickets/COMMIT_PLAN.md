@@ -212,3 +212,4 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | Ticket | Planned commit |
 | --- | --- |
 | [BAG-069](BAG-069-storefront-photo-recovery.md) | `BAG-069 Clear stale missing-photo states in the storefront`. Stage photo rendering and recovery in the theme, its lifecycle test, the workspace fixture photo hunks in the package files, and the four compact JPEGs with their media README. |
+| [BAG-070](BAG-070-assistant-review-hierarchy.md) | `BAG-070 Keep assistant review actions visible`. Stage Assistant markup in `playground/index.html`, `playground/assistant.mjs` and `playground/assistant.css`. |

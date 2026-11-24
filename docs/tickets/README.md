@@ -90,3 +90,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-067](BAG-067-migration-conflicting-location-hours.md) | Omit conflicting location schedules from migration drafts | BAG-065 | [Locally verified](BAG-067-migration-conflicting-location-hours.md#local-evidence) |
 | [BAG-068](BAG-068-literal-launch-review-evidence.md) | Preserve exact page evidence in Ask Bagged’s launch review | BAG-062 | [Locally verified](BAG-068-literal-launch-review-evidence.md#local-evidence) |
 | [BAG-069](BAG-069-storefront-photo-recovery.md) | Recover loaded storefront photos | BAG-038 | [Locally verified](BAG-069-storefront-photo-recovery.md#local-evidence) |
+| [BAG-070](BAG-070-assistant-review-hierarchy.md) | Make assistant decisions easy to see | BAG-061 | [Locally verified](BAG-070-assistant-review-hierarchy.md#local-evidence) |

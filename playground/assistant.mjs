@@ -25,6 +25,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
   const expand = byId('assistant-expand');
   const scroll = byId('assistant-scroll');
   const log = byId('assistant-history');
+  const reviewBar = byId('assistant-review-bar');
   const welcome = byId('assistant-welcome');
   const examples = byId('assistant-starters');
   const form = byId('assistant-form');
@@ -57,7 +58,9 @@ export function createEditingAssistant({ context, read, check, apply, open, open
 
   function message(text, speaker = 'assistant', kind = '') {
     follow();
-    const article = node('div', 'assistant-message', text);
+    const article = node('div', 'assistant-message');
+    if (kind === 'suggestions') article.append(node('strong', 'assistant-message-label', 'Suggestions'), node('p', '', text));
+    else article.textContent = text;
     article.dataset.speaker = speaker;
     if (kind) article.dataset.kind = kind;
     log.append(article);
@@ -82,11 +85,8 @@ export function createEditingAssistant({ context, read, check, apply, open, open
   }
 
   function retireReview() {
-    if (review) {
-      review.apply.disabled = true;
-      review.apply.textContent = 'Review again to apply';
-      review.cancel.hidden = true;
-    }
+    reviewBar.hidden = true;
+    reviewBar.replaceChildren();
     review = null;
   }
 
@@ -144,12 +144,10 @@ export function createEditingAssistant({ context, read, check, apply, open, open
     if (proposal !== review || job || editing || context()?.identity !== proposal.identity) return;
     editing = true;
     retireReview();
-    proposal.apply.textContent = 'Applying…';
     working('Saving the reviewed changes in WordPress…', false);
     try {
       const result = await apply(proposal.revision, proposal.edits);
       if (context()?.identity !== proposal.identity) return;
-      proposal.apply.textContent = result.failed ? 'Review ended' : 'Applied';
       const count = result.saved.length;
       if (result.failed) {
         const field = proposal.lookup.get(result.failed)?.label ?? 'a field';
@@ -184,7 +182,6 @@ export function createEditingAssistant({ context, read, check, apply, open, open
       }
     } catch (error) {
       if (context()?.identity !== proposal.identity) return;
-      proposal.apply.textContent = 'Review ended';
       errorReply(error.message || 'I couldn’t apply this review.', proposal.prompt);
     } finally {
       editing = false;
@@ -202,15 +199,16 @@ export function createEditingAssistant({ context, read, check, apply, open, open
     if (result.edits.length) {
       const controls = node('div', 'assistant-review-actions');
       const proposal = { identity: current.identity, revision: catalog.revision, edits: result.edits, lookup, prompt };
-      proposal.apply = action(result.edits.length === 1 ? 'Apply change' : `Apply ${result.edits.length} changes`,
-        () => void applyReview(proposal), { primary: true });
-      proposal.cancel = action('Dismiss review', () => {
-        if (review === proposal) retireReview();
-        proposal.apply.textContent = 'Review dismissed';
-      });
-      controls.append(proposal.apply, proposal.cancel);
-      if (current.admin) changes.append(node('p', 'assistant-apply-note', 'Save any open editor work before applying this review.'));
-      changes.append(controls);
+      controls.append(action(result.edits.length === 1 ? 'Apply change' : `Apply ${result.edits.length} changes`,
+        () => void applyReview(proposal), { primary: true }), action('Dismiss review', () => {
+        if (review !== proposal) return;
+        retireReview();
+        message('Review dismissed. No changes applied.');
+        input.focus({ preventScroll: true });
+      }));
+      if (current.admin) reviewBar.append(node('p', 'assistant-apply-note', 'Save any open editor work first.'));
+      reviewBar.append(controls);
+      reviewBar.hidden = false;
       review = proposal;
     }
     if (changes.childElementCount) log.append(changes);
@@ -218,9 +216,18 @@ export function createEditingAssistant({ context, read, check, apply, open, open
 
   function renderCheck(result, current) {
     const count = result.scanned;
-    message(count
-      ? `Checked ${count} published ${count === 1 ? 'page' : 'pages'}${count < result.available ? ' of ' + result.available : ''}. ${result.findings.length ? 'Here’s what needs a look.' : 'Nothing was flagged by the automatic checks.'}`
-      : 'I couldn’t inspect a published page. Publish a page or check the customer preview, then try again.');
+    const report = node('section', 'assistant-launch-report');
+    report.append(node('h3', '', 'Launch review'));
+    if (!count) {
+      report.append(node('p', '', 'No published pages could be checked. Publish a page or check your customer preview, then try again.'));
+      log.append(report);
+      return;
+    }
+    const metrics = node('div', 'assistant-launch-metrics');
+    metrics.append(node('span', '', `${count} of ${result.available} published pages checked`),
+      node('span', '', result.findings.length ? `${result.findings.length} to review` : 'No automatic findings'));
+    report.append(metrics);
+    log.append(report);
     if (!result.findings.length) return;
     const group = node('details', 'assistant-check-list');
     group.open = true;
@@ -237,7 +244,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
       cards.append(article);
     }
     group.append(cards);
-    log.append(group);
+    report.append(group);
   }
 
   async function ask(text, append = true) {
@@ -287,7 +294,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
         errorReply(errors[result.error] || errors.provider, ['session', 'limit', 'size', 'quota'].includes(result.error) ? null : text);
         return;
       }
-      message(audit ? 'My suggestions\n' + result.reply : result.reply);
+      message(result.reply, 'assistant', audit ? 'suggestions' : '');
       history = [...history, { role: 'assistant', text: result.reply }].slice(-8);
       renderResult(result, catalog, current, text);
     } catch {
@@ -369,10 +376,12 @@ export function createEditingAssistant({ context, read, check, apply, open, open
       examples.append(action('Run a launch check', () => void ask('Run a launch check.')));
       if (current?.access?.token) {
         const prompts = current.starter === 'bakery'
-          ? ['Set Country Sourdough to $9.25 and use the Editorial layout.', 'Show me where to edit the opening hours.']
-          : ['Rename my business to Juniper Kitchen and draft a Catering page.', 'Where can I change the site logo?'];
-        for (const prompt of prompts) {
-          const example = action(prompt, () => void ask(prompt));
+          ? [['Try a price and layout edit', 'Set Country Sourdough to $9.25 and use the Editorial layout.'],
+            ['Find the opening hours', 'Show me where to edit the opening hours.']]
+          : [['Name your site and draft a page', 'Rename my business to Juniper Kitchen and draft a Catering page.'],
+            ['Find the site logo', 'Where can I change the site logo?']];
+        for (const [label, prompt] of prompts) {
+          const example = action(label, () => void ask(prompt));
           const arrow = node('span', '', '↗');
           arrow.setAttribute('aria-hidden', 'true');
           example.append(arrow);
@@ -391,7 +400,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
       job?.abort();
       job = null;
       editing = false;
-      review = null;
+      retireReview();
       history = [];
       following = true;
       log.replaceChildren();
