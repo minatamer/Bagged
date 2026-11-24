@@ -18,6 +18,7 @@
   color-scheme: light;
   --bistro-ticking: url("/landing/bistro-ticking.webp");
   --bistro-depth: clamp(12px, 2vw, 24px);
+  --masthead-min-height: 85px;
   --paper: var(--linen-base);
   --ticket: #fff9ed;
   --ink: #192448;
@@ -73,7 +74,7 @@ h1, h2, h3, p { margin: 0; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 85px;
+  min-height: var(--masthead-min-height);
   gap: 1rem;
   border-bottom: 1px solid var(--rule);
 }
@@ -131,8 +132,11 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
 
 .hero {
   display: grid;
+  min-block-size: calc(100vh - var(--masthead-min-height));
+  min-block-size: calc(100dvh - var(--masthead-min-height));
   grid-template-columns: minmax(0, .92fr) minmax(0, 1.2fr);
   gap: clamp(27px, 3.7vw, 60px);
+  align-content: center;
   align-items: center;
   padding-block: clamp(30px, 4.4vw, 70px) clamp(54px, 6.5vw, 100px);
 }
@@ -252,7 +256,7 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
 }
 
 @media (max-width: 580px) {
-  .masthead { min-height: 62px; }
+  :root { --masthead-min-height: 62px; }
   .masthead .brand { font-size: 1.4rem; }
   .masthead .brand img { width: 33px; height: 33px; }
   .masthead nav { gap: 11px; }

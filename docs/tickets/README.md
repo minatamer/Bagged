@@ -106,3 +106,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-082](BAG-082-sitewide-synchronized-breeze.md) | Sync the text entrance and share the cloth breeze | BAG-076 | [Locally verified](BAG-082-sitewide-synchronized-breeze.md#local-evidence) |
 | [BAG-083](BAG-083-hero-film-typing-and-photo-drop.md) | Show typing and photo drag-and-drop in the hero film | BAG-078 | [Locally verified](BAG-083-hero-film-typing-and-photo-drop.md#local-evidence) |
 | [BAG-084](BAG-084-blue-bistro-stripe-background.md) | Try the blue bistro stripe background | BAG-075, BAG-082 | [Locally verified](BAG-084-blue-bistro-stripe-background.md#local-evidence) |
+| [BAG-085](BAG-085-landing-hero-below-fold.md) | Keep Features below the first viewport | BAG-084 | [Locally verified](BAG-085-landing-hero-below-fold.md#local-evidence) |

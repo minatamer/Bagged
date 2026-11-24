@@ -212,6 +212,7 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | [BAG-082](BAG-082-sitewide-synchronized-breeze.md) | `BAG-082 Synchronize and share the cloth breeze`. Stage the shared theme stylesheet and storefront wiring, both product entry pages and the landing copy timing, packaging and release checks, and the ticket records. |
 | [BAG-083](BAG-083-hero-film-typing-and-photo-drop.md) | `BAG-083 Animate typing and photo upload in the hero film`. Stage the renderer, regenerated MP4, film-description hunk in `landing/index.html`, and the ticket records. |
 | [BAG-084](BAG-084-blue-bistro-stripe-background.md) | `BAG-084 Try the blue bistro stripe background`. Stage both textile assets, the related shared and landing styles, the footer hunk in `landing/index.html`, the release input, and the ticket records. |
+| [BAG-085](BAG-085-landing-hero-below-fold.md) | `BAG-085 Keep Features below the first viewport`. Stage the viewport sizing hunk in `landing/landing.css` and the ticket records. |
 
 ## Quality and security refresh
 
