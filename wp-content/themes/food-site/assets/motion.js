@@ -14,12 +14,16 @@
 
   const content = document.querySelector('#content');
   if (!content) return;
+  const fixtureSource = /\/wp-content\/uploads\/(?:\d{4}\/\d{2}\/)?(country-sourdough|pear-and-almond|rosemary-focaccia|seeded-loaves)(?:-\d+x\d+)?\.jpg$/;
+  const fixturePhotos = JSON.parse(document.querySelector('#bagged-fixture-photos')?.textContent || '{}');
 
   for (const frame of content.querySelectorAll('.bagged-photo, .story-page .wp-block-image, .special-photo')) {
     const image = frame.querySelector('img');
     if (!image || !(image.currentSrc || image.getAttribute('src')?.trim() || image.getAttribute('srcset')?.trim())) continue;
 
     let fallback;
+    let retried = false;
+    const photoIsReady = () => image.complete && image.naturalWidth > 0;
     function showLoadedPhoto() {
       delete frame.dataset.bakeryPhoto;
       fallback?.remove();
@@ -27,6 +31,20 @@
     }
 
     function showUnavailablePhoto() {
+      if (photoIsReady()) {
+        showLoadedPhoto();
+        return;
+      }
+      const source = image.getAttribute('src')?.trim();
+      const fixture = source?.match(fixtureSource)?.[1];
+      if (!retried && fixture && fixturePhotos[fixture]) {
+        retried = true;
+        image.removeAttribute('srcset');
+        image.removeAttribute('sizes');
+        frame.dataset.bakeryPhoto = 'pending';
+        image.src = fixturePhotos[fixture];
+        return;
+      }
       frame.dataset.bakeryPhoto = 'error';
       if (fallback) return;
 
@@ -38,6 +56,11 @@
       fallback.setAttribute('aria-label', description ? `Photo unavailable. ${description}` : 'Photo unavailable');
       const link = image.closest('a');
       (link && frame.contains(link) ? link : frame).append(fallback);
+      // A responsive source can finish decoding after a failed candidate reports an error.
+      if (typeof image.decode === 'function') {
+        const reconcile = () => { if (photoIsReady()) showLoadedPhoto(); };
+        void image.decode().then(reconcile, reconcile);
+      }
     }
 
     image.addEventListener('load', showLoadedPhoto);

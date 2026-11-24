@@ -29,8 +29,11 @@ export const landingInputs = [
 export function archiveInputs(bakery) {
   const media = Object.keys(bakery.media).map(key => {
     if (!/^[a-z0-9-]+$/.test(key)) throw new Error('Invalid fixture media key.');
-    return [`bagged-fixtures/media/${key}.jpg`, `fixtures/media/${key}.jpg`];
-  });
+    return [
+      [`bagged-fixtures/media/${key}.jpg`, `fixtures/media/${key}.jpg`],
+      [`bagged-fixtures/media/preview/${key}.jpg`, `fixtures/media/preview/${key}.jpg`],
+    ];
+  }).flat();
   const theme = [
     'style.css', 'functions.php', 'design.php', 'restaurant-starter.php', 'campaigns.php', 'index.php', 'page.php', 'header.php', 'footer.php',
     'archive-food_special.php', 'single-food_special.php', '404.php', 'assets/bakery.css',

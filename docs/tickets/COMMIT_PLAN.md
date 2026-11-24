@@ -206,3 +206,9 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | --- | --- |
 | [BAG-067](BAG-067-migration-conflicting-location-hours.md) | `BAG-067 Skip ambiguous hours during restaurant migration`. Stage the extraction and regression checks, the migration-specific UI hunk in `playground/index.html`, the review feedback in `playground/migration.mjs`, and the BAG-067 ticket records. |
 | [BAG-068](BAG-068-literal-launch-review-evidence.md) | `BAG-068 Preserve exact launch review evidence`. Stage scanner observations, assistant prompt assembly and review guidance, the local provider update and focused regression, and the BAG-068 ticket records. |
+
+## Workspace design review
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-069](BAG-069-storefront-photo-recovery.md) | `BAG-069 Clear stale missing-photo states in the storefront`. Stage photo rendering and recovery in the theme, its lifecycle test, the workspace fixture photo hunks in the package files, and the four compact JPEGs with their media README. |

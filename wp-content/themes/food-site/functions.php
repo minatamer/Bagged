@@ -76,6 +76,25 @@ add_action('wp_enqueue_scripts', static function (): void {
 
 add_filter('elementor/frontend/print_google_fonts', '__return_false');
 
+if (defined('BAGGED_INLINE_FIXTURE_PHOTOS') && BAGGED_INLINE_FIXTURE_PHOTOS) {
+    add_action('wp_footer', static function (): void {
+        $photos = [];
+        foreach (['country-sourdough', 'pear-and-almond', 'rosemary-focaccia', 'seeded-loaves'] as $key) {
+            $path = '/bagged-fixtures/media/preview/' . $key . '.jpg';
+            if (is_readable($path)) {
+                $bytes = file_get_contents($path, false, null, 0, 90_001);
+                if ($bytes !== false && strlen($bytes) <= 90_000) {
+                    $photos[$key] = 'data:image/jpeg;base64,' . base64_encode($bytes);
+                }
+            }
+        }
+        // The scoped media request can fail in an embedded browser. These are bundled images only.
+        if ($photos) {
+            printf('<script type="application/json" id="bagged-fixture-photos">%s</script>' . "\n", wp_json_encode($photos));
+        }
+    });
+}
+
 add_action('wp_head', static function (): void {
     if (is_singular('food_special') && has_excerpt()) {
         $description = get_the_excerpt();

@@ -89,3 +89,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-065](BAG-065-secure-public-site-migration.md) | Public-site capture, screenshot review and optional WordPress draft import | BAG-059, BAG-062 | [Locally verified](BAG-065-secure-public-site-migration.md#local-evidence) |
 | [BAG-067](BAG-067-migration-conflicting-location-hours.md) | Omit conflicting location schedules from migration drafts | BAG-065 | [Locally verified](BAG-067-migration-conflicting-location-hours.md#local-evidence) |
 | [BAG-068](BAG-068-literal-launch-review-evidence.md) | Preserve exact page evidence in Ask Bagged’s launch review | BAG-062 | [Locally verified](BAG-068-literal-launch-review-evidence.md#local-evidence) |
+| [BAG-069](BAG-069-storefront-photo-recovery.md) | Recover loaded storefront photos | BAG-038 | [Locally verified](BAG-069-storefront-photo-recovery.md#local-evidence) |
