@@ -16,7 +16,8 @@
 
 :root {
   color-scheme: light;
-  --linen-repeat: clamp(25rem, 35vw, 29rem);
+  --bistro-ticking: url("/landing/bistro-ticking.webp");
+  --bistro-depth: clamp(12px, 2vw, 24px);
   --paper: var(--linen-base);
   --ticket: #fff9ed;
   --ink: #192448;
@@ -122,6 +123,12 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
 
 .text-link svg, .action svg { flex: none; width: 19px; height: 19px; }
 
+.hero-band {
+  background:
+    var(--bistro-ticking) center top / auto var(--bistro-depth) repeat-x,
+    var(--bistro-ticking) center bottom / auto var(--bistro-depth) repeat-x;
+}
+
 .hero {
   display: grid;
   grid-template-columns: minmax(0, .92fr) minmax(0, 1.2fr);
@@ -217,9 +224,14 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
   object-fit: cover;
 }
 
+.footer-band {
+  background: var(--bistro-ticking) center bottom / auto var(--bistro-depth) repeat-x;
+}
+
 .footer {
   display: flex;
-  min-height: 90px;
+  min-height: calc(90px + var(--bistro-depth));
+  padding-bottom: var(--bistro-depth);
   align-items: center;
   justify-content: space-between;
   gap: 14px;
@@ -240,10 +252,6 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
 }
 
 @media (max-width: 580px) {
-  :root {
-    --linen-repeat: 32rem;
-    background-position: left top, left -5.75rem;
-  }
   .masthead { min-height: 62px; }
   .masthead .brand { font-size: 1.4rem; }
   .masthead .brand img { width: 33px; height: 33px; }

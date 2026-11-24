@@ -1,7 +1,7 @@
 :root {
   --linen-base: #f8f4eb;
   --linen-wash: rgb(255 253 249 / 31%);
-  --linen-repeat: clamp(23rem, 45vw, 36rem);
+  --linen-repeat: 36rem;
   --linen-pattern:
     linear-gradient(var(--linen-wash), var(--linen-wash)),
     url("/landing/cafe-tablecloth.jpg") left top / var(--linen-repeat) auto repeat;
