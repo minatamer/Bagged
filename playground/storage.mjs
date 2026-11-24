@@ -1,3 +1,5 @@
+import { WorkspaceArchiveLimit } from './workspace.mjs';
+
 const databaseName = 'bagged-workspace';
 const MAX_ARCHIVE_SIZE = 50 * 1024 * 1024;
 const MAX_UNDO_VERSIONS = 4;
@@ -166,9 +168,10 @@ async function writeCopy(signal, expectedRevision, makeRecord) {
 }
 
 export async function saveCopy(release, bytes, signal, starter, expectedRevision, createdAt, changeId, format, retainPrevious = true) {
-  if (!validRelease(release) || !validStarter(starter) || !bytes.byteLength || bytes.byteLength > MAX_ARCHIVE_SIZE) {
-    throw new RangeError('This copy is too large to save. Remove unused photos in Media and try again.');
+  if (!validRelease(release) || !validStarter(starter) || !bytes.byteLength) {
+    throw new Error('The workspace checkpoint metadata is invalid.');
   }
+  if (bytes.byteLength > MAX_ARCHIVE_SIZE) throw new WorkspaceArchiveLimit();
   const expiresAt = expiryFor(createdAt);
   if (expiresAt === null) throw new RangeError('The workspace deadline is unavailable.');
   const archive = new Blob([bytes], { type: 'application/zip' });

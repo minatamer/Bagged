@@ -2,6 +2,15 @@ const scriptPath = '/bagged-layouts/workspace.php';
 const encoder = new TextEncoder();
 export const playgroundOrigins = new Set(['https://playground.wordpress.net', 'https://wpsandbox.wordpress.net']);
 export class WorkspaceMessage extends Error {}
+export class WorkspaceArchiveLimit extends WorkspaceMessage {
+  constructor() {
+    super('This copy is too large to save. Remove unused photos in Media and try again.');
+  }
+}
+
+export function workspaceErrorMessage(error, fallback) {
+  return error instanceof WorkspaceMessage && error.message ? error.message : fallback;
+}
 
 function workspaceRequest(client, action, target) {
   return client.run({
@@ -16,7 +25,7 @@ function workspaceRequest(client, action, target) {
 export async function exportWordPressCopy(client) {
   const response = await workspaceRequest(client, 'checkpoint');
   if (response.httpStatusCode === 413) {
-    throw new RangeError('This copy is too large to save. Remove unused photos in Media and try again.');
+    throw new WorkspaceArchiveLimit();
   }
   if (response.exitCode !== 0 || response.httpStatusCode !== 200 ||
       !response.headers['content-type']?.includes('application/zip')) {

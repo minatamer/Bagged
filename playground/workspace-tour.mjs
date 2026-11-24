@@ -69,8 +69,8 @@ export function createWorkspaceTour({ onPanel } = {}) {
           <p id="workspace-tour-description"></p>
         </div>
         <div class="workspace-tour-controls">
-          <button class="button tertiary" data-tour="back" type="button">Back</button>
-          <button class="button tertiary" data-tour="skip" type="button">Skip tour</button>
+          <button class="button secondary" data-tour="back" type="button">Back</button>
+          <button class="button secondary" data-tour="skip" type="button">Skip tour</button>
           <button class="button primary" data-tour="next" type="button">Next</button>
         </div>
       </section>

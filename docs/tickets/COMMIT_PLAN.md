@@ -210,6 +210,12 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | [BAG-077](BAG-077-hero-video-overlay.md) | `BAG-077 Remove the hero video pause overlay`. Stage the film button removal in `landing/index.html`, `landing/landing.css`, and `landing/landing.mjs`, the release assertion in `tools/verify.mjs`, and the ticket records. |
 | [BAG-078](BAG-078-hero-film-menu-transformation.md) | `BAG-078 Show a complete menu edit in the hero film`. Stage the renderer and five new capture and photo inputs, the revised MP4, the film-description hunk in `landing/index.html`, and the ticket records. |
 
+## Quality and security refresh
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-079](BAG-079-code-quality-review.md) | `BAG-079 Consolidate workspace UI and save lifecycle`. Stage the shared workspace UI, checkpoint ownership, message policy, checks and AFK progress record. |
+
 ## Migration review corrections
 
 | Ticket | Planned commit |

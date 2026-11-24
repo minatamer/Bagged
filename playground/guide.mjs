@@ -1,5 +1,5 @@
 import { clearCopy, CONTENT_ARCHIVE_FORMAT, copyRevision, ExpiredSavedCopy, InvalidSavedCopy, loadCopy, readCopyRevision, restorePreviousCopy, saveCopy, SavedCopyConflict, SESSION_LIFETIME_MS } from './storage.mjs';
-import { askWordPress, currentPreviewPath, downloadWordPressContent, exportWordPressContent, exportWordPressCopy, nativeScreen, playgroundOrigins, WorkspaceMessage } from './workspace.mjs';
+import { askWordPress, currentPreviewPath, downloadWordPressContent, exportWordPressContent, exportWordPressCopy, nativeScreen, playgroundOrigins, WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from './workspace.mjs';
 import { createWorkspaceTour } from './workspace-tour.mjs';
 import { observeSessionChanges } from './session-changes.mjs';
 import { createEditingAssistant } from './assistant.mjs';
@@ -104,7 +104,7 @@ const assistant = createEditingAssistant({
     });
   },
   openFinding: (target, screen) => target ? openInspectedTarget(target) : openAssistantControl(screen),
-  apply: applyAssistantEdits,
+  apply: (revision, edits) => applyWorkspaceChange(revision, 'assistant-apply', { edits }),
   open: openAssistantControl,
   preview: () => byId('view-site').click(),
   undo: () => undoButton.click(),
@@ -196,7 +196,7 @@ function retire() {
   previewLoading.hidden = true;
   runtime.dataset.size = 'full';
   for (const button of sizeButtons) button.setAttribute('aria-pressed', String(button.dataset.size === 'full'));
-  for (const button of nativeButtons) button.removeAttribute('aria-current');
+  markNativeScreen();
   byId('copy-tools').hidden = true;
   copyStatus.textContent = '';
   undoButton.disabled = true;
@@ -618,7 +618,7 @@ async function update(label, operation, failure, { feedback = showEditorMessage,
     if (error.name === 'TimeoutError' && !keepOpen) {
       launchError('WordPress stopped responding', 'Try again to restart WordPress. Any previously saved copy stays available.', launch.fallback);
     } else {
-      feedback(error instanceof WorkspaceMessage ? error.message : failure, 'error');
+      feedback(workspaceErrorMessage(error, failure), 'error');
     }
   } finally {
     if (active === launch) {
@@ -669,15 +669,19 @@ cancelButton.addEventListener('click', () => {
 byId('replay-tour').addEventListener('click', () => {
   if (active?.content && !active.busy) tour.replay(active.starter);
 });
+function markNativeScreen(key = '') {
+  for (const button of nativeButtons) {
+    if (button.dataset.native === key) button.setAttribute('aria-current', 'true');
+    else button.removeAttribute('aria-current');
+  }
+}
+
 function openNative(key) {
   update('Opening WordPress…', async (launch, signal) => {
     setNavigation(false, workspace.dataset.navigation === 'open');
     await goTo(launch, nativeScreen(launch.content, key), 'admin', signal);
     if (active !== launch) return;
-    for (const button of nativeButtons) {
-      if (button.dataset.native === key) button.setAttribute('aria-current', 'true');
-      else button.removeAttribute('aria-current');
-    }
+    markNativeScreen(key);
     byId('preview-title').focus({ preventScroll: true });
     notice.hidden = true;
   }, 'This WordPress screen could not open. Try again.', { keepOpen: true });
@@ -714,7 +718,7 @@ byId('handoff-download').addEventListener('click', async event => {
   } catch (error) {
     if (active === live) {
       status.dataset.state = 'error';
-      status.textContent = error instanceof WorkspaceMessage ? error.message : 'The export could not finish. Try again.';
+      status.textContent = workspaceErrorMessage(error, 'The export could not finish. Try again.');
     }
   } finally {
     button.textContent = 'Download ZIP';
@@ -735,7 +739,7 @@ byId('view-site').addEventListener('click', () => {
     refreshControls(launch);
     await goTo(launch, launch.previewPath, 'customer', signal);
     if (active !== launch) return;
-    for (const button of nativeButtons) button.removeAttribute('aria-current');
+    markNativeScreen();
     byId('preview-title').focus({ preventScroll: true });
     notice.hidden = true;
   }, 'This customer page could not open. Try again.', { keepOpen: true });
@@ -773,9 +777,9 @@ function changePreviewMode(mode) {
   }, 'This preview mode could not open. Try again.', { keepOpen: true });
 }
 
-function openInspectedTarget(target) {
-  update('Finding the WordPress control…', async (launch, signal) => {
-    const { screen } = await askWordPress(launch.client, 'inspect', target);
+function openWordPressControl(resolveScreen) {
+  return update('Finding the WordPress control…', async (launch, signal) => {
+    const screen = await resolveScreen(launch);
     signal.throwIfAborted();
     if (active !== launch) return;
     if (typeof screen !== 'string' || !screen.startsWith('/wp-admin/')) {
@@ -783,23 +787,18 @@ function openInspectedTarget(target) {
     }
     await goTo(launch, screen, 'admin', signal);
     if (active !== launch) return;
-    for (const button of nativeButtons) button.removeAttribute('aria-current');
+    markNativeScreen();
     notice.hidden = true;
   }, 'This WordPress control could not open. Try the area again.', { keepOpen: true });
+}
+
+function openInspectedTarget(target) {
+  return openWordPressControl(async launch => (await askWordPress(launch.client, 'inspect', target)).screen);
 }
 
 function openAssistantControl(screen) {
   if (typeof screen !== 'string' || !screen.startsWith('/wp-admin/')) return;
-  return update('Finding the WordPress control…', async (launch, signal) => {
-    await goTo(launch, screen, 'admin', signal);
-    if (active !== launch) return;
-    for (const button of nativeButtons) button.removeAttribute('aria-current');
-    notice.hidden = true;
-  }, 'This WordPress control could not open. Try the area again.', { keepOpen: true });
-}
-
-function applyAssistantEdits(revision, edits) {
-  return applyWorkspaceChange(revision, 'assistant-apply', { edits });
+  return openWordPressControl(() => screen);
 }
 
 async function applyWorkspaceChange(revision, action, target) {
@@ -818,9 +817,6 @@ async function applyWorkspaceChange(revision, action, target) {
         setCopyStatus('attention', 'The saved copy changed in another tab');
       }
       return false;
-    } finally {
-      launch.snapshot = null;
-      launch.snapshotAbort = null;
     }
   }
 
@@ -853,7 +849,7 @@ async function applyWorkspaceChange(revision, action, target) {
         signal.throwIfAborted();
         refreshControls(launch);
         await goTo(launch, launch.previewPath, 'customer', signal, 'preview');
-        for (const button of nativeButtons) button.removeAttribute('aria-current');
+        markNativeScreen();
         preview = true;
       } catch { /* The write receipt is still valid if the preview could not reload. */ }
     }
@@ -1000,7 +996,7 @@ function captureCopy(launch, signal, revision, onlyIfChanged = false) {
       try {
         bytes = await timed(exportWordPressCopy(launch.client), saveSignal, 50_000);
       } catch (error) {
-        if (error instanceof RangeError) launch.tooLarge = changeId;
+        if (error instanceof WorkspaceArchiveLimit) launch.tooLarge = changeId;
         throw error;
       }
       const after = await wordpressChangeId(launch.client, saveSignal);
@@ -1023,12 +1019,16 @@ function captureCopy(launch, signal, revision, onlyIfChanged = false) {
         refreshUndo(launch);
         return;
       } catch (error) {
-        if (error instanceof RangeError) launch.tooLarge = changeId;
+        if (error instanceof WorkspaceArchiveLimit) launch.tooLarge = changeId;
         throw error;
       }
     }
     throw new WorkspaceMessage('WordPress is still saving changes. Try again in a moment.');
-  })();
+  })().finally(() => {
+    if (launch.snapshot !== operation) return;
+    launch.snapshot = null;
+    launch.snapshotAbort = null;
+  });
   launch.snapshot = operation;
   return operation;
 }
@@ -1046,10 +1046,8 @@ async function checkpoint(launch) {
     refreshUndo(launch);
     setCopyStatus('attention', error instanceof SavedCopyConflict
       ? error.revision === null ? 'The saved copy was cleared' : 'Another copy is saved here'
-      : error instanceof RangeError ? 'Copy is too large to save' : 'Auto-save interrupted');
+      : error instanceof WorkspaceArchiveLimit ? 'Copy is too large to save' : 'Auto-save interrupted');
   } finally {
-    launch.snapshot = null;
-    launch.snapshotAbort = null;
     scheduleCheckpoint(launch);
   }
 }
@@ -1068,12 +1066,7 @@ function saveCurrentCopy(confirmation) {
         return;
       }
       launch.dirty = false;
-      try {
-        await captureCopy(launch, signal, approved);
-      } finally {
-        launch.snapshot = null;
-        launch.snapshotAbort = null;
-      }
+      await captureCopy(launch, signal, approved);
       if (active === launch) showSaveToast('Reopen your copy during this two-hour session.', 'success');
     } catch (error) {
       if (error instanceof ExpiredSavedCopy) return expireSession(launch);
@@ -1081,7 +1074,7 @@ function saveCurrentCopy(confirmation) {
         confirmReplacement(launch, error.revision);
         return;
       }
-      throw new WorkspaceMessage(error instanceof RangeError ? error.message : failure);
+      throw error instanceof WorkspaceArchiveLimit ? error : new WorkspaceMessage(failure);
     }
   }, failure, { feedback: showSaveToast, budget: 90_000, keepOpen: true });
 }
@@ -1109,12 +1102,7 @@ async function openPreviousVersion(launch, signal) {
   signal.throwIfAborted();
   // If WordPress saved while the confirmation was open, Undo must start at that version.
   launch.dirty = false;
-  try {
-    await captureCopy(launch, signal, copyRevision(launch.savedCopy), true);
-  } finally {
-    launch.snapshot = null;
-    launch.snapshotAbort = null;
-  }
+  await captureCopy(launch, signal, copyRevision(launch.savedCopy), true);
   if (launch.tooLarge) throw new WorkspaceMessage('The current changes are too large to save. Remove unused photos and try again.');
   const current = launch.savedCopy;
   const previous = current?.history?.[0];
@@ -1162,7 +1150,7 @@ async function openPreviousVersion(launch, signal) {
     launch.previewPath = path;
     launch.previewId = undefined;
     launch.dirty = record.release !== launch.release;
-    for (const button of nativeButtons) button.removeAttribute('aria-current');
+    markNativeScreen();
     refreshControls(launch);
     showMode(launch, mode);
     watchChanges(launch);
@@ -1192,7 +1180,7 @@ undoDialog.addEventListener('close', () => {
         throw new WorkspaceMessage('Open the current saved copy before trying Undo again.');
       }
       if (active === launch && launch.savedCopy) {
-        if (error instanceof RangeError || launch.tooLarge) setCopyStatus('attention', 'Copy is too large to save');
+        if (error instanceof WorkspaceArchiveLimit || launch.tooLarge) setCopyStatus('attention', 'Copy is too large to save');
         else if (launch.dirty) setCopyStatus('pending', 'Saving to this browser…');
         else setCopyStatus('saved', 'Saved to this browser');
       }

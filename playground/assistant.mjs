@@ -1,4 +1,5 @@
 import { isLaunchCheck } from './launch-check.mjs';
+import { workspaceErrorMessage } from './workspace.mjs';
 
 const byId = id => document.getElementById(id);
 const node = (tag, className, text) => {
@@ -182,7 +183,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
       }
     } catch (error) {
       if (context()?.identity !== proposal.identity) return;
-      errorReply(error.message || 'I couldn’t apply this review.', proposal.prompt);
+      errorReply(workspaceErrorMessage(error, 'I couldn’t apply this review.'), proposal.prompt);
     } finally {
       editing = false;
       working('', false);

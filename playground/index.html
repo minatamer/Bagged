@@ -82,7 +82,7 @@
     <div class="workspace" id="workspace" data-navigation="closed" hidden>
       <div class="workspace-toolbar">
         <a class="brand" href="/" aria-label="Bagged home"><span class="bag-mark" aria-hidden="true"></span>Bagged<span class="brand-dot">.</span></a>
-        <button id="toggle-navigation" class="button tertiary" type="button" aria-controls="workspace-nav" aria-expanded="false">
+        <button id="toggle-navigation" class="button secondary" type="button" aria-controls="workspace-nav" aria-expanded="false">
           <span class="workspace-menu-mark" aria-hidden="true"></span> Workspace menu
         </button>
       </div>
@@ -143,11 +143,11 @@
         </div>
 
         <div id="copy-tools" class="workspace-copy-tools" aria-label="Manage your private copy" hidden>
-          <p id="copy-status" class="copy-status" role="status"></p>
+          <p id="copy-status" class="copy-status status-spinner" role="status"></p>
           <button id="save-copy" class="button primary" type="button" aria-label="Save to this browser">Save</button>
-          <button id="undo-copy" class="button tertiary" type="button" disabled>Undo</button>
-          <button id="replay-tour" class="button tertiary" type="button">Replay Tour</button>
-          <button id="reset" class="button tertiary" type="button">Reset</button>
+          <button id="undo-copy" class="button secondary" type="button" disabled>Undo</button>
+          <button id="replay-tour" class="button secondary" type="button">Replay Tour</button>
+          <button id="reset" class="button secondary" type="button">Reset</button>
         </div>
       </nav>
 
@@ -196,7 +196,7 @@
       </section>
     </div>
     <div id="save-toast" class="save-toast">
-      <span class="save-toast-mark" aria-hidden="true"></span>
+      <span class="save-toast-mark status-spinner" aria-hidden="true"></span>
       <div aria-hidden="true">
         <p id="save-toast-title" class="save-toast-title"></p>
         <p id="save-toast-detail" class="save-toast-detail"></p>
@@ -230,7 +230,7 @@
       <button class="button primary" value="undo">Undo change</button>
     </form>
   </dialog>
-  <dialog id="migration-panel" class="migration-panel" aria-labelledby="migration-title">
+  <dialog id="migration-panel" class="migration-panel review-dialog" aria-labelledby="migration-title">
     <header class="migration-header"><h2 id="migration-title">Import a public restaurant site</h2></header>
     <div class="migration-body">
       <form id="migration-form">
@@ -264,18 +264,18 @@
       </section>
     </div>
     <footer class="migration-footer">
-      <p id="migration-status" class="migration-status" role="status" hidden></p>
+      <p id="migration-status" class="migration-status status-spinner" role="status" hidden></p>
       <div class="actions">
         <button id="migration-start" class="button primary" type="submit" form="migration-form">Capture site</button>
         <button id="migration-stop" class="button secondary" type="button" hidden>Stop capture</button>
         <button id="migration-apply" class="button primary" type="button" hidden>Create selected drafts</button>
         <button id="migration-preview" class="button primary" type="button" hidden>Open Preview</button>
-        <button id="migration-source" class="button tertiary" type="button" hidden>Change source</button>
+        <button id="migration-source" class="button secondary" type="button" hidden>Change source</button>
         <form method="dialog"><button id="migration-close" class="button secondary" type="submit">Close</button></form>
       </div>
     </footer>
   </dialog>
-  <dialog id="handoff-panel" class="handoff-panel" aria-labelledby="handoff-title">
+  <dialog id="handoff-panel" class="handoff-panel review-dialog" aria-labelledby="handoff-title">
     <header class="handoff-header">
       <h2 id="handoff-title">Owner handoff</h2>
       <form method="dialog"><button class="button secondary" type="submit">Close</button></form>
@@ -285,7 +285,7 @@
         <h3 id="handoff-export-title">Take your content with you</h3>
         <p>Download your WordPress content, media and import instructions in one ZIP.</p>
         <button id="handoff-download" class="button primary" type="button">Download ZIP</button>
-        <p id="handoff-status" class="handoff-status" role="status" hidden></p>
+        <p id="handoff-status" class="handoff-status status-spinner" role="status" hidden></p>
       </section>
       <section class="handoff-editor" aria-labelledby="handoff-editor-title">
         <h3 id="handoff-editor-title">Open in WordPress</h3>

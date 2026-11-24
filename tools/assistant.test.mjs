@@ -3,6 +3,24 @@ import test from 'node:test';
 import { assistantRequest, assistantResult, createAssistant } from './assistant.mjs';
 import { interpret } from './assistant-provider.mjs';
 import { formatStorefrontObservation } from '../playground/launch-check.mjs';
+import { WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from '../playground/workspace.mjs';
+import { saveCopy } from '../playground/storage.mjs';
+
+test('workspace errors show deliberate recovery copy without leaking an unexpected exception', () => {
+  const fallback = 'Try the WordPress action again.';
+  const recovery = 'WordPress has newer changes. Review them again.';
+  assert.equal(workspaceErrorMessage(new WorkspaceMessage(recovery), fallback), recovery);
+  assert.equal(workspaceErrorMessage(new Error('Internal database path'), fallback), fallback);
+  assert.equal(workspaceErrorMessage(new RangeError('Internal allocation'), fallback), fallback);
+  assert.equal(workspaceErrorMessage(new WorkspaceMessage(), fallback), fallback);
+  assert.equal(workspaceErrorMessage(null, fallback), fallback);
+});
+
+test('only an oversized checkpoint reports the visitor-facing archive limit', async () => {
+  const qualityArchive = bytes => saveCopy('a'.repeat(16), bytes, undefined, 'bakery');
+  await assert.rejects(qualityArchive({ byteLength: 50 * 1024 * 1024 + 1 }), WorkspaceArchiveLimit);
+  await assert.rejects(qualityArchive({ byteLength: 0 }), error => !(error instanceof WorkspaceMessage));
+});
 
 const fields = [
   { id: 'design.layout', label: 'Homepage layout', type: 'choice', options: 'layout', current: 'Counter' },

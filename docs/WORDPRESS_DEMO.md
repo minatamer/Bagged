@@ -1205,14 +1205,14 @@ On November 22 the owner resumed BAG-042 through BAG-046, lifted the usage cutof
 <!-- build-progress:start -->
 ## Build command progress
 
-Current phase: **local workflow finished**
-Next action: BAG-042 through BAG-046 completed local acceptance. Continue with owner review of the local demo. Hosted and domain checks remain pending.
-Active ticket: none
+Current phase: **10b-security-review**
+Next action: Commit the validated quality ticket, then open a separate security audit.
+Active ticket: BAG-079
 Phase prompts: delegated during AFK
 Local commits approved: no
 
 AFK mode: AFK-SESSION-001
-Provisional owner reviews: 04-decisions, 05-tickets, 09-visual-review, 10b-security-review
+Provisional owner reviews: 04-decisions, 05-tickets, 09-visual-review
 
 ### AFK decisions
 
@@ -1320,6 +1320,14 @@ Provisional owner reviews: 04-decisions, 05-tickets, 09-visual-review, 10b-secur
   Reason: Current usage is at the cutoff set by the owner. The previous workspace release is verified and committed in the existing file-level groups.
   Consequence / reversibility: BAG-042 and BAG-043 are planning-only at this checkpoint. Scratch still starts empty, and release 5b783278484524b0 is the last verified local build.
   Owner review requested on return: yes. Evidence: docs/tickets/BAG-042-restaurant-page-patterns.md, docs/tickets/BAG-043-optional-restaurant-starter-kit.md#resume-checkpoint
+- **AFK-0027** (AFK-SESSION-001, 2026-11-24T12:45:05+00:00, 10a-quality): Continue the existing AFK session and make separate, ticket-prefixed local commits under the owner's instruction to execute the security and code quality workflow “in AFK MODE, stage and committing everything”.
+  Reason: The current human message delegates recommended decisions and expressly authorizes local Git staging and commits. The existing AFK session is active. BAG-075–078 are distinct tested pending changes.
+  Consequence / reversibility: Reconcile and commit the four visual tickets by their file-level plans, then execute the new quality and security tickets. Browser capture remains deferred after the owner's prior stop instruction. Local tests and recorded browser evidence remain available. No paid calls, scanner export, push or rollout are authorized by this request.
+  Owner review requested on return: yes. Evidence: human:Bagged chat, 2026-11-24, current AFK quality and security request, docs/tickets/COMMIT_PLAN.md, docs/tickets/BAG-078-hero-film-menu-transformation.md
+- **AFK-0028** (AFK-SESSION-001, 2026-11-24T12:47:28+00:00, 10a-quality): Use the existing workspace as the shared boundary for pending rings, modal defaults, secondary buttons, safe WordPress messages and capture cleanup.
+  Reason: These are genuinely repeated behaviors. Repo-wide CSS components or a rewritten save manager would introduce more scope than the repeated code warrants.
+  Consequence / reversibility: Targeted local changes preserve native WordPress, source boundaries, visible timing and state. The prior browser stop instruction means new UI pixel evidence is deferred.
+  Owner review requested on return: yes. Evidence: docs/tickets/BAG-079-code-quality-review.md, commit:60125c4, commit:3b28cf1, commit:c57f569, commit:525f117
 
 - [x] 01-docs — Documentation (complete)
 - [x] 02-flow — Core flow (complete)
@@ -1330,9 +1338,9 @@ Provisional owner reviews: 04-decisions, 05-tickets, 09-visual-review, 10b-secur
 - [x] 07-build — Execute and validate tickets (complete_local)
 - [x] 08-performance — Performance investigation (complete)
 - [x] 09-visual-review — Frontend visual approval checkpoint (provisional)
-- [x] 10a-quality — Quality audit and fixes (complete)
-- [x] 10b-security-review — Security audit and manual review (provisional)
-- [x] 11-security-fixes — Approved security fixes (skipped)
+- [x] 10a-quality — Quality audit and fixes (complete_local)
+- [ ] 10b-security-review — Security audit and manual review (pending)
+- [ ] 11-security-fixes — Approved security fixes (pending)
 - [x] 12-handoff — Final local handoff (complete_local)
 
 This checklist records local work. Human approvals and unresolved external checks are preserved below; it does not authorize paid calls or deployment.
@@ -1342,7 +1350,7 @@ This checklist records local work. Human approvals and unresolved external check
   "schema_version": 3,
   "repo_root": "C:\\Users\\minat\\Work\\Bagged",
   "main_document": "docs/WORDPRESS_DEMO.md",
-  "updated_at": "2026-11-22T10:44:23+00:00",
+  "updated_at": "2026-11-24T12:51:05+00:00",
   "context": {
     "PROJECT_NAME": {
       "value": "Bagged is the reusable starter, repository and portfolio name. The public example is a generic fictional bakery with the plain text label Bakery and the sample logo unset.",
@@ -1832,6 +1840,38 @@ This checklist records local work. Human approvals and unresolved external check
           "docs/tickets/BAG-042-restaurant-page-patterns.md",
           "docs/tickets/BAG-043-optional-restaurant-starter-kit.md#resume-checkpoint"
         ]
+      },
+      {
+        "id": "AFK-0027",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-24T12:45:05+00:00",
+        "phase": "10a-quality",
+        "choice": "Continue the existing AFK session and make separate, ticket-prefixed local commits under the owner's instruction to execute the security and code quality workflow “in AFK MODE, stage and committing everything”.",
+        "rationale": "The current human message delegates recommended decisions and expressly authorizes local Git staging and commits. The existing AFK session is active. BAG-075–078 are distinct tested pending changes.",
+        "consequence": "Reconcile and commit the four visual tickets by their file-level plans, then execute the new quality and security tickets. Browser capture remains deferred after the owner's prior stop instruction. Local tests and recorded browser evidence remain available. No paid calls, scanner export, push or rollout are authorized by this request.",
+        "review_needed": true,
+        "evidence": [
+          "human:Bagged chat, 2026-11-24, current AFK quality and security request",
+          "docs/tickets/COMMIT_PLAN.md",
+          "docs/tickets/BAG-078-hero-film-menu-transformation.md"
+        ]
+      },
+      {
+        "id": "AFK-0028",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-24T12:47:28+00:00",
+        "phase": "10a-quality",
+        "choice": "Use the existing workspace as the shared boundary for pending rings, modal defaults, secondary buttons, safe WordPress messages and capture cleanup.",
+        "rationale": "These are genuinely repeated behaviors. Repo-wide CSS components or a rewritten save manager would introduce more scope than the repeated code warrants.",
+        "consequence": "Targeted local changes preserve native WordPress, source boundaries, visible timing and state. The prior browser stop instruction means new UI pixel evidence is deferred.",
+        "review_needed": true,
+        "evidence": [
+          "docs/tickets/BAG-079-code-quality-review.md",
+          "commit:60125c4",
+          "commit:3b28cf1",
+          "commit:c57f569",
+          "commit:525f117"
+        ]
       }
     ]
   },
@@ -1841,8 +1881,8 @@ This checklist records local work. Human approvals and unresolved external check
     "local_commits_approved": false,
     "approval_source": null
   },
-  "active_ticket": null,
-  "next_action": "BAG-042 through BAG-046 completed local acceptance. Continue with owner review of the local demo. Hosted and domain checks remain pending.",
+  "active_ticket": "BAG-079",
+  "next_action": "Commit the validated quality ticket, then open a separate security audit.",
   "phases": [
     {
       "id": "01-docs",
@@ -2427,25 +2467,33 @@ This checklist records local work. Human approvals and unresolved external check
       "id": "10a-quality",
       "name": "Quality audit and fixes",
       "gate": null,
-      "status": "complete",
+      "status": "complete_local",
       "prompt": {
-        "text": "Check the settled Bagged implementation for broken entry points, stale state, unhandled failures, unintended feature differences, performance regressions, and barriers to keyboard and narrow-screen use. Use the focused execute and validate evidence for BAG-009–018. Record the scoped fixes for layout overflow, selection, conflicting controls, browser storage and restored native admin, then verify the release and Docker behavior.",
-        "sha256": "16657fd4461c560bfe01fb566d27181c858d05c233e61121a591b15b8da036fe",
+        "text": "Execute Bagged’s local code quality, efficiency, and structure review for the settled restaurant-site builder. Bagged has a product landing, a static WordPress Bakery sample, and private WordPress Playground starters with native Elementor, preview and inspection, optional browser save and undo, an editing assistant, owner export and reviewed public-site migration. It is intended for one Google Cloud Run service with Cloudflare Registrar, DNS and Turnstile. Establish a clean baseline by committing verified BAG-075 through BAG-078 with their exact ticket hunks. Inventory runtime modules and visual patterns, trace normal and failure paths, identify repeated logic, repeated classes and designs, and write a dependency-ordered quality ticket with concrete file allocations before implementing. Prioritize direct consolidation of the same behavior and removal of dead rules or branches. Preserve the intended motion, responsive hierarchy, WordPress-native editing, save/undo and session semantics, request bounds, the static release boundary, and private operator logs. Keep technical errors out of the application UI and browser-console logging. Identify any change deliberately deferred to avoid a larger rewrite. Run focused checks, review the settled patch without edits, confirm and correct findings, then run local acceptance and commit by ticket. Respect the earlier instruction to stop opening the browser or file picker. Use existing browser evidence and local route, fixture and source checks. Use no paid calls, cloud deploy, push or external scanner uploads. Move on to a separate audit-only 10b security prompt after the quality ticket validates.",
+        "sha256": "556a50c34fb41e872ff902da04faa2ef4184fd795429d59568937b8b0d71e44c",
         "context_sources": [
-          "docs/validation/BAG-018.md",
-          "docs/validation/BAG-019.md",
-          "commit:8f6969c"
+          "README.md",
+          "docs/WORDPRESS_DEMO.md",
+          "docs/REDESIGN.md",
+          "docs/tickets/COMMIT_PLAN.md",
+          "docs/tickets/BAG-007-post-deployment-and-pre-sharing.md",
+          "human:current AFK audit request"
         ],
         "status": "afk",
         "approval": null,
         "afk_session": "AFK-SESSION-001"
       },
       "evidence": [
-        "commit:b5753ec",
-        "docs/validation/BAG-019.md",
-        "Verified local HTTP package and non-root image"
+        "docs/tickets/BAG-079-code-quality-review.md#local-evidence",
+        "release:d03e43fcc9dc9a72"
       ],
-      "blockers": [],
+      "blockers": [
+        {
+          "kind": "external",
+          "reason": "New in-app browser interaction checks were deferred at the owner's earlier instruction to stop opening the browser. The local verifier, native PHP round trip and focused tests passed.",
+          "reference": "docs/tickets/BAG-079-code-quality-review.md#local-evidence"
+        }
+      ],
       "approval": null,
       "decision": null,
       "reviews": [
@@ -2469,6 +2517,25 @@ This checklist records local work. Human approvals and unresolved external check
           },
           "prior_approval": null,
           "prior_decision": null
+        },
+        {
+          "reopened_at": "2026-11-24T12:45:04+00:00",
+          "reason": "The owner requested a current quality audit after BAG-059–078, with priority on duplicate code and reusable UI.",
+          "prior_status": "complete",
+          "prior_prompt": {
+            "text": "Check the settled Bagged implementation for broken entry points, stale state, unhandled failures, unintended feature differences, performance regressions, and barriers to keyboard and narrow-screen use. Use the focused execute and validate evidence for BAG-009–018. Record the scoped fixes for layout overflow, selection, conflicting controls, browser storage and restored native admin, then verify the release and Docker behavior.",
+            "sha256": "16657fd4461c560bfe01fb566d27181c858d05c233e61121a591b15b8da036fe",
+            "context_sources": [
+              "docs/validation/BAG-018.md",
+              "docs/validation/BAG-019.md",
+              "commit:8f6969c"
+            ],
+            "status": "afk",
+            "approval": null,
+            "afk_session": "AFK-SESSION-001"
+          },
+          "prior_approval": null,
+          "prior_decision": null
         }
       ]
     },
@@ -2476,27 +2543,15 @@ This checklist records local work. Human approvals and unresolved external check
       "id": "10b-security-review",
       "name": "Security audit and manual review",
       "gate": "security",
-      "status": "provisional",
-      "prompt": {
-        "text": "Review manifest publication, separation of public assets from native admin and archived personal data, exact Start origins and action, concurrency and provider failures, and bounded guest upload and IndexedDB storage. Audit final local code and use the existing synthetic provider. Record actual findings and select the smallest justified fixes or no further changes while preserving owner review. Treat real hosted behavior as outstanding.",
-        "sha256": "4d754ec1cc920c346f38ad9e344493f22264a736fc2d27dabbaadc546f56f713",
-        "context_sources": [
-          "docs/validation/BAG-019.md",
-          "tools/serve.mjs",
-          "playground/storage.mjs",
-          "tools/workspace.php"
-        ],
-        "status": "afk",
-        "approval": null,
-        "afk_session": "AFK-SESSION-001"
-      },
+      "status": "pending",
+      "prompt": null,
       "evidence": [
         "docs/validation/BAG-019.md",
         "commit:b5753ec"
       ],
       "blockers": [],
       "approval": null,
-      "decision": "no-fixes",
+      "decision": null,
       "reviews": [
         {
           "afk_review": {
@@ -2535,31 +2590,36 @@ This checklist records local work. Human approvals and unresolved external check
             "recorded_at": "2026-11-21T18:49:39+00:00"
           },
           "decision": "no-fixes"
+        },
+        {
+          "reopened_at": "2026-11-24T12:45:04+00:00",
+          "reason": "Paid-capable assistant, launch review, content export and outbound migration were added after the previous audit.",
+          "prior_status": "provisional",
+          "prior_prompt": {
+            "text": "Review manifest publication, separation of public assets from native admin and archived personal data, exact Start origins and action, concurrency and provider failures, and bounded guest upload and IndexedDB storage. Audit final local code and use the existing synthetic provider. Record actual findings and select the smallest justified fixes or no further changes while preserving owner review. Treat real hosted behavior as outstanding.",
+            "sha256": "4d754ec1cc920c346f38ad9e344493f22264a736fc2d27dabbaadc546f56f713",
+            "context_sources": [
+              "docs/validation/BAG-019.md",
+              "tools/serve.mjs",
+              "playground/storage.mjs",
+              "tools/workspace.php"
+            ],
+            "status": "afk",
+            "approval": null,
+            "afk_session": "AFK-SESSION-001"
+          },
+          "prior_approval": null,
+          "prior_decision": "no-fixes"
         }
       ],
-      "selected_findings": [],
-      "afk_review": {
-        "session_id": "AFK-SESSION-001",
-        "decision_id": "AFK-0020",
-        "recorded_at": "2026-11-21T18:49:39+00:00"
-      }
+      "selected_findings": []
     },
     {
       "id": "11-security-fixes",
       "name": "Approved security fixes",
       "gate": null,
-      "status": "skipped",
-      "prompt": {
-        "text": "Apply only security changes selected by the prior audit, then check the changed behavior. The previous result selected no additional fixes because the relevant protections were already in the settled release. Preserve the audit evidence, leave live checks pending, and record this phase as skipped.",
-        "sha256": "735cce6f5c22bfad70316c4b3d769b44e4986e1ab65439b89950ea323ffde1b1",
-        "context_sources": [
-          "docs/validation/BAG-019.md",
-          "Provisional 10b decision"
-        ],
-        "status": "afk",
-        "approval": null,
-        "afk_session": "AFK-SESSION-001"
-      },
+      "status": "pending",
+      "prompt": null,
       "evidence": [
         "docs/validation/BAG-019.md"
       ],
@@ -2578,6 +2638,24 @@ This checklist records local work. Human approvals and unresolved external check
               "docs/validation/BAG-007-security.md",
               "docs/validation/BAG-007-security.html",
               "docs/tickets/BAG-007-post-deployment-and-pre-sharing.md"
+            ],
+            "status": "afk",
+            "approval": null,
+            "afk_session": "AFK-SESSION-001"
+          },
+          "prior_approval": null,
+          "prior_decision": null
+        },
+        {
+          "reopened_at": "2026-11-24T12:45:05+00:00",
+          "reason": "The refreshed security review needs its own finding selection and evidence.",
+          "prior_status": "skipped",
+          "prior_prompt": {
+            "text": "Apply only security changes selected by the prior audit, then check the changed behavior. The previous result selected no additional fixes because the relevant protections were already in the settled release. Preserve the audit evidence, leave live checks pending, and record this phase as skipped.",
+            "sha256": "735cce6f5c22bfad70316c4b3d769b44e4986e1ab65439b89950ea323ffde1b1",
+            "context_sources": [
+              "docs/validation/BAG-019.md",
+              "Provisional 10b decision"
             ],
             "status": "afk",
             "approval": null,

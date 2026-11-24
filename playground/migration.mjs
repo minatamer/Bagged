@@ -1,3 +1,5 @@
+import { workspaceErrorMessage } from './workspace.mjs';
+
 const byId = id => document.getElementById(id);
 const colors = /^#[a-f\d]{3}(?:[a-f\d]{3})?$/i;
 const tags = new Set(['header', 'nav', 'main', 'footer', 'div', 'section', 'article', 'aside',
@@ -102,7 +104,8 @@ export function createSiteMigration({ access, revision, apply, preview }) {
   function progress(text, pending = false) {
     status.textContent = text;
     status.hidden = !text;
-    status.dataset.pending = String(pending);
+    if (pending) status.dataset.state = 'pending';
+    else delete status.dataset.state;
     cancel.hidden = !pending || writing;
     start.disabled = pending;
     close.disabled = writing;
@@ -243,7 +246,7 @@ export function createSiteMigration({ access, revision, apply, preview }) {
       if (review === current) {
         review = null;
         screen('entry');
-        progress(error.message || 'The import could not finish.');
+        progress(workspaceErrorMessage(error, 'The import could not finish.'));
       }
     } finally {
       writing = false;
