@@ -98,3 +98,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-074](BAG-074-elementor-section-gutters.md) | Align the Elementor storefront sections at every width | BAG-069 | [Locally verified](BAG-074-elementor-section-gutters.md#local-evidence) |
 | [BAG-075](BAG-075-woven-cafe-tablecloth.md) | Use woven café tablecloth for the shared background | BAG-066 | [Locally verified](BAG-075-woven-cafe-tablecloth.md#local-evidence) |
 | [BAG-076](BAG-076-landing-tablecloth-breeze.md) | Add a brief breeze to the landing cloth | BAG-075 | [Locally verified](BAG-076-landing-tablecloth-breeze.md#local-evidence) |
+| [BAG-077](BAG-077-hero-video-overlay.md) | Remove the hero video pause overlay | BAG-057 | [Locally verified](BAG-077-hero-video-overlay.md#local-evidence) |

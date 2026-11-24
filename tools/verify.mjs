@@ -171,6 +171,7 @@ for (const [key] of landingInputs) {
 }
 const film = '/landing/hero-film.mp4';
 assert.match(landingBody, /<video[^>]+id="hero-film"[^>]+muted playsinline loop/);
+assert.doesNotMatch(landingBody, /film-control/);
 const filmRange = await get(film, { headers: { Range: 'bytes=0-31' } });
 assert.equal(filmRange.status, 206);
 assert.equal(filmRange.headers.get('content-type'), 'video/mp4');

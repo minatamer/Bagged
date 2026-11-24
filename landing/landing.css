@@ -247,43 +247,6 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
   object-fit: cover;
 }
 
-.film-control {
-  position: absolute;
-  z-index: 1;
-  inset: auto clamp(7px, 1vw, 14px) clamp(7px, 1vw, 14px) auto;
-  display: grid;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  border: 1px solid #fff8eb99;
-  border-radius: 50%;
-  background: var(--blue);
-  color: #fff9eb;
-  box-shadow: 0 3px 12px #171e44a0;
-  cursor: pointer;
-  transition: background-color 150ms ease-out, transform 150ms ease-out;
-}
-
-.film-control:hover { background: var(--ink); }
-.film-control:active { transform: scale(.92); }
-.film-control:focus-visible { outline-color: var(--yellow); }
-
-.film-control span {
-  width: 13px;
-  height: 15px;
-  margin-inline-start: 2px;
-  background: currentColor;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-}
-
-.film-control[data-playing] span {
-  width: 12px;
-  margin-inline-start: 0;
-  border-inline: 4px solid currentColor;
-  background: transparent;
-  clip-path: none;
-}
-
 .footer {
   display: flex;
   min-height: 90px;
