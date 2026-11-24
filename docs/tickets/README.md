@@ -113,6 +113,7 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-089](BAG-089-shared-scrollbars.md) | Share a minimal scrollbar style | BAG-082 | [Locally verified](BAG-089-shared-scrollbars.md#local-evidence) |
 | [BAG-090](BAG-090-assistant-introduction-and-shortcuts.md) | Introduce Ask Bagged and simplify chat shortcuts | BAG-046, BAG-061, BAG-062 | [Locally verified](BAG-090-assistant-introduction-and-shortcuts.md#local-evidence) |
 | [BAG-091](BAG-091-faster-workspace-refresh.md) | Shorten saved workspace refresh | BAG-049, BAG-055 | [Locally verified](BAG-091-faster-workspace-refresh.md#local-evidence) |
+| [BAG-092](BAG-092-steady-startup-progress-animation.md) | Keep the startup progress animation moving | BAG-047, BAG-091 | [Locally verified](BAG-092-steady-startup-progress-animation.md#local-evidence) |
 | [BAG-093](BAG-093-editor-regression-matrix.md) | Automate the WordPress editor regression matrix | BAG-049, BAG-054, BAG-055, BAG-059 | [Automated matrix verified](BAG-093-editor-regression-matrix.md#follow-up-validation) |
 | [BAG-094](BAG-094-preserve-title-with-logo.md) | Keep the storefront name visible with a custom logo | BAG-093 | [Locally verified](BAG-094-preserve-title-with-logo.md#local-evidence) |
 | [BAG-095](BAG-095-autosave-retry.md) | Retry temporarily interrupted browser checkpoints | BAG-093, BAG-054 | [Locally verified](BAG-095-autosave-retry.md#local-evidence) |

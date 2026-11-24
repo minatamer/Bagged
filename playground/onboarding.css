@@ -33,25 +33,32 @@
   min-height: 1.75rem;
   margin-top: .65rem;
 }
-.launch-progress progress {
+.launch-progress-track {
+  position: relative;
   display: block;
-  appearance: none;
-  width: 100%;
   height: .48rem;
-  border: 0;
   border-radius: 999px;
   overflow: hidden;
   background: #ffffff36;
-  accent-color: var(--gold);
 }
-.launch-progress progress::-webkit-progress-bar { background: transparent; }
-.launch-progress progress[value]::-webkit-progress-value { border-radius: inherit; background: var(--gold); }
-.launch-progress progress[value]::-moz-progress-bar { border-radius: inherit; background: var(--gold); }
-.launch-progress progress:not([value]) {
-  background-image: linear-gradient(90deg, transparent, var(--gold), transparent);
-  background-repeat: no-repeat;
-  background-size: 43% 100%;
-  animation: waiting-track 1.35s ease-in-out infinite;
+.launch-progress-track::before, .launch-progress-track::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+.launch-progress-track::before {
+  border-radius: inherit;
+  background: var(--gold);
+  transform: scaleX(var(--setup-fraction, 0));
+  transform-origin: left;
+}
+.launch-progress progress[value] + .launch-progress-track::before {
+  transition: transform .22s ease-out;
+}
+.launch-progress-track::after {
+  background: linear-gradient(90deg, transparent 30%, #ffe5a7 50%, transparent 70%);
+  will-change: transform;
+  animation: waiting-track 1.4s linear infinite;
 }
 #progress-count {
   justify-self: start;
@@ -151,8 +158,8 @@
 }
 
 @keyframes waiting-track {
-  from { background-position: -75% center; }
-  to { background-position: 175% center; }
+  from { transform: translate3d(-70%, 0, 0); }
+  to { transform: translate3d(70%, 0, 0); }
 }
 
 .starter-options {

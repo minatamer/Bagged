@@ -151,6 +151,7 @@ function setStage(title, detail, options = {}) {
   byId('status').textContent = title;
   byId('status-detail').textContent = detail;
   progressRow.hidden = !pending;
+  progressRow.style.removeProperty('--setup-fraction');
   progressCount.hidden = true;
   startupScene.hidden = !pending;
   progress.removeAttribute('value');
@@ -500,6 +501,7 @@ async function mount(launch, configuration, savedCopy) {
       const completed = steps - remainingSetupSteps.length;
       progress.max = steps;
       progress.value = completed;
+      progressRow.style.setProperty('--setup-fraction', completed / steps);
       progress.setAttribute('aria-valuetext', `${completed} of ${steps} setup steps complete`);
       progressCount.textContent = `${completed} / ${steps} steps`;
       progressCount.hidden = false;

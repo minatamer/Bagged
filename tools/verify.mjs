@@ -217,6 +217,8 @@ assertFavicon(guideBody, '/demo/');
 assertSharedPresentation(guideBody, '/demo/');
 assert.match(guideBody, /WordPress/);
 assert.match(guideBody, /id="workspace-nav"/);
+assert.match(guideBody, /<progress id="progress" class="visually-hidden" aria-labelledby="status"><\/progress>/);
+assert.match(guideBody, /class="launch-progress-track" aria-hidden="true"/);
 assert.match(guideBody, /data-native="design"/);
 assert.match(guideBody, /id="preview-draft"/);
 assert.match(guideBody, /data-preview-mode="preview" aria-pressed="true"/);

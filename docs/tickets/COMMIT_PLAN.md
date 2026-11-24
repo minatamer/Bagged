@@ -129,6 +129,7 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | Ticket | Planned commit |
 | --- | --- |
 | [BAG-047](BAG-047-startup-progress-handoff.md) | `BAG-047 Refine WordPress startup progress`. Stage `playground/index.html`, `playground/guide.css`, `playground/onboarding.css`, `playground/guide.mjs`, the ticket, the ticket index, and this plan. |
+| [BAG-092](BAG-092-steady-startup-progress-animation.md) | `BAG-092 Keep the startup progress animation moving`. Stage the progress markup, decorative track, measured fill updates, release assertions, and ticket records. |
 
 ## Preview inspection
 
