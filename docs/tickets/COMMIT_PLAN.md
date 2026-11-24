@@ -141,6 +141,7 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | Ticket | Planned commit |
 | --- | --- |
 | [BAG-049](BAG-049-browser-session-recovery.md) | `BAG-049 Restore WordPress demo sessions for two hours`. Stage `playground/storage.mjs`, `playground/session-changes.mjs`, the recovery hunks in `playground/guide.mjs`, copy status in `playground/index.html` and `playground/guide.css`, module delivery in `tools/release-inputs.mjs` and `tools/serve.mjs`, the ticket and index, `docs/LOCAL_WORKFLOW.md`, `docs/REDESIGN.md`, and this plan. |
+| [BAG-094](BAG-094-preserve-title-with-logo.md) | `BAG-094 Keep the storefront name visible with a custom logo`. Stage `wp-content/themes/food-site/parts/site-brand.php`, the brand styles in `wp-content/themes/food-site/assets/bakery.css`, and the ticket entries. |
 
 ## Starter handoff from the landing
 

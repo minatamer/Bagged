@@ -79,16 +79,19 @@ p:last-child { margin-bottom: 0; }
   gap: .5rem 2rem;
 }
 .header-row { min-height: 5.2rem; padding-block: .5rem; }
+.site-brand { display: flex; align-items: center; gap: .65rem; min-inline-size: 0; max-inline-size: 100%; }
 .site-label, .custom-logo-link { display: inline-flex; align-items: center; min-height: 44px; }
 .site-label {
   gap: .55rem;
+  min-inline-size: 0;
   color: var(--ink);
   font: 720 clamp(1.65rem, 2.7vw, 2.55rem)/1 var(--serif);
   letter-spacing: -.07em;
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.custom-logo { width: auto; max-width: 14rem; max-height: 52px; }
+.custom-logo-link { flex: none; }
+.custom-logo { width: auto; height: auto; max-width: min(10rem, 25vw); max-height: 52px; object-fit: contain; }
 .site-mark {
   position: relative;
   display: inline-block;
