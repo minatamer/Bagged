@@ -112,6 +112,7 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-094](BAG-094-preserve-title-with-logo.md) | Keep the storefront name visible with a custom logo | BAG-093 | [Locally verified](BAG-094-preserve-title-with-logo.md#local-evidence) |
 | [BAG-095](BAG-095-autosave-retry.md) | Retry temporarily interrupted browser checkpoints | BAG-093, BAG-054 | [Locally verified](BAG-095-autosave-retry.md#local-evidence) |
 | [BAG-096](BAG-096-elementor-shortcut-loading.md) | Keep Elementor shortcuts loading until the editor is ready | BAG-093 | [Locally verified](BAG-096-elementor-shortcut-loading.md#local-evidence) |
+| [BAG-097](BAG-097-native-bakery-editor-ui.md) | Exercise the Bakery’s native WordPress controls | BAG-093 | [Live coverage and remaining cases](BAG-097-native-bakery-editor-ui.md#live-evidence) |
 | [BAG-098](BAG-098-inspect-block-editor-welcome.md) | Keep Inspect focus through block-editor onboarding | BAG-097 | [Locally verified](BAG-098-inspect-block-editor-welcome.md#local-evidence) |
 | [BAG-099](BAG-099-refresh-elementor-media-alt.md) | Refresh Elementor image text after a native Media edit | BAG-097 | [Locally verified](BAG-099-refresh-elementor-media-alt.md#local-evidence) |
 | [BAG-100](BAG-100-keyboard-elementor-image-picker.md) | Make the inspected Elementor image picker keyboard-operable | BAG-097, BAG-098 | [Locally verified](BAG-100-keyboard-elementor-image-picker.md#local-evidence) |
