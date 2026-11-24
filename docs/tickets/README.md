@@ -94,3 +94,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-071](BAG-071-migration-review-workspace.md) | Keep the migration decision in view | BAG-065 | [Locally verified](BAG-071-migration-review-workspace.md#local-evidence) |
 | [BAG-072](BAG-072-owner-handoff-hierarchy.md) | Clarify the handoff options | BAG-064 | [Locally verified](BAG-072-owner-handoff-hierarchy.md#local-evidence) |
 | [BAG-073](BAG-073-seasonal-campaign-hierarchy.md) | Give campaign drafts a clearer page lead | BAG-063 | [Locally verified](BAG-073-seasonal-campaign-hierarchy.md#local-evidence) |
+| [BAG-074](BAG-074-elementor-section-gutters.md) | Align the Elementor storefront sections at every width | BAG-069 | [Locally verified](BAG-074-elementor-section-gutters.md#local-evidence) |

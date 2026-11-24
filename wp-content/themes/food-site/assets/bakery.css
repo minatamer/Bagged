@@ -307,10 +307,15 @@ p:last-child { margin-bottom: 0; }
 }
 .not-found { min-height: 55svh; align-content: center; }
 
+.elementor :is(.bagged-section, .bagged-hero-copy, .bagged-card, .bagged-callout-copy).e-con {
+  display: flex;
+  flex-direction: column;
+}
 .elementor .bagged-section.e-con {
   width: min(100% - 2 * var(--gutter), var(--width));
   margin: 0 auto;
   padding: 0;
+  gap: 1.15rem;
   --gap: 1.15rem;
   --row-gap: 1.15rem;
   --column-gap: 1.15rem;
