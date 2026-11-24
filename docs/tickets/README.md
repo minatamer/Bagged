@@ -104,3 +104,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-080](BAG-080-security-review-refresh.md) | Refresh security and deployment risk review | BAG-079 | Audit documented |
 | [BAG-081](BAG-081-minimize-launch-review-data.md) | Limit AI launch reviews to published evidence | BAG-080 | [Locally verified](BAG-081-minimize-launch-review-data.md#local-evidence) |
 | [BAG-082](BAG-082-sitewide-synchronized-breeze.md) | Sync the text entrance and share the cloth breeze | BAG-076 | [Locally verified](BAG-082-sitewide-synchronized-breeze.md#local-evidence) |
+| [BAG-083](BAG-083-hero-film-typing-and-photo-drop.md) | Show typing and photo drag-and-drop in the hero film | BAG-078 | [Locally verified](BAG-083-hero-film-typing-and-photo-drop.md#local-evidence) |

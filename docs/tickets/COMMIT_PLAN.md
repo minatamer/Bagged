@@ -210,6 +210,7 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | [BAG-077](BAG-077-hero-video-overlay.md) | `BAG-077 Remove the hero video pause overlay`. Stage the film button removal in `landing/index.html`, `landing/landing.css`, and `landing/landing.mjs`, the release assertion in `tools/verify.mjs`, and the ticket records. |
 | [BAG-078](BAG-078-hero-film-menu-transformation.md) | `BAG-078 Show a complete menu edit in the hero film`. Stage the renderer and five new capture and photo inputs, the revised MP4, the film-description hunk in `landing/index.html`, and the ticket records. |
 | [BAG-082](BAG-082-sitewide-synchronized-breeze.md) | `BAG-082 Synchronize and share the cloth breeze`. Stage the shared theme stylesheet and storefront wiring, both product entry pages and the landing copy timing, packaging and release checks, and the ticket records. |
+| [BAG-083](BAG-083-hero-film-typing-and-photo-drop.md) | `BAG-083 Animate typing and photo upload in the hero film`. Stage the renderer, regenerated MP4, film-description hunk in `landing/index.html`, and the ticket records. |
 
 ## Quality and security refresh
 

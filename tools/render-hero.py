@@ -18,6 +18,7 @@ GOLD = "#ffd16b"
 INK = "#172443"
 PANEL_TOP = 244
 PANEL_HEIGHT = 604
+EMPTY_FIELD_FRAMES = 3
 
 
 def ease(value):
@@ -116,6 +117,10 @@ def click_marker(canvas, start, end, time):
     if 0 <= ring <= 1:
         radius = round(14 + 24 * ring)
         draw.ellipse((x - radius, y - radius, x + radius, y + radius), outline=GOLD, width=4)
+    draw_pointer(draw, x, y)
+
+
+def draw_pointer(draw, x, y):
     cursor = [(x, y), (x + 8, y + 31), (x + 15, y + 22), (x + 24, y + 27), (x + 27, y + 22), (x + 18, y + 17), (x + 28, y + 15)]
     draw.polygon(cursor, fill=PAPER, outline=INK, width=2)
 
@@ -201,26 +206,93 @@ def rolling_text(canvas, box, before, after, face, colors, progress, centered=Fa
     canvas.paste(tile, (x, y))
 
 
+def typed_value(before, after, elapsed):
+    remaining = len(before) - max(0, elapsed)
+    if remaining > 0:
+        return before[:remaining]
+    return after[:max(0, -remaining - EMPTY_FIELD_FRAMES + 1)]
+
+
+def editor_text(canvas, position, width, face, value, focused):
+    x, y = position
+    draw = ImageDraw.Draw(canvas)
+    draw.rectangle((x - 3, y - 14, x + width, y + 17), fill="white")
+    draw.text((x, y), value, font=face, fill="#24262b", anchor="lm")
+    if focused:
+        caret = x + round(draw.textlength(value, font=face)) + 2
+        draw.line((caret, y - 12, caret, y + 12), fill="#2271b1", width=2)
+
+
+def media_upload(canvas, frame):
+    draw = ImageDraw.Draw(canvas)
+    draw.rounded_rectangle((59, 340, 397, 815), 12, fill="#f6f7f7", outline="#a7aaad", width=2)
+    draw.text((80, 365), "Insert Media", font=font("inter", 27, 650), fill="#1d2327")
+    draw.text((372, 380), "×", anchor="mm", font=font("inter", 25, 500), fill="#50575e")
+    draw.line((79, 456, 377, 456), fill="#c3c4c7", width=2)
+    dropped = frame >= 45
+    tab_left, tab_right = (214, 376) if dropped else (80, 213)
+    draw.rectangle((tab_left, 410, tab_right, 455), fill="white", outline="#c3c4c7", width=2)
+    for x, label in ((146, "Upload Files"), (295, "Media Library")):
+        draw.text((x, 433), label, anchor="mm", font=font("inter", 18, 600), fill="#1d2327")
+
+    if dropped:
+        menu_image(canvas, (118, 490), (220, 161), 1)
+        draw.rounded_rectangle((115, 487, 340, 653), 11, outline="#2271b1", width=4)
+        draw.rounded_rectangle((244, 485, 339, 518), 5, fill="#2271b1")
+        draw.text((291, 501), "Selected", anchor="mm", font=font("inter", 14, 680), fill="white")
+        draw.rounded_rectangle((260, 717, 370, 771), 5, fill="#2271b1")
+        draw.text((315, 744), "Select", anchor="mm", font=font("inter", 22, 620), fill="white")
+        click_marker(canvas, (218, 580), (315, 745), .38 + (frame - 49) * .085)
+        return
+
+    drag = ease((frame - 36) / 9)
+    draw.rounded_rectangle((80, 484, 376, 707), 7, fill="#edf5fc" if drag > .55 else "white")
+    for x in range(92, 366, 16):
+        for y in (484, 707):
+            draw.line((x, y, x + 8, y), fill="#2271b1", width=2)
+    for y in range(495, 696, 16):
+        for x in (80, 376):
+            draw.line((x, y, x, y + 8), fill="#2271b1", width=2)
+    draw.text((228, 663), "Drop files to upload", anchor="mm", font=font("inter", 23, 620), fill="#1d2327")
+    x, y = round(272 - 103 * drag), round(458 + 117 * drag)
+    draw.rounded_rectangle((x - 4, y - 4, x + 112, y + 76), 8, fill="white", outline="#2271b1", width=3)
+    menu_image(canvas, (x, y), (108, 72), 1)
+    draw_pointer(draw, x + 53, y + 35)
+
+
 def menu_edit(time):
     canvas = title_plate("ELEMENTOR  /  MENU", "Edit a menu item.", "Name, photo & price")
     editor = (50, PANEL_TOP, 356, PANEL_HEIGHT)
-    title_change = ease((time - .58) / .23)
-    photo_change = ease((time - 1.30) / .30)
-    price_change = ease((time - 2.09) / .24)
+    frame = round(time * FPS)
+    old_title, new_title = "Bread", "Country Sourdough"
+    old_price, new_price = "US$5.00", "US$9.50"
+    title_focus, price_focus = 4, 58
+    title_done = title_focus + len(old_title + new_title) + EMPTY_FIELD_FRAMES - 1
+    price_done = price_focus + len(old_price + new_price) + EMPTY_FIELD_FRAMES - 1
+    title_change = ease((frame - title_done) / 6)
+    photo_change = ease((frame - 49) / 8)
+    price_change = ease((frame - price_done) / 7)
 
-    if time < .98:
-        name = "menu-title-sourdough" if time >= .58 else "menu-title-bread"
-        panel(canvas, name, (0, 0, 280, 475), editor)
-        click_marker(canvas, (305, 633), (131, 571), time - .18)
-    elif time < 1.74:
+    if frame < 31:
+        panel(canvas, "menu-title-bread", (0, 0, 280, 475), editor)
+        editor_text(canvas, (83, 580), 271, font("inter", 20, 440),
+                    typed_value(old_title, new_title, frame - title_focus), frame >= title_focus)
+        if frame < 8:
+            click_marker(canvas, (305, 628), (350, 580), time + .25)
+    elif frame < 55:
         panel(canvas, "photo-before", (266, 0, 546, 475), editor)
-        menu_image(canvas, (75, 563), (305, 130), photo_change)
-        click_marker(canvas, (305, 741), (201, 620), time - .92)
+        menu_image(canvas, (75, 563), (305, 130), int(frame > 50))
+        ImageDraw.Draw(canvas).rectangle((70, 698, 385, 847), fill="white")
+        if 35 <= frame <= 50:
+            media_upload(canvas, frame)
+        elif frame < 35:
+            click_marker(canvas, (350, 580), (204, 615), .28 + (frame - 31) / FPS)
     else:
-        name = "menu-price-sourdough" if time >= 2.09 else "menu-price-bread"
-        panel(canvas, name, (0, 0, 280, 475), editor)
-        if time < 2.42:
-            click_marker(canvas, (301, 782), (132, 713), time - 1.71)
+        panel(canvas, "menu-price-bread", (0, 0, 280, 475), editor)
+        editor_text(canvas, (89, 718), 222, font("fraunces", 25, 440),
+                    typed_value(old_price, new_price, frame - price_focus), price_focus <= frame < 81)
+        if frame < 63:
+            click_marker(canvas, (301, 782), (310, 717), .28 + (frame - 55) / FPS)
 
     preview = (429, PANEL_TOP, 719, PANEL_HEIGHT)
     panel_chrome(canvas, preview)
@@ -229,10 +301,10 @@ def menu_edit(time):
     draw.rounded_rectangle((429, PANEL_TOP, 1148, PANEL_TOP + PANEL_HEIGHT - 1), radius=16, fill=cream)
     draw.text((459, 274), "THE BAKERY MENU", fill=INK, font=font("inter", 22, 760))
     draw.line((459, 309, 1118, 309), fill="#decc9b", width=2)
-    rolling_text(canvas, (459, 323, 486, 55), "Bread", "Country Sourdough",
+    rolling_text(canvas, (459, 323, 486, 55), old_title, new_title,
                  font("inter", 47, 800), (INK, cream), title_change)
     draw.rounded_rectangle((963, 322, 1118, 379), radius=11, fill=price_fill)
-    rolling_text(canvas, (972, 329, 138, 43), "US$5.00", "US$9.50",
+    rolling_text(canvas, (972, 329, 138, 43), old_price, new_price,
                  font("inter", 29, 790), (INK, price_fill), price_change, centered=True)
     menu_image(canvas, (459, 402), (659, 414), photo_change)
     return canvas
