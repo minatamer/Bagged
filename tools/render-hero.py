@@ -16,6 +16,8 @@ BLUE = "#263dad"
 PAPER = "#fff6e4"
 GOLD = "#ffd16b"
 INK = "#172443"
+PANEL_TOP = 244
+PANEL_HEIGHT = 604
 
 
 def ease(value):
@@ -72,10 +74,15 @@ def panel(canvas, name, crop, rectangle, center=(.5, .5), travel=0):
     x, y, width, height = rectangle
     x += travel
     picture, mask = framed_image(name, crop, (width, height), center)
+    panel_chrome(canvas, (x, y, width, height))
+    canvas.paste(picture, (x, y), mask)
+
+
+def panel_chrome(canvas, rectangle):
+    x, y, width, height = rectangle
     draw = ImageDraw.Draw(canvas)
     draw.rounded_rectangle((x + 5, y + 7, x + width + 5, y + height + 7), 17, fill="#1d318d")
     draw.rounded_rectangle((x - 2, y - 2, x + width + 1, y + height + 1), 17, fill="#f1ddae")
-    canvas.paste(picture, (x, y), mask)
 
 
 @cache
@@ -89,15 +96,15 @@ def bakery_backdrop(drift):
     return plate
 
 
-def preview_wipe(canvas, before, after, crop, rectangle, center, progress):
-    panel(canvas, before, crop, rectangle, center)
+def preview_transition(canvas, before, after, crop, rectangle, center, progress):
     x, y, width, height = rectangle
-    amount = round(width * ease(progress))
-    if not amount:
+    if progress <= 0 or progress >= 1:
+        panel(canvas, after if progress >= 1 else before, crop, rectangle, center)
         return
-    shown, mask = framed_image(after, crop, (width, height), center)
-    box = (0, 0, amount, height)
-    canvas.paste(shown.crop(box), (x, y), mask.crop(box))
+    previous, mask = framed_image(before, crop, (width, height), center)
+    updated, _ = framed_image(after, crop, (width, height), center)
+    panel_chrome(canvas, rectangle)
+    canvas.paste(Image.blend(previous, updated, ease(progress)), (x, y), mask)
 
 
 def click_marker(canvas, start, end, time):
@@ -125,11 +132,11 @@ def layout(time):
     state = "design-editorial" if changed else "design-counter"
     canvas = title_plate("STOREFRONT DESIGN", "Pick a layout.", "Counter to Editorial")
     drift = round(29 * (1 - ease(time / .26)))
-    panel(canvas, state, (269, 60, 563, 547), (50, 244, 356, 568), (.5, .21), -drift // 2)
-    preview = (430 + drift, 244, 718, 568)
-    preview_wipe(canvas, "design-counter", "design-editorial", (566, 0, 1389, 760), preview, (.5, .18), (time - .61) / .24)
+    panel(canvas, state, (268, 0, 560, 510), (50, PANEL_TOP, 356, PANEL_HEIGHT), (.5, 0), -drift // 2)
+    preview = (430 + drift, PANEL_TOP, 718, PANEL_HEIGHT)
+    preview_transition(canvas, "design-counter", "design-editorial", (566, 0, 1389, 760), preview, (.5, 0), (time - .61) / .17)
     if time < .95:
-        click_marker(canvas, (295, 654), (107, 608), time - .23)
+        click_marker(canvas, (295, 742), (83, 686), time - .23)
     return canvas
 
 
@@ -138,44 +145,100 @@ def style(time):
     subline = "Ink & butter" if time < 1.03 else "Modern sans"
     canvas = title_plate("STOREFRONT DESIGN", "Set the tone.", subline)
     drift = round(24 * (1 - ease(time / .20)))
-    panel(canvas, state, (566, 0, 1389, 735), (443, 244, 705, 568), (.5, .16), drift)
-    panel(canvas, state, (271, 482, 563, 735), (49, 361, 371, 322), (.5, .24), -drift // 2)
-    click_marker(canvas, (318, 650), (123, 452) if time < .76 else (165, 550), time if time < .76 else time - .68)
+    panel(canvas, state, (566, 0, 1389, 735), (443, PANEL_TOP, 705, PANEL_HEIGHT), (.5, 0), drift)
+    panel(canvas, state, (271, 482, 563, 735), (49, 342, 371, 322), (.5, .24), -drift // 2)
+    click_marker(canvas, (318, 630), (123, 433) if time < .76 else (165, 531), time if time < .76 else time - .68)
     return canvas
 
 
 def image_swap(time):
     canvas = title_plate("ELEMENTOR  /  HOME", "Swap the photo.", "Pear & almond pastry")
     if .41 <= time < 1.06:
-        panel(canvas, "photo-picker", (452, 28, 1370, 720), (50, 244, 1098, 568), (.49, .18))
-        click_marker(canvas, (655, 572), (531, 433), time - .43)
+        panel(canvas, "photo-picker", (452, 28, 1370, 720), (50, PANEL_TOP, 1098, PANEL_HEIGHT), (.49, 0))
+        click_marker(canvas, (655, 572), (531, 448), time - .43)
     else:
         switched = time >= 1.06
         editor = "photo-after" if switched else "photo-before"
-        panel(canvas, editor, (269, 48, 527, 469), (50, 244, 345, 568), (.5, .18))
+        panel(canvas, editor, (266, 0, 546, 475), (50, PANEL_TOP, 356, PANEL_HEIGHT), (.5, 0))
         result = "storefront-final" if switched else "photo-before"
         crop = (333, 371, 1329, 838) if switched else (557, 394, 1137, 792)
         drift = round(30 * (1 - ease((time - 1.06) / .3))) if switched else 0
-        panel(canvas, result, crop, (417, 244, 731, 568), (.55, .42), drift)
+        panel(canvas, result, crop, (429, PANEL_TOP, 719, PANEL_HEIGHT), (.55, .42), drift)
     return canvas
 
 
-def price(time):
-    edited = time >= .67
-    revealed = time >= 1.23
-    subline = "Country Sourdough  ·  US$8.50" if not edited else "Country Sourdough  ·  US$9.50"
-    canvas = title_plate("ELEMENTOR  /  MENU", "Update a price.", subline)
-    editor = "price-after" if edited else "price-before"
-    panel(canvas, editor, (267, 5, 526, 407), (50, 245, 355, 563), (.5, .18))
-    viewport = (747, 411, 1351, 896) if revealed else (301, 437, 758, 793)
-    shift = round(42 * (1 - ease((time - 1.23) / .28))) if revealed else 0
-    panel(canvas, "menu-result", viewport, (429, 245, 719, 563), (.56, .33), shift)
-    if time < 1.01:
-        click_marker(canvas, (325, 553), (115, 507), time - .28)
+@cache
+def menu_photo(sourdough, size):
+    if sourdough:
+        with Image.open(LANDING.parent / "fixtures" / "media" / "country-sourdough.jpg") as source:
+            image = source.convert("RGB")
+    else:
+        image = photo("plain-bread")
+    return ImageOps.fit(image, size, Image.Resampling.LANCZOS, centering=(.5, .68))
+
+
+def menu_image(canvas, position, size, progress):
+    picture = menu_photo(False, size).copy()
+    width, height = size
+    reveal = round(width * progress)
+    if reveal:
+        picture.paste(menu_photo(True, size).crop((0, 0, reveal, height)))
+    mask = Image.new("L", size)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, width - 1, height - 1), 10, fill=255)
+    canvas.paste(picture, position, mask)
+
+
+def rolling_text(canvas, box, before, after, face, colors, progress, centered=False):
+    x, y, width, height = box
+    foreground, background = colors
+    tile = Image.new("RGB", (width, height), background)
+    draw = ImageDraw.Draw(tile)
+    left = width // 2 if centered else 0
+    anchor = "mm" if centered else "lm"
+    offset = round(height * progress)
+    for index, label in enumerate((before, after)):
+        draw.text((left, height // 2 + index * height - offset), label, fill=foreground, font=face, anchor=anchor)
+    canvas.paste(tile, (x, y))
+
+
+def menu_edit(time):
+    canvas = title_plate("ELEMENTOR  /  MENU", "Edit a menu item.", "Name, photo & price")
+    editor = (50, PANEL_TOP, 356, PANEL_HEIGHT)
+    title_change = ease((time - .58) / .23)
+    photo_change = ease((time - 1.30) / .30)
+    price_change = ease((time - 2.09) / .24)
+
+    if time < .98:
+        name = "menu-title-sourdough" if time >= .58 else "menu-title-bread"
+        panel(canvas, name, (0, 0, 280, 475), editor)
+        click_marker(canvas, (305, 633), (131, 571), time - .18)
+    elif time < 1.74:
+        panel(canvas, "photo-before", (266, 0, 546, 475), editor)
+        menu_image(canvas, (75, 563), (305, 130), photo_change)
+        click_marker(canvas, (305, 741), (201, 620), time - .92)
+    else:
+        name = "menu-price-sourdough" if time >= 2.09 else "menu-price-bread"
+        panel(canvas, name, (0, 0, 280, 475), editor)
+        if time < 2.42:
+            click_marker(canvas, (301, 782), (132, 713), time - 1.71)
+
+    preview = (429, PANEL_TOP, 719, PANEL_HEIGHT)
+    panel_chrome(canvas, preview)
+    cream, price_fill = "#fbf0d1", "#f3dfaa"
+    draw = ImageDraw.Draw(canvas)
+    draw.rounded_rectangle((429, PANEL_TOP, 1148, PANEL_TOP + PANEL_HEIGHT - 1), radius=16, fill=cream)
+    draw.text((459, 274), "THE BAKERY MENU", fill=INK, font=font("inter", 22, 760))
+    draw.line((459, 309, 1118, 309), fill="#decc9b", width=2)
+    rolling_text(canvas, (459, 323, 486, 55), "Bread", "Country Sourdough",
+                 font("inter", 47, 800), (INK, cream), title_change)
+    draw.rounded_rectangle((963, 322, 1118, 379), radius=11, fill=price_fill)
+    rolling_text(canvas, (972, 329, 138, 43), "US$5.00", "US$9.50",
+                 font("inter", 29, 790), (INK, price_fill), price_change, centered=True)
+    menu_image(canvas, (459, 402), (659, 414), photo_change)
     return canvas
 
 
-SCENES = ((0, cover), (36, layout), (91, style), (144, image_swap), (207, price), (278, cover))
+SCENES = ((0, cover), (36, layout), (91, style), (144, image_swap), (199, menu_edit), (292, cover))
 
 
 def frame_at(frame):

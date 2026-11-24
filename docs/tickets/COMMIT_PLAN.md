@@ -208,6 +208,7 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | [BAG-075](BAG-075-woven-cafe-tablecloth.md) | `BAG-075 Use woven café tablecloth for the shared background`. Stage the cloth image and shared stylesheet, the fabric spacing and position hunks in `landing/landing.css`, the workspace and chat tint in `playground/guide.css` and `playground/assistant.css`, the entry in `tools/release-inputs.mjs`, and the ticket records. |
 | [BAG-076](BAG-076-landing-tablecloth-breeze.md) | `BAG-076 Animate a brief breeze across the landing cloth`. Stage the hero background animation in `landing/landing.css` and the ticket records. |
 | [BAG-077](BAG-077-hero-video-overlay.md) | `BAG-077 Remove the hero video pause overlay`. Stage the film button removal in `landing/index.html`, `landing/landing.css`, and `landing/landing.mjs`, the release assertion in `tools/verify.mjs`, and the ticket records. |
+| [BAG-078](BAG-078-hero-film-menu-transformation.md) | `BAG-078 Show a complete menu edit in the hero film`. Stage the renderer and five new capture and photo inputs, the revised MP4, the film-description hunk in `landing/index.html`, and the ticket records. |
 
 ## Migration review corrections
 

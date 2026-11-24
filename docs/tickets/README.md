@@ -99,3 +99,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-075](BAG-075-woven-cafe-tablecloth.md) | Use woven café tablecloth for the shared background | BAG-066 | [Locally verified](BAG-075-woven-cafe-tablecloth.md#local-evidence) |
 | [BAG-076](BAG-076-landing-tablecloth-breeze.md) | Add a brief breeze to the landing cloth | BAG-075 | [Locally verified](BAG-076-landing-tablecloth-breeze.md#local-evidence) |
 | [BAG-077](BAG-077-hero-video-overlay.md) | Remove the hero video pause overlay | BAG-057 | [Locally verified](BAG-077-hero-video-overlay.md#local-evidence) |
+| [BAG-078](BAG-078-hero-film-menu-transformation.md) | Refine hero film framing and show a complete menu edit | BAG-057, BAG-077 | [Locally verified](BAG-078-hero-film-menu-transformation.md#capture-and-local-evidence) |
