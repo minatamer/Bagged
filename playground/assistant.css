@@ -22,7 +22,7 @@
 .assistant-mark { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; color: #ffcf68; }
 .assistant-mark svg { width: 1.5rem; height: 1.5rem; }
 .assistant-launcher:hover .assistant-mark { animation: assistant-twinkle .5s ease both; }
-body:has(.workspace-tour[open]) .assistant-launcher,
+body:has(.workspace-tour[open]:not([data-tour-view="assistant"])) .assistant-launcher,
 body:has(.workspace[data-navigation="open"]) .assistant-launcher { visibility: hidden; }
 body:has(.assistant-panel[open]) .assistant-launcher { opacity: 0; scale: .74; pointer-events: none; }
 
@@ -83,7 +83,7 @@ body:has(.save-toast[data-kind]) .assistant-panel[open] { --dock-toast: var(--as
 }
 .assistant-header h2 { color: inherit; font: 650 1.37rem/1.05 var(--display); letter-spacing: -.055em; }
 .assistant-header h2:focus { outline: none; }
-.assistant-avatar { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border: 1px solid #ffdd95; border-radius: .56rem; background: #1b2e94; box-shadow: 2px 2px 0 #15236b; }
+.assistant-avatar { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border: 1px solid #ffdd95; border-radius: .56rem; background: var(--blue); }
 .assistant-avatar .assistant-mark { width: auto; height: auto; }
 .assistant-avatar svg { width: 1.3rem; height: 1.3rem; }
 .assistant-icon-button {
@@ -129,9 +129,10 @@ body:has(.save-toast[data-kind]) .assistant-panel[open] { --dock-toast: var(--as
   cursor: pointer;
   transition: background-color .18s, transform .18s;
 }
-.assistant-starters button { display: flex; justify-content: space-between; align-items: center; gap: .5rem; text-align: left; }
-.assistant-starters button > span { font-size: 1rem; }
+.assistant-starters button { text-align: left; }
+.assistant-starters button:first-child { background: var(--light-blue); }
 .assistant-starters button:hover, .assistant-card button:hover, .assistant-action:hover { background: #e9edff; transform: translateY(-1px); }
+.assistant-availability { margin-top: .45rem; color: var(--muted); font-size: .72rem; }
 .assistant-history { display: grid; gap: .55rem; }
 .assistant-launch-report {
   display: grid;
@@ -163,6 +164,8 @@ body:has(.save-toast[data-kind]) .assistant-panel[open] { --dock-toast: var(--as
 .assistant-message[data-speaker="visitor"] { justify-self: end; max-width: 89%; border-color: #c4ccf0; background: #e7ebfb; border-radius: .75rem .75rem .16rem .75rem; animation-name: assistant-outgoing; }
 .assistant-message[data-kind="error"] { border-left: 3px solid #af542d; background: #fff6e9; }
 .assistant-message[data-kind="receipt"] { border-left: 3px solid #4f7656; background: #f5f8ef; }
+.assistant-capabilities { margin: .42rem 0; padding-inline-start: 1.15rem; }
+.assistant-capabilities li + li { margin-top: .25rem; }
 .assistant-review { display: grid; gap: .55rem; min-width: 0; }
 .assistant-check-list > summary { cursor: pointer; color: var(--blue); padding: .42rem 0; font-size: .82rem; font-weight: 760; }
 .assistant-check-list .assistant-card p { color: var(--muted); font-size: .77rem; }
@@ -223,6 +226,13 @@ body:has(.save-toast[data-kind]) .assistant-panel[open] { --dock-toast: var(--as
 .assistant-dots i:nth-child(2) { animation-delay: 120ms; }
 .assistant-dots i:nth-child(3) { animation-delay: 240ms; }
 .assistant-footer { padding: .43rem .58rem .5rem; border-top: 1px solid #d8d7e4; }
+.assistant-followups {
+  display: flex; flex-wrap: wrap; gap: .3rem; margin: .08rem .05rem .38rem;
+  animation: assistant-row .22s ease both;
+}
+.assistant-followups .assistant-action {
+  min-height: 36px; padding: .2rem .52rem; border-radius: 999px; font-size: .71rem;
+}
 .assistant-form {
   display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: end; gap: .4rem;
   padding: .32rem; border: 1px solid #a9b5e2; border-radius: .72rem; background: #fffdf8;
@@ -233,7 +243,6 @@ body:has(.save-toast[data-kind]) .assistant-panel[open] { --dock-toast: var(--as
 .assistant-form button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #172443; border-radius: .53rem; background: #ffcf68; color: #172443; cursor: pointer; }
 .assistant-form button:hover { background: #ffdf9a; }
 .assistant-form button:disabled { opacity: .45; cursor: default; }
-.assistant-note { margin: .27rem .1rem 0; color: var(--muted); font-size: .66rem; line-height: 1.35; }
 .assistant-panel [hidden] { display: none; }
 
 @keyframes assistant-launch { from { opacity: 0; transform: translateY(15px) scale(.92); } }

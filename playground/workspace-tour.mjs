@@ -15,12 +15,15 @@ const scratchElementorStep = { panel: 'navigation', target: '[data-native="pages
   title: 'Build a page in Elementor',
   detail: 'In Add a page, close Choose a pattern, then choose Edit with Elementor. In the left panel, select Heading under Basic and replace its Title under Content. Open Save Options and choose Save Draft. In Preview my site, choose the page under Draft pages.' };
 
+const assistantStep = { panel: 'assistant', target: '#assistant-launcher', title: 'Meet your AI assistant',
+  detail: 'Ask Bagged to help with anything from menu prices to a storefront redesign. It can prepare edits for you to review, point you to the right WordPress control, or check what needs attention before launch.' };
+
 const saveStep = { panel: 'navigation', target: '#save-copy', title: 'Keep your work',
   detail: 'Save to this browser keeps your WordPress pages, design and photos. You can resume this copy later.' };
 
 const stepsByStarter = {
   bakery: [
-    switcherStep, pageStep, bakeryElementorStep, designStep, saveStep,
+    switcherStep, pageStep, bakeryElementorStep, designStep, assistantStep, saveStep,
   ],
   scratch: [
     switcherStep,
@@ -29,7 +32,7 @@ const stepsByStarter = {
     pageStep, scratchElementorStep,
     { panel: 'navigation', target: '[data-native="reading"]', title: 'Set your homepage',
       detail: 'Publish your Home page, then select it in Reading. Use Menus to add pages to the site navigation.' },
-    designStep, saveStep,
+    designStep, assistantStep, saveStep,
   ],
 };
 
@@ -217,11 +220,11 @@ export function createWorkspaceTour({ onPanel } = {}) {
 
     index = stepIndex;
     const step = steps[index];
+    dialog.dataset.tourView = step.panel === 'assistant' ? 'assistant' : 'step';
     if (step.panel) onPanel?.(step.panel);
     const primary = document.querySelector(step.target);
     const target = primary?.getClientRects().length ? primary : step.fallback && document.querySelector(step.fallback);
     anchor = target?.getClientRects().length ? target : null;
-    dialog.dataset.tourView = 'step';
     count.hidden = back.hidden = false;
     count.textContent = 'Step ' + (index + 1) + ' of ' + steps.length;
     find('#workspace-tour-title').textContent = step.title;

@@ -199,6 +199,7 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 
 | Ticket | Planned commit |
 | --- | --- |
+| [BAG-090](BAG-090-assistant-introduction-and-shortcuts.md) | `BAG-090 Introduce Ask Bagged and simplify chat shortcuts`. Stage the chat and tour wiring, styles and markup, workspace verification, and ticket records. |
 | [BAG-059](BAG-059-wordpress-editing-assistant.md) | `BAG-059 Add a reviewed WordPress editing assistant`. Stage `playground/assistant.css`, `playground/assistant.mjs`, assistant hunks in `playground/index.html` and `playground/guide.mjs`, `tools/workspace-assistant.php`, assistant bridge and packaging/server hunks, `tools/assistant*.mjs`, provider configuration, validation, workflow and BAG-059 ticket records. |
 | [BAG-060](BAG-060-wordpress-follow-up-ideas.md) | `BAG-060 Document WordPress portfolio follow-ups`. Stage its planning document and its shared ticket records. |
 

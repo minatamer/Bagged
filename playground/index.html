@@ -323,6 +323,7 @@
       <div id="assistant-welcome" class="assistant-welcome">
         <h3>What are we changing?</h3>
         <div id="assistant-starters" class="assistant-starters"></div>
+        <p id="assistant-availability" class="assistant-availability" hidden></p>
       </div>
       <div id="assistant-history" class="assistant-history" role="log" aria-live="polite"></div>
     </div>
@@ -333,6 +334,7 @@
         <p id="assistant-pending-text" role="status"></p>
         <button id="assistant-stop" type="button">Stop</button>
       </div>
+      <div id="assistant-followups" class="assistant-followups" role="group" aria-label="Suggested prompts" hidden></div>
       <form id="assistant-form" class="assistant-form">
         <label class="visually-hidden" for="assistant-input">Message Bagged</label>
         <textarea id="assistant-input" placeholder="Message Bagged…" rows="1" maxlength="1800"></textarea>
@@ -340,7 +342,6 @@
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
         </button>
       </form>
-      <p id="assistant-provider-note" class="assistant-note"></p>
     </footer>
   </dialog>
   <script type="module" src="/demo/guide.mjs"></script>

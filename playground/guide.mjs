@@ -62,7 +62,7 @@ let resetting = false;
 let checkingStorage = true;
 let lastChoice;
 let saveToastTimer;
-const tour = createWorkspaceTour({ onPanel: () => setNavigation(true) });
+const tour = createWorkspaceTour({ onPanel: panel => setNavigation(panel === 'navigation') });
 const viewKey = 'bagged-workspace-view';
 const assistant = createEditingAssistant({
   context: () => active?.client && !workspace.hidden ? {
@@ -668,7 +668,10 @@ cancelButton.addEventListener('click', () => {
   welcome(true, 'Setup canceled. Both starting points are ready.', lastChoice);
 });
 byId('replay-tour').addEventListener('click', () => {
-  if (active?.content && !active.busy) tour.replay(active.starter);
+  if (active?.content && !active.busy) {
+    assistant.close();
+    tour.replay(active.starter);
+  }
 });
 function markNativeScreen(key = '') {
   for (const button of nativeButtons) {

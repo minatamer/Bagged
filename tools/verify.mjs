@@ -221,6 +221,8 @@ assert.match(guideBody, /data-native="design"/);
 assert.match(guideBody, /id="preview-draft"/);
 assert.match(guideBody, /data-preview-mode="preview" aria-pressed="true"/);
 assert.match(guideBody, /data-preview-mode="inspect" aria-pressed="false"/);
+assert.match(guideBody, /id="assistant-followups"[^>]+hidden><\/div>\s*<form id="assistant-form"/);
+assert.doesNotMatch(guideBody, /assistant-provider-note/);
 assert.doesNotMatch(guideBody, /id="(?:design-form|page-template|menu-edit|photo-edit)"/);
 assert.doesNotMatch(guideBody, /(?:href|src)=["']\/(?:editor|bakery)\//);
 assert.doesNotMatch(guideBody, /href=["'](?:[^"']*\/)?#/);

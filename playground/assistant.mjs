@@ -19,6 +19,25 @@ const errors = {
   size: 'This request is too large. Try a shorter message or fewer edits.',
 };
 
+const introduction = 'What can you do for me?';
+const launchPrompt = 'Run a launch check.';
+const capabilities = [
+  'Update menu items, prices, opening hours and page copy. Swap in photos from your Media Library.',
+  'Change your layout, colors, fonts and navigation.',
+  'Draft pages from restaurant templates or show you where to edit in WordPress.',
+  'Review published pages and suggest what to fix before launch.',
+];
+const promptsByStarter = {
+  bakery: [
+    ['Try a price and layout edit', 'Price & layout', 'Set Country Sourdough to $9.25 and use the Editorial layout.'],
+    ['Find the opening hours', 'Find hours', 'Show me where to edit the opening hours.'],
+  ],
+  scratch: [
+    ['Name your site and draft a page', 'Draft a page', 'Rename my business to Juniper Kitchen and draft a Catering page.'],
+    ['Find the site logo', 'Find site logo', 'Where can I change the site logo?'],
+  ],
+};
+
 export function createEditingAssistant({ context, read, check, apply, open, openFinding, preview, undo }) {
   const launcher = byId('assistant-launcher');
   const panel = byId('assistant-panel');
@@ -29,13 +48,14 @@ export function createEditingAssistant({ context, read, check, apply, open, open
   const reviewBar = byId('assistant-review-bar');
   const welcome = byId('assistant-welcome');
   const examples = byId('assistant-starters');
+  const availability = byId('assistant-availability');
+  const followups = byId('assistant-followups');
   const form = byId('assistant-form');
   const input = byId('assistant-input');
   const send = byId('assistant-send');
   const stop = byId('assistant-stop');
   const pending = byId('assistant-pending');
   const status = byId('assistant-pending-text');
-  const note = byId('assistant-provider-note');
   byId('assistant-avatar').append(launcher.querySelector('.assistant-mark').cloneNode(true));
   let history = [];
   let job = null;
@@ -55,6 +75,39 @@ export function createEditingAssistant({ context, read, check, apply, open, open
     if (primary) button.dataset.primary = '';
     button.addEventListener('click', handler);
     return button;
+  }
+
+  function promptAction(label, prompt) {
+    return action(label, () => {
+      if (job || editing) return;
+      scroll.focus({ preventScroll: true });
+      void ask(prompt);
+    });
+  }
+
+  function prepareFollowups(current, usedPrompt, afterLaunchCheck = false) {
+    const prompts = current.access?.token ? promptsByStarter[current.starter] : [];
+    followups.replaceChildren(...prompts.filter(([, , prompt]) => prompt !== usedPrompt)
+      .map(([, label, prompt]) => promptAction(label, prompt)));
+    if (!afterLaunchCheck) followups.append(promptAction('Launch check', launchPrompt));
+  }
+
+  function introduce(current, text) {
+    welcome.hidden = true;
+    input.value = '';
+    message(text, 'visitor');
+    const opening = 'I can help you build and edit your WordPress site.';
+    const closing = current.access?.token
+      ? 'Tell me what you want to change. You’ll review the edits before I apply them.'
+      : 'AI editing is offline right now. I can still check published pages, and you can edit in WordPress.';
+    const list = node('ul', 'assistant-capabilities');
+    list.append(...capabilities.map(capability => node('li', '', capability)));
+    message(opening).append(list, node('p', '', closing));
+    history = [...history, { role: 'visitor', text }, {
+      role: 'assistant', text: [opening, ...capabilities, closing].join('\n'),
+    }].slice(-8);
+    prepareFollowups(current);
+    updateSend();
   }
 
   function message(text, speaker = 'assistant', kind = '') {
@@ -80,9 +133,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
     const available = Boolean(context()?.access?.token);
     send.disabled = !available || editing || Boolean(job) || !input.value.trim();
     input.disabled = !available || editing;
-    for (const item of examples.querySelectorAll('button')) {
-      if (item.dataset.prompt) item.disabled = !available || editing || Boolean(job);
-    }
+    followups.hidden = Boolean(job || editing || review) || !followups.childElementCount;
   }
 
   function retireReview() {
@@ -250,12 +301,20 @@ export function createEditingAssistant({ context, read, check, apply, open, open
 
   async function ask(text, append = true) {
     const current = context();
+    if (!current || job || editing || !text.trim()) return;
+    if (/^what can you do(?: for me)?[.?]*$/i.test(text.trim())) {
+      following = true;
+      introduce(current, text);
+      return;
+    }
     const audit = isLaunchCheck(text);
-    if (!current || (!current.access?.token && !audit) || job || editing || !text.trim()) return;
+    if (!current.access?.token && !audit) return;
+    following = true;
     const controller = new AbortController();
     job = controller;
     retireReview();
     welcome.hidden = true;
+    prepareFollowups(current, text, audit);
     input.value = '';
     const previous = audit ? [] : history.slice(-8);
     if (append) {
@@ -377,30 +436,18 @@ export function createEditingAssistant({ context, read, check, apply, open, open
       const current = context();
       launcher.hidden = false;
       examples.replaceChildren();
-      const mode = current?.access?.mode;
-      examples.append(action('Run a launch check', () => void ask('Run a launch check.')));
+      examples.append(promptAction(introduction, introduction));
       if (current?.access?.token) {
-        const prompts = current.starter === 'bakery'
-          ? [['Try a price and layout edit', 'Set Country Sourdough to $9.25 and use the Editorial layout.'],
-            ['Find the opening hours', 'Show me where to edit the opening hours.']]
-          : [['Name your site and draft a page', 'Rename my business to Juniper Kitchen and draft a Catering page.'],
-            ['Find the site logo', 'Where can I change the site logo?']];
-        for (const [label, prompt] of prompts) {
-          const example = action(label, () => void ask(prompt));
-          const arrow = node('span', '', '↗');
-          arrow.setAttribute('aria-hidden', 'true');
-          example.append(arrow);
-          example.dataset.prompt = '';
-          examples.append(example);
-        }
+        examples.append(...promptsByStarter[current.starter].map(([label, , prompt]) => promptAction(label, prompt)));
       } else {
         examples.append(action('Open WordPress', () => { panel.close(); open('/wp-admin/'); }));
       }
-      note.textContent = mode === 'fixture' ? 'Local demo responses · WordPress edits are real'
-        : current?.access?.token ? 'Edits send site fields, including drafts. Launch checks send scan findings.'
-          : 'AI unavailable · WordPress editing is still open';
+      availability.textContent = current?.access?.mode === 'fixture' ? 'Local demo responses'
+        : current?.access?.token ? '' : 'AI editing is offline';
+      availability.hidden = !availability.textContent;
       updateSend();
     },
+    close() { if (panel.open) panel.close(); },
     reset() {
       job?.abort();
       job = null;
@@ -409,6 +456,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
       history = [];
       following = true;
       log.replaceChildren();
+      followups.replaceChildren();
       input.value = '';
       welcome.hidden = false;
       launcher.hidden = true;
