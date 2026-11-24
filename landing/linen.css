@@ -1,9 +1,9 @@
 :root {
   --linen-base: #f8f4eb;
-  --linen-stripe: transparent 0 2px, rgb(127 105 76 / .026) 2px 15px,
-    rgb(127 105 76 / .035) 15px 16px, transparent 16px 32px;
+  --linen-wash: rgb(255 253 249 / 31%);
+  --linen-repeat: clamp(23rem, 45vw, 36rem);
   --linen-pattern:
-    repeating-linear-gradient(90deg, var(--linen-stripe)),
-    repeating-linear-gradient(0deg, var(--linen-stripe));
+    linear-gradient(var(--linen-wash), var(--linen-wash)),
+    url("/landing/cafe-tablecloth.jpg") left top / var(--linen-repeat) auto repeat;
   --linen-background: var(--linen-pattern), var(--linen-base);
 }

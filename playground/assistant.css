@@ -112,7 +112,7 @@ body:has(.save-toast[data-kind]) .assistant-panel[open] { --dock-toast: var(--as
   padding: .75rem;
   border: 1px solid #d6d6e8;
   border-radius: .8rem;
-  background: var(--linen-pattern), #fffaf1;
+  background: rgb(255 250 241 / 60%);
   box-shadow: 2px 3px 0 #ded8cd;
   animation: assistant-row .35s ease both;
 }

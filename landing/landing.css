@@ -16,6 +16,7 @@
 
 :root {
   color-scheme: light;
+  --linen-repeat: clamp(25rem, 35vw, 29rem);
   --paper: var(--linen-base);
   --ticket: #fff9ed;
   --ink: #192448;
@@ -276,6 +277,10 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
 }
 
 @media (max-width: 580px) {
+  :root {
+    --linen-repeat: 32rem;
+    background-position: left top, left -5.75rem;
+  }
   .masthead { min-height: 62px; }
   .masthead .brand { font-size: 1.4rem; }
   .masthead .brand img { width: 33px; height: 33px; }

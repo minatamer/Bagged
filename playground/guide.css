@@ -22,6 +22,7 @@
   --blue-edge: color-mix(in srgb, var(--blue) 33%, white);
   --light-blue: color-mix(in srgb, var(--blue) 12%, white);
   --paper: var(--linen-base);
+  --linen-wash: rgb(255 253 249 / 52%);
   --card: #fffdf8;
   --edge: #dedbd1;
   --gold: #f9cf70;
