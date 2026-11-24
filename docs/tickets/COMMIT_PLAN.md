@@ -146,6 +146,7 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | [BAG-095](BAG-095-autosave-retry.md) | `BAG-095 Retry temporarily interrupted browser checkpoints`. Stage the checkpoint retry hunks in `playground/guide.mjs`, `tools/editor-autosave.test.mjs`, and the ticket entries. |
 | [BAG-096](BAG-096-elementor-shortcut-loading.md) | `BAG-096 Keep Elementor shortcuts loading until the editor is ready`. Stage the Elementor navigation deadline in `playground/guide.mjs` and the ticket entries. |
 | [BAG-098](BAG-098-inspect-block-editor-welcome.md) | `BAG-098 Keep Inspect focus through block-editor onboarding`. Stage the theme Inspect script, `tools/editor-inspect.test.mjs`, and the matching ticket entries. |
+| [BAG-099](BAG-099-refresh-elementor-media-alt.md) | `BAG-099 Refresh Elementor image text after a native Media edit`. Stage only the attachment alt-text cache hook in `wp-content/themes/food-site/functions.php` and the matching ticket entries. |
 
 ## Starter handoff from the landing
 

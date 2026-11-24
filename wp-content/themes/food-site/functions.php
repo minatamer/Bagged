@@ -33,6 +33,15 @@ function food_site_is_scratch(): bool {
     return get_option('bagged_starter') === 'scratch';
 }
 
+$refresh_elementor_alt_text = static function ($meta_ids, int $post_id, string $key): void {
+    if ($key === '_wp_attachment_image_alt' && did_action('elementor/loaded') && get_post_type($post_id) === 'attachment') {
+        delete_post_meta_by_key(\Elementor\Core\Base\Document::CACHE_META_KEY);
+    }
+};
+foreach (['added_post_meta', 'updated_post_meta', 'deleted_post_meta'] as $hook) {
+    add_action($hook, $refresh_elementor_alt_text, 10, 3);
+}
+
 add_action('after_setup_theme', static function (): void {
     add_theme_support('title-tag');
     add_theme_support('post-thumbnails');
