@@ -228,6 +228,7 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | [BAG-084](BAG-084-blue-bistro-stripe-background.md) | `BAG-084 Try the blue bistro stripe background`. Stage both textile assets, the related shared and landing styles, the footer hunk in `landing/index.html`, the release input, and the ticket records. |
 | [BAG-085](BAG-085-landing-hero-below-fold.md) | `BAG-085 Keep Features below the first viewport`. Stage the viewport sizing hunk in `landing/landing.css` and the ticket records. |
 | [BAG-086](BAG-086-honey-oak-landing-background.md) | `BAG-086 Try honey oak beneath the landing linen`. Stage the hero image, hero and footer styling and markup, the release input and superseded ticking asset, and the ticket records. |
+| [BAG-089](BAG-089-shared-scrollbars.md) | `BAG-089 Share a minimal scrollbar style`. Stage the shared stylesheet, document-root and theme wiring, assistant override removal, packaging and verification hunks, and the ticket records. |
 
 ## Quality and security refresh
 

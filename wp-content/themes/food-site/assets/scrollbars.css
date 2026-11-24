@@ -1,0 +1,4 @@
+:where(html.bagged-scrollbars, html.bagged-scrollbars *) {
+  scrollbar-width: thin;
+  scrollbar-color: #717ba4 transparent;
+}

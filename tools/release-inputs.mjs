@@ -6,6 +6,7 @@ export const landingInputs = [
   ['index.html', 'landing/index.html'],
   ['linen.css', 'landing/linen.css'],
   ['cloth-breeze.css', 'wp-content/themes/food-site/assets/cloth-breeze.css'],
+  ['scrollbars.css', 'wp-content/themes/food-site/assets/scrollbars.css'],
   ['cafe-tablecloth.jpg', 'landing/cafe-tablecloth.jpg'],
   ['hero-honey-oak.webp', 'landing/hero-honey-oak.webp'],
   ['landing.css', 'landing/landing.css'],
@@ -39,7 +40,7 @@ export function archiveInputs(bakery) {
   }).flat();
   const theme = [
     'style.css', 'functions.php', 'design.php', 'restaurant-starter.php', 'campaigns.php', 'index.php', 'page.php', 'header.php', 'footer.php',
-    'archive-food_special.php', 'single-food_special.php', '404.php', 'assets/bakery.css', 'assets/cloth-breeze.css',
+    'archive-food_special.php', 'single-food_special.php', '404.php', 'assets/bakery.css', 'assets/cloth-breeze.css', 'assets/scrollbars.css',
     'parts/site-brand.php', 'assets/design.css', 'assets/customize-loading.css', 'assets/customize-loading.js',
     'assets/menu.css', 'assets/menu.js', 'assets/motion.css', 'assets/motion.js', 'assets/section-scroll.js',
     'patterns/home.php', 'patterns/catering.php', 'patterns/events.php',

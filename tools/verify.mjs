@@ -28,9 +28,11 @@ function assertFavicon(html, path) {
   assert.deepEqual(icons, ['<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">'], path);
 }
 
-function assertClothBreeze(html, path) {
+function assertSharedPresentation(html, path) {
   assert.equal((html.match(/href="\/landing\/cloth-breeze\.css"/g) || []).length, 1, path);
   assert.equal((html.match(/id="bagged-cloth-breeze" aria-hidden="true"/g) || []).length, 1, path);
+  assert.match(html, /<html\b[^>]*\sclass=(["'])[^"']*\bbagged-scrollbars\b[^"']*\1/i, path);
+  assert.equal((html.match(/href="\/landing\/scrollbars\.css"/g) || []).length, 1, path);
 }
 
 async function files(directory) {
@@ -93,7 +95,7 @@ for (const [path, marker] of checks) {
   assert.doesNotMatch(response.headers.get('content-security-policy'), /playground\.wordpress\.net/, path);
   const body = await response.text();
   assertFavicon(body, path);
-  assertClothBreeze(body, path);
+  assertSharedPresentation(body, path);
   assert(body.includes(marker), `${path} must include ${marker}`);
   assert.doesNotMatch(body, /<\w+[^>]*\b(?:src|href)=["']https?:\/\/(?:localhost|127\.0\.0\.1)|id=["']wpadminbar|id=["']wp-login/i);
   assert.doesNotMatch(body, /data-bagged-target|bagged-inspect-token|assets\/inspect-/, path);
@@ -140,7 +142,7 @@ for (const path of ['/missing-bagged-route/', sampleUrlPath + 'missing-bagged-ro
   assert.match(body, /off the menu/);
   assert.doesNotMatch(body, /sample-editor-cta/, path);
   assertFavicon(body, path);
-  assertClothBreeze(body, path);
+  assertSharedPresentation(body, path);
   assert.doesNotMatch(body, /data-bagged-target|bagged-inspect-token|assets\/inspect-/, path);
 }
 assert.equal((await get('/wp-admin/')).status, 404);
@@ -169,7 +171,7 @@ assert.match(landing.headers.get('content-security-policy'), /media-src 'self'/)
 const landingBody = await landing.text();
 assert.doesNotMatch(landingBody, /sample-editor-cta/);
 assertFavicon(landingBody, '/');
-assertClothBreeze(landingBody, '/');
+assertSharedPresentation(landingBody, '/');
 assert.match(landingBody, /href=["']\/demo\//);
 assert.match(landingBody, /href=["']\/demo\/sample\//);
 assert.doesNotMatch(landingBody, /href=["']\/(?:editor|bakery)\//);
@@ -212,7 +214,7 @@ assert.match(guide.headers.get('content-security-policy'), /https:\/\/playground
 const guideBody = await guide.text();
 assert.doesNotMatch(guideBody, /sample-editor-cta/);
 assertFavicon(guideBody, '/demo/');
-assertClothBreeze(guideBody, '/demo/');
+assertSharedPresentation(guideBody, '/demo/');
 assert.match(guideBody, /WordPress/);
 assert.match(guideBody, /id="workspace-nav"/);
 assert.match(guideBody, /data-native="design"/);

@@ -61,12 +61,17 @@ function lintHtml(buffer, file) {
       .replace(/<\/head\s*>$/i, '  <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">\n</head>'));
 }
 
-function addSampleBreeze(html) {
+function addSamplePresentation(html) {
   const layer = '<div id="bagged-cloth-breeze" aria-hidden="true"></div>';
-  const withStyle = html
-    .replace(/<link\b[^>]*\bid=["']food-site-cloth-breeze-css["'][^>]*>\s*/gi, '')
-    .replace(/<\/head\s*>/i, '  <link rel="stylesheet" href="/landing/cloth-breeze.css">\n</head>');
-  return withStyle.includes(layer) ? withStyle : withStyle.replace(/<body\b[^>]*>/i, body => body + '\n' + layer);
+  const classes = /\sclass\s*=\s*(["'])(.*?)\1/i;
+  const withStyles = html
+    .replace(/<html\b[^>]*>/i, tag => classes.test(tag)
+      ? tag.replace(classes, (attribute, quote, value) => value.split(/\s+/).includes('bagged-scrollbars')
+        ? attribute : ` class=${quote}${value} bagged-scrollbars${quote}`)
+      : tag.replace(/^<html/i, '$& class="bagged-scrollbars"'))
+    .replace(/<link\b[^>]*\bid=["']food-site-(?:cloth-breeze|scrollbars)-css["'][^>]*>\s*/gi, '')
+    .replace(/<\/head\s*>/i, '  <link rel="stylesheet" href="/landing/cloth-breeze.css">\n  <link rel="stylesheet" href="/landing/scrollbars.css">\n</head>');
+  return withStyles.includes(layer) ? withStyles : withStyles.replace(/<body\b[^>]*>/i, body => body + '\n' + layer);
 }
 
 function addSampleNavigation(html) {
@@ -90,7 +95,7 @@ async function staticRelease(source, destination) {
   const expected = ['index.html', 'menu/index.html', 'visit/index.html', 'about/index.html', 'specials/index.html', '404.html', ...additional];
   const assets = new Set();
   for (const path of expected) {
-    const html = addSampleBreeze(migrateSamplePaths(lintHtml(await readFile(join(source, path)), path)));
+    const html = addSamplePresentation(migrateSamplePaths(lintHtml(await readFile(join(source, path)), path)));
     for (const asset of assetReferences(html, path)) assets.add(asset);
     await mkdir(dirname(join(destination, path)), { recursive: true });
     await writeFile(join(destination, path), path === '404.html' ? html : addSampleNavigation(html));

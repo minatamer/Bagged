@@ -105,7 +105,7 @@ body:has(.save-toast[data-kind]) .assistant-panel[open] { --dock-toast: var(--as
 .assistant-header button:focus-visible { outline-color: #ffcf68; }
 .assistant-shrink-icon, .assistant-panel[data-expanded] .assistant-expand-icon { display: none; }
 .assistant-panel[data-expanded] .assistant-shrink-icon { display: block; }
-.assistant-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: .7rem; scrollbar-color: #aab4de transparent; scrollbar-width: thin; }
+.assistant-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: .7rem; }
 .assistant-panel[data-expanded] .assistant-scroll { padding-inline: clamp(.7rem, 3vw, 1.3rem); }
 .assistant-scroll:focus-visible { outline-offset: -3px; }
 .assistant-welcome {
