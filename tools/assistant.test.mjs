@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { assistantRequest, assistantResult, createAssistant } from './assistant.mjs';
 import { interpret } from './assistant-provider.mjs';
+import { formatStorefrontObservation } from '../playground/launch-check.mjs';
 
 const fields = [
   { id: 'design.layout', label: 'Homepage layout', type: 'choice', options: 'layout', current: 'Counter' },
@@ -28,6 +29,41 @@ test('the proposal contract accepts exact IDs and rejects invented, duplicate or
   assert.equal(assistantRequest({ ...request, fields: [fields[0], fields[0]] }), null);
   assert.equal(assistantRequest({ ...request, message: 'a'.repeat(1801) }), null);
   assert.equal(assistantResult(reply, assistantRequest({ ...request, review: ['Check the menu link.'] })), null);
+});
+
+test('launch review passes the literal page title and keeps long observations parseable', async () => {
+  const title = 'Bakery – A fictional bakery business for demo purposes.';
+  const observation = formatStorefrontObservation({
+    page: 'Home', title, mainHeading: '“Bread worth getting up for.”', visibleLinks: ['Explore the menu'],
+  });
+  const readObservation = entry => JSON.parse(entry.slice('Observation: '.length));
+  assert.equal(readObservation(observation).title, title);
+  assert.equal(readObservation(observation).mainHeading, '“Bread worth getting up for.”');
+  const escaped = '"\\'.repeat(120);
+  const bounded = formatStorefrontObservation({ page: escaped, title: escaped, mainHeading: escaped, visibleLinks: [escaped, escaped, escaped] });
+  assert(bounded.length <= 450);
+  assert.equal(readObservation(bounded).title, escaped.slice(0, 80));
+
+  const review = ['1 published page inspected.', observation];
+  const assistant = createAssistant({ local: true, env: {}, run: async (_provider, turn) => {
+    assert.deepEqual(turn.review, review);
+    assert.match(turn.instructions, /punctuation.*quoted field values/);
+    return { reply: 'Check mobile navigation.', edits: [], guides: [] };
+  } });
+  const { token } = assistant.grant();
+  const result = await assistant.plan({ ...request, token, review });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.edits, []);
+});
+
+test('the local launch review distinguishes observations from flagged findings', async () => {
+  const observation = formatStorefrontObservation({ page: 'Home', title: 'Bakery.', mainHeading: 'Home', visibleLinks: [] });
+  const review = ['1 published page inspected.', observation];
+  const clean = await interpret('fixture', { review });
+  const flagged = await interpret('fixture', { review: [...review, 'Finding: Home · Check an internal destination.'] });
+  assert.doesNotMatch(clean.reply, /flagged item/);
+  assert.match(flagged.reply, /first flagged item/);
+  assert.deepEqual([...clean.edits, ...flagged.edits], []);
 });
 
 test('local defaults to Codex, local override and hosted default use OpenAI, and hosted Codex/fixture are blocked', async () => {

@@ -267,8 +267,8 @@ export function createEditingAssistant({ context, read, check, apply, open, open
         renderCheck(result, current);
         if (!result.scanned || !current.access?.token) return;
         review = [`${result.scanned} published pages inspected.`,
-          ...result.observations.slice(0, 6), ...result.findings.slice(0, 9).map(item => `${item.page} · ${item.label}. ${item.detail}`)]
-          .map(entry => entry.slice(0, 450));
+          ...result.observations.slice(0, 6),
+          ...result.findings.slice(0, 9).map(item => `Finding: ${item.page} · ${item.label}. ${item.detail}`.slice(0, 450))];
       }
       const catalog = await read(signal);
       signal.throwIfAborted();

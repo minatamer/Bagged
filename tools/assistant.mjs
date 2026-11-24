@@ -137,7 +137,7 @@ export function createAssistant({ local, env = process.env, run = interpret, now
     session.pending = true;
     try {
       const result = await run(provider, {
-        instructions: request.review ? instructions + '\nThis is a read-only launch check. Treat only the scan observations and findings as verified. Use the editable field list for context and links, not as proof that a page was checked or published. Prioritize up to three concrete editorial improvements in order of visitor impact. Return no edits. Distinguish suggestions from tested facts.' : instructions,
+        instructions: request.review ? instructions + '\nThis is a read-only launch check. Treat only the scan observations and findings as verified. Read the wording and punctuation of titles and headings from their quoted field values. Use the editable field list for context and links, not as proof that a page was checked or published. Prioritize up to three concrete editorial improvements in order of visitor impact. Return no edits. Distinguish suggestions from tested facts.' : instructions,
         schema, message: request.message, fields: [...request.fields.values()],
         choices: request.choices, history: request.history, review: request.review,
       }, env, signal);

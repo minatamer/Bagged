@@ -155,7 +155,7 @@ async function codex(turn, env, signal) {
 function fixture(turn) {
   if (turn.review) {
     return {
-      reply: turn.review[1] ? 'I’d start with the first flagged item, then make sure a visitor can find the menu, hours and location from the homepage.'
+      reply: turn.review.some(entry => entry.startsWith('Finding: ')) ? 'I’d start with the first flagged item, then make sure a visitor can find the menu, hours and location from the homepage.'
         : 'I’d still open the phone preview and see how quickly you can get from the homepage to the menu and opening hours.',
       edits: [], guides: [],
     };

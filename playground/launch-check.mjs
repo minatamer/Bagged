@@ -22,6 +22,16 @@ function pageKey(path) {
   return routeKey(url.pathname, url.search);
 }
 
+export function formatStorefrontObservation({ page, title, mainHeading, visibleLinks }) {
+  const excerpt = (value, limit) => (value || '').replace(/[\s\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, limit).toWellFormed() || null;
+  const note = (pageLimit, titleLimit, headingLimit, linkLimit) => `Observation: ${JSON.stringify({
+    page: excerpt(page, pageLimit), title: excerpt(title, titleLimit), mainHeading: excerpt(mainHeading, headingLimit),
+    visibleLinks: visibleLinks.slice(0, linkLimit).map(label => excerpt(label, 42)).filter(Boolean),
+  })}`;
+  const full = note(64, 100, 90, 3);
+  return full.length <= 450 ? full : note(42, 80, 60, 0);
+}
+
 export async function checkStorefront({ pages, origin, request, signal }) {
   const home = new URL(origin);
   const candidates = pages.filter(page => !page.draft && /^\/(?!\/)[^#\\]*$/.test(page.path));
@@ -77,9 +87,8 @@ export async function checkStorefront({ pages, origin, request, signal }) {
       !link.getAttribute('aria-label')?.trim() && !link.querySelector('img[alt]:not([alt=""])'));
     if (unclear.length) report(page, 'Label an unlabeled link', 'Give the link a name that describes where it leads.', unclear[0]);
     const mainHeading = headings.find(heading => heading.tagName === 'H1')?.textContent.trim();
-    const actions = [...main.querySelectorAll('a[href]')].slice(0, 3).map(link => link.textContent.trim().slice(0, 52)).filter(Boolean);
-    observations.push(`${page.label} · title: ${(title || 'missing').slice(0, 100)}. Main heading: ${(mainHeading || 'missing').slice(0, 100)}.` +
-      (actions.length ? ' Visible links: ' + actions.join(', ') + '.' : ''));
+    const visibleLinks = [...main.querySelectorAll('a[href]')].slice(0, 3).map(link => link.textContent);
+    observations.push(formatStorefrontObservation({ page: page.label, title, mainHeading, visibleLinks }));
     rendered.set(page, { root, text: main.textContent.replace(/\s+/g, ' ').slice(0, 18_000) });
     scanned++;
   }
