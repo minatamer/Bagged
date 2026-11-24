@@ -69,20 +69,17 @@ function addSampleBreeze(html) {
   return withStyle.includes(layer) ? withStyle : withStyle.replace(/<body\b[^>]*>/i, body => body + '\n' + layer);
 }
 
-function addSampleEditorCta(html) {
+function addSampleNavigation(html) {
   return html
     .replace(/<\/head\s*>/i, '  <link rel="stylesheet" href="/landing/linen.css">\n  <link rel="stylesheet" href="/landing/sample-editor-cta.css">\n</head>')
     .replace(/<\/body\s*>/i, `
-<aside class="sample-editor-cta" aria-label="Bakery editor">
+<nav class="sample-editor-cta" aria-label="Bagged demo">
   <a class="sample-editor-cta__link" href="/demo/?starter=bakery">
-    <img src="/landing/bagged-mark.svg" width="36" height="36" alt="">
-    <span>Have edits in mind?<strong>Edit the Bakery <span aria-hidden="true">→</span></strong></span>
+    <img src="/landing/bagged-mark.svg" width="24" height="24" alt="">
+    <span>Edit the Bakery</span>
   </a>
-  <button class="sample-editor-cta__dismiss" type="button" aria-label="Dismiss editor invitation" hidden>
-    <span aria-hidden="true">×</span>
-  </button>
-</aside>
-<script type="module" src="/landing/sample-editor-cta.mjs"></script>
+  <a class="sample-editor-cta__home" href="/">Back to Home</a>
+</nav>
 </body>`);
 }
 
@@ -96,7 +93,7 @@ async function staticRelease(source, destination) {
     const html = addSampleBreeze(migrateSamplePaths(lintHtml(await readFile(join(source, path)), path)));
     for (const asset of assetReferences(html, path)) assets.add(asset);
     await mkdir(dirname(join(destination, path)), { recursive: true });
-    await writeFile(join(destination, path), path === '404.html' ? html : addSampleEditorCta(html));
+    await writeFile(join(destination, path), path === '404.html' ? html : addSampleNavigation(html));
   }
   // Elementor's browser loader composes these names at runtime.
   const loader = 'wp-content/plugins/elementor/assets/js/';

@@ -98,7 +98,13 @@ for (const [path, marker] of checks) {
   assert.doesNotMatch(body, /<\w+[^>]*\b(?:src|href)=["']https?:\/\/(?:localhost|127\.0\.0\.1)|id=["']wpadminbar|id=["']wp-login/i);
   assert.doesNotMatch(body, /data-bagged-target|bagged-inspect-token|assets\/inspect-/, path);
   assert.equal((body.match(/class="sample-editor-cta"/g) || []).length, 1, path);
-  assert.match(body, /class="sample-editor-cta__link" href="\/demo\/\?starter=bakery"/, path);
+  const sampleNav = body.match(/<nav class="sample-editor-cta" aria-label="Bagged demo">([\s\S]*?)<\/nav>/);
+  assert(sampleNav, `${path} must have visible Bagged navigation`);
+  assert.match(sampleNav[1], /class="sample-editor-cta__link" href="\/demo\/\?starter=bakery"/, path);
+  assert.match(sampleNav[1], /<span>Edit the Bakery<\/span>/, path);
+  assert.match(sampleNav[1], /class="sample-editor-cta__home" href="\/">Back to Home<\/a>/, path);
+  assert.doesNotMatch(sampleNav[1], /<button\b|\shidden(?:\s|=|>)|[←→]/, path);
+  assert.doesNotMatch(body, /sample-editor-cta\.mjs/, path);
   assert.equal(migrateSamplePaths(body), body, `${path} contains legacy sample paths`);
   assert.match(body, /href=["']\/demo\/sample\/about\//, path);
   assert.match(body, /href=["']\/demo\/sample\/wp-content\/themes\/food-site\/assets\/motion\.css/, path);
@@ -195,7 +201,7 @@ const faviconBytes = Buffer.from(await favicon.arrayBuffer());
 assert.deepEqual(faviconBytes, await readFile(join(root, 'product', 'favicon.png')));
 assert.equal(faviconBytes.toString('hex', 0, 8), '89504e470d0a1a0a');
 assert.deepEqual([faviconBytes.readUInt32BE(16), faviconBytes.readUInt32BE(20)], [96, 96]);
-for (const path of ['/landing/index.html', '/landing/missing.js', '/demo/workspace.php', `${sampleUrlPath}wp-admin/`]) {
+for (const path of ['/landing/index.html', '/landing/missing.js', '/landing/sample-editor-cta.mjs', '/demo/workspace.php', `${sampleUrlPath}wp-admin/`]) {
   assert.equal((await get(path)).status, 404, path);
 }
 
