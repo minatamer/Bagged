@@ -11,6 +11,18 @@ Queued for the next editor QA session. Resume from [BAG-097](BAG-097-native-bake
 
 Save evidence under `.local/editor-native-ui/follow-up/`. If a product defect blocks the flow, document the reproduction and plan first, then fix and revalidate it in its own ticket-prefixed commit. Keep browser upload results distinct from the automated WordPress upload in [BAG-093](BAG-093-editor-regression-matrix.md).
 
+## Live evidence
+
+On a disposable Bakery copy of release `69843713b260be19`, the dedicated WordPress Add Media File screen exposed its built-in browser uploader. The in-app browser reported that the file input could not be clicked and timed out waiting for the chooser after keyboard activation. A native WordPress block editor paste accepted the synthetic PNG, loaded the 720 × 480 original and made the `clipboard` attachment. After Bagged checkpointed the edit and the workspace reopened, Media Library displayed the new attachment and its generated 300 × 200 thumbnail.
+
+Screenshots `103-01-dedicated-chooser.jpg`, `103-02-editor-paste-complete.jpg` and `103-03-attachment-after-reopen.jpg` are in `.local/editor-native-ui/follow-up/`.
+
+Upload-only Undo remains open. In the first attempt the uploaded attachment was still in the restored Media Library and further Undo was disabled. A controlled repeat recorded 12 seeded attachments before uploading, reverted the inserted block in the native editor, and used visible Bagged Undo before reopening. Bagged reported success, but the restored library contained 13 attachments, including the upload. [BAG-105](BAG-105-verify-undo-checkpoint-boundaries.md) tracks the checkpoint investigation.
+
+The separate placement edit passed. Inspect opened the About image block, the native Media Library picker selected the uploaded PNG, and the saved customer page rendered the new 720 × 480 image. After reopening the browser copy, the new image still loaded. Visible Undo restored the original seeded-loaves photo and kept the uploaded attachment available in Media Library. Screenshots `103-05` through `103-09` show the original, changed, reopened and restored states.
+
 ## File-level commit plan
 
 `BAG-103 Plan the fresh WordPress media upload check` owns this ticket and its entries in `docs/tickets/README.md` and `docs/tickets/COMMIT_PLAN.md`.
+
+`BAG-103 Record the native upload and image placement checks` owns these live results and the updated ticket status. Screenshots remain in `.local/`.
