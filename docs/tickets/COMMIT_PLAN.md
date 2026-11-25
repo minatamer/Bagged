@@ -315,3 +315,4 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | [BAG-129](BAG-129-sync-editor-save-and-preview.md) | `BAG-129 Sync WordPress edits with customer preview`. Stage the workspace, WordPress bridge, focused tests and ticket records together. |
 | [BAG-130](BAG-130-hide-elementor-angie-installer.md) | `BAG-130 Hide Elementor's Angie installer in the demo`. Stage the Angie module, toolbar and prompt hunks with focused evidence. |
 | [BAG-131](BAG-131-hide-elementor-preview-actions.md) | `BAG-131 Keep customer preview in the Bagged workspace`. Stage the Elementor preview actions, relay removal, usage note and verification. |
+| [BAG-132](BAG-132-simplify-wordpress-admin-navigation.md) | `BAG-132 Simplify the WordPress demo menu`. Stage the theme hooks, shared scoping, editing map and ticket evidence. |

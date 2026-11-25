@@ -153,3 +153,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-129](BAG-129-sync-editor-save-and-preview.md) | Sync WordPress edits with customer preview | BAG-118, BAG-119, BAG-128 | [Locally verified](BAG-129-sync-editor-save-and-preview.md#verification) |
 | [BAG-130](BAG-130-hide-elementor-angie-installer.md) | Keep the Angie installer out of the demo editor | BAG-059, BAG-129 | [Locally verified](BAG-130-hide-elementor-angie-installer.md#verification) |
 | [BAG-131](BAG-131-hide-elementor-preview-actions.md) | Keep customer preview in the Bagged workspace | BAG-129 | [Locally verified](BAG-131-hide-elementor-preview-actions.md#verification) |
+| [BAG-132](BAG-132-simplify-wordpress-admin-navigation.md) | Simplify the WordPress demo menu | BAG-039, BAG-064 | [Locally verified](BAG-132-simplify-wordpress-admin-navigation.md#verification) |

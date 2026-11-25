@@ -33,6 +33,41 @@ function food_site_is_scratch(): bool {
     return get_option('bagged_starter') === 'scratch';
 }
 
+function food_site_is_demo_workspace(): bool {
+    return food_site_is_scratch() || (bool) get_option('bagged_fixture_site');
+}
+
+add_action('admin_menu', static function (): void {
+    if (!food_site_is_demo_workspace()) {
+        return;
+    }
+    foreach (['edit.php', 'edit-comments.php', 'plugins.php', 'users.php'] as $page) {
+        remove_menu_page($page);
+    }
+    remove_submenu_page('index.php', 'update-core.php');
+}, 100);
+
+add_action('admin_bar_menu', static function (WP_Admin_Bar $bar): void {
+    if (!food_site_is_demo_workspace()) {
+        return;
+    }
+    foreach (['new-post', 'comments', 'new-user', 'updates'] as $node) {
+        $bar->remove_node($node);
+    }
+    if (($page = $bar->get_node('new-page')) && $bar->get_node('new-content')) {
+        $bar->add_node(['id' => 'new-content', 'href' => $page->href]);
+    }
+}, 100);
+
+add_action('wp_dashboard_setup', static function (): void {
+    if (!food_site_is_demo_workspace()) {
+        return;
+    }
+    remove_meta_box('dashboard_right_now', 'dashboard', 'normal');
+    remove_meta_box('dashboard_activity', 'dashboard', 'normal');
+    remove_meta_box('dashboard_quick_press', 'dashboard', 'side');
+});
+
 $refresh_elementor_alt_text = static function ($meta_ids, int $post_id, string $key): void {
     if ($key === '_wp_attachment_image_alt' && did_action('elementor/loaded') && get_post_type($post_id) === 'attachment') {
         delete_post_meta_by_key(\Elementor\Core\Base\Document::CACHE_META_KEY);
