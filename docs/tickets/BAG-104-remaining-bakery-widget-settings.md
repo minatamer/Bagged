@@ -63,6 +63,7 @@ Queued after [BAG-103](BAG-103-fresh-wordpress-media-upload.md). Use the [BAG-09
 | 49 Home heading font style | Opened the direct Home in Elementor shortcut and selected Italic on the native Heading. The [BAG-113 guard](BAG-113-wordpress-block-preview-with-unsaved-changes.md#verification) kept the edit open until Publish. Preview rendered italic with the original heading text. | Preview returned to normal font style. Inspect reopened the same native control on Default. |
 | 50 About paragraph gradient | Applied the Very light gray to cyan bluish gray preset. Preview rendered the 135° linear gradient, kept the original text color, and showed no paragraph overflow. | The first restore showed “Couldn't undo the change.” The retry removed the gradient in Preview. WordPress reopened with the preset unselected. |
 | 51 Menu description line height | Published 32 px line height from the exact Country Sourdough Text Editor. Both the widget and its paragraph computed 32 px while the copy remained intact. | Both returned to 24.8 px. The reopened native control was empty. |
+| 52 Menu description text shadow | Published a 4 px horizontal Text Shadow through the exact native widget. Preview used the expected 10 px blur and retained the original description. | Preview returned to no shadow. The native shadow toggle reopened off. |
 
 The first font-size attempt showed the larger text in the editor, then returned a customer page navigation error. The reopened copy kept the original size. The successful retry waited for WordPress's explicit “Page updated” confirmation before checking the customer preview. The original timeout is in `104-04-preview-transition-timeout.jpg`.
 
@@ -75,7 +76,7 @@ The first Top Left attempt also hit the customer-view timeout before a completed
 | Surface | Tested here or in BAG-097 | Additional exposed controls |
 | --- | --- | --- |
 | Elementor Heading | Title, HTML tag, Blend Mode, responsive margin, widget CSS ID, native color, alignment, font weight, font style, line height, letter spacing and shadow | Remaining typography fields, stroke and hover colors |
-| Elementor Text Editor | Home intro and Menu description copy, Menu paragraph spacing, alignment, text color and line height, Visit address and hours | Remaining typography fields, shadow, hover text color and link colors |
+| Elementor Text Editor | Home intro and Menu description copy, Menu paragraph spacing, alignment, text color, line height and shadow, Visit address and hours | Remaining typography fields, hover text color and link colors |
 | Elementor Image | Media selection, source size, replacement, caption, normal opacity, Media File link and default lightbox, border radius, width, height, fit, focal position, max width, saturation, border type, box shadow and Custom URL | Explicit lightbox override, alignment, hover opacity, remaining filter fields, border color and caption styling |
 | Elementor Button | Label, link, border type and radius, hover text color and normal background | Position, typography, normal text color, hover backgrounds, shadows and button padding |
 | Elementor Advanced | Widget CSS ID, phone-only margin, widget padding, mobile visibility, widget order and custom desktop width | Responsive width and placement, sizing and other layout controls |
@@ -108,3 +109,5 @@ Screenshots are in `.local/editor-native-ui/follow-up/`. The `104-01` images inc
 `BAG-104 Record the image caption and link retests` owns case 48, the retest results for case 47, and the updated inventory, index, and commit plan.
 
 `BAG-104 Record heading typography and paragraph gradient checks` owns cases 49–51 and the updated inventory, index, and commit plan.
+
+`BAG-104 Record the Menu text shadow check` owns case 52 and the updated inventory, index, and commit plan.
