@@ -152,3 +152,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-128](BAG-128-fast-workspace-refresh.md) | Reopen the saved workspace faster on refresh | BAG-091, BAG-127 | [Locally verified](BAG-128-fast-workspace-refresh.md#verification) |
 | [BAG-129](BAG-129-sync-editor-save-and-preview.md) | Sync WordPress edits with customer preview | BAG-118, BAG-119, BAG-128 | [Locally verified](BAG-129-sync-editor-save-and-preview.md#verification) |
 | [BAG-130](BAG-130-hide-elementor-angie-installer.md) | Keep the Angie installer out of the demo editor | BAG-059, BAG-129 | [Locally verified](BAG-130-hide-elementor-angie-installer.md#verification) |
+| [BAG-131](BAG-131-hide-elementor-preview-actions.md) | Keep customer preview in the Bagged workspace | BAG-129 | [Locally verified](BAG-131-hide-elementor-preview-actions.md#verification) |

@@ -1,5 +1,7 @@
 # BAG-129 Sync native edits with customer preview and browser Save
 
+[BAG-131](BAG-131-hide-elementor-preview-actions.md) makes the Bagged sidebar and phone header the entry points for customer preview from Elementor.
+
 ## Findings
 
 - The Elementor canvas renders the active document while it is being edited. Elementor's eye button can first save a revision, then opens WordPress's nonce-based revision preview in another tab.

@@ -1090,18 +1090,15 @@ window.addEventListener('message', event => {
   }
   const frame = byId('wordpress-copy')?.contentWindow;
   if (!frame || !event.source || (event.source !== frame && event.source.parent !== frame)) return;
-  if (type === 'bagged:editor:state' || type === 'bagged:editor:preview') {
+  if (type === 'bagged:editor:state') {
     if (event.source !== frame.frames[0] || !URL.canParse(launch.content?.siteOrigin) ||
-        event.origin !== new URL(launch.content.siteOrigin).origin) return;
-    if (type === 'bagged:editor:preview' && launch.mode === 'admin') openCustomerPreview();
-    if (type === 'bagged:editor:state' && typeof nativePending === 'boolean') {
-      if (launch.nativePending && !nativePending) {
-        launch.dirty = true;
-        scheduleCheckpoint(launch);
-      }
-      launch.nativePending = nativePending;
-      refreshSave(launch);
+        event.origin !== new URL(launch.content.siteOrigin).origin || typeof nativePending !== 'boolean') return;
+    if (launch.nativePending && !nativePending) {
+      launch.dirty = true;
+      scheduleCheckpoint(launch);
     }
+    launch.nativePending = nativePending;
+    refreshSave(launch);
     return;
   }
   if (launch.mode !== 'customer' || launch.previewMode !== 'inspect' || launch.busy || token !== launch.inspectToken) return;

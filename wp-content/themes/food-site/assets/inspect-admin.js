@@ -81,23 +81,6 @@
       window.top.postMessage({ type: 'bagged:editor:state', pending: Boolean(state.dirty || state.busy) }, origin);
     };
     window.setInterval(sendState, 400);
-
-    if (!isElementor) return;
-    function connectPreview() {
-      const elementor = window.elementorV2;
-      const menu = elementor?.editorAppBar?.utilitiesMenu;
-      if (!menu || !elementor.icons?.EyeIcon) return false;
-      // Replace the pinned app bar action while retaining its icon and keyboard behavior.
-      menu.registerAction({
-        id: 'document-preview-button', priority: 30, overwrite: true,
-        props: {
-          title: 'Preview my site', icon: elementor.icons.EyeIcon,
-          onClick: () => window.top.postMessage({ type: 'bagged:editor:preview' }, origin),
-        },
-      });
-      return true;
-    }
-    if (!connectPreview()) window.addEventListener('load', connectPreview, { once: true });
   }
 
   function hideElementorActions() {
@@ -105,6 +88,8 @@
     if (!appBar) return false;
     const hidden = { overwrite: true, props: { visible: false } };
     appBar.toolsMenu.registerToggleAction({ ...hidden, id: 'toggle-angie', priority: 2 });
+    appBar.utilitiesMenu.registerAction({ ...hidden, id: 'document-preview-button', priority: 30 });
+    appBar.documentOptionsMenu.registerAction({ ...hidden, id: 'document-view-page', priority: 50 });
     return true;
   }
 

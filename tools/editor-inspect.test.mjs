@@ -215,19 +215,16 @@ function connectNative(kind, native) {
   return { save, messages, sendState: listeners.state };
 }
 
-test('Elementor keeps the document status and routes its eye button to Bagged', async () => {
+test('Elementor keeps the document status when Bagged saves edits', async () => {
   const post = { id: 5, editor: { isChanged: true }, config: { status: { value: 'publish' } },
     container: { settings: { get: () => post.config.status.value } } };
   const writes = [];
-  let action;
   const fixture = connectNative('elementor', {
     elementor: { documents: { getCurrent: () => post } },
     $e: { async run(command, args) {
       writes.push([command, args.status]);
       post.editor.isChanged = false;
     } },
-    elementorV2: { icons: { EyeIcon() {} },
-      editorAppBar: { utilitiesMenu: { registerAction(value) { action = value; } } } },
   });
   fixture.sendState();
   assert.equal(fixture.messages[0][0].pending, true);
@@ -242,18 +239,16 @@ test('Elementor keeps the document status and routes its eye button to Bagged', 
   post.editor.isChanged = true;
   assert.deepEqual(await fixture.save(), { outcome: 'saved', id: 5 });
   assert.deepEqual(writes, [['document/save/update', 'publish'], ['document/save/update', 'draft']]);
-  assert.equal(action.id, 'document-preview-button');
-  assert.equal(action.overwrite, true);
-  action.props.onClick();
-  assert.equal(fixture.messages.at(-1)[0].type, 'bagged:editor:preview');
 });
 
-test('only private Elementor demos hide the Angie installer action', () => {
+test('only private Elementor demos hide the installer and duplicate preview actions', () => {
   for (const demo of [false, true]) {
     const actions = [];
     const register = action => actions.push(action);
     const appBar = {
       toolsMenu: { registerToggleAction: register },
+      utilitiesMenu: { registerAction: register },
+      documentOptionsMenu: { registerAction: register },
     };
     const window = { baggedElementorWorkspace: demo, elementorV2: { editorAppBar: appBar },
       location: { pathname: '/wp-admin/post.php', search: '?post=5&action=elementor' } };
@@ -261,6 +256,8 @@ test('only private Elementor demos hide the Angie installer action', () => {
     runInNewContext(script, { window, document, URLSearchParams });
     assert.deepEqual(actions.map(({ id, overwrite, props }) => [id, overwrite, props.visible]), demo ? [
       ['toggle-angie', true, false],
+      ['document-preview-button', true, false],
+      ['document-view-page', true, false],
     ] : []);
   }
 });
