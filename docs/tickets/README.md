@@ -135,3 +135,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-111](BAG-111-sync-preview-page-picker.md) | Keep the page picker aligned with customer Preview navigation | BAG-104 | [Browser verified](BAG-111-sync-preview-page-picker.md#verification) |
 | [BAG-112](BAG-112-elementor-undo-autosave-series.md) | Undo all automatic checkpoints for a published Elementor edit | BAG-104, BAG-109 | [Browser verified](BAG-112-elementor-undo-autosave-series.md#verification) |
 | [BAG-113](BAG-113-wordpress-block-preview-with-unsaved-changes.md) | Preserve unsaved WordPress block edits when opening Preview | BAG-104, BAG-110 | [Browser verified](BAG-113-wordpress-block-preview-with-unsaved-changes.md#verification) |
+| [BAG-114](BAG-114-trace-intermittent-native-undo.md) | Trace intermittent first-attempt Undo failures | BAG-104, BAG-105 | Three first-attempt failures recorded. Diagnosis pending |
