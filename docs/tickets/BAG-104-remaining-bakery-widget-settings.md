@@ -50,6 +50,9 @@ Queued after [BAG-103](BAG-103-fresh-wordpress-media-upload.md). Use the [BAG-09
 | 36 Elementor hero image max width | Opened the Home Image through Inspect and published a 62% cap. Preview computed `max-width: 62%` and kept the original photo, alt text, and Cover fit. | Preview restored the 100% cap and full width. Inspect reopened the empty native Max Width field. |
 | 37 Elementor hero image saturation | Changed Saturation to 38 in the native CSS Filters panel. Preview computed `saturate(0.38)` on the same photo, with the original crop and alt text. | Preview returned to `filter: none`. The reopened native filter displayed its default value of 100. |
 | 38 About paragraph background | Opened native paragraph block 0 through Inspect. Set Pale cyan blue and waited for WordPress's “Page updated.” Preview rendered `#8ED1FC`, kept the original text color and content, and had no paragraph overflow. | The customer paragraph returned to transparent and lost the color class. The reopened native picker reported “No color selected.” |
+| 39 Visit heading line height | Opened the exact Heading through Inspect. Changed native Line Height to 76 px, then published after verifying the [BAG-110 prompt](BAG-110-elementor-preview-with-unpublished-changes.md#verification). Preview computed 76 px and kept the copy and letter spacing. | Preview returned to 52.06 px. The same native field reopened empty with Publish disabled. See screenshots `110-03` through `110-07`. |
+| 40 About paragraph appearance | Changed the native Appearance to Regular Italic. WordPress reported “Page updated.” Preview computed `italic` at the original weight, with the same text and color. | The first attempt left the copy open with “Couldn't undo the change.” The retry restored `normal` in Preview and `Default` in the native Appearance field. The first failure and successful restore are both captured in `104-40`. |
+| 41 About paragraph letter spacing | Set the native Letter spacing to 1.25 px and waited for “Page updated.” Preview computed 1.25 px, kept the original font style, and showed no paragraph overflow. | Preview returned to `normal` and the reopened native field was empty. |
 
 The first font-size attempt showed the larger text in the editor, then returned a customer page navigation error. The reopened copy kept the original size. The successful retry waited for WordPress's explicit “Page updated” confirmation before checking the customer preview. The original timeout is in `104-04-preview-transition-timeout.jpg`.
 
@@ -61,12 +64,12 @@ The first Top Left attempt also hit the customer-view timeout before a completed
 
 | Surface | Tested here or in BAG-097 | Additional exposed controls |
 | --- | --- | --- |
-| Elementor Heading | Title, HTML tag, Blend Mode, responsive margin, widget CSS ID, native color, alignment, font weight, letter spacing and shadow | Remaining typography fields, stroke and hover colors |
+| Elementor Heading | Title, HTML tag, Blend Mode, responsive margin, widget CSS ID, native color, alignment, font weight, line height, letter spacing and shadow | Remaining typography fields, stroke and hover colors |
 | Elementor Text Editor | Home intro and Menu description copy, Menu paragraph spacing, alignment and text color, Visit address and hours | Typography, shadow, hover text color and link colors |
 | Elementor Image | Media selection, source size, replacement, caption, normal opacity, Media File link and default lightbox, border radius, width, height, fit, focal position, max width and saturation | Custom link and explicit lightbox override, alignment, hover opacity, remaining filter fields, border type and color, shadows and caption styling |
 | Elementor Button | Label, link, border type and radius, hover text color and normal background | Position, typography, normal text color, hover backgrounds, shadows and button padding |
 | Elementor Advanced | Widget CSS ID, phone-only margin, widget padding, mobile visibility, widget order and custom desktop width | Responsive width and placement, sizing and other layout controls |
-| WordPress About blocks | Paragraph content, alignment, size, text color and solid background. Image replacement, Rounded style, custom crop, width and height. Button Outline, background and text color. | Remaining paragraph typography and gradients, image object position and border, Button dimensions and additional styles |
+| WordPress About blocks | Paragraph content, alignment, size, appearance, letter spacing, text color and solid background. Image replacement, Rounded style, custom crop, width and height. Button Outline, background and text color. | Paragraph decoration, letter case and gradients, image object position and border, Button dimensions and additional styles |
 
 At the original 1280 px test width, the in-app browser refused pointer actions in the nested editor iframe at a fractional x-coordinate. The button Hover panel appears in `104-10-hover-pointer-blocked.jpg`. At 1200 px, the iframe starts at x = 228. Native Heading Alignment, Button Hover and its text color picker accepted clicks at that width. The untested controls in the table are outside the confirmed live coverage.
 
@@ -87,3 +90,5 @@ Screenshots are in `.local/editor-native-ui/follow-up/`. The `104-01` images inc
 `BAG-104 Record image and typography Preview checks` owns cases 27–35, the updated inventory, and the matching ticket index and plan entries.
 
 `BAG-104 Record image filters and block background checks` owns cases 36–38 and the updated control inventory, index, and commit plan.
+
+`BAG-104 Record line-height and paragraph typography checks` owns cases 39–41, the updated control inventory, index, and commit plan.
