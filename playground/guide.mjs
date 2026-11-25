@@ -353,6 +353,19 @@ function setPreviewPage(launch, path) {
   pageSelect.value = path;
 }
 
+function watchPreviewNavigation(launch) {
+  const client = launch.client;
+  if (typeof client.onNavigation !== 'function') return;
+  void client.onNavigation(current => {
+    if (active !== launch || launch.client !== client || launch.busy ||
+        launch.mode !== 'customer' || launch.previewMode !== 'preview') return;
+    const path = currentPreviewPath(current)?.split('#', 1)[0];
+    if (path === launch.previewPath || !launch.content.previewPages.some(page => page.path === path)) return;
+    setPreviewPage(launch, path);
+    showMode(launch, 'customer');
+  }).catch(() => {});
+}
+
 function showMode(launch, mode) {
   launch.mode = mode;
   byId('workspace-switcher').dataset.mode = mode;
@@ -620,6 +633,7 @@ async function start(choice, freshCopy = null) {
     byId('copy-tools').hidden = false;
     workspace.hidden = false;
     setBusy(launch, false);
+    watchPreviewNavigation(launch);
     startRecovery(launch);
     assistant.activate();
     if (!savedCopy) tour.welcome(launch.starter);
@@ -1214,6 +1228,7 @@ async function openPreviousVersion(launch, signal) {
     markNativeScreen();
     refreshControls(launch);
     showMode(launch, mode);
+    watchPreviewNavigation(launch);
     watchChanges(launch);
     setCopyStatus('saved', 'Saved to this browser');
     showSaveToast('Your previous WordPress version is active.', 'success', undoToastTitles);

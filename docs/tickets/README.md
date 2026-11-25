@@ -132,5 +132,5 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-108](BAG-108-honor-native-about-button-outline.md) | Honor the WordPress About button's Outline style | BAG-104 | [Browser verified](BAG-108-honor-native-about-button-outline.md#verification) |
 | [BAG-109](BAG-109-elementor-undo-retained-autosave.md) | Keep an undone Elementor edit from returning on the next publish | BAG-104, BAG-105 | [Browser verified](BAG-109-elementor-undo-retained-autosave.md#verification) |
 | [BAG-110](BAG-110-elementor-preview-with-unpublished-changes.md) | Keep Preview usable when Elementor has unpublished changes | BAG-104 | [Browser verified](BAG-110-elementor-preview-with-unpublished-changes.md#verification) |
-| [BAG-111](BAG-111-sync-preview-page-picker.md) | Keep the page picker aligned with customer Preview navigation | BAG-104 | Reproduced in the Codex in-app browser |
+| [BAG-111](BAG-111-sync-preview-page-picker.md) | Keep the page picker aligned with customer Preview navigation | BAG-104 | [Browser verified](BAG-111-sync-preview-page-picker.md#verification) |
 | [BAG-112](BAG-112-elementor-undo-autosave-series.md) | Undo all automatic checkpoints for a published Elementor edit | BAG-104, BAG-109 | Reproduced in the Codex in-app browser |
