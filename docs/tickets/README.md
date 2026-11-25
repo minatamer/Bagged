@@ -140,3 +140,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-116](BAG-116-restored-preview-photo-loading.md) | Verify the original Bakery photo on the first restored Preview render | BAG-069, BAG-104 | [Photo visually verified in both copies](BAG-116-restored-preview-photo-loading.md#verification) |
 | [BAG-117](BAG-117-counter-hero-inline-link-contrast.md) | Keep inline links readable in the Bakery hero | BAG-104, BAG-106 | [Browser verified in Full and Phone](BAG-117-counter-hero-inline-link-contrast.md#verification) |
 | [BAG-118](BAG-118-unsaved-wordpress-shortcut-navigation.md) | Keep unsaved native edits open when a WordPress shortcut is requested | BAG-104, BAG-110, BAG-113 | Reproduced in the in-app browser |
+| [BAG-119](BAG-119-undo-text-publish-after-native-shortcut.md) | Restore original text after native Publish and a clean shortcut | BAG-104, BAG-115, BAG-118 | Reproduced in the in-app browser |

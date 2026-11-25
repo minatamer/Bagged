@@ -169,6 +169,7 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | [BAG-116](BAG-116-restored-preview-photo-loading.md) | `BAG-116 Record the restored Preview photo failure`. Stage the initial report, index and this plan. `BAG-116 Correct the restored Preview photo diagnosis`. Stage the visual verification, index and this plan. |
 | [BAG-117](BAG-117-counter-hero-inline-link-contrast.md) | `BAG-117 Record the unreadable hero inline link`. Stage the reproduction, index, and this plan. `BAG-117 Keep hero prose links readable`. Stage `wp-content/themes/food-site/assets/bakery.css`, the ticket validation, index, and this plan. |
 | [BAG-118](BAG-118-unsaved-wordpress-shortcut-navigation.md) | `BAG-118 Record the unsaved WordPress shortcut timeout`. Stage the reproduction, index, and this plan. `BAG-118 Protect unsaved edits when changing WordPress screens`. Stage `playground/guide.mjs`, the focused navigation regression, the ticket validation, index, and this plan. |
+| [BAG-119](BAG-119-undo-text-publish-after-native-shortcut.md) | `BAG-119 Record the published text Undo mismatch`. Stage the reproduction, index, and this plan. |
 
 ## Starter handoff from the landing
 
