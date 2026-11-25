@@ -87,9 +87,13 @@ export function isWordPressDashboard(current) {
   return Boolean(location && !location.url.search && /^\/wp-admin\/(?:index\.php)?$/.test(location.path));
 }
 
-export function isElementorEditor(current) {
+export function nativePostEditor(current) {
   const location = currentPlaygroundLocation(current);
-  return location?.path === '/wp-admin/post.php' && location.url.searchParams.get('action') === 'elementor';
+  if (location?.path === '/wp-admin/post-new.php') return 'block';
+  if (location?.path !== '/wp-admin/post.php') return null;
+  const action = location.url.searchParams.get('action');
+  if (action === 'elementor') return 'elementor';
+  return !action || action === 'edit' ? 'block' : null;
 }
 
 export function currentPreviewPath(current) {

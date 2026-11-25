@@ -16,6 +16,10 @@ function food_site_inspect_admin_post(): ?WP_Post {
         ? $post : null;
 }
 
+function food_site_inspect_admin_workspace(): bool {
+    return get_option('bagged_starter') === 'scratch' || (bool) get_option('bagged_fixture_site');
+}
+
 function food_site_inspect_admin_enqueue(array $dependencies = []): void {
     $script = '/assets/inspect-admin.js';
     $style = '/assets/inspect-admin.css';
@@ -27,14 +31,19 @@ add_action('admin_enqueue_scripts', static function (string $hook): void {
     $target = food_site_inspect_admin_query('bagged_focus');
     $action = food_site_inspect_admin_query('action');
     $screen = get_current_screen();
-    if ($hook === 'post.php' && $action === 'edit' && food_site_inspect_admin_post()) {
+    $block_editor = $screen?->is_block_editor();
+    $workspace = $block_editor && food_site_inspect_admin_workspace();
+    if ($hook === 'post.php' && in_array($action, ['', 'edit'], true) && food_site_inspect_admin_post()) {
         $path = food_site_inspect_admin_query('bagged_block');
         $is_block = $target === 'block' && preg_match('/\A[0-9]{1,4}(?:\.[0-9]{1,4}){0,15}\z/', $path);
-        if ($is_block || in_array($target, ['title', 'content', 'featured-image', 'excerpt', 'date'], true)) {
-            food_site_inspect_admin_enqueue($screen?->is_block_editor() ? ['wp-data'] : []);
+        if ($workspace || $is_block || in_array($target, ['title', 'content', 'featured-image', 'excerpt', 'date'], true)) {
+            food_site_inspect_admin_enqueue($block_editor ? ['wp-data'] : []);
         }
-    } elseif ($hook === 'post-new.php' && $target === 'title' && $screen?->post_type === 'page' && current_user_can('edit_pages')) {
-        food_site_inspect_admin_enqueue($screen->is_block_editor() ? ['wp-data'] : []);
+    } elseif ($hook === 'post-new.php' && $screen) {
+        $type = get_post_type_object($screen->post_type);
+        if (($workspace || $target === 'title' && $screen->post_type === 'page') && $type && current_user_can($type->cap->create_posts)) {
+            food_site_inspect_admin_enqueue($block_editor ? ['wp-data'] : []);
+        }
     } elseif ($hook === 'options-general.php' && current_user_can('manage_options') && in_array($target, ['title', 'tagline', 'site-title', 'site-tagline'], true)) {
         food_site_inspect_admin_enqueue();
     } elseif ($hook === 'options-reading.php' && $target === 'homepage' && current_user_can('manage_options')) {
@@ -58,7 +67,7 @@ add_action('elementor/editor/after_enqueue_scripts', static function (): void {
     $targets = ['content', 'image', 'title', 'price', 'link', 'button'];
     $widget = food_site_inspect_admin_query('bagged_widget');
     $has_target = preg_match('/\A[0-9a-f]{3,32}\z/i', $widget) && in_array(food_site_inspect_admin_query('bagged_focus'), $targets, true);
-    if ($has_target || in_array(get_option('bagged_starter'), ['bakery', 'scratch'], true)) {
+    if ($has_target || food_site_inspect_admin_workspace()) {
         food_site_inspect_admin_enqueue(['elementor-editor']);
     }
 });

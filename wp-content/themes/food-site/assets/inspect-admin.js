@@ -5,8 +5,9 @@
   const param = (name) => params.getAll(name).at(-1) || '';
   const target = param('bagged_focus');
   const screen = window.location.pathname.split('/').pop();
-  const isElementor = screen === 'post.php' && param('action') === 'elementor';
   const newPage = screen === 'post-new.php';
+  const isPostEditor = screen === 'post.php' || newPage;
+  const isElementor = screen === 'post.php' && param('action') === 'elementor';
   const pageChooser = '.editor-start-page-options__modal, .editor-start-template-options__modal';
   const welcomeGuide = '.edit-post-welcome-guide';
   const highlight = 'data-bagged-focus-highlight';
@@ -14,11 +15,19 @@
   const focusable = '[contenteditable="true"], input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled), a[href], [tabindex]';
   const validId = (value) => /^[1-9][0-9]{0,9}$/.test(value);
 
-  if (isElementor && window.top !== window) {
+  if (isPostEditor && window.top && window.top !== window) {
     window.addEventListener('message', (event) => {
-      if (event.source !== window.top || event.data !== 'bagged:elementor:pending-changes') return;
-      const saver = window.elementor?.saver;
-      if (typeof saver?.isEditorChanged === 'function') event.ports[0]?.postMessage(saver.isEditorChanged());
+      const reply = event.ports[0];
+      if (event.source !== window.top || event.data !== 'bagged:editor:pending-changes' || !reply) return;
+      let changed;
+      if (isElementor) {
+        changed = window.elementor?.saver?.isEditorChanged?.();
+      } else {
+        const data = window.wp?.data;
+        const dirtyRecords = data?.select?.('core')?.__experimentalGetDirtyEntityRecords?.();
+        changed = Array.isArray(dirtyRecords) ? dirtyRecords.length > 0 : data?.select?.('core/editor')?.isEditedPostDirty?.();
+      }
+      if (typeof changed === 'boolean') reply.postMessage(changed);
     });
   }
   if (!target) return;
@@ -247,7 +256,7 @@
   function start() {
     const choose = screen === 'customize.php' ? customizerFocus
       : isElementor ? elementorFocus()
-      : screen === 'post.php' || newPage ? postFocus
+      : isPostEditor ? postFocus
       : screen === 'nav-menus.php' ? menusFocus : settingsFocus;
     let until = Date.now() + (isElementor ? 60000 : 22000);
     const listeners = new AbortController();

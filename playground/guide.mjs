@@ -1,5 +1,5 @@
 import { clearCopy, CONTENT_ARCHIVE_FORMAT, copyRevision, ExpiredSavedCopy, InvalidSavedCopy, loadCopy, readCopyRevision, restorePreviousCopy, saveCopy, SavedCopyConflict, SESSION_LIFETIME_MS } from './storage.mjs';
-import { askWordPress, currentPreviewPath, downloadWordPressContent, exportWordPressContent, exportWordPressCopy, isElementorEditor, isWordPressDashboard, nativeScreen, playgroundOrigins, WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from './workspace.mjs';
+import { askWordPress, currentPreviewPath, downloadWordPressContent, exportWordPressContent, exportWordPressCopy, isWordPressDashboard, nativePostEditor, nativeScreen, playgroundOrigins, WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from './workspace.mjs';
 import { createWorkspaceTour } from './workspace-tour.mjs';
 import { observeSessionChanges } from './session-changes.mjs';
 import { createEditingAssistant } from './assistant.mjs';
@@ -239,7 +239,10 @@ const saveToastTitles = {
   success: 'Saved to this browser',
   error: 'Couldn’t save your copy',
 };
-const previewPublishTitles = { error: 'Publish your changes first' };
+const editorPreviewPrompts = {
+  elementor: { error: 'Publish your changes first', detail: 'Use Publish in Elementor, then open Preview to see your changes.' },
+  block: { error: 'Save your changes first', detail: 'Use Save or Save draft in WordPress, then open Preview to see your changes.' },
+};
 
 function hideSaveToast() {
   clearTimeout(saveToastTimer);
@@ -401,24 +404,25 @@ function restoredView(launch) {
   }
 }
 
-async function elementorHasPendingChanges(launch, signal) {
+async function pendingNativeEditor(launch, signal) {
   const current = await timed(launch.client.getCurrentURL(), signal, 1500).catch(() => null);
   signal.throwIfAborted();
-  if (!isElementorEditor(current) || !URL.canParse(launch.content.siteOrigin)) return false;
+  const kind = nativePostEditor(current);
+  if (!kind || !URL.canParse(launch.content.siteOrigin)) return null;
   const origin = new URL(launch.content.siteOrigin).origin;
   const editor = byId('wordpress-copy')?.contentWindow?.frames[0];
-  if (!editor || !playgroundOrigins.has(origin)) return false;
+  if (!editor || !playgroundOrigins.has(origin)) return null;
 
   const { port1, port2 } = new MessageChannel();
   try {
     const status = new Promise(resolve => {
-      port1.onmessage = event => resolve(event.data === true);
-      editor.postMessage('bagged:elementor:pending-changes', origin, [port2]);
+      port1.onmessage = event => resolve(event.data === true ? kind : null);
+      editor.postMessage('bagged:editor:pending-changes', origin, [port2]);
     });
     return await timed(status, signal, 600);
   } catch {
     signal.throwIfAborted();
-    return false;
+    return null;
   } finally {
     port1.close();
   }
@@ -783,13 +787,15 @@ for (const button of nativeButtons) {
 }
 byId('view-site').addEventListener('click', () => {
   update('Opening the customer site…', async (launch, signal) => {
-    if (launch.mode === 'admin' && await elementorHasPendingChanges(launch, signal)) {
+    setNavigation(false, workspace.dataset.navigation === 'open');
+    const pendingEditor = launch.mode === 'admin' ? await pendingNativeEditor(launch, signal) : null;
+    const prompt = editorPreviewPrompts[pendingEditor];
+    if (prompt) {
       notice.hidden = true;
-      showSaveToast('Use Publish in Elementor, then open Preview to see your changes.', 'error', previewPublishTitles);
+      showSaveToast(prompt.detail, 'error', prompt);
       return;
     }
     if (!launch.stopObserving && launch.mode === 'admin') launch.dirty = true;
-    setNavigation(false, workspace.dataset.navigation === 'open');
     const content = await askWordPress(launch.client, 'state');
     signal.throwIfAborted();
     if (active !== launch) return;
@@ -800,7 +806,7 @@ byId('view-site').addEventListener('click', () => {
     markNativeScreen();
     byId('preview-title').focus({ preventScroll: true });
     notice.hidden = true;
-    if (saveToastTitle.textContent === previewPublishTitles.error) hideSaveToast();
+    if (Object.values(editorPreviewPrompts).some(item => item.error === saveToastTitle.textContent)) hideSaveToast();
   }, 'This customer page could not open. Try again.', { keepOpen: true });
 });
 pageSelect.addEventListener('change', () => {

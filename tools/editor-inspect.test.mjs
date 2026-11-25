@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { isElementorEditor } from '../playground/workspace.mjs';
+import { nativePostEditor } from '../playground/workspace.mjs';
 
 const script = readFileSync(new URL('../wp-content/themes/food-site/assets/inspect-admin.js', import.meta.url), 'utf8');
 
@@ -95,13 +95,16 @@ test('Inspect switches from Code editor mode before selecting and highlighting a
   assert.deepEqual(actions, ['visual', 'about-photo', 'data-bagged-focus-highlight']);
 });
 
-test('only a Playground Elementor admin route needs the Preview status probe', () => {
-  const native = '/wp-admin/post.php?post=5&action=elementor';
-  assert.equal(isElementorEditor(native), true);
-  assert.equal(isElementorEditor(`https://wpsandbox.wordpress.net/scope:123${native}`), true);
-  assert.equal(isElementorEditor(`https://outside.example${native}`), false);
-  assert.equal(isElementorEditor('/wp-admin/post.php?post=5&action=edit'), false);
-  assert.equal(isElementorEditor('/?action=elementor'), false);
+test('only trusted Playground native post editors need the Preview status probe', () => {
+  const elementor = '/wp-admin/post.php?post=5&action=elementor';
+  assert.equal(nativePostEditor(elementor), 'elementor');
+  assert.equal(nativePostEditor(`https://wpsandbox.wordpress.net/scope:123${elementor}`), 'elementor');
+  assert.equal(nativePostEditor(`https://outside.example${elementor}`), null);
+  assert.equal(nativePostEditor('/wp-admin/post.php?post=5&action=edit'), 'block');
+  assert.equal(nativePostEditor('/wp-admin/post.php?post=5'), 'block');
+  assert.equal(nativePostEditor('/wp-admin/post-new.php?post_type=page'), 'block');
+  assert.equal(nativePostEditor('/wp-admin/post.php?post=5&action=trash'), null);
+  assert.equal(nativePostEditor('/?action=elementor'), null);
 });
 
 test('the native Elementor status responder returns only the saver state to its workspace', () => {
@@ -116,12 +119,36 @@ test('the native Elementor status responder returns only the saver state to its 
   };
   runInNewContext(script, { window, document: { readyState: 'complete' }, URLSearchParams });
   const ports = [{ postMessage: state => replies.push(state) }];
-  onMessage({ source: {}, data: 'bagged:elementor:pending-changes', ports });
+  onMessage({ source: {}, data: 'bagged:editor:pending-changes', ports });
   onMessage({ source: top, data: 'bagged:unknown', ports });
-  onMessage({ source: top, data: 'bagged:elementor:pending-changes', ports: [] });
+  onMessage({ source: top, data: 'bagged:editor:pending-changes', ports: [] });
   assert.deepEqual(replies, []);
-  onMessage({ source: top, data: 'bagged:elementor:pending-changes', ports });
+  onMessage({ source: top, data: 'bagged:editor:pending-changes', ports });
   changed = false;
-  onMessage({ source: top, data: 'bagged:elementor:pending-changes', ports });
+  onMessage({ source: top, data: 'bagged:editor:pending-changes', ports });
   assert.deepEqual(replies, [true, false]);
+});
+
+test('the block editor status mirrors WordPress dirty entities and supports the post-only fallback', () => {
+  const top = {};
+  const replies = [];
+  let onMessage;
+  let records = [{ name: 'page', key: 5 }];
+  const stores = {
+    core: { __experimentalGetDirtyEntityRecords: () => records },
+    'core/editor': { isEditedPostDirty: () => true },
+  };
+  const window = {
+    top, location: { pathname: '/wp-admin/post-new.php', search: '?post_type=page' },
+    addEventListener(type, listener) { if (type === 'message') onMessage = listener; },
+    wp: { data: { select: name => stores[name] } },
+  };
+  runInNewContext(script, { window, document: { readyState: 'complete' }, URLSearchParams });
+  const event = { source: top, data: 'bagged:editor:pending-changes', ports: [{ postMessage: value => replies.push(value) }] };
+  onMessage(event);
+  records = [];
+  onMessage(event);
+  delete stores.core.__experimentalGetDirtyEntityRecords;
+  onMessage(event);
+  assert.deepEqual(replies, [true, false, true]);
 });
