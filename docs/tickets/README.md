@@ -146,3 +146,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-122](BAG-122-phone-landing-masthead.md) | Keep landing navigation readable on narrow phones | BAG-120, BAG-121 | [Locally verified](BAG-122-phone-landing-masthead.md#verification) |
 | [BAG-123](BAG-123-bakery-touch-navigation.md) | Improve Bakery touch navigation and toolbar placement | BAG-032, BAG-120 | [Locally verified](BAG-123-bakery-touch-navigation.md#verification) |
 | [BAG-124](BAG-124-responsive-workspace-controls.md) | Make editing and preview reachable on phones and tablets | BAG-039, BAG-048 | [Locally verified](BAG-124-responsive-workspace-controls.md#verification) |
+| [BAG-125](BAG-125-short-screen-assistant.md) | Keep Ask Bagged usable on short screens | BAG-061, BAG-124 | [Locally verified](BAG-125-short-screen-assistant.md#verification) |

@@ -372,9 +372,13 @@ export function createEditingAssistant({ context, read, check, apply, open, open
 
   function fitViewport() {
     const visible = window.visualViewport;
-    if (visible && panel.open) panel.style.setProperty('--assistant-visible-height', `${visible.height}px`);
+    if (!visible || !panel.open) return;
+    const inset = Math.max(0, window.innerHeight - visible.height - visible.offsetTop);
+    panel.style.setProperty('--assistant-visible-height', `${visible.height}px`);
+    panel.style.setProperty('--assistant-viewport-inset', `${inset}px`);
   }
   window.visualViewport?.addEventListener('resize', fitViewport);
+  window.visualViewport?.addEventListener('scroll', fitViewport);
   scroll.addEventListener('scroll', () => {
     following = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 100;
   });

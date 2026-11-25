@@ -32,15 +32,16 @@ body:has(.assistant-panel[open]) .assistant-launcher { opacity: 0; scale: .74; p
   --dock-height-relative: 72dvh;
   --dock-gap: 1rem;
   --dock-ease: cubic-bezier(.22, 1, .36, 1);
+  --dock-room: calc(var(--assistant-visible-height, 100dvh) - 2 * var(--dock-gap) - var(--dock-toast, 0px));
   display: none;
   grid-template-rows: auto minmax(0, 1fr) auto;
   position: fixed;
   z-index: 8;
-  inset: auto max(var(--dock-gap), env(safe-area-inset-right)) max(var(--dock-gap), env(safe-area-inset-bottom)) auto;
+  inset: auto max(var(--dock-gap), env(safe-area-inset-right)) calc(max(var(--dock-gap), env(safe-area-inset-bottom)) + var(--assistant-viewport-inset, 0px)) auto;
   width: min(var(--dock-width), calc(100vw - 2 * var(--dock-gap)));
-  height: min(var(--dock-height), var(--dock-height-relative), calc(var(--assistant-visible-height, 100dvh) - 2 * var(--dock-gap) - var(--dock-toast, 0px)));
+  height: min(var(--dock-height), var(--dock-height-relative), var(--dock-room));
   max-width: none;
-  max-height: none;
+  max-height: max(0px, var(--dock-room));
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -257,6 +258,6 @@ body:has(.save-toast[data-kind]) .assistant-panel[open] { --dock-toast: var(--as
   .assistant-launcher { inset-inline-end: max(.7rem, env(safe-area-inset-right)); inset-block-end: max(.75rem, env(safe-area-inset-bottom)); }
 }
 @media (max-height: 420px) {
-  .assistant-panel { --dock-height-relative: 78dvh; }
+  .assistant-panel { --dock-height-relative: 100dvh; --dock-gap: .5rem; }
   .assistant-header, .assistant-footer { padding-block: .27rem; }
 }

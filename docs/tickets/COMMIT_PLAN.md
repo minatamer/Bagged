@@ -288,3 +288,4 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | [BAG-122](BAG-122-phone-landing-masthead.md) | `BAG-122 Keep landing navigation on one line on phones`. Stage the masthead-only CSS hunks and ticket records. |
 | [BAG-123](BAG-123-bakery-touch-navigation.md) | `BAG-123 Improve touch navigation in the Bakery sample`. Stage the theme touch targets, sample toolbar responsive CSS, and ticket records. |
 | [BAG-124](BAG-124-responsive-workspace-controls.md) | `BAG-124 Improve the compact WordPress workspace`. Stage the toolbar markup, workspace CSS and view and sizing wiring, and ticket records. |
+| [BAG-125](BAG-125-short-screen-assistant.md) | `BAG-125 Give Ask Bagged room on short screens`. Stage the assistant viewport and sizing hunks and ticket records. |
