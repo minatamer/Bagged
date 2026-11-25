@@ -52,12 +52,16 @@ add_action('admin_enqueue_scripts', static function (string $hook): void {
         if (($workspace || $target === 'title' && $screen->post_type === 'page') && $type && current_user_can($type->cap->create_posts)) {
             food_site_inspect_admin_enqueue($block_editor ? ['wp-data'] : []);
         }
-    } elseif ($hook === 'options-general.php' && current_user_can('manage_options') && in_array($target, ['title', 'tagline', 'site-title', 'site-tagline'], true)) {
-        food_site_inspect_admin_enqueue();
-    } elseif ($hook === 'options-reading.php' && $target === 'homepage' && current_user_can('manage_options')) {
-        food_site_inspect_admin_enqueue();
-    } elseif ($hook === 'nav-menus.php' && current_user_can('edit_theme_options') && in_array($target, ['navigation', 'menus', 'primary-location'], true)) {
-        food_site_inspect_admin_enqueue();
+    } elseif (in_array($hook, ['options-general.php', 'options-reading.php', 'options-media.php'], true) && current_user_can('manage_options')) {
+        $save = food_site_enqueue_settings_autosave($hook);
+        if ($save || in_array($target, ['title', 'tagline', 'site-title', 'site-tagline', 'homepage'], true)) {
+            food_site_inspect_admin_enqueue($save);
+        }
+    } elseif ($hook === 'nav-menus.php' && current_user_can('edit_theme_options')) {
+        $save = food_site_enqueue_settings_autosave($hook);
+        if ($save || in_array($target, ['navigation', 'menus', 'primary-location'], true)) {
+            food_site_inspect_admin_enqueue($save);
+        }
     } elseif ($hook === 'edit.php' && $target === 'specials' && $screen?->post_type === 'food_special' && current_user_can('edit_posts')) {
         food_site_inspect_admin_enqueue();
     }
@@ -65,8 +69,11 @@ add_action('admin_enqueue_scripts', static function (string $hook): void {
 
 add_action('customize_controls_enqueue_scripts', static function (): void {
     $targets = ['title', 'tagline', 'logo', 'site-title', 'site-tagline', 'site-logo', 'layout', 'palette', 'fonts', 'type', 'header'];
-    if (current_user_can('customize') && in_array(food_site_inspect_admin_query('bagged_focus'), $targets, true)) {
-        food_site_inspect_admin_enqueue(['customize-controls']);
+    if (current_user_can('customize')) {
+        $save = food_site_enqueue_settings_autosave('customize.php');
+        if ($save || in_array(food_site_inspect_admin_query('bagged_focus'), $targets, true)) {
+            food_site_inspect_admin_enqueue([...$save, 'customize-controls']);
+        }
     }
 });
 

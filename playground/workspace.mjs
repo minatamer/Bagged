@@ -111,6 +111,12 @@ export function nativePostEditor(current) {
   return !action || action === 'edit' ? 'block' : null;
 }
 
+export function nativeSaveSurface(current) {
+  const { path } = currentPlaygroundLocation(current) ?? {};
+  if (/^\/wp-admin\/(?:options-(?:general|reading|media)|nav-menus|customize)\.php$/.test(path || '')) return 'settings';
+  return nativePostEditor(current);
+}
+
 export function currentPreviewPath(current) {
   const location = currentPlaygroundLocation(current);
   if (!location) return null;

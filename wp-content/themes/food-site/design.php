@@ -70,7 +70,10 @@ add_action('wp_body_open', static function (): void {
 });
 
 add_action('customize_register', static function (WP_Customize_Manager $customizer): void {
-    $description = esc_html__('Choose a layout, palette, type pairing, and navigation style. The site preview updates as you choose. Publish to keep the design in your copy.', 'food-site');
+    $description = esc_html__('Choose a layout, palette, font pairing, and navigation style.', 'food-site');
+    $description .= ' ' . (defined('BAGGED_WORKSPACE_ORIGIN') && food_site_is_demo_workspace()
+        ? esc_html__('Changes save automatically in this copy.', 'food-site')
+        : esc_html__('Publish to keep the design in your copy.', 'food-site'));
     if (food_site_is_scratch() && (get_option('show_on_front') !== 'page'
         || get_post_status((int) get_option('page_on_front')) !== 'publish')) {
         $description .= '<br><br>' . sprintf(

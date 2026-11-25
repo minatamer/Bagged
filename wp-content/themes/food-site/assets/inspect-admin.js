@@ -14,6 +14,7 @@
   const stylesheet = 'food-site-inspect-admin-css';
   const focusable = '[contenteditable="true"], input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled), a[href], [tabindex]';
   const validId = (value) => /^[1-9][0-9]{0,9}$/.test(value);
+  const settings = window.createBaggedSettingsAutosave?.(screen);
 
   function blockEditorChanged() {
     const data = window.wp?.data;
@@ -22,6 +23,7 @@
   }
 
   function nativeEditorState() {
+    if (settings) return settings.read();
     if (isElementor) {
       const post = window.elementor?.documents?.getCurrent?.();
       if (!validId(post?.id) || !post.editor || !post.config?.status?.value) return null;
@@ -41,6 +43,7 @@
   }
 
   async function saveNativeEditor() {
+    if (settings) return settings.flush();
     let state = nativeEditorState();
     const until = Date.now() + 12_000;
     while (state?.busy && Date.now() < until) {
@@ -72,13 +75,21 @@
 
   function connectWorkspaceEditor(origin) {
     let previous;
+    let revision = 0;
     const sendState = () => {
+      settings?.autosave();
       const state = nativeEditorState();
       if (!state) return;
-      const signature = `${state.id}:${state.dirty}:${state.busy}`;
+      const signature = `${state.id}:${state.dirty}:${state.busy}:${state.error}:${state.blocked}:${state.revision}`;
       if (signature === previous) return;
       previous = signature;
-      window.top.postMessage({ type: 'bagged:editor:state', pending: Boolean(state.dirty || state.busy) }, origin);
+      const message = { type: 'bagged:editor:state', pending: Boolean(state.dirty || state.busy) };
+      if (settings) {
+        message.settings = state.busy ? 'saving' : state.error || state.blocked || 'dirty';
+        message.saved = state.revision > revision;
+        revision = state.revision;
+      }
+      window.top.postMessage(message, origin);
     };
     window.setInterval(sendState, 400);
   }
@@ -98,14 +109,16 @@
     if (!hideElementorActions()) window.addEventListener('load', hideElementorActions, { once: true });
   }
 
-  if (isPostEditor && window.top && window.top !== window) {
+  if ((isPostEditor || settings) && window.top && window.top !== window) {
     const origin = window.baggedWorkspaceOrigin;
     let saving;
     window.addEventListener('message', (event) => {
       const reply = event.ports[0];
       if (event.source !== window.top || !reply) return;
       if (event.data === 'bagged:editor:pending-changes') {
-        const changed = isElementor ? window.elementor?.saver?.isEditorChanged?.() : blockEditorChanged();
+        const state = settings?.read();
+        const changed = settings ? Boolean(state?.dirty || state?.busy)
+          : isElementor ? window.elementor?.saver?.isEditorChanged?.() : blockEditorChanged();
         if (typeof changed === 'boolean') reply.postMessage(changed);
       } else if (event.data === 'bagged:editor:save' && origin && event.origin === origin) {
         reply.postMessage('accepted');

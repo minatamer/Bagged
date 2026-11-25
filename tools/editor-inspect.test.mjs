@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { nativePostEditor } from '../playground/workspace.mjs';
+import { nativePostEditor, nativeSaveSurface } from '../playground/workspace.mjs';
 
 const script = readFileSync(new URL('../wp-content/themes/food-site/assets/inspect-admin.js', import.meta.url), 'utf8');
 const guide = readFileSync(new URL('../playground/guide.mjs', import.meta.url), 'utf8');
@@ -28,6 +28,7 @@ test('a WordPress shortcut waits for the active native editor to save before nav
       update(_label, handler) { navigation = handler(launch, new AbortController().signal); },
       setNavigation(open) { workspace.dataset.navigation = open ? 'open' : 'closed'; },
       pendingNativeEditor: async () => pending,
+      nativeSaveSurface,
       showSaveToast(detail, _kind, title) { calls.push(detail); saveToastTitle.textContent = title.error; },
       hideSaveToast() { calls.push('clear prompt'); },
       nativeScreen: (_content, key) => key,
@@ -145,6 +146,14 @@ test('only trusted Playground native post editors need the Preview status probe'
   assert.equal(nativePostEditor('/wp-admin/post-new.php?post_type=page'), 'block');
   assert.equal(nativePostEditor('/wp-admin/post.php?post=5&action=trash'), null);
   assert.equal(nativePostEditor('/?action=elementor'), null);
+});
+
+test('Bagged can ask the supported WordPress settings screens to save', () => {
+  for (const page of ['options-general', 'options-reading', 'options-media', 'nav-menus', 'customize']) {
+    assert.equal(nativeSaveSurface(`https://wpsandbox.wordpress.net/scope:123/wp-admin/${page}.php`), 'settings');
+  }
+  assert.equal(nativeSaveSurface('/wp-admin/options-permalink.php'), null);
+  assert.equal(nativeSaveSurface('https://outside.example/wp-admin/options-general.php'), null);
 });
 
 test('the native Elementor status responder returns only the saver state to its workspace', () => {

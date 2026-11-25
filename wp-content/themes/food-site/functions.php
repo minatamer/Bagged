@@ -5,6 +5,7 @@ defined('ABSPATH') || exit;
 require_once __DIR__ . '/design.php';
 require_once __DIR__ . '/restaurant-starter.php';
 require_once __DIR__ . '/inspect-preview.php';
+require_once __DIR__ . '/settings-autosave.php';
 require_once __DIR__ . '/inspect-admin.php';
 
 function food_site_inspect_post_attrs(string $field): string {

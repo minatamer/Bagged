@@ -316,3 +316,4 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | [BAG-130](BAG-130-hide-elementor-angie-installer.md) | `BAG-130 Hide Elementor's Angie installer in the demo`. Stage the Angie module, toolbar and prompt hunks with focused evidence. |
 | [BAG-131](BAG-131-hide-elementor-preview-actions.md) | `BAG-131 Keep customer preview in the Bagged workspace`. Stage the Elementor preview actions, relay removal, usage note and verification. |
 | [BAG-132](BAG-132-simplify-wordpress-admin-navigation.md) | `BAG-132 Simplify the WordPress demo menu`. Stage the theme hooks, shared scoping, editing map and ticket evidence. |
+| [BAG-133](BAG-133-autosave-native-site-settings.md) | `BAG-133 Autosave WordPress site settings`. Stage the form adapters, native bridge, package wiring, tests and ticket evidence by file. |
