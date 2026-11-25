@@ -1,8 +1,8 @@
 # BAG-104 Verify remaining Bakery widget settings
 
-Queued after [BAG-103](BAG-103-fresh-wordpress-media-upload.md). Use the [BAG-097 live matrix](BAG-097-native-bakery-editor-ui.md#live-evidence) as the baseline. The previous pass already exercised content, links, image replacement and resolution, CTA border radius and a widget CSS ID.
+Follow-up to [BAG-103](BAG-103-fresh-wordpress-media-upload.md) and the [BAG-097 live matrix](BAG-097-native-bakery-editor-ui.md#live-evidence). This pass verifies that WordPress controls the Bakery and Bagged’s customer Preview reflects and restores native changes.
 
-## Next session
+## Test procedure
 
 - Inventory the editable controls exposed by the actual Home, Menu and Visit Elementor widgets and the native About blocks. Mark previously verified controls from BAG-097, then list the remaining controls by widget or block and by Content, Style and Advanced where available.
 - Start with heading and text alignment and typography, image presentation, button states, and widget spacing or responsive overrides where the editor exposes them. Check each remaining storefront-facing control independently. Record which controls repeat across widgets and which behave differently across templates or viewport sizes.
@@ -123,6 +123,14 @@ Queued after [BAG-103](BAG-103-fresh-wordpress-media-upload.md). Use the [BAG-09
 | 109 Home Elementor Button border width | Published a linked 4 px Border Width over the saved Solid style. Preview measured 4 px with the original cream color and Menu route. | Preview returned to 1 px. The reopened exact native width field was blank. |
 | 110 Home Elementor Heading stroke color | Published `#583048` over a saved 1 px stroke. Customer Preview rendered `rgb(88, 48, 72)`, retaining the 1 px width and original H1. | Preview restored black at 1 px. The exact Elementor swatch displayed `rgba(0, 0, 0, 1)`. |
 | 111 Home Elementor Button border color | Published `#18334D` over the saved Solid border. Preview rendered `rgb(24, 51, 77)` at 1 px with the original link. | Preview restored the cream color, and the exact native border color reopened unset. |
+| 112 Home Elementor Button icon | Inserted the local Arrow right glyph through Elementor’s Icon Library. Preview rendered a decorative SVG alongside the original accessible link text and Menu destination. | Preview removed the glyph and retained the CTA. The exact native icon selector returned to its empty state. |
+| 113 Home Elementor Button Hover Grow | Published Grow. In standard Preview the actual keyboard-focused button computed a 1.1× transform and its measured width grew from 174.61 px to 192.07 px. | The focused button returned to 174.61 px with no transform or Grow class. Elementor reopened on None. |
+| 114 Home Elementor Button transition timing | Set 0.7 seconds in Elementor’s Hover panel. Preview generated the correct Button selector and duration. The pinned Elementor stylesheet suppresses transitions for the in-app browser’s reported motion preference, so timed playback stayed at 0 seconds in this browser. | The custom CSS rule disappeared, the Menu link remained, and the native duration input reopened blank. |
+| 115 Home Elementor Button icon placement | With the glyph already saved, published End from Icon Position. Customer Preview showed the same decorative glyph after the label. | One Undo moved the glyph back before the label. The native control reopened on Start. |
+| 116 Home Elementor Button icon spacing | Published 12 px from the native Icon Spacing field. The customer gap measured 12 px and the same decorative glyph and Menu route stayed intact. | Preview restored the 5 px gap. The exact native Icon Spacing field reopened blank. |
+| 117 Home Elementor Button gradient | Published a native cream-to-gold gradient. Preview rendered both chosen endpoints and retained the tomato text and Menu link. | Preview restored the original solid appearance and reopened the native background type on Classic. |
+| 118 Home Elementor Button link target | Published Open in new window from native Link Options. Customer Preview emitted `target="_blank"` on the same Menu link. | Preview removed the target attribute and kept the label and destination. The native checkbox reopened unchecked. |
+| 119 About Heading per-block CSS | Published `letter-spacing: 0.04em` through Gutenberg’s Additional CSS field. Preview measured 1.59408 px at 39.852 px type while retaining the same H2 text. | Preview restored `-1.79334px`. Inspect reopened the original Heading with an empty Additional CSS field. |
 
 The first font-size attempt showed the larger text in the editor, then returned a customer page navigation error. The reopened copy kept the original size. The successful retry waited for WordPress's explicit “Page updated” confirmation before checking the customer preview. The original timeout is in `104-04-preview-transition-timeout.jpg`.
 
@@ -130,24 +138,30 @@ The first Visit letter-spacing attempt also timed out in the customer-view hando
 
 The first Top Left attempt also hit the customer-view timeout before a completed native Publish. Reopening showed the original image. The successful retry confirmed native Publish had completed before opening the customer Preview. Its published rollback and subsequent native draft mismatch are recorded separately.
 
-## Control inventory and gaps
+## Control inventory and browser limits
 
-| Surface | Tested here or in BAG-097 | Additional exposed controls |
+| Surface | Tested here or in BAG-097 | Coverage notes |
 | --- | --- | --- |
-| Elementor Heading | Title, HTML tag, Blend Mode, responsive margin, widget CSS ID, native color, alignment, font family, size, weight and style, transform, decoration, line height, letter and word spacing, stroke width and color, linked hover/focus color and shadow | Hover transition duration |
+| Elementor Heading | Title, HTML tag, Blend Mode, responsive margin, widget CSS ID, native color, alignment, font family, size, weight and style, transform, decoration, line height, letter and word spacing, stroke width and color, linked hover/focus color and shadow | Case 114 records the browser limit for timed Elementor transitions. |
 | Elementor Text Editor | Home intro and Menu description copy, Menu paragraph spacing, alignment, text color, line height and shadow, Visit address and hours, native inline links, normal and hover/focus Link Color | Widget typography shares the tested Elementor controls. The pinned Hover panel exposes Link Color and Transition Duration. |
 | Elementor Image | Media selection, source size, replacement, caption text, colors, alignment, spacing and type size, normal and hover opacity, Media File link, default lightbox and explicit Lightbox No, border radius, width, height, fit, focal position, max width, alignment, all five normal CSS filters and hover brightness, border type, border widths and color, box shadow and Custom URL | Other hover filter values reuse the tested normal filter inputs. Additional caption typography and hover transition duration |
-| Elementor Button | Label, link, border type, radius, width and color, normal and hover text color, normal and hover/focus background, position, font size and weight, text transform, shadow and inner padding | Optional icon and related settings, hover animation and transition, plus matching typography fields shared across Elementor widgets |
+| Elementor Button | Label, link and target, border type, radius, width and color, normal and hover text color, normal and hover/focus background, gradient, position, font size and weight, text transform, shadow, inner padding, icon insertion, placement and spacing, focus Grow and transition CSS | Shared typography fields were exercised across the widget inventory. The new-window test verifies the emitted target and destination. |
 | Elementor Advanced | Widget CSS ID and Classes, phone-only margin, widget padding, mobile visibility, widget order, custom desktop width, phone-only width, Align Self, Flex Size, Position, Z-index, Rotate, Background, Border, Circle mask, entrance animation configuration | Full-motion playback is limited by the in-app browser preference in case 100. Additional Transform and Mask variants share the inspected groups. Attributes and Custom CSS opened the pinned Elementor upgrade panels. |
-| WordPress About blocks | Paragraph content, alignment, size, appearance, letter spacing, decoration, letter case, text color, solid background and gradient. Image replacement, Rounded style, aspect ratio, width, height, duotone, caption, link, lightbox, decorative role and a crop made with Edit media. Button Outline, background, text color, width, type size and radius. Heading level, HTML anchor, block order and its Inspect route. | Additional Heading and Button styles. The pinned Image panel showed Styles, Filters and Dimensions with no border or standalone focal-position fields (`104-46-native-image-styles-inventory.jpg`). The Button Dimensions menu exposed Width (`104-59-native-button-dimensions-inventory.jpg`). |
+| WordPress About blocks | Paragraph content, alignment, size, appearance, letter spacing, decoration, letter case, text color, solid background and gradient. Image replacement, Rounded style, aspect ratio, width, height, duotone, caption, link, lightbox, decorative role and a crop made with Edit media. Button Outline, background, gradient, text color, width, type size and radius. Heading level, color, HTML anchor, CSS class, per-block CSS, block order and Inspect. | The pinned Image panel offers Styles, Filters and Dimensions. The Button Dimensions menu exposes Width. See `104-46-native-image-styles-inventory.jpg` and `104-59-native-button-dimensions-inventory.jpg`. |
 
-At the original 1280 px test width, the in-app browser refused pointer actions in the nested editor iframe at a fractional x-coordinate. The button Hover panel appears in `104-10-hover-pointer-blocked.jpg`. At 1200 px, the iframe starts at x = 228. Native Heading Alignment, Button Hover and its text color picker accepted clicks at that width. The untested controls in the table are outside the confirmed live coverage.
+At the original 1280 px test width, the in-app browser refused some pointer actions in the nested editor iframe at a fractional x-coordinate. The button Hover panel appears in `104-10-hover-pointer-blocked.jpg`. The 1200 px viewport and native keyboard input allowed the follow-up checks. The matrix covers independent control types with representative values for shared presets and repeated numeric controls.
 
 The follow-up checks also exposed a native canvas contrast issue, an About image sizing mismatch and an About Button style mismatch. Their fixes and evidence are in [BAG-106](BAG-106-elementor-hero-canvas-contrast.md), [BAG-107](BAG-107-honor-native-about-image-crop.md) and [BAG-108](BAG-108-honor-native-about-button-outline.md).
 
 [BAG-109](BAG-109-elementor-undo-retained-autosave.md) fixed the case where a later Elementor publish could include a value that had already been undone. Visit letter spacing and the Home crop now restore in both customer Preview and the reopened native controls, including the Home crop after a browser refresh.
 
 Screenshots are in `.local/editor-native-ui/follow-up/`. The `104-01` images include the restored native editor. The `104-06` group includes each preview width. The caption is below the initial fold in Tablet and Phone, where its bounds were checked from the rendered page. Some captures show the loading transition. The measured style and restored values in the table came from the live storefront DOM.
+
+## Outcome
+
+The follow-up records 118 live cases in the native WordPress and Elementor interfaces. It traces saved edits into the actual customer preview, checks the intended WordPress field through Inspect, and records the visible Undo and exact reopened values where applicable. The browser limits for the file chooser and full-motion Elementor playback are recorded in BAG-103 and cases 100 and 114.
+
+The final WordPress regression passed for Bakery and Scratch, including native saves, preview rendering, prior database restore, handoff, migration and the deterministic assistant fixture. All 31 Node tests and the packaged release checks passed. The editor navigation, readable inline links, and Undo checkpoint fixes have their own ticket records and commits in [BAG-117](BAG-117-counter-hero-inline-link-contrast.md), [BAG-118](BAG-118-unsaved-wordpress-shortcut-navigation.md), and [BAG-119](BAG-119-undo-text-publish-after-native-shortcut.md).
 
 ## File-level commit plan
 
@@ -196,3 +210,5 @@ Screenshots are in `.local/editor-native-ui/follow-up/`. The `104-01` images inc
 `BAG-104 Record wrapper and native block style checks` owns cases 105–108, the case 100 retest, and the updated inventory, index, and commit plan.
 
 `BAG-104 Record Button borders and Heading stroke color` owns cases 109–111 and the updated inventory, index, and commit plan.
+
+`BAG-104 Close the native widget and Preview verification` owns cases 112–119, the final coverage and browser limits, and the updated inventory, index, and commit plan.
