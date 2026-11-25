@@ -62,8 +62,8 @@ export async function checkStorefront({ pages, origin, request, signal }) {
     try { response = await request(page.path, signal); } catch { signal.throwIfAborted(); }
     if (response?.httpStatusCode !== 200 || typeof response.text !== 'string' || response.text.length > 900_000) {
       const status = response?.httpStatusCode;
-      const reason = status && status !== 200 ? `WordPress returned HTTP ${status}.` : status === 200
-        ? 'The preview was too large or could not be read.' : 'WordPress did not complete the preview request.';
+      const reason = status && status !== 200 ? `The preview returned HTTP ${status}.` : status === 200
+        ? 'The preview was too large or could not be read.' : 'The preview request did not finish.';
       report(page, 'Page needs a preview check', reason + ' Open the customer preview to check this page.');
       continue;
     }

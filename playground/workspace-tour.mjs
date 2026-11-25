@@ -1,25 +1,25 @@
 const switcherStep = { panel: 'navigation', target: '#workspace-switcher', title: 'Edit and preview your site',
-  detail: 'Open WordPress to make changes. Switch to Preview my site to check published pages and saved drafts at different widths.' };
+  detail: 'Use the editor to make changes. Switch to Preview my site to check published pages and saved drafts at different widths.' };
 
 const designStep = { panel: 'navigation', target: '[data-native="design"]', title: 'Choose your storefront design',
-  detail: 'Choose a layout, colors and type in the WordPress Customizer. Publish there to keep your design.' };
+  detail: 'Choose a layout, colors and type in the Customizer. Publish there to keep your design.' };
 
-const pageStep = { panel: 'navigation', target: '[data-native="new-page"]', title: 'Create a page in WordPress',
+const pageStep = { panel: 'navigation', target: '[data-native="new-page"]', title: 'Create a page',
   detail: 'Use the block editor to insert a restaurant pattern. The optional Restaurant starter kit can prepare several editable drafts at once.' };
 
 const bakeryElementorStep = { panel: 'navigation', target: '[data-native="home"]', fallback: '[data-native="pages"]',
   title: 'Edit a Bakery heading in Elementor',
-  detail: 'Open Home in Elementor and select the large heading. In the left panel, change its Title under Content. Click Publish to save it in your copy, then switch to Preview my site. The About story uses the WordPress block editor.' };
+  detail: 'Open Home in Elementor and select the large heading. In the left panel, change its Title under Content. Click Publish to save it in your copy, then switch to Preview my site. The About story uses the block editor.' };
 
 const scratchElementorStep = { panel: 'navigation', target: '[data-native="pages"]',
   title: 'Build a page in Elementor',
   detail: 'In Add a page, close Choose a pattern, then choose Edit with Elementor. In the left panel, select Heading under Basic and replace its Title under Content. Open Save Options and choose Save Draft. In Preview my site, choose the page under Draft pages.' };
 
 const assistantStep = { panel: 'assistant', target: '#assistant-launcher', title: 'Meet your AI assistant',
-  detail: 'Ask Bagged to help with anything from menu prices to a storefront redesign. It can prepare edits for you to review, point you to the right WordPress control, or check what needs attention before launch.' };
+  detail: 'Ask Bagged to help with anything from menu prices to a storefront redesign. It can prepare edits for you to review, point you to the right control, or check what needs attention before launch.' };
 
 const saveStep = { panel: 'navigation', target: '#save-copy', title: 'Keep your work',
-  detail: 'Save to this browser keeps your WordPress pages, design and photos. You can resume this copy later.' };
+  detail: 'Save to this browser keeps your pages, design and photos. You can resume this copy later.' };
 
 const stepsByStarter = {
   bakery: [
@@ -28,7 +28,7 @@ const stepsByStarter = {
   scratch: [
     switcherStep,
     { panel: 'navigation', target: '[data-native="settings"]', title: 'Name your business',
-      detail: 'Change the Site Title in WordPress Settings.' },
+      detail: 'Change the Site Title in Settings.' },
     pageStep, scratchElementorStep,
     { panel: 'navigation', target: '[data-native="reading"]', title: 'Set your homepage',
       detail: 'Publish your Home page, then select it in Reading. Use Menus to add pages to the site navigation.' },
@@ -272,8 +272,8 @@ export function createWorkspaceTour({ onPanel } = {}) {
     next.disabled = false;
     find('#workspace-tour-title').textContent = starter === 'scratch' ? 'Make it your business' : 'Make the Bakery yours';
     find('#workspace-tour-description').textContent = starter === 'scratch'
-      ? 'Name your site, build a page and apply a design in your own WordPress copy.'
-      : 'Choose a design and try a real WordPress edit to see what changes on the customer site.';
+      ? 'Name your site, build a page and apply a design in your private copy.'
+      : 'Edit the Bakery and see your changes on the customer site.';
     next.textContent = 'Start tour';
     dialog.showModal();
     observer.observe(card);

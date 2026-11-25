@@ -154,7 +154,7 @@ function food_site_starter_screen(): void {
     ?>
     <div class="wrap food-site-starter">
         <h1><?php esc_html_e('Restaurant starter kit', 'food-site'); ?></h1>
-        <p class="food-site-starter-intro"><?php esc_html_e('Prepare the pages you need and customise them in WordPress. New pages stay private as drafts until you publish them.', 'food-site'); ?></p>
+        <p class="food-site-starter-intro"><?php esc_html_e('Prepare the pages you need and customise them in the editor. New pages stay private as drafts until you publish them.', 'food-site'); ?></p>
         <?php food_site_starter_notices(); ?>
 
         <section class="food-site-starter-panel" aria-labelledby="food-site-starter-pages">

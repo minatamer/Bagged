@@ -1,5 +1,6 @@
 import { isLaunchCheck } from './launch-check.mjs';
 import { workspaceErrorMessage } from './workspace.mjs';
+import { setWordPressReference } from './wordpress-reference.mjs';
 
 const byId = id => document.getElementById(id);
 const node = (tag, className, text) => {
@@ -10,11 +11,11 @@ const node = (tag, className, text) => {
 };
 
 const errors = {
-  provider: 'I can’t reach the editing assistant right now. Give it another try, or keep editing in WordPress.',
+  provider: 'I can’t reach the assistant right now. Try again or continue in the editor.',
   session: 'This assistant session ended. Reload to reconnect to your saved copy.',
   interpretation: 'I couldn’t turn that into a reliable set of edits. Try naming the page or field you mean.',
-  quota: 'The model’s allowance is used up for now. You can still open the WordPress controls.',
-  limit: 'The assistant has reached its request limit for now. You can still edit in WordPress.',
+  quota: 'The model’s allowance is used up for now. You can still use the editor.',
+  limit: 'The assistant has reached its request limit for now. You can still use the editor.',
   busy: 'I’m at capacity for a moment. Try again shortly.',
   size: 'This request is too large. Try a shorter message or fewer edits.',
 };
@@ -24,7 +25,7 @@ const launchPrompt = 'Run a launch check.';
 const capabilities = [
   'Update menu items, prices, opening hours and page copy. Swap in photos from your Media Library.',
   'Change your layout, colors, fonts and navigation.',
-  'Draft pages from restaurant templates or show you where to edit in WordPress.',
+  'Draft pages from restaurant templates or show you where to make an edit.',
   'Review published pages and suggest what to fix before launch.',
 ];
 const promptsByStarter = {
@@ -70,7 +71,8 @@ export function createEditingAssistant({ context, read, check, apply, open, open
   }
 
   function action(label, handler, { primary = false } = {}) {
-    const button = node('button', 'assistant-action', label);
+    const button = node('button', 'assistant-action');
+    setWordPressReference(button, label);
     button.type = 'button';
     if (primary) button.dataset.primary = '';
     button.addEventListener('click', handler);
@@ -99,10 +101,12 @@ export function createEditingAssistant({ context, read, check, apply, open, open
     const opening = 'I can help you build and edit your WordPress site.';
     const closing = current.access?.token
       ? 'Tell me what you want to change. You’ll review the edits before I apply them.'
-      : 'AI editing is offline right now. I can still check published pages, and you can edit in WordPress.';
+      : 'AI editing is offline right now. I can still check your published pages.';
     const list = node('ul', 'assistant-capabilities');
     list.append(...capabilities.map(capability => node('li', '', capability)));
-    message(opening).append(list, node('p', '', closing));
+    const lead = node('p');
+    setWordPressReference(lead, opening);
+    message().append(lead, list, node('p', '', closing));
     history = [...history, { role: 'visitor', text }, {
       role: 'assistant', text: [opening, ...capabilities, closing].join('\n'),
     }].slice(-8);
@@ -110,7 +114,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
     updateSend();
   }
 
-  function message(text, speaker = 'assistant', kind = '') {
+  function message(text = '', speaker = 'assistant', kind = '') {
     follow();
     const article = node('div', 'assistant-message');
     if (kind === 'suggestions') article.append(node('strong', 'assistant-message-label', 'Suggestions'), node('p', '', text));
@@ -149,7 +153,9 @@ export function createEditingAssistant({ context, read, check, apply, open, open
 
   function card(field, identity, edit, choices) {
     const article = node('article', 'assistant-card');
-    article.append(node('h3', '', field.label), node('small', '', field.editor));
+    const editor = field.editor?.replace(/^WordPress(?: · |$)/, '');
+    article.append(node('h3', '', field.label));
+    if (editor) article.append(node('small', '', editor));
     if (edit) {
       const values = node('dl', 'assistant-diff');
       const previous = field.options && choices[field.options]?.find(option => option.label === field.current)?.value;
@@ -172,7 +178,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
     } else if (field.current) {
       article.append(node('p', 'assistant-apply-note', 'Currently: ' + field.current));
     }
-    article.append(action('Open in WordPress', () => {
+    article.append(action('Open in editor', () => {
       if (editing || context()?.identity !== identity) return;
       panel.close();
       open(field.screen);
@@ -193,7 +199,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
     if (proposal !== review || job || editing || context()?.identity !== proposal.identity) return;
     editing = true;
     retireReview();
-    working('Saving the reviewed changes in WordPress…', false);
+    working('Saving the reviewed changes…', false);
     try {
       const result = await apply(proposal.revision, proposal.edits);
       if (context()?.identity !== proposal.identity) return;
@@ -201,10 +207,10 @@ export function createEditingAssistant({ context, read, check, apply, open, open
       if (result.failed) {
         const field = proposal.lookup.get(result.failed)?.label ?? 'a field';
         message(count
-          ? `WordPress saved ${count} of ${proposal.edits.length} changes and stopped at ${field}. Check the preview or Undo the changes that were saved.`
-          : `WordPress couldn’t save ${field}. Open the field to finish the edit there.`, 'assistant', 'error');
+          ? `Saved ${count} of ${proposal.edits.length} changes and stopped at ${field}. Check the preview or Undo the changes that were saved.`
+          : `Couldn’t save ${field}. Open the field to finish the edit there.`, 'assistant', 'error');
       } else {
-        message(`Done — WordPress saved ${count === 1 ? 'your change' : `all ${count} changes`}.` +
+        message(`Done. Saved ${count === 1 ? 'your change' : `all ${count} changes`}.` +
           (result.preview ? ' The customer preview is up to date.' : ' Open Preview to see the updated site.'), 'assistant', 'receipt');
       }
       if (count) {
@@ -218,7 +224,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
             const current = context();
             if (current?.identity !== proposal.identity || current.checkpoint !== result.undo) {
               revert.disabled = true;
-              message('A newer WordPress version is saved. Use the workspace Undo for the latest change.');
+              message('A newer version is saved. Use the workspace Undo for the latest change.');
               return;
             }
             panel.close();
@@ -285,7 +291,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
     for (const finding of result.findings) {
       const article = node('article', 'assistant-card');
       article.append(node('small', '', finding.page), node('h3', '', finding.label), node('p', '', finding.detail));
-      article.append(action('Open in WordPress', () => {
+      article.append(action('Open in editor', () => {
         if (context()?.identity !== current.identity) return;
         panel.close();
         openFinding(finding.target, finding.screen);
@@ -320,7 +326,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
     } else if (previous.at(-1)?.role === 'visitor' && previous.at(-1)?.text === text) {
       previous.pop();
     }
-    working(audit ? 'Checking your published pages…' : 'Finding the right WordPress fields…', true);
+    working(audit ? 'Checking your published pages…' : 'Finding the right fields…', true);
     try {
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(82_000)]);
       let catalog;

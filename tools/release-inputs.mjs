@@ -1,4 +1,4 @@
-export const guideFiles = ['index.html', 'guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs', 'session-changes.mjs', 'workspace-tour.mjs', 'onboarding.css', 'assistant.css', 'assistant.mjs', 'launch-check.mjs', 'migration.mjs', 'migration.css', 'html2canvas.mjs', 'html2canvas-LICENSE.txt'];
+export const guideFiles = ['index.html', 'guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs', 'session-changes.mjs', 'workspace-tour.mjs', 'wordpress-reference.mjs', 'onboarding.css', 'assistant.css', 'assistant.mjs', 'launch-check.mjs', 'migration.mjs', 'migration.css', 'html2canvas.mjs', 'html2canvas-LICENSE.txt'];
 export const guideSource = file => file === 'html2canvas.mjs' ? 'node_modules/html2canvas/dist/html2canvas.esm.js'
   : file === 'html2canvas-LICENSE.txt' ? 'node_modules/html2canvas/LICENSE' : 'playground/' + file;
 
@@ -21,6 +21,7 @@ export const landingInputs = [
   ['product-sections.css', 'landing/product-sections.css'],
   ['sample-editor-cta.css', 'landing/sample-editor-cta.css'],
   ['bagged-mark.svg', 'landing/bagged-mark.svg'],
+  ['wordpress-reference.css', 'landing/wordpress-reference.css'],
   ['wordpress-mark.svg', 'landing/wordpress-mark.svg'],
   ['favicon.png', 'wp-content/themes/food-site/assets/favicon.png'],
   ['inter.woff2', 'landing/inter.woff2'],

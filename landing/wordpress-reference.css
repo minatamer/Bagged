@@ -1,0 +1,12 @@
+.wordpress-reference { white-space: nowrap; }
+
+.wordpress-reference::before {
+  display: inline-block;
+  inline-size: 1.1em;
+  block-size: 1.1em;
+  margin-inline-end: .28em;
+  vertical-align: -.17em;
+  background: currentColor;
+  mask: url("./wordpress-mark.svg") center / contain no-repeat;
+  content: "";
+}

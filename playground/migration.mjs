@@ -228,7 +228,7 @@ export function createSiteMigration({ access, revision, apply, preview }) {
     job = null;
     writing = true;
     updateApply();
-    progress('Creating editable WordPress drafts…', true);
+    progress('Creating editable drafts…', true);
     try {
       const result = await apply(current.baseline, content);
       if (review !== current) return;
@@ -236,7 +236,7 @@ export function createSiteMigration({ access, revision, apply, preview }) {
       review = null;
       const receipt = count ? `Created ${count} private ${count === 1 ? 'draft' : 'drafts'}. Open the Preview page list to see them.`
         : 'These sections already have drafts or need another review.';
-      const detail = result.failed ? receipt + ' WordPress stopped before completing part of the import.'
+      const detail = result.failed ? receipt + ' The import stopped before every draft could be created.'
         : receipt + (result.undo ? ' Use workspace Undo to revert this import.' : '');
       screen(count ? 'complete' : 'entry');
       byId('migration-receipt').textContent = count ? detail : '';

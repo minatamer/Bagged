@@ -4,7 +4,7 @@
         <div class="empty-site-copy">
             <p class="eyebrow"><?php esc_html_e('Blank site preview', 'food-site'); ?></p>
             <h1 id="empty-site-title"<?php echo food_site_inspect_attrs(['kind' => 'new-page']); ?>><?php esc_html_e('Your first page goes here.', 'food-site'); ?></h1>
-            <p<?php echo food_site_inspect_attrs(['kind' => 'settings', 'field' => 'homepage']); ?>><?php esc_html_e('Publish a page in WordPress, then choose it as your homepage in Reading settings.', 'food-site'); ?></p>
+            <p<?php echo food_site_inspect_attrs(['kind' => 'settings', 'field' => 'homepage']); ?>><?php esc_html_e('Publish a page, then choose it as your homepage in Reading settings.', 'food-site'); ?></p>
         </div>
         <div class="empty-site-art" aria-hidden="true">
             <span class="empty-site-sheet"></span>

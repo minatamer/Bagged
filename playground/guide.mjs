@@ -1,6 +1,7 @@
 import { clearCopy, CONTENT_ARCHIVE_FORMAT, copyRevision, ExpiredSavedCopy, InvalidSavedCopy, loadCopy, readCopyRevision, restorePreviousCopy, saveCopy, SavedCopyConflict, SESSION_LIFETIME_MS } from './storage.mjs';
 import { askWordPress, currentPreviewPath, downloadWordPressContent, exportWordPressContent, exportWordPressCopy, isWordPressDashboard, nativePostEditor, nativeScreen, playgroundOrigins, WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from './workspace.mjs';
 import { createWorkspaceTour } from './workspace-tour.mjs';
+import { setWordPressReference } from './wordpress-reference.mjs';
 import { observeSessionChanges } from './session-changes.mjs';
 import { createEditingAssistant } from './assistant.mjs';
 import { checkStorefront } from './launch-check.mjs';
@@ -199,7 +200,7 @@ function retire() {
   previewLoading.hidden = true;
   runtime.dataset.size = 'full';
   previewSizes.hidden = true;
-  workspaceViewToggle.textContent = 'WordPress';
+  setWordPressReference(workspaceViewToggle, 'WordPress');
   for (const button of sizeButtons) button.setAttribute('aria-pressed', String(button.dataset.size === 'full'));
   markNativeScreen();
   byId('copy-tools').hidden = true;
@@ -214,7 +215,7 @@ function retire() {
 
 function welcome(focus = false, message = '', choice = '') {
   const resume = Boolean(saved && offeredSaved);
-  setStage('Choose a starting point.', 'Open a private WordPress workspace and make the site yours.', { resume });
+  setStage('Choose a starting point.', 'Open a private workspace and make the site yours.', { resume });
   byId('storage-notice').textContent = message || (saved ? 'Your current copy can reopen in this browser for two hours from when it started.' : '');
   if (focus) (choice === 'scratch' ? scratchButton : resume && choice !== 'bakery' ? startButton : freshButton)
     .focus({ preventScroll: true });
@@ -329,7 +330,7 @@ function setBusy(launch, busy) {
 function refreshUndo(launch) {
   undoButton.disabled = launch.busy || launch.autosaveBlocked || !launch.savedCopy?.history?.length;
   undoButton.title = launch.savedCopy?.history?.length && !launch.autosaveBlocked
-    ? 'Undo the last saved WordPress change' : 'Undo becomes available after a WordPress change is saved';
+    ? 'Undo the last saved change' : 'Undo becomes available after a change is saved';
 }
 
 function refreshControls(launch) {
@@ -375,7 +376,7 @@ function watchPreviewNavigation(launch) {
 
 function showMode(launch, mode) {
   launch.mode = mode;
-  workspaceViewToggle.textContent = mode === 'admin' ? 'Preview site' : 'WordPress';
+  setWordPressReference(workspaceViewToggle, mode === 'admin' ? 'Preview site' : 'WordPress');
   byId('workspace-switcher').dataset.mode = mode;
   byId('preview-title').textContent = mode === 'customer' ? 'Customer preview' : 'WordPress editor';
   byId('view-site').setAttribute('aria-pressed', String(mode === 'customer'));
@@ -467,7 +468,7 @@ function clearEditorNavigationPrompt() {
 
 async function goTo(launch, path, mode, signal = launch.abort.signal, previewMode = launch.previewMode) {
   if (!workspace.hidden) {
-    previewLoadingTitle.textContent = mode === 'admin' ? 'Opening WordPress…' : 'Opening your preview…';
+    previewLoadingTitle.textContent = mode === 'admin' ? 'Opening the editor…' : 'Opening your preview…';
     previewLoading.hidden = false;
   }
   let inspection;
@@ -562,9 +563,9 @@ async function mount(launch, configuration, savedCopy) {
     onClientConnected() {
       if (active === launch && !openingWorkspace) {
         byId('status-detail').textContent = savedCopy
-          ? 'WordPress is connected. Applying your saved copy.'
-          : launch.starter === 'scratch' ? 'WordPress is connected. Preparing your blank site.'
-            : 'WordPress is connected. Loading the Bakery starter.';
+          ? 'Editor connected. Applying your saved copy.'
+          : launch.starter === 'scratch' ? 'Editor connected. Preparing your blank site.'
+            : 'Editor connected. Loading the Bakery starter.';
       }
     },
     onBlueprintStepCompleted(_result, step) {
@@ -657,8 +658,8 @@ async function start(choice, freshCopy = null) {
     launch.assistant = configuration.assistant;
     launch.release = /^\/demo\/releases\/([a-f0-9]{16})\/(?:scratch-)?blueprint\.json$/.exec(configuration.blueprint)?.[1];
     if (!savedCopy) {
-      setStage('Preparing WordPress', starter === 'scratch' ? 'Starting WordPress with a blank site.'
-        : 'Starting WordPress and loading the Bakery.', { pending: true });
+      setStage('Preparing your site', starter === 'scratch' ? 'Setting up a blank site.'
+        : 'Loading the Bakery starter.', { pending: true });
     }
     await timed(mount(launch, configuration, savedCopy), signal, 180_000);
     if (active !== launch) return;
@@ -687,7 +688,7 @@ async function start(choice, freshCopy = null) {
       return;
     }
     launchError(launch.fallback ? 'The editor could not open' : 'Could not start your copy',
-      launch.fallback ? 'Try again here or open a fresh copy in WordPress Playground.' : 'Try again to run a fresh verification check.',
+      launch.fallback ? 'Try again here or use the backup editor below.' : 'Try again to run a fresh verification check.',
       launch.fallback);
   }
 }
@@ -706,7 +707,7 @@ async function update(label, operation, failure, { feedback = showEditorMessage,
     job.abort(error);
     if (active !== launch) return;
     if (error.name === 'TimeoutError' && !keepOpen) {
-      launchError('WordPress stopped responding', 'Try again to restart WordPress. Any previously saved copy stays available.', launch.fallback);
+      launchError('The editor stopped responding', 'Try again to reconnect. Any previously saved copy stays available.', launch.fallback);
     } else {
       feedback(workspaceErrorMessage(error, failure), 'error');
     }
@@ -770,16 +771,16 @@ function markNativeScreen(key = '') {
 }
 
 function openNative(key) {
-  update('Opening WordPress…', async (launch, signal) => {
+  update('Opening the editor…', async (launch, signal) => {
     setNavigation(false, workspace.dataset.navigation === 'open');
-    if (await keepPendingEditorOpen(launch, signal, 'try the WordPress shortcut again')) return;
+    if (await keepPendingEditorOpen(launch, signal, 'try the shortcut again')) return;
     await goTo(launch, nativeScreen(launch.content, key), 'admin', signal);
     if (active !== launch) return;
     markNativeScreen(key);
     byId('preview-title').focus({ preventScroll: true });
     notice.hidden = true;
     clearEditorNavigationPrompt();
-  }, 'This WordPress screen could not open. Try again.', { keepOpen: true });
+  }, 'This editor screen could not open. Try again.', { keepOpen: true });
 }
 
 byId('dashboard').addEventListener('click', () => openNative('dashboard'));
@@ -802,13 +803,13 @@ byId('handoff-download').addEventListener('click', async event => {
   status.hidden = false;
   status.dataset.state = 'pending';
   button.textContent = 'Packing ZIP…';
-  status.textContent = 'Packing your WordPress pages and media…';
+  status.textContent = 'Packing your pages and media…';
   try {
     const bytes = await timed(exportWordPressContent(live.client), live.abort.signal, 40_000);
     if (active === live) {
       downloadWordPressContent(bytes);
       status.dataset.state = 'success';
-      status.textContent = 'WordPress content ZIP sent to Downloads.';
+      status.textContent = 'Your site export was sent to Downloads.';
     }
   } catch (error) {
     if (active === live) {
@@ -880,18 +881,18 @@ function changePreviewMode(mode) {
 }
 
 function openWordPressControl(resolveScreen) {
-  return update('Finding the WordPress control…', async (launch, signal) => {
+  return update('Finding the editor control…', async (launch, signal) => {
     const screen = await resolveScreen(launch);
     signal.throwIfAborted();
     if (active !== launch) return;
     if (typeof screen !== 'string' || !screen.startsWith('/wp-admin/')) {
-      throw new WorkspaceMessage('This area could not be matched to a WordPress control.');
+      throw new WorkspaceMessage('This area could not be matched to an editor control.');
     }
     await goTo(launch, screen, 'admin', signal);
     if (active !== launch) return;
     markNativeScreen();
     notice.hidden = true;
-  }, 'This WordPress control could not open. Try the area again.', { keepOpen: true });
+  }, 'This editor control could not open. Try the area again.', { keepOpen: true });
 }
 
 function openInspectedTarget(target) {
@@ -905,7 +906,7 @@ function openAssistantControl(screen) {
 
 async function applyWorkspaceChange(revision, action, target) {
   const launch = active;
-  if (!launch?.client || launch.busy || isExpired(launch)) throw new WorkspaceMessage('WordPress isn’t ready. Try the review again.');
+  if (!launch?.client || launch.busy || isExpired(launch)) throw new WorkspaceMessage('The editor isn’t ready. Try the review again.');
   const signal = launch.abort.signal;
   setBusy(launch, true);
 
@@ -926,7 +927,7 @@ async function applyWorkspaceChange(revision, action, target) {
     if (launch.snapshot) await launch.snapshot.catch(() => {});
     signal.throwIfAborted();
     if (await wordpressChangeId(launch.client, signal) !== revision) {
-      throw new WorkspaceMessage('WordPress has newer changes. Let me review the request again first.');
+      throw new WorkspaceMessage('The site has newer changes. Let me review the request again first.');
     }
     const canCheckpoint = hasStorage && !launch.autosaveBlocked;
     const before = canCheckpoint && await saveCheckpoint();
@@ -937,7 +938,7 @@ async function applyWorkspaceChange(revision, action, target) {
     } catch (error) {
       if (error.name !== 'TimeoutError') throw error;
       launch.dirty = true;
-      throw new WorkspaceMessage('WordPress hasn’t confirmed the save. Check your preview before sending the edit again.');
+      throw new WorkspaceMessage('The edit wasn’t confirmed. Check your preview before sending it again.');
     }
     signal.throwIfAborted();
     let undo = false;
@@ -996,7 +997,7 @@ function confirmReplacement(launch, revision) {
   byId('save-title').textContent = revision === null ? 'Save this open copy again?' : 'Replace your saved copy?';
   byId('save-detail').textContent = revision === null
     ? 'The saved copy was cleared in another tab. Saving again will keep this open copy in the browser.'
-    : 'This browser keeps one saved WordPress copy. Saving this copy will replace the one already saved here.';
+    : 'This browser keeps one saved copy. Saving now will replace the one already stored here.';
   saveDialog.querySelector('[value="replace"]').textContent = revision === null ? 'Save this copy' : 'Replace saved copy';
   saveDialog.returnValue = '';
   saveDialog.showModal();
@@ -1133,7 +1134,7 @@ function captureCopy(launch, signal, revision, onlyIfChanged = false, explicit =
         throw error;
       }
     }
-    throw new WorkspaceMessage('WordPress is still saving changes. Try again in a moment.');
+    throw new WorkspaceMessage('The editor is still saving changes. Try again in a moment.');
   })().finally(() => {
     if (launch.snapshot !== operation) return;
     launch.snapshot = null;
@@ -1171,8 +1172,8 @@ async function checkpoint(launch) {
 }
 
 function saveCurrentCopy(confirmation) {
-  const failure = 'Your WordPress session is still open. Try saving again.';
-  update('Storing your WordPress edits in this browser.', async (launch, signal) => {
+  const failure = 'Your session is still open. Try saving again.';
+  update('Saving your changes to this browser.', async (launch, signal) => {
     if (workspace.dataset.navigation === 'open') setNavigation(false, true);
     try {
       if (launch.snapshot) await launch.snapshot.catch(() => {});
@@ -1330,7 +1331,7 @@ undoDialog.addEventListener('close', () => {
       }
       throw error;
     }
-  }, 'Your current WordPress copy is still open. Try again.', {
+  }, 'Your current copy is still open. Try again.', {
     budget: 230_000,
     keepOpen: true,
     feedback: (text, kind) => showSaveToast(text, kind, undoToastTitles),

@@ -38,7 +38,7 @@ test('a WordPress shortcut waits for the active native editor to save before nav
     scope.openNative('design');
     await navigation;
     assert.equal(workspace.dataset.navigation, 'closed');
-    assert.deepEqual(calls, [`${instruction}, then try the WordPress shortcut again.`]);
+    assert.deepEqual(calls, [`${instruction}, then try the shortcut again.`]);
     pending = null;
     scope.openNative('design');
     await navigation;

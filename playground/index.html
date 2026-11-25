@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/landing/cloth-breeze.css">
   <link rel="stylesheet" href="/landing/scrollbars.css">
   <link rel="stylesheet" href="/landing/action-icons.css">
+  <link rel="stylesheet" href="/landing/wordpress-reference.css">
   <link rel="stylesheet" href="/demo/guide.css">
   <link rel="stylesheet" href="/demo/onboarding.css">
   <link rel="stylesheet" href="/demo/assistant.css">
@@ -28,7 +29,7 @@
     <p id="save-toast-status" class="visually-hidden" role="status"></p>
     <div class="workspace-head">
       <h1>Business workspace</h1>
-      <p class="kicker"><span aria-hidden="true"></span> WordPress demo</p>
+      <p class="kicker"><span class="wordpress-reference">WordPress</span> demo</p>
     </div>
 
     <section id="stage-message" class="launch" data-state="busy" aria-labelledby="status">
@@ -36,7 +37,7 @@
         <div class="launch-stage">
           <div class="launch-stage-copy">
             <h2 id="status" tabindex="-1">Opening your demo</h2>
-            <p id="status-detail" role="status" aria-live="polite">Checking this browser for a saved WordPress copy.</p>
+            <p id="status-detail" role="status" aria-live="polite">Checking this browser for a saved copy.</p>
             <div id="progress-row" class="launch-progress">
               <progress id="progress" class="visually-hidden" aria-labelledby="status"></progress>
               <span class="launch-progress-track" aria-hidden="true"></span>
@@ -74,13 +75,13 @@
             </span>
             <span class="starter-copy">
               <span class="starter-name" id="scratch-starter-title">Start from scratch</span>
-              <span class="starter-description" id="scratch-starter-description">Empty WordPress with the theme and editors ready for your first page.</span>
+              <span class="starter-description" id="scratch-starter-description">A blank site with the theme and editors ready for your first page.</span>
               <svg class="action-icon action-chevron action-chevron--next" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/landing/action-icons.svg#chevron-next"></use></svg>
             </span>
           </button>
         </div>
         <p id="storage-notice" class="storage-note" role="status"></p>
-        <a id="fallback" target="_blank" rel="noopener noreferrer" hidden>Open a fresh copy in WordPress Playground</a>
+        <a id="fallback" target="_blank" rel="noopener noreferrer" hidden>Open a fresh copy in <span class="wordpress-reference">WordPress</span> Playground</a>
       </div>
     </section>
 
@@ -88,7 +89,7 @@
       <div class="workspace-toolbar">
         <a class="brand" href="/" aria-label="Bagged home"><span class="bag-mark" aria-hidden="true"></span>Bagged<span class="brand-dot">.</span></a>
         <div class="workspace-toolbar-actions">
-          <button id="workspace-view-toggle" class="button secondary" type="button" aria-controls="preview-panel">WordPress</button>
+          <button id="workspace-view-toggle" class="button secondary" type="button" aria-controls="preview-panel"><span class="wordpress-reference">WordPress</span></button>
           <button id="toggle-navigation" class="button secondary" type="button" aria-label="Workspace menu" aria-controls="workspace-nav" aria-expanded="false">
             <span class="workspace-menu-mark" aria-hidden="true"></span> Menu
           </button>
@@ -107,8 +108,7 @@
             Preview my site
           </button>
           <button id="dashboard" type="button" aria-controls="preview-panel" aria-pressed="false">
-            <span class="workspace-mode-icon workspace-mode-icon--wordpress" aria-hidden="true">W</span>
-            WordPress
+            <span class="wordpress-reference">WordPress</span>
           </button>
         </div>
         <div class="workspace-nav-content">
@@ -179,7 +179,7 @@
             </div>
           </div>
           <div id="inspect-hint" class="inspect-hint" hidden>
-            <p id="inspect-status" class="inspect-status" role="status">Select text, a photo, or another editable area to open WordPress.</p>
+            <p id="inspect-status" class="inspect-status" role="status">Select text, a photo, or another editable area to open its editor.</p>
             <details id="inspect-design" class="inspect-design">
               <summary>Site design <svg class="action-icon action-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/landing/action-icons.svg#chevron-down"></use></svg></summary>
               <div class="inspect-design-options" role="group" aria-label="Site design choices">
@@ -211,7 +211,7 @@
       </div>
       <button id="save-toast-dismiss" class="save-toast-dismiss" type="button" aria-label="Dismiss notification" hidden>×</button>
     </div>
-    <noscript><p>Enable JavaScript to try editing in WordPress. You can still <a href="/demo/sample/">browse the bakery</a>.</p></noscript>
+    <noscript><p>Enable JavaScript to edit the demo. You can still <a href="/demo/sample/">browse the bakery</a>.</p></noscript>
   </main>
 
   <dialog id="confirm-reset" aria-labelledby="reset-title">
@@ -224,7 +224,7 @@
   </dialog>
   <dialog id="confirm-save" aria-labelledby="save-title" aria-describedby="save-detail">
     <h2 id="save-title">Replace your saved copy?</h2>
-    <p id="save-detail">This browser keeps one saved WordPress copy. Saving this copy will replace the one already saved here.</p>
+    <p id="save-detail">This browser keeps one saved copy. Saving now will replace the one already stored here.</p>
     <form method="dialog" class="actions">
       <button class="button secondary" value="cancel" autofocus>Cancel</button>
       <button class="button primary" value="replace">Replace saved copy</button>
@@ -232,7 +232,7 @@
   </dialog>
   <dialog id="confirm-undo" aria-labelledby="undo-title" aria-describedby="undo-detail">
     <h2 id="undo-title">Undo the last saved change?</h2>
-    <p id="undo-detail">This opens the previous WordPress version. Save any work still open in WordPress before continuing.</p>
+    <p id="undo-detail">This opens the previous saved version. Save any changes still open in the editor before continuing.</p>
     <form method="dialog" class="actions">
       <button class="button secondary" value="cancel" autofocus>Keep editing</button>
       <button class="button primary" value="undo">Undo change</button>
@@ -242,7 +242,7 @@
     <header class="migration-header"><h2 id="migration-title">Import a public restaurant site</h2></header>
     <div class="migration-body">
       <form id="migration-form">
-        <p>Use a site you own or have permission to reuse. You’ll review the capture before adding private WordPress drafts.</p>
+        <p>Use a site you own or have permission to reuse. You’ll review the capture before adding private drafts.</p>
         <label for="migration-url">Public HTTPS address</label>
         <input id="migration-url" type="url" maxlength="600" placeholder="https://your-restaurant.com/" required>
       </form>
@@ -257,7 +257,7 @@
             <ul id="migration-menu-detail" tabindex="0" aria-label="Captured menu items"></ul>
             <p id="migration-currency"></p>
             <label><input type="checkbox" value="visit"> Hours and visit details <small id="migration-visit-detail"></small></label>
-            <p id="migration-visit-note" class="migration-caution" hidden>Visit details were left out because the source showed conflicting hours or multiple locations. Try a specific location page or add the details in WordPress.</p>
+            <p id="migration-visit-note" class="migration-caution" hidden>Visit details were left out because the source showed conflicting hours or multiple locations. Try a specific location page or add the details in the editor.</p>
             <label><input type="checkbox" value="layout"> Apply the suggested <span id="migration-layout-detail"></span> layout</label>
           </fieldset>
           <figure class="migration-shot">
@@ -291,12 +291,12 @@
     <div class="handoff-grid">
       <section class="handoff-export" aria-labelledby="handoff-export-title">
         <h3 id="handoff-export-title">Take your content with you</h3>
-        <p>Download your WordPress content, media and import instructions in one ZIP.</p>
+        <p>Download your site content, media and import instructions in one ZIP.</p>
         <button id="handoff-download" class="button primary" type="button">Download ZIP</button>
         <p id="handoff-status" class="handoff-status status-spinner" role="status" hidden></p>
       </section>
       <section class="handoff-editor" aria-labelledby="handoff-editor-title">
-        <h3 id="handoff-editor-title">Open in WordPress</h3>
+        <h3 id="handoff-editor-title">Open in <span class="wordpress-reference">WordPress</span></h3>
         <ul class="handoff-links">
           <li><button type="button" data-handoff="pages">Pages and drafts</button></li>
           <li><button type="button" data-handoff="menu">Menu</button></li>

@@ -185,16 +185,6 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
 
 .hero-description p + p { font-size: .92em; }
 
-.wordpress-reference { white-space: nowrap; }
-
-.wordpress-reference img {
-  display: inline-block;
-  inline-size: 1.1em;
-  block-size: 1.1em;
-  margin-inline-end: .23em;
-  vertical-align: -.16em;
-}
-
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
