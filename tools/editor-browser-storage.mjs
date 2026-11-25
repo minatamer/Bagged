@@ -51,6 +51,9 @@ async function verifyElementorPromotion(release, signal) {
   const baseline = { base: hash('1'), documents: { 7: hash('a') }, drafts: { 36: unrelated } };
   const draft = { ...baseline, drafts: { ...baseline.drafts, 34: nativeDraft } };
   const published = { base: hash('2'), documents: { 7: hash('b') }, drafts: baseline.drafts };
+  const writer = createdAt => (marker, previous, undoState, explicit = false) => saveCopy(release, Uint8Array.of(marker),
+    signal, 'bakery', copyRevision(previous), createdAt, hash(String(marker)), CONTENT_ARCHIVE_FORMAT, true,
+    { undoState, explicit });
   const cases = [
     ['Promoted autosave', draft, published, false, 1],
     ['Explicit Bagged save', draft, published, true, 2],
@@ -61,9 +64,7 @@ async function verifyElementorPromotion(release, signal) {
   ];
   for (const [name, middle, last, explicit, expected] of cases) {
     const createdAt = Date.now();
-    const write = (marker, previous, undoState, manual = false) => saveCopy(release, Uint8Array.of(marker),
-      signal, 'bakery', copyRevision(previous), createdAt, hash(String(marker)), CONTENT_ARCHIVE_FORMAT, true,
-      { undoState, explicit: manual });
+    const write = writer(createdAt);
     const original = await write(1, null, baseline);
     let pending = await write(2, original, middle);
     if (explicit) pending = await write(2, pending, middle, true);
@@ -79,8 +80,32 @@ async function verifyElementorPromotion(release, signal) {
     check(restored.createdAt === createdAt, `${name}: Undo changed the session start.`);
     await clearCopy(copyRevision(undone));
   }
+  for (const boundary of ['automatic', 'explicit', 'independent']) {
+    const write = writer(Date.now());
+    let pending = await write(1, null, baseline);
+    for (let marker = 2; marker <= 8; marker++) {
+      const state = {
+        ...draft,
+        base: boundary === 'independent' && marker >= 4 ? hash('3') : baseline.base,
+        drafts: { ...draft.drafts, 34: { ...nativeDraft, revision: hash(String(marker)),
+          content: marker === 8 ? nativeDraft.content : hash(String(marker)) } },
+      };
+      pending = await write(marker, pending, state, boundary === 'explicit' && marker === 4);
+    }
+    const reopened = await loadCopy();
+    check(reopened.changeId === pending.changeId, `${boundary}: failed to reopen the latest native draft.`);
+    const expected = boundary === 'automatic' ? 1 : 4;
+    check(reopened.history[0]?.changeId === hash(String(expected)), `${boundary}: lost the start of the draft series.`);
+    const saved = await write(9, reopened, published);
+    const undone = await restorePreviousCopy(copyRevision(saved), signal);
+    const restored = await loadCopy();
+    const bytes = new Uint8Array(await restored.archive.arrayBuffer());
+    check(bytes[0] === expected, `${boundary}: Undo restored the wrong archive in the draft series.`);
+    check(restored.undoState?.drafts?.['36']?.revision === unrelated.revision, `${boundary}: lost an unrelated draft.`);
+    await clearCopy(copyRevision(undone));
+  }
   const item = document.createElement('li');
-  item.textContent = 'Elementor Publish groups its matching autosave and preserves independent and explicit checkpoints';
+  item.textContent = 'Elementor Publish groups matching autosave series and preserves independent and explicit checkpoints';
   list.append(item);
 }
 

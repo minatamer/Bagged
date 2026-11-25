@@ -111,16 +111,35 @@ function boundedHistory(entries, archive) {
 
 const historyOf = record => boundedHistory(Array.isArray(record.history) ? record.history : [], record.archive);
 
-function promotedAutosave(previous, earlier, current) {
-  const pending = previous.undoState;
+function automaticDraftChange(checkpoint, earlier) {
+  const pending = checkpoint?.undoState;
   const baseline = earlier?.undoState;
-  if (previous.explicit || !pending?.drafts || !baseline?.drafts || !current?.drafts ||
-      !pending.base || pending.base !== baseline.base) return false;
+  if (!pending?.drafts || !baseline?.drafts || checkpoint.explicit || checkpoint.release !== earlier.release ||
+      !pending.base || pending.base !== baseline.base) return null;
   const changed = Object.entries(pending.drafts).filter(([id, draft]) => draft.revision !== baseline.drafts[id]?.revision);
-  if (changed.length !== 1 || Object.keys(baseline.drafts).some(id => !Object.hasOwn(pending.drafts, id))) return false;
-  const [id, draft] = changed[0];
-  return !Object.hasOwn(current.drafts, id) && validChangeId(draft.content) &&
-    current.documents?.[draft.parent] === draft.content && pending.documents?.[draft.parent] !== draft.content;
+  if (changed.length !== 1 || Object.keys(baseline.drafts).some(id => !Object.hasOwn(pending.drafts, id))) return null;
+  return changed[0];
+}
+
+function addUndoCheckpoint(history, previous, current) {
+  const pending = previous.release === current.release && automaticDraftChange(previous, history[0]);
+  if (!pending) {
+    history.unshift(previous);
+    return;
+  }
+  const [id, draft] = pending;
+  const next = automaticDraftChange(current, previous);
+  const published = current.undoState?.drafts && !Object.hasOwn(current.undoState.drafts, id) &&
+    validChangeId(draft.content) && current.undoState.documents?.[draft.parent] === draft.content &&
+    previous.undoState.documents?.[draft.parent] !== draft.content;
+  if (next?.[0] !== id && !published) {
+    history.unshift(previous);
+    return;
+  }
+  // Keep the latest native draft recoverable and bound the automatic series to one Undo step.
+  while (history[0]?.release === current.release && automaticDraftChange(history[0], history[1])?.[0] === id) {
+    history.shift();
+  }
 }
 
 export async function loadCopy() {
@@ -196,8 +215,9 @@ export async function saveCopy(release, bytes, signal, starter, expectedRevision
     let history = [];
     if (previous && hasArchive(previous) && previous.createdAt === createdAt && (previous.starter || 'bakery') === starter) {
       history = historyOf(previous);
-      if (retainPrevious && validChangeId(previous.changeId) && changeId !== previous.changeId &&
-          !(previous.release === release && promotedAutosave(previous, history[0], undoState))) history.unshift(previous);
+      if (retainPrevious && validChangeId(previous.changeId) && changeId !== previous.changeId) {
+        addUndoCheckpoint(history, previous, { release, undoState, explicit });
+      }
       if (changeId === previous.changeId) explicit ||= previous.explicit;
     }
     return {
