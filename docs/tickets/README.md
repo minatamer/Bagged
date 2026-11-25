@@ -126,3 +126,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-102](BAG-102-inspect-from-wordpress-code-mode.md) | Open the visual block editor for an inspected field | BAG-097, BAG-098 | [Local evidence](BAG-102-inspect-from-wordpress-code-mode.md#local-evidence) |
 | [BAG-103](BAG-103-fresh-wordpress-media-upload.md) | Verify a fresh WordPress Media Library upload | BAG-097 | Queued for the next editor QA session |
 | [BAG-104](BAG-104-remaining-bakery-widget-settings.md) | Verify remaining Bakery widget settings | BAG-097, BAG-103 | Queued for the next editor QA session |
+| [BAG-105](BAG-105-verify-undo-checkpoint-boundaries.md) | Verify Undo across native autosave and publish | BAG-103, BAG-104 | [Reproduced in app](BAG-105-verify-undo-checkpoint-boundaries.md#reproduction-evidence) |
