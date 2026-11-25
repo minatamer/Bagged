@@ -128,3 +128,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-104](BAG-104-remaining-bakery-widget-settings.md) | Verify remaining Bakery widget settings | BAG-097, BAG-103 | [10 live edit and Undo cases recorded](BAG-104-remaining-bakery-widget-settings.md#live-evidence). Additional controls remain unverified |
 | [BAG-105](BAG-105-verify-undo-checkpoint-boundaries.md) | Verify Undo across native autosave and publish | BAG-103, BAG-104 | [History retention verified](BAG-105-verify-undo-checkpoint-boundaries.md#checkpoint-retention-fix) |
 | [BAG-106](BAG-106-elementor-hero-canvas-contrast.md) | Keep Elementor canvas colors aligned with the storefront | BAG-104 | [Browser verified](BAG-106-elementor-hero-canvas-contrast.md#verification) |
+| [BAG-107](BAG-107-honor-native-about-image-crop.md) | Honor WordPress image crops in the About preview | BAG-104 | [Browser verified](BAG-107-honor-native-about-image-crop.md#verification) |

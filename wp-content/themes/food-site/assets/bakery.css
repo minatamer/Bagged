@@ -253,13 +253,16 @@ p:last-child { margin-bottom: 0; }
 .story-page .wp-block-image {
   margin: clamp(1.5rem, 3.3vw, 2.65rem) 0 0;
   overflow: clip;
-  background: var(--rust);
 }
 .story-page .wp-block-image img {
-  aspect-ratio: 5/3;
-  max-height: 30rem;
+  background: var(--rust);
   object-fit: cover;
   object-position: center 57%;
+}
+/* WordPress saves native crop dimensions on the image. */
+.story-page .wp-block-image img:not([style*="aspect-ratio:"], [style*="height:"]) {
+  aspect-ratio: 5/3;
+  max-height: 30rem;
 }
 .story-page .wp-block-buttons { margin-top: 1.65rem; }
 .story-page .wp-block-button__link {

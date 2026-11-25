@@ -157,6 +157,7 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | [BAG-104](BAG-104-remaining-bakery-widget-settings.md) | `BAG-104 Plan the remaining Bakery widget checks`. Stage the widget handoff and its ticket entries. `BAG-104 Record native widget Preview and Undo checks`. Stage the live evidence, control inventory, index, and this plan. |
 | [BAG-105](BAG-105-verify-undo-checkpoint-boundaries.md) | `BAG-105 Record the native Undo checkpoint mismatch`. Stage the reproduction and its ticket records. `BAG-105 Retain Undo history for Bakery-sized checkpoints`. Stage the browser storage limit, storage regression, workflow and product specification, and the ticket update. `BAG-105 Verify packaged native Undo history`. Stage the live release evidence and this plan. |
 | [BAG-106](BAG-106-elementor-hero-canvas-contrast.md) | `BAG-106 Align Elementor canvas colors with the storefront`. Stage the theme preference, ticket, index, and this plan. |
+| [BAG-107](BAG-107-honor-native-about-image-crop.md) | `BAG-107 Honor WordPress image crops in the About preview`. Stage the About image CSS and the three ticket records. |
 
 ## Starter handoff from the landing
 
