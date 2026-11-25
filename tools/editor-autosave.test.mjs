@@ -9,6 +9,32 @@ const guide = readFileSync(new URL('../playground/guide.mjs', import.meta.url), 
 const useFunction = (name, next) => guide.slice(guide.indexOf(name), guide.indexOf(next));
 const code = useFunction('function scheduleCheckpoint(', 'async function wordpressChangeId(') +
   useFunction('async function checkpoint(', 'function saveCurrentCopy(');
+const undoStartup = useFunction('async function bootPreviousFrame(', 'async function openPreviousVersion(');
+
+function undoFrameFixture(outcomes) {
+  const frames = [];
+  const messages = [];
+  const controller = new AbortController();
+  const liveFrame = { hidden: false, removed: false };
+  const loader = { textContent: 'Restoring your previous version…' };
+  const scope = vm.createContext({
+    document: { createElement: () => ({ remove() { this.removed = true; } }) },
+    runtime: { append: frame => frames.push(frame) },
+    bootPlayground: async (_sdk, frame) => {
+      assert.equal(frame.hidden, true);
+      const result = outcomes.shift();
+      if (typeof result === 'function') return result(controller);
+      if (result instanceof Error) throw result;
+      return result;
+    },
+    timed: operation => operation,
+    previewLoadingTitle: loader,
+    showSaveToast: message => messages.push(message),
+    undoToastTitles: {},
+  });
+  vm.runInContext(undoStartup, scope);
+  return { frames, loader, messages, liveFrame, open: () => scope.bootPreviousFrame({ frame: liveFrame }, {}, controller.signal) };
+}
 
 function workspace(outcomes) {
   const launch = { dirty: true, mode: 'customer', abort: new AbortController(), savedCopy: { revision: 'before' } };
@@ -46,6 +72,42 @@ test('a temporary checkpoint error retries on customer preview and keeps an Undo
   await fixture.tick(1200);
   assert.deepEqual(fixture.statuses, ['Retrying browser save…', 'stored']);
   assert.equal(fixture.launch.savedCopy.history[0].revision, 'before');
+});
+
+test('Undo reconnects once using a fresh frame when WordPress startup cannot fetch', async () => {
+  const client = {};
+  const fixture = undoFrameFixture([new TypeError('Failed to fetch'), client]);
+  const result = await fixture.open();
+  assert.equal(result.client, client);
+  assert.equal(result.frame, fixture.frames[1]);
+  assert.equal(fixture.frames.length, 2);
+  assert.equal(fixture.frames[0].removed, true);
+  assert.equal(fixture.liveFrame.removed, false);
+  assert.equal(fixture.loader.textContent, 'Reconnecting to WordPress…');
+  assert.equal(fixture.messages.length, 1);
+});
+
+test('two failed Undo startups clean up both candidate frames and keep the current copy', async () => {
+  const fixture = undoFrameFixture([new TypeError('Failed to fetch'), new TypeError('Failed to fetch')]);
+  await assert.rejects(fixture.open(), /Failed to fetch/);
+  assert.equal(fixture.frames.length, 2);
+  assert(fixture.frames.every(frame => frame.removed));
+  assert.equal(fixture.liveFrame.removed, false);
+});
+
+test('Undo startup errors outside the fetch retry and canceled starts leave one cleaned-up candidate', async () => {
+  const unrelated = undoFrameFixture([new Error('Invalid WordPress archive')]);
+  await assert.rejects(unrelated.open(), /Invalid WordPress archive/);
+  const canceled = undoFrameFixture([controller => {
+    controller.abort(new Error('Operation canceled'));
+    throw new TypeError('Failed to fetch');
+  }]);
+  await assert.rejects(canceled.open(), /Operation canceled/);
+  for (const fixture of [unrelated, canceled]) {
+    assert.equal(fixture.frames.length, 1);
+    assert.equal(fixture.frames[0].removed, true);
+    assert.equal(fixture.messages.length, 0);
+  }
 });
 
 test('two consecutive retry failures stop and leave the earlier checkpoint available', async () => {

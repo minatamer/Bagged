@@ -1177,6 +1177,31 @@ const undoToastTitles = {
   error: 'Couldn’t undo the change',
 };
 
+async function bootPreviousFrame(launch, recipe, signal) {
+  async function start() {
+    const frame = document.createElement('iframe');
+    frame.title = 'Your live WordPress site';
+    frame.hidden = true;
+    runtime.append(frame);
+    try {
+      const client = await timed(bootPlayground(launch.sdk, frame, recipe), signal, 130_000);
+      return { frame, client };
+    } catch (error) {
+      frame.remove();
+      throw error;
+    }
+  }
+  try {
+    return await start();
+  } catch (error) {
+    signal.throwIfAborted();
+    if (error?.name !== 'TypeError' || error.message !== 'Failed to fetch') throw error;
+    previewLoadingTitle.textContent = 'Reconnecting to WordPress…';
+    showSaveToast('Reconnecting to open your previous WordPress version.', 'pending', undoToastTitles);
+    return start();
+  }
+}
+
 async function openPreviousVersion(launch, signal) {
   if (workspace.dataset.navigation === 'open') setNavigation(false, true);
   if (launch.snapshot) await launch.snapshot.catch(() => {});
@@ -1189,16 +1214,16 @@ async function openPreviousVersion(launch, signal) {
   const previous = current?.history?.[0];
   if (!previous) throw new WorkspaceMessage('There is no earlier saved version of this copy.');
 
-  const frame = document.createElement('iframe');
-  frame.title = 'Your live WordPress site';
-  frame.hidden = true;
-  runtime.append(frame);
   previewLoadingTitle.textContent = 'Restoring your previous version…';
   previewLoading.hidden = false;
+  let frame;
   try {
     const recipe = restoredRecipe(launch.starterRecipe, previous, launch.release, await previous.archive.arrayBuffer());
     signal.throwIfAborted();
-    const client = await timed(bootPlayground(launch.sdk, frame, recipe), signal, 130_000);
+    const prepared = await bootPreviousFrame(launch, recipe, signal);
+    frame = prepared.frame;
+    const { client } = prepared;
+    previewLoadingTitle.textContent = 'Restoring your previous version…';
     await timed(client.isReady(), signal, 15_000);
     const content = await timed(askWordPress(client, 'state'), signal, 15_000);
     const mode = launch.mode;
@@ -1239,7 +1264,7 @@ async function openPreviousVersion(launch, signal) {
     setCopyStatus('saved', 'Saved to this browser');
     showSaveToast('Your previous WordPress version is active.', 'success', undoToastTitles);
   } finally {
-    if (frame.hidden) frame.remove();
+    if (frame?.hidden) frame.remove();
     if (active === launch) previewLoading.hidden = true;
   }
 }
