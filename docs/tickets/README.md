@@ -149,3 +149,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-125](BAG-125-short-screen-assistant.md) | Keep Ask Bagged usable on short screens | BAG-061, BAG-124 | [Locally verified](BAG-125-short-screen-assistant.md#verification) |
 | [BAG-126](BAG-126-wordpress-brand-references.md) | Use the WordPress mark where it clarifies the interface | BAG-121, BAG-124 | [Locally verified](BAG-126-wordpress-brand-references.md#verification) |
 | [BAG-127](BAG-127-undo-in-current-view.md) | Undo saved changes in the current view | BAG-055, BAG-114, BAG-119 | [Locally verified](BAG-127-undo-in-current-view.md#verification) |
+| [BAG-128](BAG-128-fast-workspace-refresh.md) | Reopen the saved workspace faster on refresh | BAG-091, BAG-127 | [Locally verified](BAG-128-fast-workspace-refresh.md#verification) |

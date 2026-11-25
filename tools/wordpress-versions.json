@@ -1,5 +1,10 @@
 {
   "wordpress": "7.1.5",
+  "wordpressArchive": {
+    "url": "https://wordpress.org/wordpress-7.1.5.zip",
+    "sha256": "cd44160a3fcce179fe170331132fcfc05e84e2f9284e2aad38df2aea6edaeab1"
+  },
+  "sqliteArchiveSha256": "8a5139a8965f2250bd5177e6d6d0203b5d7a37ca04c4709c41241bda0b28feb8",
   "php": "8.3",
   "plugins": {
     "elementor": {

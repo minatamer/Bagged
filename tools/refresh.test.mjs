@@ -1,0 +1,80 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { isWordPressDashboard, currentPreviewPath, nativeScreen, undoEditorView } from '../playground/workspace.mjs';
+
+const guide = readFileSync(new URL('../playground/guide.mjs', import.meta.url), 'utf8');
+const code = guide.slice(guide.indexOf('function restoredRecipe('), guide.indexOf('async function start(choice'))
+  .replace('import(configuration.client)', 'loadSdk(configuration.client)');
+
+function workspace({ format = 'content-v1', failBundle = false, cancel = false } = {}) {
+  const launch = { abort: new AbortController(), starter: 'bakery', release: 'aaaaaaaaaaaaaaaa' };
+  const archive = { format, release: launch.release, archive: new Blob(['test bytes']) };
+  const frames = [];
+  const attempts = [];
+  const messages = [];
+  const content = {
+    starter: 'bakery', changeId: 'verified', canReopenPost: true,
+    previewPages: [{ path: '/' }, { path: '/menu/' }],
+  };
+  const elements = new Map();
+  const context = {
+    active: launch, CONTENT_ARCHIVE_FORMAT: 'content-v1', URL, Uint8Array,
+    location: new URL('https://bagged.example/demo/'),
+    restoredView: () => ({ mode: 'admin', adminPath: '/wp-admin/options-general.php', size: 'phone', path: '/menu/' }),
+    loadSdk: async () => ({
+      async startPlaygroundWeb(options) {
+        attempts.push(options);
+        if (options.wordpressInstallMode && cancel) launch.abort.abort();
+        if (options.wordpressInstallMode && (failBundle || cancel)) throw new Error('The bundle did not open');
+        return { isReady: async () => {}, getCurrentURL: async () => 'https://wpsandbox.wordpress.net/scope:test' + options.blueprint.landingPage };
+      },
+    }),
+    fetch: async () => ({ ok: true, json: async () => ({ constants: {}, steps: [{ step: 'unzip' }, { step: 'login' }] }) }),
+    document: { createElement: () => ({ remove() { this.isConnected = false; } }) },
+    runtime: { append(frame) { frame.isConnected = true; frames.push(frame); } },
+    timed: async promise => promise, askWordPress: async () => content,
+    byId: id => elements.get(id),
+    setStage: (title, detail) => messages.push({ title, detail }),
+    showMode: (copy, mode) => { copy.mode = mode; },
+    goTo: async () => assert.fail('The restored editor should already be open'),
+    validChangeId: value => value === 'verified', isWordPressDashboard, currentPreviewPath, nativeScreen, undoEditorView,
+  };
+  const mount = runInNewContext(code + '\nmount;', context);
+  return { launch, frames, attempts, messages,
+    open: () => mount(launch, { client: '/demo/catalog.mjs', blueprint: '/demo/releases/aaaaaaaaaaaaaaaa/blueprint.json' }, archive) };
+}
+
+test('a compact checkpoint loads from the pinned bundle and returns to General Settings', async () => {
+  const fixture = workspace();
+  await fixture.open();
+  const [attempt] = fixture.attempts;
+  assert.equal(fixture.attempts.length, 1);
+  assert.equal(attempt.wordpressInstallMode, 'do-not-attempt-installing');
+  assert.equal(attempt.blueprint.landingPage, '/wp-admin/options-general.php');
+  assert.equal(attempt.blueprint.steps[1].zipFile.url, 'https://bagged.example/demo/releases/aaaaaaaaaaaaaaaa/restore-runtime.zip');
+  assert.equal(attempt.blueprint.steps[3].step, 'importWordPressFiles');
+  assert.equal(fixture.launch.savedChangeId, 'verified');
+  assert.equal(fixture.launch.size, 'phone');
+});
+
+test('a failed bundled restore removes its frame and starts the standard restore once', async () => {
+  const fixture = workspace({ failBundle: true });
+  await fixture.open();
+  assert.equal(fixture.attempts.length, 2);
+  assert.equal(fixture.attempts[1].wordpressInstallMode, undefined);
+  assert.deepEqual(fixture.frames.map(frame => frame.isConnected), [false, true]);
+  assert(fixture.messages.some(({ detail }) => detail.includes('standard WordPress setup')));
+});
+
+test('a legacy archive uses the standard runtime and cancel does not launch a replacement', async () => {
+  const legacy = workspace({ format: 'old' });
+  await legacy.open();
+  assert.equal(legacy.attempts.length, 1);
+  assert.equal(legacy.attempts[0].wordpressInstallMode, undefined);
+  const canceled = workspace({ cancel: true });
+  await assert.rejects(canceled.open(), { name: 'AbortError' });
+  assert.equal(canceled.attempts.length, 1);
+  assert.equal(canceled.frames[0].isConnected, false);
+});

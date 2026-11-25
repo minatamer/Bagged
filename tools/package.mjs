@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { Uint8ArrayReader, Uint8ArrayWriter, ZipWriter } from '@zip.js/zip.js';
 import { assetReferences, migrateSamplePaths } from './public-assets.mjs';
 import { archiveInputs, guideFiles, guideSource, landingInputs } from './release-inputs.mjs';
+import { readPinnedArchive } from './pinned-archive.mjs';
+import { bundleRestoreRuntime } from './restore-runtime.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const local = join(root, '.local');
@@ -178,6 +180,9 @@ const sources = [
   ...landingInputs.map(([key, source]) => ['product/' + key, source]),
   ['runtime.json', 'tools/wordpress-versions.json'],
   ['release-packager.mjs', 'tools/package.mjs'],
+  ['restore-runtime.mjs', 'tools/restore-runtime.mjs'],
+  ['restore-sqlite.php', 'tools/workspace-restore-sqlite.php'],
+  ['pinned-archive.mjs', 'tools/pinned-archive.mjs'],
   ['release-server.mjs', 'tools/serve.mjs'],
   ['assistant-server.mjs', 'tools/assistant.mjs'],
   ['assistant-provider.mjs', 'tools/assistant-provider.mjs'],
@@ -215,6 +220,13 @@ for (const name of await readdir(sdk)) {
 const elementor = await readFile(join(local, 'packages', `elementor.${pins.plugins.elementor.version}.zip`));
 if (digest(elementor) !== pins.plugins.elementor.sha256) throw new Error('Elementor package had an unexpected hash.');
 await writeFile(join(resources, 'elementor.zip'), elementor);
+const [core, sqlite, dropIn] = await Promise.all([
+  readPinnedArchive(join(local, 'packages', `wordpress.${pins.wordpress}.zip`), pins.wordpressArchive),
+  readFile(join(root, 'node_modules', '@wp-playground', 'cli', 'sqlite-database-integration.zip')),
+  readFile(join(root, 'tools', 'workspace-restore-sqlite.php')),
+]);
+if (digest(sqlite) !== pins.sqliteArchiveSha256) throw new Error('SQLite integration archive had an unexpected hash.');
+await writeFile(join(resources, 'restore-runtime.zip'), await bundleRestoreRuntime(core, sqlite, dropIn));
 for (const [filename, inputs] of bundleInputs) {
   await writeFile(join(resources, filename), await zip(inputs.map(([name, path]) => [name, join(root, path)])));
 }

@@ -361,12 +361,17 @@ function setPreviewPage(launch, path) {
   pageSelect.value = path;
 }
 
-function watchPreviewNavigation(launch) {
+function watchWorkspaceNavigation(launch) {
   const client = launch.client;
   if (typeof client.onNavigation !== 'function') return;
   void client.onNavigation(current => {
-    if (active !== launch || launch.client !== client || launch.busy ||
-        launch.mode !== 'customer' || launch.previewMode !== 'preview') return;
+    if (active !== launch || launch.client !== client || launch.busy) return;
+    if (launch.mode === 'admin') {
+      launch.adminPath = undoEditorView(current).path;
+      saveView(launch);
+      return;
+    }
+    if (launch.previewMode !== 'preview') return;
     const path = currentPreviewPath(current)?.split('#', 1)[0];
     if (path === launch.previewPath || !launch.content.previewPages.some(page => page.path === path)) return;
     setPreviewPage(launch, path);
@@ -416,6 +421,7 @@ function saveView(launch) {
   try {
     sessionStorage.setItem(viewKey, JSON.stringify({
       createdAt: launch.createdAt, mode: launch.mode, size: launch.size, path: launch.previewPath,
+      adminPath: launch.adminPath,
     }));
   } catch { /* The editor can still work with tab storage disabled. */ }
 }
@@ -501,6 +507,8 @@ async function goTo(launch, path, mode, signal = launch.abort.signal, previewMod
       launch.previewMode = previewMode;
       launch.inspectToken = token;
       setPreviewPage(launch, path);
+    } else {
+      launch.adminPath = undoEditorView(path).path;
     }
     showMode(launch, mode);
   } finally {
@@ -533,10 +541,22 @@ function bootPlayground(sdk, iframe, blueprint, callbacks = {}) {
   });
 }
 
+function bundledRestoreRecipe(recipe, blueprintUrl) {
+  const setup = [
+    { step: 'unzip', zipFile: { resource: 'url', url: new URL('restore-runtime.zip', blueprintUrl).href },
+      extractToPath: '/', progress: { caption: 'Loading the pinned WordPress files' } },
+    { step: 'runPHP', code: "<?php require '/bagged-layouts/workspace-restore-config.php';" },
+  ];
+  const first = recipe.steps.findIndex(step => step.step === 'importWordPressFiles');
+  return { ...recipe, steps: [...recipe.steps.slice(0, first), ...setup, ...recipe.steps.slice(first)] };
+}
+
 async function mount(launch, configuration, savedCopy) {
   const signal = launch.abort.signal;
   const view = savedCopy ? restoredView(launch) : {};
   const mode = view.mode === 'admin' || (launch.starter === 'scratch' && !savedCopy) ? 'admin' : 'customer';
+  const requestedEditor = mode === 'admin' ? undoEditorView(view.adminPath) : null;
+  const initialPage = requestedEditor && !requestedEditor.post ? requestedEditor.path : mode === 'admin' ? '/wp-admin/' : '/';
   if (savedCopy) {
     setStage('Restoring your copy', 'Opening the pages and photos saved in this browser.', { pending: true });
     launch.restoring = true;
@@ -552,66 +572,86 @@ async function mount(launch, configuration, savedCopy) {
   if (active !== launch) return;
   const recipe = {
     ...(savedCopy ? restoredRecipe(starterRecipe, savedCopy, launch.release, archive) : starterRecipe),
-    landingPage: mode === 'admin' ? '/wp-admin/' : '/',
+    landingPage: initialPage,
   };
-  const frame = document.createElement('iframe');
-  frame.id = 'wordpress-copy';
-  frame.title = 'Your live WordPress site';
-  runtime.append(frame);
-  const remainingSetupSteps = (recipe.steps || []).flatMap(step =>
-    typeof step?.step === 'string' ? [step.step] : []);
-  const steps = remainingSetupSteps.length;
-  let openingWorkspace = false;
-  function showOpeningWorkspace() {
-    if (active !== launch || openingWorkspace) return;
-    openingWorkspace = true;
-    setStage('Opening your workspace', 'Connecting the editor and preparing your customer preview.', { pending: true });
+  async function openFrame(blueprint, bundled = false) {
+    const frame = document.createElement('iframe');
+    frame.id = 'wordpress-copy';
+    frame.title = 'Your live WordPress site';
+    runtime.append(frame);
+    const remaining = blueprint.steps.map(step => step.step);
+    const count = remaining.length;
+    let opening = false;
+    const connected = () => active === launch && frame.isConnected;
+    function showOpeningWorkspace() {
+      if (!connected() || opening) return;
+      opening = true;
+      setStage('Opening your workspace', 'Connecting the editor and preparing your customer preview.', { pending: true });
+    }
+    try {
+      const client = await timed(bootPlayground(sdk, frame, blueprint, {
+        ...(bundled && { wordpressInstallMode: 'do-not-attempt-installing' }),
+        onClientConnected() {
+          if (connected() && !opening) byId('status-detail').textContent = savedCopy
+            ? 'Editor connected. Applying your saved copy.'
+            : launch.starter === 'scratch' ? 'Editor connected. Preparing your blank site.'
+              : 'Editor connected. Loading the Bakery starter.';
+        },
+        onBlueprintStepCompleted(_result, step) {
+          if (!connected() || opening) return;
+          const index = remaining.indexOf(step?.step);
+          if (index === -1) return;
+          remaining.splice(index, 1);
+          if (!remaining.length) return showOpeningWorkspace();
+          const completed = count - remaining.length;
+          progress.max = count;
+          progress.value = completed;
+          progressRow.style.setProperty('--setup-fraction', completed / count);
+          progress.setAttribute('aria-valuetext', `${completed} of ${count} setup steps complete`);
+          progressCount.textContent = `${completed} / ${count} steps`;
+          progressCount.hidden = false;
+        },
+      }), signal, bundled ? 38_000 : 130_000);
+      await timed(client.isReady(), signal, 12_000);
+      showOpeningWorkspace();
+      const [content, current] = await Promise.all([
+        timed(askWordPress(client, 'state', savedCopy ? {
+          includeChangeId: true, reopenPost: requestedEditor?.post,
+        } : undefined), signal, 15_000),
+        timed(client.getCurrentURL(), signal, 2500).catch(() => null),
+      ]);
+      signal.throwIfAborted();
+      if (savedCopy && content.starter !== launch.starter) throw new Error('The saved starter did not match.');
+      return { client, content, current };
+    } catch (error) {
+      frame.remove();
+      throw error;
+    }
   }
-  const client = await bootPlayground(sdk, frame, recipe, {
-    onClientConnected() {
-      if (active === launch && !openingWorkspace) {
-        byId('status-detail').textContent = savedCopy
-          ? 'Editor connected. Applying your saved copy.'
-          : launch.starter === 'scratch' ? 'Editor connected. Preparing your blank site.'
-            : 'Editor connected. Loading the Bakery starter.';
-      }
-    },
-    onBlueprintStepCompleted(_result, step) {
-      if (active !== launch || openingWorkspace) return;
-      const completedIndex = remainingSetupSteps.indexOf(step?.step);
-      if (completedIndex === -1) return;
-      remainingSetupSteps.splice(completedIndex, 1);
-      if (!remainingSetupSteps.length) {
-        showOpeningWorkspace();
-        return;
-      }
-      const completed = steps - remainingSetupSteps.length;
-      progress.max = steps;
-      progress.value = completed;
-      progressRow.style.setProperty('--setup-fraction', completed / steps);
-      progress.setAttribute('aria-valuetext', `${completed} of ${steps} setup steps complete`);
-      progressCount.textContent = `${completed} / ${steps} steps`;
-      progressCount.hidden = false;
-    },
-  });
-  await client.isReady();
+  let mounted;
+  if (savedCopy?.format === CONTENT_ARCHIVE_FORMAT) {
+    try {
+      mounted = await openFrame(bundledRestoreRecipe(recipe, new URL(configuration.blueprint, location.origin)), true);
+    } catch {
+      signal.throwIfAborted();
+      setStage('Restoring your copy', 'Opening your archive with the standard WordPress setup.', { pending: true });
+    }
+  }
+  const { client, content, current } = mounted ?? await openFrame(recipe);
   if (active !== launch) return;
   launch.sdk = sdk;
   launch.starterRecipe = starterRecipe;
   launch.client = client;
-  showOpeningWorkspace();
-  const [content, current] = await Promise.all([
-    askWordPress(client, 'state', savedCopy ? { includeChangeId: true } : undefined),
-    timed(client.getCurrentURL(), signal, 2500).catch(() => null),
-  ]);
-  if (active !== launch) return;
   launch.content = content;
   if (savedCopy && savedCopy.release !== launch.release) launch.dirty = true;
   launch.starter = content.starter;
   launch.previewPath = content.previewPages.some(page => page.path === view.path) ? view.path : '/';
   launch.size = ['full', 'tablet', 'phone'].includes(view.size) ? view.size : 'full';
-  const path = mode === 'admin' ? nativeScreen(content, 'dashboard') : launch.previewPath;
-  const alreadyOpen = mode === 'admin' ? isWordPressDashboard(current) : currentPreviewPath(current) === path;
+  const path = mode === 'admin' ? requestedEditor.post && !content.canReopenPost
+    ? nativeScreen(content, 'pages') : requestedEditor.path : launch.previewPath;
+  if (mode === 'admin') launch.adminPath = path;
+  const alreadyOpen = mode === 'admin' ? current && (path === '/wp-admin/'
+    ? isWordPressDashboard(current) : undoEditorView(current).path === path) : currentPreviewPath(current) === path;
   if (alreadyOpen) showMode(launch, mode);
   else await goTo(launch, path, mode);
   if (savedCopy && active === launch) {
@@ -682,7 +722,7 @@ async function start(choice, freshCopy = null) {
     byId('copy-tools').hidden = false;
     workspace.hidden = false;
     setBusy(launch, false);
-    watchPreviewNavigation(launch);
+    watchWorkspaceNavigation(launch);
     startRecovery(launch);
     assistant.activate();
     if (!savedCopy) tour.welcome(launch.starter);
@@ -1328,7 +1368,7 @@ async function openPreviousVersion(launch, signal) {
       frame.id = 'wordpress-copy';
       frame.hidden = false;
       launch.client = client;
-      watchPreviewNavigation(launch);
+      watchWorkspaceNavigation(launch);
       watchChanges(launch);
     }
     assistant.invalidate();
@@ -1352,6 +1392,7 @@ async function openPreviousVersion(launch, signal) {
     if (active !== launch) return;
     launch.previewMode = mode === 'customer' && !inspectToken ? 'preview' : previewMode;
     launch.inspectToken = inspectToken;
+    if (mode === 'admin') launch.adminPath = destination;
     markNativeScreen(mode === 'admin' ? nativePostRemoved ? 'pages' : nativeShortcut : undefined);
     showMode(launch, mode);
     setCopyStatus('saved', 'Saved to this browser');

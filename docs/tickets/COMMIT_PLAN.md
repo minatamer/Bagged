@@ -301,3 +301,9 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | Ticket | Planned commit |
 | --- | --- |
 | [BAG-127](BAG-127-undo-in-current-view.md) | `BAG-127 Keep Undo in the current WordPress view`. Stage the runtime restore, destination and pending UI, focused regressions and ticket records. |
+
+## Saved workspace refresh
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-128](BAG-128-fast-workspace-refresh.md) | `BAG-128 Reopen the saved workspace faster on refresh`. Stage the refresh implementation and ticket evidence. |

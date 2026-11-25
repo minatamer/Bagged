@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { cp, lstat, mkdir, mkdtemp, readFile, rename, writeFile } from 'node:fs/promises';
 import { createServer, Server } from 'node:net';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -6,6 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { runCLI } from '@wp-playground/cli';
 import { Uint8ArrayReader, Uint8ArrayWriter, ZipReader } from '@zip.js/zip.js';
+import { readPinnedArchive } from './pinned-archive.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const local = join(root, '.local');
@@ -28,10 +28,6 @@ async function ensureDirectory(path) {
   if (!info) await mkdir(path, { recursive: true });
 }
 
-function digest(bytes) {
-  return createHash('sha256').update(bytes).digest('hex');
-}
-
 async function installPinned(slug, release) {
   const pluginDirectory = join(content, 'plugins', slug);
   const existing = await statOrMissing(pluginDirectory);
@@ -44,18 +40,7 @@ async function installPinned(slug, release) {
     return;
   }
   const zipPath = join(downloads, `${slug}.${release.version}.zip`);
-  let buffer = await readFile(zipPath).catch(error => {
-    if (error.code === 'ENOENT') return null;
-    throw error;
-  });
-  if (!buffer) {
-    const response = await fetch(release.url, { redirect: 'error', signal: AbortSignal.timeout(90_000) });
-    if (!response.ok) throw new Error(`Download failed for ${slug} (HTTP ${response.status})`);
-    buffer = Buffer.from(await response.arrayBuffer());
-    if (digest(buffer) !== release.sha256) throw new Error(`Archive checksum failed for ${slug}`);
-    await writeFile(zipPath, buffer, { flag: 'wx' });
-  }
-  if (digest(buffer) !== release.sha256) throw new Error(`Archive checksum failed for ${slug}`);
+  const buffer = await readPinnedArchive(zipPath, release);
   const temporary = await mkdtemp(join(content, 'plugins', '.bagged-unpack-'));
   const zip = new ZipReader(new Uint8ArrayReader(new Uint8Array(buffer)));
   try {

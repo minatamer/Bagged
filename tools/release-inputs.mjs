@@ -70,6 +70,7 @@ export function archiveInputs(bakery) {
       ['bagged-layouts/seed-site.php', 'tools/seed-site.php'],
       ['bagged-layouts/seed-scratch.php', 'tools/seed-scratch.php'],
       ['bagged-layouts/workspace.php', 'tools/workspace.php'],
+      ['bagged-layouts/workspace-restore-config.php', 'tools/workspace-restore-config.php'],
       ['bagged-layouts/workspace-undo.php', 'tools/workspace-undo.php'],
       ['bagged-layouts/workspace-assistant.php', 'tools/workspace-assistant.php'],
       ['bagged-layouts/workspace-handoff.php', 'tools/workspace-handoff.php'],

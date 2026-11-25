@@ -312,6 +312,7 @@ for (const [starter, filename, seed] of [[undefined, 'blueprint.json', 'seed-sit
   const blueprint = await recipe.json();
   assert.equal(blueprint.features.networking, false);
   assert.equal(blueprint.steps.at(-1).step, 'login');
+  archives.add(new URL('restore-runtime.zip', origin + launch.blueprint).href);
   assert(blueprint.steps.find(step => step.step === 'runPHP')?.code.includes(`/bagged-layouts/${seed}`), filename);
   assert.equal((await get(launch.client, { method: 'HEAD' })).status, 200);
   for (const step of blueprint.steps) {

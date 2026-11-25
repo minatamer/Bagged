@@ -147,6 +147,9 @@ function bagged_workspace_checkpoint_files(): iterable {
     foreach (new RecursiveIteratorIterator($files) as $file) {
         if ($file->isFile()) {
             $path = $file->getPathname();
+            // The archive can reopen in Playground's standard runtime, which supplies its own driver.
+            if ($path === $root . '/db.php' && is_file('/bagged-runtime/restore-sqlite.php') &&
+                hash_file('sha256', $path) === hash_file('sha256', '/bagged-runtime/restore-sqlite.php')) continue;
             yield 'wp-content/' . substr($path, strlen($root) + 1) => $path;
         }
     }
