@@ -1,17 +1,17 @@
-# BAG-116 Restore Bakery photos on the first Preview render after Undo
+# BAG-116 Verify Bakery photos on the first Preview render after Undo
 
-## Reproduction
+## Reported observation
 
-On a disposable Bakery copy in Codex's in-app browser at 1200×850, publish the Home Elementor image with Link set to Media File and Lightbox set to No. Use the customer link to open the raw attachment and then use Bagged's Undo. The Home header, original image description, and original unlinked image markup all returned. The photo still failed to decode in that first render. Its `complete` property was true, `naturalWidth` was zero, and its source was the bundled JPEG data URL used by the existing recovery path. Opening Menu and then Home loaded `country-sourdough.jpg` at 972 pixels wide. Inspect reopened the original Elementor Image widget with Link set to None.
+On a disposable Bakery copy in Codex's in-app browser at 1200×850, publish the Home Elementor image with Link set to Media File and Lightbox set to No. Use the customer link to open the raw attachment and then use Bagged's Undo. The Home header, original image description, and original unlinked image markup all returned. The browser's read-only DOM evaluation reported `complete: true` and `naturalWidth: 0` while the bundled JPEG data URL was active. Opening Menu and then Home returned `country-sourdough.jpg` as the source with a reported intrinsic width of 972 px. Inspect reopened the original Elementor Image widget with Link set to None.
 
 The before, immediate restore, and reopened page screenshots are `104-69-direct-media-file-open.jpg`, `104-69-elementor-lightbox-undo.jpg`, and `104-69-elementor-lightbox-reopened-home.jpg` under `.local/editor-native-ui/follow-up/`.
 
-## Plan
+## Verification
 
-- Check the first restored render and compare the scoped media request, fallback state, and image readiness with a normal page navigation.
-- Fix the confirmed failure at its source. Keep customer uploads and native source selection intact. Keep the existing missing-photo state for genuine failures.
-- Repeat a native edit and a visible Bagged Undo. Verify the original photo is decoded on the first customer render and the native image widget still has its original fields. Add a focused regression check for the failing path if needed.
+The screenshot captured on the first restored Home view shows the original sourdough photo displayed at its full intended size. A second isolated copy reached the same data-URL and DOM result after undoing a Button Hover color. The screenshot and a fresh visual observation again showed the full photo immediately, with no missing-photo state. The bundled JPEG recovery worked in both copies. The browser evaluation's width reading disagreed with the rendered image, so screenshot evidence is required when that inline source is active. This investigation closed without a product change.
+
+See `104-69-elementor-lightbox-undo.jpg` and `104-70-elementor-button-hover-focus-undo.jpg`.
 
 ## File-level commit plan
 
-`BAG-116 Record the restored Preview photo failure` owns this ticket, `docs/tickets/README.md`, and `docs/tickets/COMMIT_PLAN.md`. The implementation files will be listed here after the diagnosis.
+`BAG-116 Record the restored Preview photo failure` owns the initial report, `docs/tickets/README.md`, and `docs/tickets/COMMIT_PLAN.md`. `BAG-116 Correct the restored Preview photo diagnosis` owns the visual verification and those same ticket records.
