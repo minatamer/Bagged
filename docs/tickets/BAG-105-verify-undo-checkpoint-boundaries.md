@@ -22,10 +22,14 @@ The trace measured an 18,049,945-byte clean archive and an 18,093,438-byte archi
 
 Raise the combined browser budget to 100 MiB and keep the 50 MiB per-archive limit, four prior versions and original session deadline. This gives the default Bakery copy room for more than one Undo step while preserving the full native WordPress state. An earlier native autosave can still be a distinct saved version.
 
-The Codex in-app browser passed all 15 existing Bakery IndexedDB checks and the new three-archive check. The new check reopened three 18 MiB checkpoints and restored two predecessor archives byte-for-byte at the original session deadline. The 24 Node tests passed and release `6ba2c7e5e159e2dc` packaged successfully. The browser regression screenshot is `105-06-indexeddb-retention-passed.jpg`.
+The Codex in-app browser passed all 15 existing Bakery IndexedDB checks and the new three-archive check. The new check reopened three 18 MiB checkpoints, checked the distinct archive marker and fingerprint of each restored predecessor, and verified that both Undo steps kept the original session start. The 24 Node tests passed and release `6ba2c7e5e159e2dc` packaged successfully. The browser regression screenshot is `105-06-indexeddb-retention-passed.jpg`.
+
+The packaged release also passed a live rollback from a separate autosaved draft title and upload. The first Undo removed the titled draft from the page picker and kept the uploaded PNG. The second and third retained the PNG and still offered Undo. The fourth restored the original 12 attachments, removed the PNG, and exhausted history. The earlier native draft and upload states remained independently recoverable as saved versions. The sequence is in `105-07` through `105-14`.
 
 ## File-level commit plan
 
 `BAG-105 Record the native Undo checkpoint mismatch` owns this ticket and its rows in `docs/tickets/README.md` and `docs/tickets/COMMIT_PLAN.md`.
 
 `BAG-105 Retain Undo history for Bakery-sized checkpoints` owns `playground/storage.mjs`, the browser storage regression in `tools/editor-browser-storage.mjs`, this ticket, `docs/LOCAL_WORKFLOW.md`, and `docs/REDESIGN.md`.
+
+`BAG-105 Verify packaged native Undo history` owns the live release verification in this ticket and the matching entry in `docs/tickets/COMMIT_PLAN.md`.
