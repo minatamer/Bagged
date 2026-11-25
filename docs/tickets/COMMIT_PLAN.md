@@ -313,3 +313,4 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | Ticket | Planned commit |
 | --- | --- |
 | [BAG-129](BAG-129-sync-editor-save-and-preview.md) | `BAG-129 Sync WordPress edits with customer preview`. Stage the workspace, WordPress bridge, focused tests and ticket records together. |
+| [BAG-130](BAG-130-hide-elementor-angie-installer.md) | `BAG-130 Hide Elementor's Angie installer in the demo`. Stage the Angie module, toolbar and prompt hunks with focused evidence. |

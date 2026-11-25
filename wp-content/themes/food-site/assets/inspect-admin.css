@@ -27,3 +27,11 @@
   border: 0;
   box-shadow: none;
 }
+
+[data-bagged-elementor-workspace] :is(
+  #elementor-panel-category-custom-widgets:has(.elementor-panel-category-custom-widgets-empty):not(:has(.elementor-element)),
+  .elementor-panel-custom-widgets__cta,
+  a[href^="#angie-prompt="]
+) {
+  display: none;
+}

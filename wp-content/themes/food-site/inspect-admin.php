@@ -20,6 +20,15 @@ function food_site_inspect_admin_workspace(): bool {
     return get_option('bagged_starter') === 'scratch' || (bool) get_option('bagged_fixture_site');
 }
 
+// The demo uses Bagged's assistant. Keep Elementor's Angie installer from mounting.
+add_filter('pre_option_elementor_angie_guide_auto_shown', static function ($value) {
+    return food_site_inspect_admin_workspace() ? 'yes' : $value;
+});
+add_filter('elementor/editor/v2/packages', static function (array $packages): array {
+    return food_site_inspect_admin_workspace()
+        ? array_values(array_diff($packages, ['editor-widget-creation'])) : $packages;
+}, 20);
+
 function food_site_inspect_admin_enqueue(array $dependencies = []): void {
     $script = '/assets/inspect-admin.js';
     $style = '/assets/inspect-admin.css';
@@ -66,11 +75,15 @@ add_action('customize_controls_enqueue_scripts', static function (): void {
 });
 
 add_action('elementor/editor/after_enqueue_scripts', static function (): void {
-    if (food_site_inspect_admin_query('action') !== 'elementor' || !food_site_inspect_admin_post()) return;
+    $workspace = food_site_inspect_admin_workspace();
+    if (food_site_inspect_admin_query('action') !== 'elementor' || (!$workspace && !food_site_inspect_admin_post())) return;
     $targets = ['content', 'image', 'title', 'price', 'link', 'button'];
     $widget = food_site_inspect_admin_query('bagged_widget');
     $has_target = preg_match('/\A[0-9a-f]{3,32}\z/i', $widget) && in_array(food_site_inspect_admin_query('bagged_focus'), $targets, true);
-    if ($has_target || food_site_inspect_admin_workspace()) {
+    if ($has_target || $workspace) {
         food_site_inspect_admin_enqueue(['elementor-editor']);
+    }
+    if ($workspace) {
+        wp_add_inline_script('food-site-inspect-admin', 'window.baggedElementorWorkspace = true;', 'before');
     }
 });

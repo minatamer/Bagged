@@ -100,6 +100,19 @@
     if (!connectPreview()) window.addEventListener('load', connectPreview, { once: true });
   }
 
+  function hideElementorActions() {
+    const appBar = window.elementorV2?.editorAppBar;
+    if (!appBar) return false;
+    const hidden = { overwrite: true, props: { visible: false } };
+    appBar.toolsMenu.registerToggleAction({ ...hidden, id: 'toggle-angie', priority: 2 });
+    return true;
+  }
+
+  if (isElementor && window.baggedElementorWorkspace) {
+    document.documentElement.setAttribute('data-bagged-elementor-workspace', '');
+    if (!hideElementorActions()) window.addEventListener('load', hideElementorActions, { once: true });
+  }
+
   if (isPostEditor && window.top && window.top !== window) {
     const origin = window.baggedWorkspaceOrigin;
     let saving;

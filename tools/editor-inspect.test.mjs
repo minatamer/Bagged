@@ -248,6 +248,23 @@ test('Elementor keeps the document status and routes its eye button to Bagged', 
   assert.equal(fixture.messages.at(-1)[0].type, 'bagged:editor:preview');
 });
 
+test('only private Elementor demos hide the Angie installer action', () => {
+  for (const demo of [false, true]) {
+    const actions = [];
+    const register = action => actions.push(action);
+    const appBar = {
+      toolsMenu: { registerToggleAction: register },
+    };
+    const window = { baggedElementorWorkspace: demo, elementorV2: { editorAppBar: appBar },
+      location: { pathname: '/wp-admin/post.php', search: '?post=5&action=elementor' } };
+    const document = { documentElement: { setAttribute() {} } };
+    runInNewContext(script, { window, document, URLSearchParams });
+    assert.deepEqual(actions.map(({ id, overwrite, props }) => [id, overwrite, props.visible]), demo ? [
+      ['toggle-angie', true, false],
+    ] : []);
+  }
+});
+
 test('the block editor saves a new page as a draft and defers visibility changes and failed saves', async () => {
   const post = { id: 7, status: 'auto-draft' };
   let edited = post.status;
