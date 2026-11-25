@@ -87,9 +87,12 @@
     <div class="workspace" id="workspace" data-navigation="closed" hidden>
       <div class="workspace-toolbar">
         <a class="brand" href="/" aria-label="Bagged home"><span class="bag-mark" aria-hidden="true"></span>Bagged<span class="brand-dot">.</span></a>
-        <button id="toggle-navigation" class="button secondary" type="button" aria-controls="workspace-nav" aria-expanded="false">
-          <span class="workspace-menu-mark" aria-hidden="true"></span> Workspace menu
-        </button>
+        <div class="workspace-toolbar-actions">
+          <button id="workspace-view-toggle" class="button secondary" type="button" aria-controls="preview-panel">WordPress</button>
+          <button id="toggle-navigation" class="button secondary" type="button" aria-label="Workspace menu" aria-controls="workspace-nav" aria-expanded="false">
+            <span class="workspace-menu-mark" aria-hidden="true"></span> Menu
+          </button>
+        </div>
       </div>
       <div id="workspace-scrim" class="workspace-scrim" aria-hidden="true"></div>
 
@@ -169,7 +172,7 @@
               <button type="button" data-preview-mode="preview" aria-pressed="true" aria-controls="runtime">Preview</button>
               <button type="button" data-preview-mode="inspect" aria-pressed="false" aria-controls="runtime" aria-describedby="inspect-status">Inspect</button>
             </div>
-            <div class="segmented preview-sizes" role="group" aria-label="Preview width">
+            <div id="preview-sizes" class="segmented preview-sizes" role="group" aria-label="Preview width" hidden>
               <button type="button" data-size="full" aria-pressed="true">Full</button>
               <button type="button" data-size="tablet" aria-pressed="false">Tablet</button>
               <button type="button" data-size="phone" aria-pressed="false">Phone</button>

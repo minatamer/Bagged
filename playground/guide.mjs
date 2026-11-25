@@ -18,9 +18,10 @@ const workspace = byId('workspace');
 const previewPanel = byId('preview-panel');
 const previewLoading = byId('preview-loading');
 const previewLoadingTitle = byId('preview-loading-title');
-const phoneLayout = matchMedia('(max-width: 820px)');
+const compactLayout = matchMedia('(max-width: 1024px)');
 const navigation = byId('workspace-nav');
 const navigationToggle = byId('toggle-navigation');
+const workspaceViewToggle = byId('workspace-view-toggle');
 const progressRow = byId('progress-row');
 const progress = byId('progress');
 const progressCount = byId('progress-count');
@@ -41,6 +42,7 @@ const saveToastStatus = byId('save-toast-status');
 const saveToastDismiss = byId('save-toast-dismiss');
 const launchPanel = byId('stage-message');
 const pageSelect = byId('preview-page');
+const previewSizes = byId('preview-sizes');
 const sizeButtons = [...document.querySelectorAll('button[data-size]')];
 const previewModeButtons = [...document.querySelectorAll('button[data-preview-mode]')];
 const inspectHint = byId('inspect-hint');
@@ -196,6 +198,8 @@ function retire() {
   runtime.replaceChildren();
   previewLoading.hidden = true;
   runtime.dataset.size = 'full';
+  previewSizes.hidden = true;
+  workspaceViewToggle.textContent = 'WordPress';
   for (const button of sizeButtons) button.setAttribute('aria-pressed', String(button.dataset.size === 'full'));
   markNativeScreen();
   byId('copy-tools').hidden = true;
@@ -371,6 +375,7 @@ function watchPreviewNavigation(launch) {
 
 function showMode(launch, mode) {
   launch.mode = mode;
+  workspaceViewToggle.textContent = mode === 'admin' ? 'Preview site' : 'WordPress';
   byId('workspace-switcher').dataset.mode = mode;
   byId('preview-title').textContent = mode === 'customer' ? 'Customer preview' : 'WordPress editor';
   byId('view-site').setAttribute('aria-pressed', String(mode === 'customer'));
@@ -383,9 +388,28 @@ function showMode(launch, mode) {
   for (const button of previewModeButtons) {
     button.setAttribute('aria-pressed', String(button.dataset.previewMode === launch.previewMode));
   }
-  runtime.dataset.size = mode === 'admin' ? 'full' : launch.size;
+  syncPreviewSize(launch);
   saveView(launch);
 }
+
+function syncPreviewSize(launch) {
+  const available = runtime.clientWidth;
+  if (!available) return;
+  const limits = getComputedStyle(runtime);
+  let selected = 'full';
+  for (const button of sizeButtons) {
+    const size = button.dataset.size;
+    button.hidden = size !== 'full' && available <= Number.parseFloat(limits.getPropertyValue(`--preview-${size}-width`));
+    if (!button.hidden && launch.size === size) selected = size;
+  }
+  previewSizes.hidden = !sizeButtons.some(button => button.dataset.size !== 'full' && !button.hidden);
+  for (const button of sizeButtons) button.setAttribute('aria-pressed', String(button.dataset.size === selected));
+  runtime.dataset.size = launch.mode === 'admin' ? 'full' : selected;
+}
+
+new ResizeObserver(() => {
+  if (active?.content) syncPreviewSize(active);
+}).observe(runtime);
 
 function saveView(launch) {
   try {
@@ -577,7 +601,6 @@ async function mount(launch, configuration, savedCopy) {
   launch.starter = content.starter;
   launch.previewPath = content.previewPages.some(page => page.path === view.path) ? view.path : '/';
   launch.size = ['full', 'tablet', 'phone'].includes(view.size) ? view.size : 'full';
-  for (const button of sizeButtons) button.setAttribute('aria-pressed', String(button.dataset.size === launch.size));
   const path = mode === 'admin' ? nativeScreen(content, 'dashboard') : launch.previewPath;
   const alreadyOpen = mode === 'admin' ? isWordPressDashboard(current) : currentPreviewPath(current) === path;
   if (alreadyOpen) showMode(launch, mode);
@@ -698,10 +721,10 @@ async function update(label, operation, failure, { feedback = showEditorMessage,
 }
 
 function setNavigation(open, focus = false) {
-  open = phoneLayout.matches && open;
+  open = compactLayout.matches && open;
   workspace.dataset.navigation = open ? 'open' : 'closed';
   navigationToggle.setAttribute('aria-expanded', String(open));
-  navigation.inert = phoneLayout.matches && !open;
+  navigation.inert = compactLayout.matches && !open;
   previewPanel.inert = open;
   if (focus) (open ? byId('edit-title') : navigationToggle).focus({ preventScroll: true });
 }
@@ -722,7 +745,7 @@ workspace.addEventListener('keydown', event => {
     changePreviewMode('preview');
   }
 });
-phoneLayout.addEventListener('change', () => setNavigation(false));
+compactLayout.addEventListener('change', () => setNavigation(false));
 setNavigation(false);
 
 startButton.addEventListener('click', () => start(launchPanel.dataset.state === 'error' ? lastChoice : 'resume'));
@@ -800,7 +823,7 @@ byId('handoff-download').addEventListener('click', async event => {
 for (const button of nativeButtons) {
   button.addEventListener('click', () => openNative(button.dataset.native));
 }
-byId('view-site').addEventListener('click', () => {
+function openCustomerPreview() {
   update('Opening the customer site…', async (launch, signal) => {
     setNavigation(false, workspace.dataset.navigation === 'open');
     if (await keepPendingEditorOpen(launch, signal, 'open Preview to see your changes')) return;
@@ -817,6 +840,12 @@ byId('view-site').addEventListener('click', () => {
     notice.hidden = true;
     clearEditorNavigationPrompt();
   }, 'This customer page could not open. Try again.', { keepOpen: true });
+}
+
+byId('view-site').addEventListener('click', openCustomerPreview);
+workspaceViewToggle.addEventListener('click', () => {
+  if (active?.mode === 'admin') openCustomerPreview();
+  else openNative('dashboard');
 });
 pageSelect.addEventListener('change', () => {
   const path = pageSelect.value;
@@ -834,8 +863,7 @@ for (const button of sizeButtons) {
   button.addEventListener('click', () => {
     if (!active?.client || active.mode !== 'customer') return;
     active.size = button.dataset.size;
-    runtime.dataset.size = active.size;
-    for (const choice of sizeButtons) choice.setAttribute('aria-pressed', String(choice === button));
+    syncPreviewSize(active);
     saveView(active);
   });
 }
@@ -1171,7 +1199,7 @@ function saveCurrentCopy(confirmation) {
 saveCopyButton.addEventListener('click', () => saveCurrentCopy());
 saveToastDismiss.addEventListener('click', () => {
   hideSaveToast();
-  (phoneLayout.matches && workspace.dataset.navigation !== 'open' ? navigationToggle : saveCopyButton)
+  (compactLayout.matches && workspace.dataset.navigation !== 'open' ? navigationToggle : saveCopyButton)
     .focus({ preventScroll: true });
 });
 saveDialog.addEventListener('close', () => {
