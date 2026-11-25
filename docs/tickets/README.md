@@ -130,3 +130,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-106](BAG-106-elementor-hero-canvas-contrast.md) | Keep Elementor canvas colors aligned with the storefront | BAG-104 | [Browser verified](BAG-106-elementor-hero-canvas-contrast.md#verification) |
 | [BAG-107](BAG-107-honor-native-about-image-crop.md) | Honor WordPress image crops in the About preview | BAG-104 | [Browser verified](BAG-107-honor-native-about-image-crop.md#verification) |
 | [BAG-108](BAG-108-honor-native-about-button-outline.md) | Honor the WordPress About button's Outline style | BAG-104 | [Browser verified](BAG-108-honor-native-about-button-outline.md#verification) |
+| [BAG-109](BAG-109-elementor-undo-retained-autosave.md) | Keep an undone Elementor edit from returning on the next publish | BAG-104, BAG-105 | [Reproduced in the Codex browser](BAG-109-elementor-undo-retained-autosave.md#evidence) |

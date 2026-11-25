@@ -159,6 +159,7 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | [BAG-106](BAG-106-elementor-hero-canvas-contrast.md) | `BAG-106 Align Elementor canvas colors with the storefront`. Stage the theme preference, ticket, index, and this plan. |
 | [BAG-107](BAG-107-honor-native-about-image-crop.md) | `BAG-107 Honor WordPress image crops in the About preview`. Stage the About image CSS and the three ticket records. |
 | [BAG-108](BAG-108-honor-native-about-button-outline.md) | `BAG-108 Honor the WordPress About button Outline style`. Stage the About button CSS and the three ticket records. |
+| [BAG-109](BAG-109-elementor-undo-retained-autosave.md) | `BAG-109 Record the restored Elementor draft mismatch`. Stage the reproduction, index, and this plan. |
 
 ## Starter handoff from the landing
 
