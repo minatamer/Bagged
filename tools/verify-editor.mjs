@@ -6,7 +6,7 @@ import { importWordPressFiles } from '@wp-playground/blueprints';
 import { bootWordPressAndRequestHandler } from '@wp-playground/wordpress';
 import { Uint8ArrayReader, Uint8ArrayWriter, ZipReader } from '@zip.js/zip.js';
 import { parse } from 'parse5';
-import { nativeScreen } from '../playground/workspace.mjs';
+import { nativeScreen, restoreWordPressDatabase } from '../playground/workspace.mjs';
 import { createAssistant } from './assistant.mjs';
 
 const root = resolve('.local/site');
@@ -135,6 +135,15 @@ async function saveCheckpoint(session, directory, key, changeId, attachment) {
 async function restoreDatabase(session, checkpoint) {
   session.php.writeFile(checkpoint.database.path, checkpoint.database.bytes);
   assert.equal(await session.fingerprint(), checkpoint.changeId, `Unexpected WordPress state after restoring ${checkpoint.key}`);
+}
+
+function restoreInOpenRuntime(session, from, checkpoint) {
+  const client = {
+    run: options => session.php.run(options),
+    writeFile: async (path, bytes) => session.php.writeFile(path, bytes),
+    unlink: async path => session.php.unlink(path),
+  };
+  return restoreWordPressDatabase(client, from, checkpoint, new AbortController().signal);
 }
 
 const inspectQuery = 'bagged_inspect=0123456789abcdef0123456789abcdef&bagged_parent=http%3A%2F%2Flocalhost%3A46235';
@@ -301,7 +310,30 @@ async function verifyStarter(starter) {
       if (expected.text) assert(html.includes(expected.text), `${starter}/${key}: missing ${expected.text}`);
       if (expected.logo !== undefined) assertBrand(html, expected.logo);
       if (expected.design) for (const token of ['bagged-layout-editorial', 'bagged-palette-olive', 'bagged-type-classic', 'bagged-header-compact']) assert(html.includes(token), token);
-      await restoreDatabase(session, previous);
+      if (['settings', 'media', 'design', 'home', 'about'].includes(key)) {
+        const archive = new Blob([await readFile(join(directory, previous.file))]);
+        const undo = { archive, changeId: previous.changeId };
+        if (key === 'settings') {
+          const conflict = await restoreInOpenRuntime(session, previous.changeId, undo);
+          assert.deepEqual(conflict, { restored: false, changed: true });
+          const mismatch = await restoreInOpenRuntime(session, current.changeId, { ...undo, changeId: current.changeId });
+          assert.deepEqual(mismatch, { restored: false });
+          assert.equal(await session.fingerprint(), current.changeId, 'Failed restore must retain the current content');
+        }
+        const start = performance.now();
+        const restored = await restoreInOpenRuntime(session, current.changeId, undo);
+        if (key === 'media') {
+          assert.deepEqual(restored, { restored: false }, 'Uploads require a complete restore');
+          assert.equal(await session.fingerprint(), current.changeId);
+          await restoreDatabase(session, previous);
+        } else {
+          assert.deepEqual(restored, { restored: true }, `${starter}/${key}: compatible restore should reuse the live runtime`);
+          assert.equal(await session.fingerprint(), previous.changeId);
+          console.log(`${starter}: ${key} database restore reused the open runtime in ${Math.round(performance.now() - start)} ms`);
+        }
+      } else {
+        await restoreDatabase(session, previous);
+      }
       const safePath = new URL(previousExpected.path, 'https://verify.invalid').pathname;
       const restored = await session.preview(safePath, `undo-${key}`);
       if (previousExpected.text) assert(restored.includes(previousExpected.text), `Undo lost ${previousExpected.text} before ${key}`);

@@ -69,6 +69,21 @@ export async function askWordPress(client, action, target) {
   return result.data;
 }
 
+export async function restoreWordPressDatabase(client, from, to, signal) {
+  const archive = crypto.randomUUID().replaceAll('-', '');
+  const path = '/tmp/bagged-undo-' + archive + '.zip';
+  const bytes = new Uint8Array(await to.archive.arrayBuffer());
+  signal.throwIfAborted();
+  try {
+    await client.writeFile(path, bytes);
+    signal.throwIfAborted();
+    // Once started, let the database operation report its result so the caller can roll it back.
+    return await askWordPress(client, 'restore-database', { archive, expected: from, desired: to.changeId });
+  } finally {
+    await client.unlink(path).catch(() => {});
+  }
+}
+
 function currentPlaygroundLocation(current) {
   if (typeof current !== 'string' || !current) return null;
   let url;
@@ -119,6 +134,46 @@ const standardScreens = {
   design: '/wp-admin/customize.php?autofocus%5Bsection%5D=bagged_storefront',
   settings: '/wp-admin/options-general.php',
 };
+
+const undoAdminQueries = {
+  'edit.php': ['post_type', 'post_status', 'paged', 's', 'orderby', 'order'],
+  'upload.php': ['mode', 'm', 'paged', 's'],
+  'nav-menus.php': ['menu'],
+  'customize.php': ['autofocus[panel]', 'autofocus[section]', 'autofocus[control]', 'bagged_focus'],
+  'themes.php': ['page'],
+  'options-reading.php': ['bagged_focus'],
+};
+const undoAdminScreens = new Set([
+  'index.php', 'widgets.php', 'options-general.php', 'options-writing.php', 'options-discussion.php',
+  'options-media.php', 'options-permalink.php', 'options-privacy.php', 'plugins.php', 'users.php', 'profile.php',
+]);
+
+export function undoEditorView(current) {
+  const location = currentPlaygroundLocation(current);
+  if (!location?.path.startsWith('/wp-admin/')) return { path: standardScreens.dashboard };
+  const name = location.path.slice('/wp-admin/'.length) || 'index.php';
+  const query = location.url.searchParams;
+  if (name === 'post.php') {
+    const post = Number(query.get('post'));
+    const action = query.get('action') || 'edit';
+    if (Number.isSafeInteger(post) && post > 0 && ['edit', 'elementor'].includes(action)) {
+      const params = new URLSearchParams({ post, action });
+      for (const key of ['bagged_focus', 'bagged_widget', 'bagged_block']) {
+        if (query.has(key)) params.set(key, query.get(key));
+      }
+      return { path: '/wp-admin/post.php?' + params, post };
+    }
+    return { path: standardScreens.pages };
+  }
+  if (!Object.hasOwn(undoAdminQueries, name) && !undoAdminScreens.has(name)) return { path: standardScreens.pages };
+  const params = new URLSearchParams();
+  for (const key of undoAdminQueries[name] ?? []) {
+    if (query.has(key) && (key !== 'page' || query.get(key) === 'bagged-restaurant-starter')) {
+      params.set(key, query.get(key));
+    }
+  }
+  return { path: location.path + (params.size ? '?' + params : '') };
+}
 
 export function nativeScreen(content, key) {
   if (Object.hasOwn(standardScreens, key)) return standardScreens[key];

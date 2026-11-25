@@ -295,3 +295,9 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | Ticket | Planned commit |
 | --- | --- |
 | [BAG-126](BAG-126-wordpress-brand-references.md) | `BAG-126 Pair WordPress references with the official mark`. Stage the shared reference styling and renderer, landing and workspace copy, release inputs and ticket records. |
+
+## Undo
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-127](BAG-127-undo-in-current-view.md) | `BAG-127 Keep Undo in the current WordPress view`. Stage the runtime restore, destination and pending UI, focused regressions and ticket records. |

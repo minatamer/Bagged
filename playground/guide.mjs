@@ -1,5 +1,5 @@
 import { clearCopy, CONTENT_ARCHIVE_FORMAT, copyRevision, ExpiredSavedCopy, InvalidSavedCopy, loadCopy, readCopyRevision, restorePreviousCopy, saveCopy, SavedCopyConflict, SESSION_LIFETIME_MS } from './storage.mjs';
-import { askWordPress, currentPreviewPath, downloadWordPressContent, exportWordPressContent, exportWordPressCopy, isWordPressDashboard, nativePostEditor, nativeScreen, playgroundOrigins, WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from './workspace.mjs';
+import { askWordPress, currentPreviewPath, downloadWordPressContent, exportWordPressContent, exportWordPressCopy, isWordPressDashboard, nativePostEditor, nativeScreen, playgroundOrigins, restoreWordPressDatabase, undoEditorView, WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from './workspace.mjs';
 import { createWorkspaceTour } from './workspace-tour.mjs';
 import { setWordPressReference } from './wordpress-reference.mjs';
 import { observeSessionChanges } from './session-changes.mjs';
@@ -466,18 +466,14 @@ function clearEditorNavigationPrompt() {
   if (Object.values(editorNavigationPrompts).some(prompt => prompt.error === saveToastTitle.textContent)) hideSaveToast();
 }
 
-async function goTo(launch, path, mode, signal = launch.abort.signal, previewMode = launch.previewMode) {
-  if (!workspace.hidden) {
-    previewLoadingTitle.textContent = mode === 'admin' ? 'Opening the editor…' : 'Opening your preview…';
-    previewLoading.hidden = false;
-  }
+async function navigateFrame(launch, client, frame, path, mode, previewMode, signal) {
   let inspection;
   try {
     let destination = path;
     let inspectorReady;
     if (mode === 'customer' && previewMode === 'inspect') {
       const token = crypto.randomUUID().replaceAll('-', '');
-      inspectorReady = new Promise(resolve => { inspection = { token, resolve }; });
+      inspectorReady = new Promise(resolve => { inspection = { token, resolve, frame }; });
       launch.pendingInspection = inspection;
       const url = new URL(path, window.location.origin);
       url.searchParams.set('bagged_inspect', token);
@@ -485,17 +481,29 @@ async function goTo(launch, path, mode, signal = launch.abort.signal, previewMod
       destination = url.pathname + url.search + url.hash;
     }
     const elementor = mode === 'admin' && new URL(destination, window.location.origin).searchParams.get('action') === 'elementor';
-    await timed(Promise.all([launch.client.goTo(destination), inspectorReady]), signal, elementor ? 45_000 : 22_000);
+    await timed(Promise.all([client.goTo(destination), inspectorReady]), signal, elementor ? 45_000 : 22_000);
+    return inspection?.token;
+  } finally {
+    if (inspection && launch.pendingInspection === inspection) launch.pendingInspection = null;
+  }
+}
+
+async function goTo(launch, path, mode, signal = launch.abort.signal, previewMode = launch.previewMode) {
+  if (!workspace.hidden) {
+    previewLoadingTitle.textContent = mode === 'admin' ? 'Opening the editor…' : 'Opening your preview…';
+    previewLoading.hidden = false;
+  }
+  try {
+    const token = await navigateFrame(launch, launch.client, byId('wordpress-copy'), path, mode, previewMode, signal);
     if (active !== launch) return;
     if (launch.mode === 'admin') launch.dirty = true;
     if (mode === 'customer') {
       launch.previewMode = previewMode;
-      launch.inspectToken = inspection?.token;
+      launch.inspectToken = token;
       setPreviewPage(launch, path);
     }
     showMode(launch, mode);
   } finally {
-    if (inspection) launch.pendingInspection = null;
     if (active === launch) previewLoading.hidden = true;
   }
 }
@@ -976,13 +984,16 @@ for (const button of inspectDesign.querySelectorAll('button[data-inspect-design]
 window.addEventListener('message', event => {
   const launch = active;
   if (!launch || !playgroundOrigins.has(event.origin)) return;
-  const frame = byId('wordpress-copy')?.contentWindow;
-  if (!frame || !event.source || (event.source !== frame && event.source.parent !== frame)) return;
   const { type, token, target } = event.data ?? {};
-  if (type === 'bagged:inspect:ready' && launch.pendingInspection && token === launch.pendingInspection.token) {
-    launch.pendingInspection.resolve();
+  if (type === 'bagged:inspect:ready') {
+    const pending = launch.pendingInspection;
+    const pendingFrame = pending?.frame?.contentWindow;
+    if (pending?.token === token && pendingFrame && event.source &&
+        (event.source === pendingFrame || event.source.parent === pendingFrame)) pending.resolve();
     return;
   }
+  const frame = byId('wordpress-copy')?.contentWindow;
+  if (!frame || !event.source || (event.source !== frame && event.source.parent !== frame)) return;
   if (launch.mode !== 'customer' || launch.previewMode !== 'inspect' || launch.busy || token !== launch.inspectToken) return;
   if (type === 'bagged:inspect:exit') changePreviewMode('preview');
   if (type === 'bagged:inspect' && target && typeof target === 'object' && typeof target.kind === 'string') {
@@ -1234,14 +1245,14 @@ async function bootPreviousFrame(launch, recipe, signal) {
   } catch (error) {
     signal.throwIfAborted();
     if (error?.name !== 'TypeError' || error.message !== 'Failed to fetch') throw error;
-    previewLoadingTitle.textContent = 'Reconnecting to WordPress…';
-    showSaveToast('Reconnecting to open your previous WordPress version.', 'pending', undoToastTitles);
+    showSaveToast('Reconnecting to the saved version. You can keep this screen open.', 'pending', undoToastTitles);
     return start();
   }
 }
 
 async function openPreviousVersion(launch, signal) {
   if (workspace.dataset.navigation === 'open') setNavigation(false, true);
+  if (await keepPendingEditorOpen(launch, signal, 'try Undo again')) return;
   if (launch.snapshot) await launch.snapshot.catch(() => {});
   signal.throwIfAborted();
   // If WordPress saved while the confirmation was open, Undo must start at that version.
@@ -1252,58 +1263,122 @@ async function openPreviousVersion(launch, signal) {
   const previous = current?.history?.[0];
   if (!previous) throw new WorkspaceMessage('There is no earlier saved version of this copy.');
 
-  previewLoadingTitle.textContent = 'Restoring your previous version…';
-  previewLoading.hidden = false;
+  const mode = launch.mode;
+  const previewMode = launch.previewMode;
+  const currentView = mode === 'admin' ? undoEditorView(
+    await timed(launch.client.getCurrentURL(), signal, 2000).catch(() => null)) : null;
+  const nativeShortcut = workspace.querySelector('[data-native][aria-current="true"]')?.dataset.native;
+  const liveFrame = byId('wordpress-copy');
+  const liveClient = launch.client;
   let frame;
+  let reusedRuntime = false;
+  let restoreUnconfirmed = false;
+  let committed = false;
   try {
-    const recipe = restoredRecipe(launch.starterRecipe, previous, launch.release, await previous.archive.arrayBuffer());
-    signal.throwIfAborted();
-    const prepared = await bootPreviousFrame(launch, recipe, signal);
-    frame = prepared.frame;
-    const { client } = prepared;
-    previewLoadingTitle.textContent = 'Restoring your previous version…';
-    await timed(client.isReady(), signal, 15_000);
-    const content = await timed(askWordPress(client, 'state'), signal, 15_000);
-    const mode = launch.mode;
-    const path = content.previewPages.some(page => page.path === launch.previewPath) ? launch.previewPath : '/';
+    let client = liveClient;
+    if (previous.release === launch.release && previous.format === CONTENT_ARCHIVE_FORMAT) {
+      restoreUnconfirmed = true;
+      const restored = await restoreWordPressDatabase(liveClient, launch.savedChangeId, previous, signal);
+      restoreUnconfirmed = false;
+      reusedRuntime = restored.restored === true;
+      if (restored.changed) {
+        launch.dirty = true;
+        throw new WorkspaceMessage('The editor saved another change while Undo was opening. Try again.');
+      }
+    }
+    if (!reusedRuntime) {
+      showSaveToast('Opening the saved version in the background.', 'pending', undoToastTitles);
+      const recipe = restoredRecipe(launch.starterRecipe, previous, launch.release, await previous.archive.arrayBuffer());
+      signal.throwIfAborted();
+      const prepared = await bootPreviousFrame(launch, recipe, signal);
+      frame = prepared.frame;
+      client = prepared.client;
+      await timed(client.isReady(), signal, 15_000);
+    }
+    const content = await timed(askWordPress(client, 'state', {
+      includeChangeId: true, reopenPost: currentView?.post,
+    }), signal, 15_000);
     if (content.starter !== launch.starter) {
       throw new WorkspaceMessage('The previous version could not be verified. Your current copy is still open.');
     }
-    await timed(client.goTo(mode === 'admin' ? nativeScreen(content, 'dashboard') : path), signal, 22_000);
-    const restoredChangeId = await wordpressChangeId(client, signal);
-    if (await wordpressChangeId(launch.client, signal) !== launch.savedChangeId) {
+    const restoredChangeId = content.changeId;
+    if (!validChangeId(restoredChangeId) || (reusedRuntime && restoredChangeId !== previous.changeId)) {
+      throw new WorkspaceMessage('The previous version could not be verified. Try Undo again.');
+    }
+    const page = content.previewPages.find(item => item.path === launch.previewPath) ||
+      (launch.previewId && content.previewPages.find(item => item.id === launch.previewId));
+    const path = page?.path || '/';
+    const nativePostRemoved = Boolean(currentView?.post && !content.canReopenPost);
+    const destination = mode === 'customer' ? path :
+      nativePostRemoved ? nativeScreen(content, 'pages') : currentView.path;
+    let inspectToken;
+    if (frame) inspectToken = await navigateFrame(launch, client, frame, destination, mode, previewMode, signal);
+    if (frame && await wordpressChangeId(liveClient, signal) !== launch.savedChangeId) {
       launch.dirty = true;
-      throw new WorkspaceMessage('WordPress saved another change while Undo was opening. Try again.');
+      throw new WorkspaceMessage('The editor saved another change while Undo was opening. Try again.');
     }
     signal.throwIfAborted();
     const record = await restorePreviousCopy(copyRevision(current), signal);
+    committed = true;
     if (active !== launch) return;
 
-    if (launch.stopObserving) void Promise.resolve(launch.stopObserving()).catch(() => {});
-    byId('wordpress-copy').remove();
-    frame.id = 'wordpress-copy';
-    frame.hidden = false;
-    launch.client = client;
+    if (frame) {
+      if (launch.stopObserving) void Promise.resolve(launch.stopObserving()).catch(() => {});
+      liveFrame.remove();
+      frame.id = 'wordpress-copy';
+      frame.hidden = false;
+      launch.client = client;
+      watchPreviewNavigation(launch);
+      watchChanges(launch);
+    }
     assistant.invalidate();
     launch.content = content;
     launch.savedCopy = saved = record;
     launch.savedChangeId = restoredChangeId;
     launch.tooLarge = null;
-    launch.previewMode = 'preview';
-    launch.inspectToken = null;
     launch.previewPath = path;
-    launch.previewId = undefined;
+    launch.previewId = page?.id;
     launch.dirty = record.release !== launch.release;
-    markNativeScreen();
     refreshControls(launch);
+    let refreshFailed = false;
+    if (reusedRuntime) {
+      try {
+        inspectToken = await navigateFrame(launch, client, liveFrame, destination, mode, previewMode, signal);
+      } catch {
+        if (active !== launch) return;
+        refreshFailed = true;
+      }
+    }
+    if (active !== launch) return;
+    launch.previewMode = mode === 'customer' && !inspectToken ? 'preview' : previewMode;
+    launch.inspectToken = inspectToken;
+    markNativeScreen(mode === 'admin' ? nativePostRemoved ? 'pages' : nativeShortcut : undefined);
     showMode(launch, mode);
-    watchPreviewNavigation(launch);
-    watchChanges(launch);
     setCopyStatus('saved', 'Saved to this browser');
-    showSaveToast('Your previous WordPress version is active.', 'success', undoToastTitles);
+    if (refreshFailed) {
+      showSaveToast('The change was undone. Switch views to refresh this screen.', 'success', undoToastTitles);
+    } else {
+      showSaveToast(nativePostRemoved ? 'That entry was removed. You’re back in Pages.' : 'Your previous version is active.', 'success', undoToastTitles);
+    }
+  } catch (error) {
+    if ((reusedRuntime || restoreUnconfirmed) && !committed && active === launch) {
+      let verified = restoreUnconfirmed
+        ? await wordpressChangeId(liveClient, launch.abort.signal).catch(() => null) : previous.changeId;
+      if (verified === previous.changeId) {
+        const rollback = await restoreWordPressDatabase(liveClient, previous.changeId, current, launch.abort.signal)
+          .catch(() => null);
+        verified = rollback?.restored ? launch.savedChangeId : null;
+      }
+      if (verified !== launch.savedChangeId) {
+        if (active !== launch) return;
+        launch.autosaveBlocked = true;
+        setCopyStatus('attention', 'Reopen your saved copy');
+        throw new WorkspaceMessage('Undo could not recover this open copy. Reopen the saved copy before editing again.');
+      }
+    }
+    throw error;
   } finally {
     if (frame?.hidden) frame.remove();
-    if (active === launch) previewLoading.hidden = true;
   }
 }
 
@@ -1314,7 +1389,7 @@ undoButton.addEventListener('click', () => {
 });
 undoDialog.addEventListener('close', () => {
   if (undoDialog.returnValue !== 'undo') return;
-  update('Opening the previous saved WordPress version.', async (launch, signal) => {
+  update('Restoring your last saved change.', async (launch, signal) => {
     try {
       await openPreviousVersion(launch, signal);
     } catch (error) {
@@ -1324,7 +1399,7 @@ undoDialog.addEventListener('close', () => {
         setCopyStatus('attention', 'The saved copy changed in another tab');
         throw new WorkspaceMessage('Open the current saved copy before trying Undo again.');
       }
-      if (active === launch && launch.savedCopy) {
+      if (active === launch && launch.savedCopy && !launch.autosaveBlocked) {
         if (error instanceof WorkspaceArchiveLimit || launch.tooLarge) setCopyStatus('attention', 'Copy is too large to save');
         else if (launch.dirty) setCopyStatus('pending', 'Saving to this browser…');
         else setCopyStatus('saved', 'Saved to this browser');

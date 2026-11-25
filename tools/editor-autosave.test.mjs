@@ -3,20 +3,20 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import { ExpiredSavedCopy, SavedCopyConflict } from '../playground/storage.mjs';
-import { WorkspaceArchiveLimit } from '../playground/workspace.mjs';
+import { undoEditorView, WorkspaceArchiveLimit } from '../playground/workspace.mjs';
 
 const guide = readFileSync(new URL('../playground/guide.mjs', import.meta.url), 'utf8');
 const useFunction = (name, next) => guide.slice(guide.indexOf(name), guide.indexOf(next));
 const code = useFunction('function scheduleCheckpoint(', 'async function wordpressChangeId(') +
   useFunction('async function checkpoint(', 'function saveCurrentCopy(');
 const undoStartup = useFunction('async function bootPreviousFrame(', 'async function openPreviousVersion(');
+const undoRestore = useFunction('async function openPreviousVersion(', "undoButton.addEventListener('click'");
 
 function undoFrameFixture(outcomes) {
   const frames = [];
   const messages = [];
   const controller = new AbortController();
   const liveFrame = { hidden: false, removed: false };
-  const loader = { textContent: 'Restoring your previous version…' };
   const scope = vm.createContext({
     document: { createElement: () => ({ remove() { this.removed = true; } }) },
     runtime: { append: frame => frames.push(frame) },
@@ -28,12 +28,11 @@ function undoFrameFixture(outcomes) {
       return result;
     },
     timed: operation => operation,
-    previewLoadingTitle: loader,
     showSaveToast: message => messages.push(message),
     undoToastTitles: {},
   });
   vm.runInContext(undoStartup, scope);
-  return { frames, loader, messages, liveFrame, open: () => scope.bootPreviousFrame({ frame: liveFrame }, {}, controller.signal) };
+  return { frames, messages, liveFrame, open: () => scope.bootPreviousFrame({ frame: liveFrame }, {}, controller.signal) };
 }
 
 function workspace(outcomes) {
@@ -65,6 +64,57 @@ function workspace(outcomes) {
   } };
 }
 
+function runningUndo(conflict = false) {
+  const previous = { release: 'release', format: 'content', changeId: 'before' };
+  const current = { ...previous, changeId: 'after', history: [previous] };
+  const launch = { mode: 'customer', previewMode: 'inspect', previewPath: '/menu/', previewId: 8, starter: 'bakery',
+    release: previous.release, savedCopy: current, savedChangeId: current.changeId, client: {}, abort: new AbortController() };
+  const calls = [];
+  const scope = vm.createContext({
+    active: launch, saved: current, CONTENT_ARCHIVE_FORMAT: previous.format, WorkspaceArchiveLimit, SavedCopyConflict,
+    keepPendingEditorOpen: async () => false, captureCopy: async () => {}, copyRevision: record => record.changeId,
+    workspace: { dataset: { navigation: 'closed' }, querySelector: () => null },
+    byId: () => ({}), timed: async promise => promise,
+    restoreWordPressDatabase: async (_client, expected, checkpoint) => {
+      calls.push(['database', expected, checkpoint.changeId]);
+      return { restored: true };
+    },
+    askWordPress: async () => ({ starter: 'bakery', changeId: previous.changeId, previewPages: [{ path: '/menu/', id: 8 }] }),
+    validChangeId: value => Boolean(value), restorePreviousCopy: async revision => {
+      calls.push(['storage', revision]);
+      if (conflict) throw new SavedCopyConflict('another-tab');
+      return previous;
+    },
+    assistant: { invalidate() {} }, refreshControls() {},
+    navigateFrame: async (_launch, _client, _frame, path, mode, inspect) => {
+      calls.push(['navigate', path, mode, inspect]);
+      return 'inspect-token';
+    },
+    markNativeScreen() {}, showMode() {}, setCopyStatus() {}, showSaveToast() {}, undoToastTitles: {},
+  });
+  vm.runInContext(undoRestore, scope);
+  return { launch, calls, undo: () => scope.openPreviousVersion(launch, launch.abort.signal) };
+}
+
+test('in-place Undo commits the revision before refreshing the same Inspect view', async () => {
+  const fixture = runningUndo();
+  await fixture.undo();
+  assert.deepEqual(fixture.calls, [
+    ['database', 'after', 'before'], ['storage', 'after'], ['navigate', '/menu/', 'customer', 'inspect'],
+  ]);
+  assert.equal(fixture.launch.savedChangeId, 'before');
+  assert.equal(fixture.launch.inspectToken, 'inspect-token');
+});
+
+test('in-place Undo rolls the database back if another tab wins the storage revision', async () => {
+  const fixture = runningUndo(true);
+  await assert.rejects(fixture.undo(), SavedCopyConflict);
+  assert.deepEqual(fixture.calls, [
+    ['database', 'after', 'before'], ['storage', 'after'], ['database', 'before', 'after'],
+  ]);
+  assert.equal(fixture.launch.savedChangeId, 'after');
+});
+
 test('a temporary checkpoint error retries on customer preview and keeps an Undo revision', async () => {
   const fixture = workspace([new Error('Temporary storage failure'), null]);
   await fixture.checkpoint();
@@ -83,8 +133,19 @@ test('Undo reconnects once using a fresh frame when WordPress startup cannot fet
   assert.equal(fixture.frames.length, 2);
   assert.equal(fixture.frames[0].removed, true);
   assert.equal(fixture.liveFrame.removed, false);
-  assert.equal(fixture.loader.textContent, 'Reconnecting to WordPress…');
   assert.equal(fixture.messages.length, 1);
+});
+
+test('Undo stays in the same editor or Customizer control and drops action nonces', () => {
+  const origin = 'https://playground.wordpress.net/scope:private/wp-admin/';
+  assert.deepEqual(undoEditorView(origin + 'post.php?post=42&action=elementor&bagged_widget=123abc&bagged_focus=image&_wpnonce=example'), {
+    path: '/wp-admin/post.php?post=42&action=elementor&bagged_focus=image&bagged_widget=123abc', post: 42,
+  });
+  assert.deepEqual(undoEditorView(origin + 'customize.php?autofocus%5Bsection%5D=bagged_storefront&changeset_uuid=old'), {
+    path: '/wp-admin/customize.php?autofocus%5Bsection%5D=bagged_storefront',
+  });
+  assert.deepEqual(undoEditorView(origin + 'post.php?post=42&action=trash'), { path: '/wp-admin/edit.php?post_type=page' });
+  assert.deepEqual(undoEditorView('https://example.net/wp-admin/index.php'), { path: '/wp-admin/' });
 });
 
 test('two failed Undo startups clean up both candidate frames and keep the current copy', async () => {

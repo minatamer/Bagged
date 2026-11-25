@@ -134,25 +134,32 @@ function bagged_workspace_undo_state(array $posts, array $meta, string $other): 
     ];
 }
 
+function bagged_workspace_checkpoint_files(): iterable {
+    $root = rtrim(WP_CONTENT_DIR, '/');
+    // Pinned packages and generated assets are re-created by the release.
+    $excluded = ['themes/food-site', 'plugins/food-site-core', 'plugins/elementor',
+        'cache', 'upgrade', 'uploads/elementor/css', 'uploads/elementor/google-fonts'];
+    $files = new RecursiveCallbackFilterIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
+        static function (SplFileInfo $file) use ($root, $excluded): bool {
+            $relative = substr($file->getPathname(), strlen($root) + 1);
+            return !$file->isLink() && !in_array($relative, $excluded, true);
+        });
+    foreach (new RecursiveIteratorIterator($files) as $file) {
+        if ($file->isFile()) {
+            $path = $file->getPathname();
+            yield 'wp-content/' . substr($path, strlen($root) + 1) => $path;
+        }
+    }
+}
+
 function bagged_workspace_archive(): void {
     $path = tempnam(sys_get_temp_dir(), 'bagged-');
     if ($path === false) throw new RuntimeException('Could not create a browser checkpoint.');
     try {
         $zip = new ZipArchive();
         if ($zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) throw new RuntimeException('Could not open the checkpoint.');
-        $root = rtrim(WP_CONTENT_DIR, '/');
-        // Pinned theme and editor packages are installed from the release during restore.
-        $excluded = ['themes/food-site', 'plugins/food-site-core', 'plugins/elementor',
-            'cache', 'upgrade', 'uploads/elementor/css', 'uploads/elementor/google-fonts'];
-        $files = new RecursiveCallbackFilterIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
-            static function (SplFileInfo $file) use ($root, $excluded): bool {
-                $relative = substr($file->getPathname(), strlen($root) + 1);
-                return !$file->isLink() && !in_array($relative, $excluded, true);
-            });
-        foreach (new RecursiveIteratorIterator($files) as $file) {
-            if (!$file->isFile()) continue;
-            $relative = substr($file->getPathname(), strlen($root) + 1);
-            if (!$zip->addFile($file->getPathname(), 'wp-content/' . $relative)) {
+        foreach (bagged_workspace_checkpoint_files() as $name => $file) {
+            if (!$zip->addFile($file, $name)) {
                 throw new RuntimeException('Could not add a WordPress file to the checkpoint.');
             }
         }
@@ -368,6 +375,11 @@ try {
         bagged_workspace_archive();
         return;
     }
+    if (($input['action'] ?? null) === 'restore-database') {
+        require_once __DIR__ . '/workspace-undo.php';
+        echo wp_json_encode(['data' => bagged_workspace_restore_database($input['target'] ?? [])]);
+        return;
+    }
     if (($input['action'] ?? null) === 'inspect' && is_array($input['target'] ?? null)) {
         $screen = bagged_workspace_inspect($input['target']);
         echo wp_json_encode($screen ? ['data' => ['screen' => $screen]] :
@@ -381,6 +393,11 @@ try {
     $state = bagged_workspace_state();
     if (($input['target']['includeChangeId'] ?? false) === true) {
         $state['changeId'] = bagged_workspace_change_id();
+    }
+    if (is_int($input['target']['reopenPost'] ?? null) && $input['target']['reopenPost'] > 0) {
+        $post = get_post($input['target']['reopenPost']);
+        $state['canReopenPost'] = $post && !in_array($post->post_status, ['trash', 'auto-draft'], true)
+            && current_user_can('edit_post', $post->ID);
     }
     echo wp_json_encode(['data' => $state]);
 } catch (Throwable $error) {
