@@ -286,3 +286,4 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | Ticket | Planned commit |
 | --- | --- |
 | [BAG-122](BAG-122-phone-landing-masthead.md) | `BAG-122 Keep landing navigation on one line on phones`. Stage the masthead-only CSS hunks and ticket records. |
+| [BAG-123](BAG-123-bakery-touch-navigation.md) | `BAG-123 Improve touch navigation in the Bakery sample`. Stage the theme touch targets, sample toolbar responsive CSS, and ticket records. |
