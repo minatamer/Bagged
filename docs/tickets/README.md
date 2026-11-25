@@ -127,3 +127,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-103](BAG-103-fresh-wordpress-media-upload.md) | Verify a fresh WordPress Media Library upload | BAG-097 | [Native paste upload, placement and Undo verified](BAG-103-fresh-wordpress-media-upload.md#live-evidence). File chooser blocked in the in-app browser |
 | [BAG-104](BAG-104-remaining-bakery-widget-settings.md) | Verify remaining Bakery widget settings | BAG-097, BAG-103 | Queued for the next editor QA session |
 | [BAG-105](BAG-105-verify-undo-checkpoint-boundaries.md) | Verify Undo across native autosave and publish | BAG-103, BAG-104 | [History retention verified](BAG-105-verify-undo-checkpoint-boundaries.md#checkpoint-retention-fix) |
+| [BAG-106](BAG-106-elementor-hero-canvas-contrast.md) | Keep Elementor canvas colors aligned with the storefront | BAG-104 | [Browser verified](BAG-106-elementor-hero-canvas-contrast.md#verification) |

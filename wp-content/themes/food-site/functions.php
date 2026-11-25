@@ -97,6 +97,8 @@ add_action('wp_enqueue_scripts', static function (): void {
 });
 
 add_filter('elementor/frontend/print_google_fonts', '__return_false');
+// Let unstyled widgets use the storefront palette. Elementor still applies explicit widget colors.
+add_filter('default_option_elementor_disable_color_schemes', static fn (): string => 'yes');
 
 if (defined('BAGGED_INLINE_FIXTURE_PHOTOS') && BAGGED_INLINE_FIXTURE_PHOTOS) {
     add_action('wp_footer', static function (): void {
