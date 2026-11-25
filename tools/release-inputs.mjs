@@ -4,6 +4,8 @@ export const guideSource = file => file === 'html2canvas.mjs' ? 'node_modules/ht
 
 export const landingInputs = [
   ['index.html', 'landing/index.html'],
+  ['action-icons.css', 'landing/action-icons.css'],
+  ['action-icons.svg', 'landing/action-icons.svg'],
   ['linen.css', 'landing/linen.css'],
   ['cloth-breeze.css', 'wp-content/themes/food-site/assets/cloth-breeze.css'],
   ['scrollbars.css', 'wp-content/themes/food-site/assets/scrollbars.css'],

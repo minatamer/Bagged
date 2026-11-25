@@ -1,0 +1,30 @@
+.action-icon {
+  display: inline-block;
+  flex: none;
+  inline-size: var(--action-icon-size, 1.125rem);
+  block-size: var(--action-icon-size, 1.125rem);
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.65;
+  vertical-align: middle;
+}
+
+.action-chevron {
+  stroke-width: 2.35;
+}
+
+.action-chevron--next {
+  --chevron-nudge: 2px;
+  transition: translate 160ms ease-out;
+}
+
+.action-chevron--next:dir(rtl) {
+  --chevron-nudge: -2px;
+  scale: -1 1;
+}
+
+:is(a, button):not(:disabled):is(:hover, :focus-visible) .action-chevron--next {
+  translate: var(--chevron-nudge) 0;
+}

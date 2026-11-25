@@ -77,19 +77,10 @@
 .demo-path-detail { font-size: .9rem; }
 .demo-path-scratch .demo-path-detail { color: var(--muted); }
 
-.demo-path-arrow {
-  display: grid;
-  width: 2rem;
-  height: 2rem;
-  place-items: center;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  font-size: 1.05rem;
-  transition: transform 220ms cubic-bezier(.18, .85, .28, 1);
-}
+.demo-path .action-chevron { --action-icon-size: 1.25rem; }
+.demo-path-bakery .action-chevron { color: var(--yellow); }
+.demo-path-scratch .action-chevron { color: var(--blue); }
 
-.demo-path-scratch .demo-path-arrow { color: var(--blue); }
-.demo-path:is(:hover, :focus-visible) .demo-path-arrow { transform: translateX(3px); }
 .demo-chooser-save { color: var(--muted); font-size: .92rem; }
 
 .demo-chooser-proof {
@@ -101,14 +92,23 @@
   --chooser-delay: 115ms;
 }
 
-.demo-chooser-proof img {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1351 / 890;
+.demo-chooser-preview {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 881 / 640;
   border: clamp(5px, .65vw, 9px) solid var(--ticket);
   border-radius: .55rem;
   background: var(--paper);
   box-shadow: 0 0 0 1px var(--chooser-edge), 0 14px 38px #19244818;
+}
+
+.demo-chooser-preview img {
+  /* Show the storefront frame inside the archived workspace capture. */
+  position: absolute;
+  inset: -16.72% auto auto -44.61%;
+  width: 153.35%;
+  max-width: none;
+  height: auto;
 }
 
 .demo-chooser-proof figcaption {
@@ -134,5 +134,4 @@
 
 @media (max-width: 420px) {
   .demo-path { padding-inline: .74rem; }
-  .demo-path-arrow { width: 1.73rem; height: 1.73rem; }
 }

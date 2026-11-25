@@ -118,9 +118,6 @@
   text-underline-offset: .23em;
 }
 
-.tour-link span { color: var(--yellow); transition: translate 180ms ease-out; }
-.tour-link:is(:hover,:focus-visible) span { translate: 3px -2px; }
-
 .tour-photo-options {
   display: flex;
   flex-wrap: wrap;

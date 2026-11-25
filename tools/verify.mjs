@@ -35,6 +35,16 @@ function assertSharedPresentation(html, path) {
   assert.equal((html.match(/href="\/landing\/scrollbars\.css"/g) || []).length, 1, path);
 }
 
+const actionArrows = /[←-↙➜›‹]|&(?:rarr|larr|uarr|darr);/u;
+
+function assertActionIcons(html, sprite, path) {
+  assert.equal((html.match(/href="\/landing\/action-icons\.css"/g) || []).length, 1, path);
+  assert.doesNotMatch(html, actionArrows, path);
+  for (const [, id] of html.matchAll(/<use href="\/landing\/action-icons\.svg#([\w-]+)"/g)) {
+    assert(sprite.includes(`<symbol id="${id}"`), `${path} uses missing action icon ${id}`);
+  }
+}
+
 async function files(directory) {
   const result = [];
   for (const entry of await readdir(directory, { withFileTypes: true })) {
@@ -103,9 +113,10 @@ for (const [path, marker] of checks) {
   const sampleNav = body.match(/<nav class="sample-editor-cta" aria-label="Bagged demo">([\s\S]*?)<\/nav>/);
   assert(sampleNav, `${path} must have visible Bagged navigation`);
   assert.match(sampleNav[1], /class="sample-editor-cta__link" href="\/demo\/\?starter=bakery"/, path);
-  assert.match(sampleNav[1], /<span>Edit the Bakery<\/span>/, path);
+  assert.match(sampleNav[1], />\s*Edit the Bakery\s*<\/a>/, path);
   assert.match(sampleNav[1], /class="sample-editor-cta__home" href="\/">Back to Home<\/a>/, path);
-  assert.doesNotMatch(sampleNav[1], /<button\b|\shidden(?:\s|=|>)|[←→]/, path);
+  assert.doesNotMatch(sampleNav[1], /<button\b|\shidden(?:\s|=|>)/, path);
+  assert.doesNotMatch(sampleNav[1], actionArrows, path);
   assert.doesNotMatch(body, /sample-editor-cta\.mjs/, path);
   assert.equal(migrateSamplePaths(body), body, `${path} contains legacy sample paths`);
   assert.match(body, /href=["']\/demo\/sample\/about\//, path);
@@ -172,6 +183,8 @@ const landingBody = await landing.text();
 assert.doesNotMatch(landingBody, /sample-editor-cta/);
 assertFavicon(landingBody, '/');
 assertSharedPresentation(landingBody, '/');
+const actionSprite = await (await get('/landing/action-icons.svg')).text();
+assertActionIcons(landingBody, actionSprite, '/');
 assert.match(landingBody, /href=["']\/demo\//);
 assert.match(landingBody, /href=["']\/demo\/sample\//);
 assert.doesNotMatch(landingBody, /href=["']\/(?:editor|bakery)\//);
@@ -215,6 +228,7 @@ const guideBody = await guide.text();
 assert.doesNotMatch(guideBody, /sample-editor-cta/);
 assertFavicon(guideBody, '/demo/');
 assertSharedPresentation(guideBody, '/demo/');
+assertActionIcons(guideBody, actionSprite, '/demo/');
 assert.match(guideBody, /WordPress/);
 assert.match(guideBody, /id="workspace-nav"/);
 assert.match(guideBody, /<progress id="progress" class="visually-hidden" aria-labelledby="status"><\/progress>/);

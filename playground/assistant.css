@@ -185,12 +185,11 @@ body:has(.save-toast[data-kind]) .assistant-panel[open] { --dock-toast: var(--as
 .assistant-card h3 { font: 780 .87rem/1.3 var(--sans); overflow-wrap: anywhere; }
 .assistant-card small { color: var(--blue); font-size: .69rem; font-weight: 760; }
 .assistant-card button { justify-self: start; margin-top: .12rem; }
-.assistant-diff { display: grid; grid-template-columns: minmax(0,1fr) 1rem minmax(0,1fr); align-items: center; gap: .35rem; margin: 0; }
+.assistant-diff { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; margin: 0; }
 .assistant-diff div { min-width: 0; padding: .36rem .42rem; border-radius: .35rem; background: #eee8db; }
 .assistant-diff div:last-child { background: #e7ebfb; color: #192f91; }
 .assistant-diff dt { font-size: .64rem; font-weight: 780; }
 .assistant-diff dd { margin: 0; font-size: .77rem; overflow-wrap: anywhere; white-space: pre-line; }
-.assistant-diff > span { color: var(--blue); text-align: center; }
 .assistant-swatch { display: block; width: min(3.2rem, 100%); height: 1.6rem; margin: .18rem 0; border: 1px solid #1e28434a; border-radius: .2rem; transform-origin: left; animation: assistant-swatch .38s .15s var(--dock-ease) both; }
 .assistant-swatch[data-sample="tomato"] { background: linear-gradient(110deg,#a83224 50%,#fcf3e4 50%); }
 .assistant-swatch[data-sample="olive"] { background: linear-gradient(110deg,#495337 50%,#f5f1df 50%); }

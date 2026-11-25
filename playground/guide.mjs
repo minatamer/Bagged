@@ -158,7 +158,7 @@ function setStage(title, detail, options = {}) {
   progress.removeAttribute('max');
   progress.removeAttribute('aria-valuetext');
   startButton.hidden = pending || !(options.retry || options.resume);
-  startButton.textContent = options.retry ? 'Try again ↗' : 'Resume saved copy ↗';
+  startButton.textContent = options.retry ? 'Try again' : 'Resume saved copy';
   cancelButton.hidden = !pending;
   starterOptions.hidden = pending;
   for (const button of launchButtons) button.disabled = pending || checkingStorage || resetting;

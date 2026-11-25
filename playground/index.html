@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/landing/linen.css">
   <link rel="stylesheet" href="/landing/cloth-breeze.css">
   <link rel="stylesheet" href="/landing/scrollbars.css">
+  <link rel="stylesheet" href="/landing/action-icons.css">
   <link rel="stylesheet" href="/demo/guide.css">
   <link rel="stylesheet" href="/demo/onboarding.css">
   <link rel="stylesheet" href="/demo/assistant.css">
@@ -61,7 +62,7 @@
             <span class="starter-copy">
               <span class="starter-name" id="bakery-starter-title">Edit the Bakery</span>
               <span class="starter-description" id="bakery-starter-description">A complete sample site with pages and a menu ready to edit.</span>
-              <span class="starter-arrow" aria-hidden="true">↗</span>
+              <svg class="action-icon action-chevron action-chevron--next" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/landing/action-icons.svg#chevron-next"></use></svg>
             </span>
           </button>
           <button id="scratch" class="starter-card starter-scratch" type="button" data-starter="scratch" aria-labelledby="scratch-starter-title" aria-describedby="scratch-starter-description" disabled>
@@ -74,12 +75,12 @@
             <span class="starter-copy">
               <span class="starter-name" id="scratch-starter-title">Start from scratch</span>
               <span class="starter-description" id="scratch-starter-description">Empty WordPress with the theme and editors ready for your first page.</span>
-              <span class="starter-arrow" aria-hidden="true">↗</span>
+              <svg class="action-icon action-chevron action-chevron--next" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/landing/action-icons.svg#chevron-next"></use></svg>
             </span>
           </button>
         </div>
         <p id="storage-notice" class="storage-note" role="status"></p>
-        <a id="fallback" target="_blank" rel="noopener noreferrer" hidden>Open a fresh copy in WordPress Playground ↗</a>
+        <a id="fallback" target="_blank" rel="noopener noreferrer" hidden>Open a fresh copy in WordPress Playground</a>
       </div>
     </section>
 
@@ -112,8 +113,8 @@
           <section id="business-tools" class="workspace-group" aria-labelledby="business-tools-title">
             <h2 id="business-tools-title">Business identity</h2>
             <ul class="workspace-links">
-              <li><button type="button" data-native="settings">Name your business <span aria-hidden="true">↗</span></button></li>
-              <li><button type="button" data-native="branding">Logo and site identity <span aria-hidden="true">↗</span></button></li>
+              <li><button type="button" data-native="settings">Name your business</button></li>
+              <li><button type="button" data-native="branding">Logo and site identity</button></li>
             </ul>
           </section>
 
@@ -121,27 +122,27 @@
             <h2 id="native-tools-title">Content</h2>
             <ul class="workspace-links">
               <li>
-                <button type="button" data-native="new-page" aria-describedby="page-pattern-hint">Add a page <span aria-hidden="true">↗</span></button>
+                <button type="button" data-native="new-page" aria-describedby="page-pattern-hint">Add a page</button>
                 <p class="workspace-note" id="page-pattern-hint">Choose a restaurant page or section in the block editor.</p>
               </li>
-              <li><button type="button" data-native="restaurant-kit">Restaurant starter kit <span aria-hidden="true">↗</span></button></li>
-              <li><button type="button" data-native="pages">Manage pages <span aria-hidden="true">↗</span></button></li>
-              <li><button type="button" data-native="media">Media library <span aria-hidden="true">↗</span></button></li>
-              <li data-bakery-only><button type="button" data-native="home">Home in Elementor <span aria-hidden="true">↗</span></button></li>
-              <li data-bakery-only><button type="button" data-native="menu">Menu in Elementor <span aria-hidden="true">↗</span></button></li>
-              <li data-bakery-only><button type="button" data-native="about">Edit the About story <span aria-hidden="true">↗</span></button></li>
-              <li data-bakery-only><button type="button" data-native="specials">Manage Specials <span aria-hidden="true">↗</span></button></li>
+              <li><button type="button" data-native="restaurant-kit">Restaurant starter kit</button></li>
+              <li><button type="button" data-native="pages">Manage pages</button></li>
+              <li><button type="button" data-native="media">Media library</button></li>
+              <li data-bakery-only><button type="button" data-native="home">Home in Elementor</button></li>
+              <li data-bakery-only><button type="button" data-native="menu">Menu in Elementor</button></li>
+              <li data-bakery-only><button type="button" data-native="about">Edit the About story</button></li>
+              <li data-bakery-only><button type="button" data-native="specials">Manage Specials</button></li>
             </ul>
           </section>
 
           <section class="workspace-group" aria-labelledby="site-design-title">
             <h2 id="site-design-title">Site design and navigation</h2>
             <ul class="workspace-links">
-              <li><button type="button" data-native="reading">Choose a homepage <span aria-hidden="true">↗</span></button></li>
-              <li><button type="button" data-native="design">Storefront design <span aria-hidden="true">↗</span></button></li>
-              <li><button type="button" data-native="navigation">Arrange navigation <span aria-hidden="true">↗</span></button></li>
-              <li><button id="owner-handoff" type="button" aria-haspopup="dialog">Owner handoff <span aria-hidden="true">↗</span></button></li>
-              <li><button id="public-migration" type="button" aria-haspopup="dialog">Import a public site <span aria-hidden="true">↗</span></button></li>
+              <li><button type="button" data-native="reading">Choose a homepage</button></li>
+              <li><button type="button" data-native="design">Storefront design</button></li>
+              <li><button type="button" data-native="navigation">Arrange navigation</button></li>
+              <li><button id="owner-handoff" type="button" aria-haspopup="dialog">Owner handoff</button></li>
+              <li><button id="public-migration" type="button" aria-haspopup="dialog">Import a public site</button></li>
             </ul>
           </section>
         </div>
@@ -177,7 +178,7 @@
           <div id="inspect-hint" class="inspect-hint" hidden>
             <p id="inspect-status" class="inspect-status" role="status">Select text, a photo, or another editable area to open WordPress.</p>
             <details id="inspect-design" class="inspect-design">
-              <summary>Site design</summary>
+              <summary>Site design <svg class="action-icon action-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/landing/action-icons.svg#chevron-down"></use></svg></summary>
               <div class="inspect-design-options" role="group" aria-label="Site design choices">
                 <button type="button" data-inspect-design="layout">Layout</button>
                 <button type="button" data-inspect-design="palette">Palette</button>
@@ -294,11 +295,11 @@
       <section class="handoff-editor" aria-labelledby="handoff-editor-title">
         <h3 id="handoff-editor-title">Open in WordPress</h3>
         <ul class="handoff-links">
-          <li><button type="button" data-handoff="pages">Pages and drafts <span aria-hidden="true">↗</span></button></li>
-          <li><button type="button" data-handoff="menu">Menu <span aria-hidden="true">↗</span></button></li>
-          <li><button type="button" data-handoff="visit">Visit and hours <span aria-hidden="true">↗</span></button></li>
-          <li><button type="button" data-handoff="media">Media library <span aria-hidden="true">↗</span></button></li>
-          <li><button type="button" data-handoff="navigation">Navigation <span aria-hidden="true">↗</span></button></li>
+          <li><button type="button" data-handoff="pages">Pages and drafts</button></li>
+          <li><button type="button" data-handoff="menu">Menu</button></li>
+          <li><button type="button" data-handoff="visit">Visit and hours</button></li>
+          <li><button type="button" data-handoff="media">Media library</button></li>
+          <li><button type="button" data-handoff="navigation">Navigation</button></li>
         </ul>
       </section>
     </div>
@@ -313,8 +314,8 @@
       <span id="assistant-avatar" class="assistant-avatar" aria-hidden="true"></span>
       <h2 id="assistant-title" tabindex="-1">Ask Bagged</h2>
       <button id="assistant-expand" class="assistant-icon-button" type="button" aria-label="Expand chat" title="Expand chat" aria-pressed="false">
-        <svg class="assistant-expand-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-5 5M10 20H4v-6m0 6 5-5"/></svg>
-        <svg class="assistant-shrink-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4l-6 6m0-6v6h6M4 20l6-6m0 6v-6H4"/></svg>
+        <svg class="action-icon assistant-expand-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/landing/action-icons.svg#expand"></use></svg>
+        <svg class="action-icon assistant-shrink-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/landing/action-icons.svg#compact"></use></svg>
       </button>
       <button id="assistant-close" class="assistant-icon-button" type="button" aria-label="Minimize chat" title="Minimize chat">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 16h14"/></svg>
@@ -340,7 +341,7 @@
         <label class="visually-hidden" for="assistant-input">Message Bagged</label>
         <textarea id="assistant-input" placeholder="Message Bagged…" rows="1" maxlength="1800"></textarea>
         <button id="assistant-send" type="submit" aria-label="Send message">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/landing/action-icons.svg#send"></use></svg>
         </button>
       </form>
     </footer>

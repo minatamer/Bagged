@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="/landing/linen.css">
   <link rel="stylesheet" href="/landing/cloth-breeze.css">
   <link rel="stylesheet" href="/landing/scrollbars.css">
+  <link rel="stylesheet" href="/landing/action-icons.css">
   <link rel="stylesheet" href="/landing/landing.css">
   <link rel="stylesheet" href="/landing/tour.css">
   <link rel="stylesheet" href="/landing/product-sections.css">
@@ -31,7 +32,7 @@
       <button class="text-link" type="button" data-scroll-to="features" aria-controls="features">Features</button>
       <button class="text-link" type="button" data-scroll-to="how-it-works" aria-controls="how-it-works">
         Get started
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12m-5-5 5 5 5-5"/></svg>
+        <svg class="action-icon action-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/landing/action-icons.svg#chevron-down"></use></svg>
       </button>
     </nav>
   </header>
@@ -44,11 +45,10 @@
           <div class="hero-actions">
             <a class="action" href="/demo/">
               Open the demo
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5"/></svg>
+              <svg class="action-icon action-chevron action-chevron--next" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/landing/action-icons.svg#chevron-next"></use></svg>
             </a>
             <a class="text-link sample-link" href="/demo/sample/">
               Sample bakery
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M7 5h8v8"/></svg>
             </a>
           </div>
         </div>
@@ -88,7 +88,7 @@
                 <p class="tour-kicker">Menu &amp; Specials</p>
                 <h3 id="feature-menu-title">Put specials on the menu.</h3>
                 <p>Update dishes and prices, then publish a Special for what’s in season.</p>
-                <a class="tour-link" href="/demo/sample/menu/">Browse the sample menu <span aria-hidden="true">↗</span></a>
+                <a class="tour-link" href="/demo/sample/menu/">Browse the sample menu</a>
               </div>
               <div class="tour-scene tour-scene-menu" data-tour-scene aria-hidden="true">
                 <div class="tour-menu-sheet">
@@ -114,7 +114,7 @@
                 <p class="tour-kicker">Pages &amp; navigation</p>
                 <h3 id="feature-pages-title">Make room for your story.</h3>
                 <p>Start with a prepared Catering or Events page, write your own details, then add it to the main navigation.</p>
-                <a class="tour-link" href="/demo/sample/about/">See the Bakery’s story <span aria-hidden="true">↗</span></a>
+                <a class="tour-link" href="/demo/sample/about/">See the Bakery’s story</a>
               </div>
               <div class="tour-scene tour-scene-pages" data-tour-scene aria-hidden="true">
                 <div class="tour-page-editor">
@@ -176,21 +176,23 @@
                 <span class="demo-path-title" id="demo-bakery-title">Edit the Bakery</span>
                 <span class="demo-path-detail" id="demo-bakery-detail">Start with a complete sample restaurant site.</span>
               </span>
-              <span class="demo-path-arrow" aria-hidden="true">→</span>
+              <svg class="action-icon action-chevron action-chevron--next" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/landing/action-icons.svg#chevron-next"></use></svg>
             </a>
             <a class="demo-path demo-path-scratch" href="/demo/?starter=scratch" aria-labelledby="demo-scratch-title" aria-describedby="demo-scratch-detail">
               <span class="demo-path-text">
                 <span class="demo-path-title" id="demo-scratch-title">Start from scratch</span>
                 <span class="demo-path-detail" id="demo-scratch-detail">Start with an empty site and build your first page.</span>
               </span>
-              <span class="demo-path-arrow" aria-hidden="true">→</span>
+              <svg class="action-icon action-chevron action-chevron--next" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/landing/action-icons.svg#chevron-next"></use></svg>
             </a>
           </div>
           <p class="demo-chooser-save">Save your copy and resume it in the same browser.</p>
         </div>
         <figure class="demo-chooser-proof" data-product-reveal>
-          <img src="/landing/workspace-preview.jpg" width="1351" height="890" loading="lazy" decoding="async" alt="The Bagged editing controls beside the Bakery customer preview.">
-          <figcaption>The Bakery preview after replacing the Home photo.</figcaption>
+          <div class="demo-chooser-preview">
+            <img src="/landing/workspace-preview.jpg" width="1351" height="890" loading="lazy" decoding="async" alt="The Bakery homepage with a pear and almond pastry as its hero photo.">
+          </div>
+          <figcaption>The customer preview after replacing the Home photo.</figcaption>
         </figure>
       </div>
     </section>

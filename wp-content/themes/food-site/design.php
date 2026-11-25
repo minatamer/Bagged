@@ -75,7 +75,7 @@ add_action('customize_register', static function (WP_Customize_Manager $customiz
         || get_post_status((int) get_option('page_on_front')) !== 'publish')) {
         $description .= '<br><br>' . sprintf(
             /* translators: %s: Link to create a WordPress page. */
-            esc_html__('Your site has no published homepage yet. Try a layout on the blank preview. To see your content in it, %s, publish it, then choose it as the homepage in Settings → Reading.', 'food-site'),
+            esc_html__('Your site has no published homepage yet. Try a layout on the blank preview. To see your content in it, %s, publish it, then choose it as the homepage under Reading settings.', 'food-site'),
             '<a href="' . esc_url(admin_url('post-new.php?post_type=page')) . '">' . esc_html__('create a page', 'food-site') . '</a>'
         );
     }

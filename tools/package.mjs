@@ -80,8 +80,7 @@ function addSampleNavigation(html) {
     .replace(/<\/body\s*>/i, `
 <nav class="sample-editor-cta" aria-label="Bagged demo">
   <a class="sample-editor-cta__link" href="/demo/?starter=bakery">
-    <img src="/landing/bagged-mark.svg" width="24" height="24" alt="">
-    <span>Edit the Bakery</span>
+    Edit the Bakery
   </a>
   <a class="sample-editor-cta__home" href="/">Back to Home</a>
 </nav>

@@ -152,8 +152,6 @@ export function createEditingAssistant({ context, read, check, apply, open, open
     article.append(node('h3', '', field.label), node('small', '', field.editor));
     if (edit) {
       const values = node('dl', 'assistant-diff');
-      const arrow = node('span', '', '→');
-      arrow.setAttribute('aria-hidden', 'true');
       const previous = field.options && choices[field.options]?.find(option => option.label === field.current)?.value;
       for (const [title, value, key] of [
         ['Before', field.current || 'Empty', previous],
@@ -168,14 +166,13 @@ export function createEditingAssistant({ context, read, check, apply, open, open
           detail.prepend(swatch);
         }
         group.append(node('dt', '', title), detail);
-        if (title === 'After') values.append(arrow);
         values.append(group);
       }
       article.append(values);
     } else if (field.current) {
       article.append(node('p', 'assistant-apply-note', 'Currently: ' + field.current));
     }
-    article.append(action('Open in WordPress ↗', () => {
+    article.append(action('Open in WordPress', () => {
       if (editing || context()?.identity !== identity) return;
       panel.close();
       open(field.screen);
@@ -288,7 +285,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
     for (const finding of result.findings) {
       const article = node('article', 'assistant-card');
       article.append(node('small', '', finding.page), node('h3', '', finding.label), node('p', '', finding.detail));
-      article.append(action('Open in WordPress ↗', () => {
+      article.append(action('Open in WordPress', () => {
         if (context()?.identity !== current.identity) return;
         panel.close();
         openFinding(finding.target, finding.screen);

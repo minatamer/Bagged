@@ -273,3 +273,9 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | [BAG-072](BAG-072-owner-handoff-hierarchy.md) | `BAG-072 Give export and WordPress shortcuts distinct roles`. Stage The handoff markup in `playground/index.html`, styling in `playground/guide.css`, and export state in `playground/guide.mjs`. |
 | [BAG-073](BAG-073-seasonal-campaign-hierarchy.md) | `BAG-073 Refine the seasonal campaign preview hierarchy`. Stage `wp-content/themes/food-site/campaigns.php` and `wp-content/themes/food-site/assets/campaigns.css`. |
 | [BAG-074](BAG-074-elementor-section-gutters.md) | `BAG-074 Align Elementor storefront sections across widths`. Stage the theme’s authored container layout in `wp-content/themes/food-site/assets/bakery.css` and the ticket records. |
+
+## Shared action icons
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-120](BAG-120-action-icons.md) | `BAG-120 Use chevrons selectively in Bagged`. Stage the shared sprite and stylesheet, simplified landing and workspace actions, text-first Bakery toolbar, theme copy, packaged release checks, and ticket records. |

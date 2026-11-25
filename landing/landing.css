@@ -112,15 +112,14 @@ h1, h2, h3, p { margin: 0; }
 .text-link:hover { color: var(--blue); text-decoration: underline; }
 button.text-link { padding: 0; border: 0; background: transparent; cursor: pointer; }
 
-.text-link svg, .action svg, .transfer svg, .workflow-grid svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.65;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.masthead .action-chevron { color: var(--blue); }
+
+.sample-link {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 44%, transparent);
 }
 
-.text-link svg, .action svg { flex: none; width: 19px; height: 19px; }
+.sample-link:hover { text-decoration-color: currentColor; }
 
 .hero-band {
   position: relative;
@@ -270,11 +269,9 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
   .hero-copy > p { margin-top: 14px; font-size: .98rem; line-height: 1.48; }
   .hero-actions { gap: 3px 12px; margin-top: 17px; }
   .hero-actions .action { min-height: 45px; padding-inline: 12px 9px; gap: 4px; font-size: .85rem; }
-  .sample-link { gap: 3px; font-size: .78rem; }
-  .sample-link svg, .hero-actions .action svg { width: 15px; height: 15px; }
+  .sample-link { font-size: .78rem; }
 }
 
 @media (max-width: 360px) {
-  .masthead nav svg { display: none; }
   .hero { gap: 14px; padding-block-start: 18px; }
 }

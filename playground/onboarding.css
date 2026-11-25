@@ -296,7 +296,7 @@
 .starter-name { grid-area: 1 / 1; font: 680 clamp(1.4rem, 2.65vw, 2.25rem)/1.07 var(--display); letter-spacing: -.045em; }
 
 .starter-description {
-  grid-area: 2 / 1 / auto / -1;
+  grid-area: 2 / 1;
   align-self: start;
   max-width: 43ch;
   color: var(--muted);
@@ -304,21 +304,11 @@
   line-height: 1.4;
 }
 
-.starter-arrow {
-  display: grid;
-  grid-area: 1 / 2;
-  width: 2.08rem;
-  height: 2.08rem;
-  place-items: center;
-  border: 1px solid var(--blue-edge);
-  border-radius: 50%;
-  background: var(--light-blue);
+.starter-copy .action-chevron {
+  grid-area: 1 / 2 / span 2;
+  --action-icon-size: 1.25rem;
   color: var(--blue);
-  font-size: 1.05rem;
-  transition: background-color 200ms ease, color 200ms ease, transform 200ms ease;
 }
-
-.starter-card:not(:disabled):is(:hover, :focus-visible) .starter-arrow { transform: translate(1px, -2px); background: var(--blue); color: white; }
 
 .launch[data-state="busy"] .starter-options { display: none; }
 
@@ -355,7 +345,6 @@
   .starter-copy { gap: .33rem .4rem; }
   .starter-name { font-size: clamp(1.24rem, 4.4vw, 1.65rem); }
   .starter-description { font-size: .8rem; }
-  .starter-arrow { width: 1.75rem; height: 1.75rem; font-size: .89rem; }
   .starter-receipt { width: 2.2rem; margin-inline-start: 11%; }
   .starter-book { width: min(80%, 5.5rem); }
 }

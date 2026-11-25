@@ -36,12 +36,9 @@ body:has(> .sample-editor-cta) .site-footer {
 }
 
 .sample-editor-cta__link {
-  gap: .35rem;
   background: var(--sample-cta-blue);
   color: #fff9ed;
 }
-
-.sample-editor-cta__link img { flex: none; }
 
 .sample-editor-cta__home {
   border: 1px solid #cbd1ed;
