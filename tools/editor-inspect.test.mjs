@@ -5,6 +5,46 @@ import { runInNewContext } from 'node:vm';
 import { nativePostEditor } from '../playground/workspace.mjs';
 
 const script = readFileSync(new URL('../wp-content/themes/food-site/assets/inspect-admin.js', import.meta.url), 'utf8');
+const guide = readFileSync(new URL('../playground/guide.mjs', import.meta.url), 'utf8');
+
+test('a WordPress shortcut waits for the active native editor to save before navigating', async () => {
+  const code = [
+    ['const editorNavigationPrompts =', 'function hideSaveToast('],
+    ['async function keepPendingEditorOpen(', 'async function goTo('],
+    ['function openNative(', "byId('dashboard').addEventListener"],
+  ].map(([start, end]) => guide.slice(guide.indexOf(start), guide.indexOf(end))).join('\n');
+  for (const [kind, instruction] of [
+    ['elementor', 'Use Publish in Elementor'],
+    ['block', 'Use Save or Save draft in WordPress'],
+  ]) {
+    const calls = [];
+    const launch = { mode: 'admin', content: {} };
+    const workspace = { dataset: { navigation: 'open' } };
+    const saveToastTitle = { textContent: '' };
+    let pending = kind;
+    let navigation;
+    const scope = {
+      active: launch, workspace, saveToastTitle, notice: { hidden: false },
+      update(_label, handler) { navigation = handler(launch, new AbortController().signal); },
+      setNavigation(open) { workspace.dataset.navigation = open ? 'open' : 'closed'; },
+      pendingNativeEditor: async () => pending,
+      showSaveToast(detail, _kind, title) { calls.push(detail); saveToastTitle.textContent = title.error; },
+      hideSaveToast() { calls.push('clear prompt'); },
+      nativeScreen: (_content, key) => key,
+      goTo: async (_launch, path) => { calls.push(path); },
+      markNativeScreen() {}, byId: () => ({ focus() {} }),
+    };
+    runInNewContext(code, scope);
+    scope.openNative('design');
+    await navigation;
+    assert.equal(workspace.dataset.navigation, 'closed');
+    assert.deepEqual(calls, [`${instruction}, then try the WordPress shortcut again.`]);
+    pending = null;
+    scope.openNative('design');
+    await navigation;
+    assert.deepEqual(calls.slice(1), ['design', 'clear prompt']);
+  }
+});
 
 function openEditor(pathname, dialogs = [], fieldReady = true) {
   const pending = [];

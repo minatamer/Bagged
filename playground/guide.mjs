@@ -239,9 +239,9 @@ const saveToastTitles = {
   success: 'Saved to this browser',
   error: 'Couldn’t save your copy',
 };
-const editorPreviewPrompts = {
-  elementor: { error: 'Publish your changes first', detail: 'Use Publish in Elementor, then open Preview to see your changes.' },
-  block: { error: 'Save your changes first', detail: 'Use Save or Save draft in WordPress, then open Preview to see your changes.' },
+const editorNavigationPrompts = {
+  elementor: { error: 'Publish your changes first', instruction: 'Use Publish in Elementor' },
+  block: { error: 'Save your changes first', instruction: 'Use Save or Save draft in WordPress' },
 };
 
 function hideSaveToast() {
@@ -426,6 +426,19 @@ async function pendingNativeEditor(launch, signal) {
   } finally {
     port1.close();
   }
+}
+
+async function keepPendingEditorOpen(launch, signal, nextStep) {
+  if (launch.mode !== 'admin') return false;
+  const prompt = editorNavigationPrompts[await pendingNativeEditor(launch, signal)];
+  if (!prompt) return false;
+  notice.hidden = true;
+  showSaveToast(`${prompt.instruction}, then ${nextStep}.`, 'error', prompt);
+  return true;
+}
+
+function clearEditorNavigationPrompt() {
+  if (Object.values(editorNavigationPrompts).some(prompt => prompt.error === saveToastTitle.textContent)) hideSaveToast();
 }
 
 async function goTo(launch, path, mode, signal = launch.abort.signal, previewMode = launch.previewMode) {
@@ -736,11 +749,13 @@ function markNativeScreen(key = '') {
 function openNative(key) {
   update('Opening WordPress…', async (launch, signal) => {
     setNavigation(false, workspace.dataset.navigation === 'open');
+    if (await keepPendingEditorOpen(launch, signal, 'try the WordPress shortcut again')) return;
     await goTo(launch, nativeScreen(launch.content, key), 'admin', signal);
     if (active !== launch) return;
     markNativeScreen(key);
     byId('preview-title').focus({ preventScroll: true });
     notice.hidden = true;
+    clearEditorNavigationPrompt();
   }, 'This WordPress screen could not open. Try again.', { keepOpen: true });
 }
 
@@ -788,13 +803,7 @@ for (const button of nativeButtons) {
 byId('view-site').addEventListener('click', () => {
   update('Opening the customer site…', async (launch, signal) => {
     setNavigation(false, workspace.dataset.navigation === 'open');
-    const pendingEditor = launch.mode === 'admin' ? await pendingNativeEditor(launch, signal) : null;
-    const prompt = editorPreviewPrompts[pendingEditor];
-    if (prompt) {
-      notice.hidden = true;
-      showSaveToast(prompt.detail, 'error', prompt);
-      return;
-    }
+    if (await keepPendingEditorOpen(launch, signal, 'open Preview to see your changes')) return;
     if (!launch.stopObserving && launch.mode === 'admin') launch.dirty = true;
     const content = await askWordPress(launch.client, 'state');
     signal.throwIfAborted();
@@ -806,7 +815,7 @@ byId('view-site').addEventListener('click', () => {
     markNativeScreen();
     byId('preview-title').focus({ preventScroll: true });
     notice.hidden = true;
-    if (Object.values(editorPreviewPrompts).some(item => item.error === saveToastTitle.textContent)) hideSaveToast();
+    clearEditorNavigationPrompt();
   }, 'This customer page could not open. Try again.', { keepOpen: true });
 });
 pageSelect.addEventListener('change', () => {
