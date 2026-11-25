@@ -59,7 +59,10 @@ async function verifyElementorPromotion(release, signal) {
     ['Explicit Bagged save', draft, published, true, 2],
     ['Autosave with another change', { ...draft, base: hash('3') }, published, false, 2],
     ['Autosave with a second new draft', { ...draft, drafts: { ...draft.drafts, 38: unrelated } }, published, false, 2],
-    ['Publish with different document content', draft, { ...published, documents: { 7: hash('f') } }, false, 2],
+    ['Publish finishes editing the same document after its last autosave', draft, { ...published, documents: { 7: hash('f') } }, false, 1],
+    ['Publish a different document and retain the open draft', draft, { ...draft, documents: { ...baseline.documents, 9: hash('f') } }, false, 2],
+    ['Remove the draft without publishing its document', draft, baseline, false, 2],
+    ['Remove the draft during an unrelated publish', draft, { ...baseline, documents: { ...baseline.documents, 9: hash('f') } }, false, 2],
     ['Legacy archive', undefined, published, false, 2],
   ];
   for (const [name, middle, last, explicit, expected] of cases) {

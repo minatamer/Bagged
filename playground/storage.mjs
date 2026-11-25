@@ -129,9 +129,11 @@ function addUndoCheckpoint(history, previous, current) {
   }
   const [id, draft] = pending;
   const next = automaticDraftChange(current, previous);
+  const beforePublish = previous.undoState.documents?.[draft.parent];
+  const afterPublish = current.undoState?.documents?.[draft.parent];
+  // Elementor may finish the same document before its next native autosave.
   const published = current.undoState?.drafts && !Object.hasOwn(current.undoState.drafts, id) &&
-    validChangeId(draft.content) && current.undoState.documents?.[draft.parent] === draft.content &&
-    previous.undoState.documents?.[draft.parent] !== draft.content;
+    validChangeId(draft.content) && validChangeId(beforePublish) && validChangeId(afterPublish) && beforePublish !== afterPublish;
   if (next?.[0] !== id && !published) {
     history.unshift(previous);
     return;
