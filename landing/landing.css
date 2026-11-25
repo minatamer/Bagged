@@ -149,8 +149,7 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
 }
 
 .hero h1 {
-  max-width: 8em;
-  font-size: clamp(3.4rem, 5.9vw, 6.25rem);
+  font-size: clamp(2.6rem, 4.4vw, 4.65rem);
   font-weight: 860;
   line-height: .98;
   letter-spacing: -.065em;
@@ -158,19 +157,40 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
 }
 
 .hero h1 em {
+  display: block;
+  margin-top: .045em;
   color: var(--blue);
   font: 630 1.06em/.98 var(--editorial);
-  letter-spacing: -.085em;
+  letter-spacing: -.065em;
+  text-wrap: balance;
 }
 
-.hero h1 em { display: block; margin-top: .015em; letter-spacing: -.065em; }
-
-.hero-copy > p {
+.hero-description {
   margin-top: clamp(20px, 2vw, 31px);
-  max-width: 34ch;
+  max-width: 40ch;
   color: var(--muted);
   font-size: clamp(1rem, 1.55vw, 1.28rem);
   line-height: 1.58;
+  text-wrap: pretty;
+}
+
+.hero-lead {
+  margin-block-end: .5em;
+  color: var(--ink);
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.hero-description p + p { font-size: .92em; }
+
+.wordpress-reference { white-space: nowrap; }
+
+.wordpress-reference img {
+  display: inline-block;
+  inline-size: 1.1em;
+  block-size: 1.1em;
+  margin-inline-end: .23em;
+  vertical-align: -.16em;
 }
 
 .hero-actions {
@@ -181,10 +201,10 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
   margin-top: clamp(19px, 3vw, 34px);
 }
 
-.hero-copy > :is(h1, p) {
+.hero-copy > :is(h1, .hero-description) {
   animation: copy-arrival 780ms cubic-bezier(.2,.7,.25,1) backwards;
 }
-.hero-copy > p { animation-delay: 125ms; }
+.hero-description { animation-delay: 125ms; }
 
 @keyframes copy-arrival {
   from { transform: translateY(24px); opacity: 0; }
@@ -252,9 +272,8 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
 
 @media (max-width: 940px) {
   .hero { grid-template-columns: minmax(0, 1fr); gap: 26px; }
-  .hero h1 { max-width: none; font-size: clamp(3rem, 8.9vw, 5rem); }
-  .hero h1 em { display: inline; }
-  .hero-copy > p { max-width: 48ch; }
+  .hero h1 { font-size: clamp(2.75rem, 7.3vw, 4.65rem); }
+  .hero-description { max-width: 48ch; }
 }
 
 @media (max-width: 580px) {
@@ -264,9 +283,8 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
   .masthead nav { gap: 11px; }
   .masthead nav .text-link { font-size: .76rem; }
   .hero { gap: 21px; padding-block: 23px 39px; }
-  .hero h1 { font-size: clamp(2.58rem, 10.15vw, 3.65rem); }
-  .hero h1 em { display: block; }
-  .hero-copy > p { margin-top: 14px; font-size: .98rem; line-height: 1.48; }
+  .hero h1 { font-size: clamp(2rem, 9.6vw, 3.4rem); }
+  .hero-description { margin-top: 14px; font-size: .98rem; line-height: 1.48; }
   .hero-actions { gap: 3px 12px; margin-top: 17px; }
   .hero-actions .action { min-height: 45px; padding-inline: 12px 9px; gap: 4px; font-size: .85rem; }
   .sample-link { font-size: .78rem; }

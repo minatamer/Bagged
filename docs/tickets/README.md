@@ -142,3 +142,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-118](BAG-118-unsaved-wordpress-shortcut-navigation.md) | Keep unsaved native edits open when a WordPress shortcut is requested | BAG-104, BAG-110, BAG-113 | [Browser verified for both editors](BAG-118-unsaved-wordpress-shortcut-navigation.md#verification) |
 | [BAG-119](BAG-119-undo-text-publish-after-native-shortcut.md) | Restore original text after native Publish and a clean shortcut | BAG-104, BAG-115, BAG-118 | [Single Undo browser verified](BAG-119-undo-text-publish-after-native-shortcut.md#verification) |
 | [BAG-120](BAG-120-action-icons.md) | Use chevrons selectively in Bagged | BAG-087, BAG-089 | [Locally verified](BAG-120-action-icons.md#local-evidence) |
+| [BAG-121](BAG-121-direct-hero-headline.md) | Say what Bagged does in the landing hero | BAG-010, BAG-120 | [Locally verified](BAG-121-direct-hero-headline.md#local-evidence) |

@@ -279,3 +279,4 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | Ticket | Planned commit |
 | --- | --- |
 | [BAG-120](BAG-120-action-icons.md) | `BAG-120 Use chevrons selectively in Bagged`. Stage the shared sprite and stylesheet, simplified landing and workspace actions, text-first Bakery toolbar, theme copy, packaged release checks, and ticket records. |
+| [BAG-121](BAG-121-direct-hero-headline.md) | `BAG-121 State the restaurant website promise in the hero`. Stage the page title and hero copy in `landing/index.html`, the hero copy rules in `landing/landing.css`, `landing/wordpress-mark.svg`, its row in `tools/release-inputs.mjs`, and the ticket records. Keep BAG-120’s other hunks in their own commit. |
