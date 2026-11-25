@@ -87,6 +87,11 @@ export function isWordPressDashboard(current) {
   return Boolean(location && !location.url.search && /^\/wp-admin\/(?:index\.php)?$/.test(location.path));
 }
 
+export function isElementorEditor(current) {
+  const location = currentPlaygroundLocation(current);
+  return location?.path === '/wp-admin/post.php' && location.url.searchParams.get('action') === 'elementor';
+}
+
 export function currentPreviewPath(current) {
   const location = currentPlaygroundLocation(current);
   if (!location) return null;

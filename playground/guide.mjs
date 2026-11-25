@@ -1,5 +1,5 @@
 import { clearCopy, CONTENT_ARCHIVE_FORMAT, copyRevision, ExpiredSavedCopy, InvalidSavedCopy, loadCopy, readCopyRevision, restorePreviousCopy, saveCopy, SavedCopyConflict, SESSION_LIFETIME_MS } from './storage.mjs';
-import { askWordPress, currentPreviewPath, downloadWordPressContent, exportWordPressContent, exportWordPressCopy, isWordPressDashboard, nativeScreen, playgroundOrigins, WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from './workspace.mjs';
+import { askWordPress, currentPreviewPath, downloadWordPressContent, exportWordPressContent, exportWordPressCopy, isElementorEditor, isWordPressDashboard, nativeScreen, playgroundOrigins, WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from './workspace.mjs';
 import { createWorkspaceTour } from './workspace-tour.mjs';
 import { observeSessionChanges } from './session-changes.mjs';
 import { createEditingAssistant } from './assistant.mjs';
@@ -239,6 +239,7 @@ const saveToastTitles = {
   success: 'Saved to this browser',
   error: 'Couldn’t save your copy',
 };
+const previewPublishTitles = { error: 'Publish your changes first' };
 
 function hideSaveToast() {
   clearTimeout(saveToastTimer);
@@ -384,6 +385,29 @@ function restoredView(launch) {
     return view?.createdAt === launch.createdAt ? view : {};
   } catch {
     return {};
+  }
+}
+
+async function elementorHasPendingChanges(launch, signal) {
+  const current = await timed(launch.client.getCurrentURL(), signal, 1500).catch(() => null);
+  signal.throwIfAborted();
+  if (!isElementorEditor(current) || !URL.canParse(launch.content.siteOrigin)) return false;
+  const origin = new URL(launch.content.siteOrigin).origin;
+  const editor = byId('wordpress-copy')?.contentWindow?.frames[0];
+  if (!editor || !playgroundOrigins.has(origin)) return false;
+
+  const { port1, port2 } = new MessageChannel();
+  try {
+    const status = new Promise(resolve => {
+      port1.onmessage = event => resolve(event.data === true);
+      editor.postMessage('bagged:elementor:pending-changes', origin, [port2]);
+    });
+    return await timed(status, signal, 600);
+  } catch {
+    signal.throwIfAborted();
+    return false;
+  } finally {
+    port1.close();
   }
 }
 
@@ -745,6 +769,11 @@ for (const button of nativeButtons) {
 }
 byId('view-site').addEventListener('click', () => {
   update('Opening the customer site…', async (launch, signal) => {
+    if (launch.mode === 'admin' && await elementorHasPendingChanges(launch, signal)) {
+      notice.hidden = true;
+      showSaveToast('Use Publish in Elementor, then open Preview to see your changes.', 'error', previewPublishTitles);
+      return;
+    }
     if (!launch.stopObserving && launch.mode === 'admin') launch.dirty = true;
     setNavigation(false, workspace.dataset.navigation === 'open');
     const content = await askWordPress(launch.client, 'state');
@@ -757,6 +786,7 @@ byId('view-site').addEventListener('click', () => {
     markNativeScreen();
     byId('preview-title').focus({ preventScroll: true });
     notice.hidden = true;
+    if (saveToastTitle.textContent === previewPublishTitles.error) hideSaveToast();
   }, 'This customer page could not open. Try again.', { keepOpen: true });
 });
 pageSelect.addEventListener('change', () => {

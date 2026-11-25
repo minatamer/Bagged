@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
+import { isElementorEditor } from '../playground/workspace.mjs';
 
 const script = readFileSync(new URL('../wp-content/themes/food-site/assets/inspect-admin.js', import.meta.url), 'utf8');
 
@@ -92,4 +93,35 @@ test('Inspect switches from Code editor mode before selecting and highlighting a
   assert.deepEqual(actions, ['visual']);
   pending.shift()();
   assert.deepEqual(actions, ['visual', 'about-photo', 'data-bagged-focus-highlight']);
+});
+
+test('only a Playground Elementor admin route needs the Preview status probe', () => {
+  const native = '/wp-admin/post.php?post=5&action=elementor';
+  assert.equal(isElementorEditor(native), true);
+  assert.equal(isElementorEditor(`https://wpsandbox.wordpress.net/scope:123${native}`), true);
+  assert.equal(isElementorEditor(`https://outside.example${native}`), false);
+  assert.equal(isElementorEditor('/wp-admin/post.php?post=5&action=edit'), false);
+  assert.equal(isElementorEditor('/?action=elementor'), false);
+});
+
+test('the native Elementor status responder returns only the saver state to its workspace', () => {
+  const top = {};
+  const replies = [];
+  let onMessage;
+  let changed = true;
+  const window = {
+    top, location: { pathname: '/wp-admin/post.php', search: '?post=5&action=elementor' },
+    addEventListener(type, listener) { if (type === 'message') onMessage = listener; },
+    elementor: { saver: { isEditorChanged: () => changed } },
+  };
+  runInNewContext(script, { window, document: { readyState: 'complete' }, URLSearchParams });
+  const ports = [{ postMessage: state => replies.push(state) }];
+  onMessage({ source: {}, data: 'bagged:elementor:pending-changes', ports });
+  onMessage({ source: top, data: 'bagged:unknown', ports });
+  onMessage({ source: top, data: 'bagged:elementor:pending-changes', ports: [] });
+  assert.deepEqual(replies, []);
+  onMessage({ source: top, data: 'bagged:elementor:pending-changes', ports });
+  changed = false;
+  onMessage({ source: top, data: 'bagged:elementor:pending-changes', ports });
+  assert.deepEqual(replies, [true, false]);
 });

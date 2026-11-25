@@ -5,6 +5,7 @@
   const param = (name) => params.getAll(name).at(-1) || '';
   const target = param('bagged_focus');
   const screen = window.location.pathname.split('/').pop();
+  const isElementor = screen === 'post.php' && param('action') === 'elementor';
   const newPage = screen === 'post-new.php';
   const pageChooser = '.editor-start-page-options__modal, .editor-start-template-options__modal';
   const welcomeGuide = '.edit-post-welcome-guide';
@@ -12,6 +13,15 @@
   const stylesheet = 'food-site-inspect-admin-css';
   const focusable = '[contenteditable="true"], input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled), a[href], [tabindex]';
   const validId = (value) => /^[1-9][0-9]{0,9}$/.test(value);
+
+  if (isElementor && window.top !== window) {
+    window.addEventListener('message', (event) => {
+      if (event.source !== window.top || event.data !== 'bagged:elementor:pending-changes') return;
+      const saver = window.elementor?.saver;
+      if (typeof saver?.isEditorChanged === 'function') event.ports[0]?.postMessage(saver.isEditorChanged());
+    });
+  }
+  if (!target) return;
 
   function find(root, ...selectors) {
     for (const selector of selectors) {
@@ -235,7 +245,6 @@
   }
 
   function start() {
-    const isElementor = screen === 'post.php' && param('action') === 'elementor';
     const choose = screen === 'customize.php' ? customizerFocus
       : isElementor ? elementorFocus()
       : screen === 'post.php' || newPage ? postFocus

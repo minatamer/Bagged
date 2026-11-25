@@ -54,10 +54,11 @@ add_action('customize_controls_enqueue_scripts', static function (): void {
 });
 
 add_action('elementor/editor/after_enqueue_scripts', static function (): void {
+    if (food_site_inspect_admin_query('action') !== 'elementor' || !food_site_inspect_admin_post()) return;
     $targets = ['content', 'image', 'title', 'price', 'link', 'button'];
     $widget = food_site_inspect_admin_query('bagged_widget');
-    if (food_site_inspect_admin_query('action') === 'elementor' && food_site_inspect_admin_post()
-        && preg_match('/\A[0-9a-f]{3,32}\z/i', $widget) && in_array(food_site_inspect_admin_query('bagged_focus'), $targets, true)) {
+    $has_target = preg_match('/\A[0-9a-f]{3,32}\z/i', $widget) && in_array(food_site_inspect_admin_query('bagged_focus'), $targets, true);
+    if ($has_target || in_array(get_option('bagged_starter'), ['bakery', 'scratch'], true)) {
         food_site_inspect_admin_enqueue(['elementor-editor']);
     }
 });
