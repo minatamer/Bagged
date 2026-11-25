@@ -23,7 +23,7 @@ function bagged_workspace_version(bool $include_undo = false): array {
         "SELECT term_taxonomy_id, term_id, taxonomy, description, parent FROM {$wpdb->term_taxonomy} ORDER BY term_taxonomy_id",
         "SELECT object_id, term_taxonomy_id, term_order FROM {$wpdb->term_relationships} ORDER BY object_id, term_taxonomy_id",
         "SELECT term_id, meta_key, meta_value FROM {$wpdb->termmeta} ORDER BY term_id, meta_key, meta_id",
-        "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE 'theme_mods_%'
+        'options' => "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE 'theme_mods_%'
             OR option_name LIKE 'widget_%' OR option_name IN
             ('blogname','blogdescription','site_icon','show_on_front','page_on_front','page_for_posts',
             'sidebars_widgets','nav_menu_options','posts_per_page','posts_per_rss','rss_use_excerpt',
@@ -40,6 +40,7 @@ function bagged_workspace_version(bool $include_undo = false): array {
     foreach ($queries as $index => $query) {
         $rows = $wpdb->get_results($query, ARRAY_N);
         if ($wpdb->last_error || !is_array($rows)) throw new RuntimeException('Could not read the current WordPress version.');
+        if ($index === 'options') $rows = bagged_workspace_fingerprint_options($rows);
         $encoded = wp_json_encode($rows, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
         hash_update($hash, $encoded);
         if ($include_undo) {
@@ -59,6 +60,21 @@ function bagged_workspace_version(bool $include_undo = false): array {
     $version = ['changeId' => hash_final($hash)];
     if ($include_undo) $version['undoState'] = bagged_workspace_undo_state($posts, $meta, hash_final($other));
     return $version;
+}
+
+function bagged_workspace_fingerprint_options(array $rows): array {
+    // Opening the Customizer initializes an empty instance for these core widgets.
+    // An assigned widget or actual widget settings still belong in the checkpoint.
+    $core_widgets = ['widget_categories' => 'categories-1', 'widget_rss' => 'rss-1', 'widget_text' => 'text-1'];
+    $placeholder = serialize([1 => [], '_multiwidget' => 1]);
+    $sidebars = array_column($rows, 1, 0)['sidebars_widgets'] ?? '';
+    foreach ($rows as &$row) {
+        if ($row[1] === $placeholder && isset($core_widgets[$row[0]]) &&
+            !str_contains($sidebars, serialize($core_widgets[$row[0]]))) {
+            $row[1] = serialize([]);
+        }
+    }
+    return $rows;
 }
 
 function bagged_workspace_change_id(): string {

@@ -232,6 +232,39 @@ async function verifyAssistant(session, starter) {
   assert.deepEqual([launch.edits, launch.guides], [[], []]);
 }
 
+async function verifyWidgetCheckpoints(session) {
+  const options = "['widget_categories', 'widget_rss', 'widget_text']";
+  const execute = async source => {
+    const result = await session.php.run({ code: cms + source });
+    assert.equal(result.exitCode, 0, result.errors);
+    return result.text;
+  };
+  const saved = Buffer.from(await execute(`
+    $widgets = ${options};
+    $keys = [...$widgets, 'sidebars_widgets'];
+    echo wp_json_encode(array_combine($keys, array_map('get_option', $keys)));
+    foreach ($widgets as $key) update_option($key, []);
+    update_option('sidebars_widgets', ['wp_inactive_widgets' => [], 'array_version' => 3]);
+  `)).toString('base64');
+  const version = () => session.state('change-id', { includeUndo: true });
+  try {
+    const empty = await version();
+    await execute(`foreach (${options} as $key) update_option($key, [1 => [], '_multiwidget' => 1]);`);
+    assert.deepEqual(await version(), empty, 'Opening the Customizer created an empty widget checkpoint');
+    await execute("update_option('widget_text', [1 => ['title' => 'Bakery update', 'text' => 'Visit this weekend.'], '_multiwidget' => 1]);");
+    assert.notEqual((await version()).changeId, empty.changeId, 'Saved widget content was missed');
+    await execute("update_option('widget_text', [1 => [], '_multiwidget' => 1]); update_option('sidebars_widgets', ['sidebar-1' => ['text-1'], 'array_version' => 3]);");
+    const assigned = await version();
+    await execute("update_option('widget_text', []);");
+    assert.notEqual((await version()).changeId, assigned.changeId, 'The empty widget assigned to a sidebar was missed');
+    console.log('Bakery: empty Customizer placeholders, widget content, and assigned widgets passed');
+  } finally {
+    await execute(`foreach (json_decode(base64_decode('${saved}'), true, 16, JSON_THROW_ON_ERROR) as $key => $value) {
+      $value === false ? delete_option($key) : update_option($key, $value);
+    }`);
+  }
+}
+
 async function verifyStarter(starter) {
   console.log(`${starter}: preparing isolated WordPress`);
   const session = await boot(starter);
@@ -247,6 +280,7 @@ async function verifyStarter(starter) {
     const directory = join(results, starter, 'checkpoints');
     await mkdir(directory, { recursive: true });
     await session.preview('/', 'before');
+    if (starter === 'bakery') await verifyWidgetCheckpoints(session);
     await verifyInspect(session, starter, initial);
     let previous = await saveCheckpoint(session, directory, 'before', await session.fingerprint());
     let previousExpected = { path: '/', text: initial.name };
