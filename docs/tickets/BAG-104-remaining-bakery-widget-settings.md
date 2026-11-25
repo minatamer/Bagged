@@ -93,6 +93,10 @@ Queued after [BAG-103](BAG-103-fresh-wordpress-media-upload.md). Use the [BAG-09
 | 79 Home heading case | Published Uppercase from Heading Transform. The H1 rendered uppercase while retaining its text and level. | The original visual case returned and Elementor showed Default. |
 | 80 Home image hue | Published a 25° Hue change. Preview applied `hue-rotate(25deg)` to the original image. | Preview returned to `filter: none` and the native Hue field returned to 0. |
 | 81 Home heading decoration | Published Underline from Heading Decoration. Preview showed the underline with the same H1 text. | Preview returned to no decoration and Elementor showed Default. |
+| 82 Home image border color | Established a saved Solid border and then published only the color `#243B8C`. Preview changed to `rgb(36, 59, 140)` while retaining the solid 3 px border and the original image. | Preview restored `rgb(36, 26, 21)` at 3 px. Inspect reopened the exact native color control with no explicit color. |
+| 83 Home heading word spacing | Published 4 px Word Spacing. Preview measured 4 px with the same H1 text. | The theme’s original 2.187 px returned. The native input reopened blank. |
+| 84 Home image border width | Published a 6 px linked width over the saved Solid border. Preview measured 6 px and kept the same color and image. | Preview restored 3 px. Inspect reopened the native width input without an explicit value. |
+| 85 Home heading font family | Used Elementor’s actual font picker to publish Arial. Preview used `Arial, sans-serif` with the original H1 copy. | Preview restored `Fraunces, Georgia, serif` and the native picker reopened on Fraunces. |
 
 The first font-size attempt showed the larger text in the editor, then returned a customer page navigation error. The reopened copy kept the original size. The successful retry waited for WordPress's explicit “Page updated” confirmation before checking the customer preview. The original timeout is in `104-04-preview-transition-timeout.jpg`.
 
@@ -104,9 +108,9 @@ The first Top Left attempt also hit the customer-view timeout before a completed
 
 | Surface | Tested here or in BAG-097 | Additional exposed controls |
 | --- | --- | --- |
-| Elementor Heading | Title, HTML tag, Blend Mode, responsive margin, widget CSS ID, native color, alignment, font size, weight and style, transform, decoration, line height, letter spacing and shadow | Font family, word spacing, stroke and hover colors |
+| Elementor Heading | Title, HTML tag, Blend Mode, responsive margin, widget CSS ID, native color, alignment, font family, size, weight and style, transform, decoration, line height, letter and word spacing and shadow | Stroke and hover colors |
 | Elementor Text Editor | Home intro and Menu description copy, Menu paragraph spacing, alignment, text color, line height and shadow, Visit address and hours | Remaining typography fields, hover text color and link colors |
-| Elementor Image | Media selection, source size, replacement, caption, normal and hover opacity, Media File link, default lightbox and explicit Lightbox No, border radius, width, height, fit, focal position, max width, alignment, all five normal CSS filters, border type, box shadow and Custom URL | Hover filter group, border color, caption styling |
+| Elementor Image | Media selection, source size, replacement, caption, normal and hover opacity, Media File link, default lightbox and explicit Lightbox No, border radius, width, height, fit, focal position, max width, alignment, all five normal CSS filters, border type, border widths and color, box shadow and Custom URL | Hover filter group and caption styling |
 | Elementor Button | Label, link, border type and radius, normal and hover text color, normal and hover/focus background, position, font size and weight, text transform, shadow and inner padding | Remaining typography and border controls |
 | Elementor Advanced | Widget CSS ID, phone-only margin, widget padding, mobile visibility, widget order, custom desktop width and phone-only width with native rollback | Responsive placement, sizing and other layout controls |
 | WordPress About blocks | Paragraph content, alignment, size, appearance, letter spacing, decoration, letter case, text color, solid background and gradient. Image replacement, Rounded style, aspect ratio, width, height, duotone, caption, link, lightbox, decorative role and a crop made with Edit media. Button Outline, background, text color, width, type size and radius. Heading level, HTML anchor, block order and its Inspect route. | Additional Heading and Button styles. The pinned Image panel showed Styles, Filters and Dimensions with no border or standalone focal-position fields (`104-46-native-image-styles-inventory.jpg`). The Button Dimensions menu exposed Width (`104-59-native-button-dimensions-inventory.jpg`). |
@@ -150,3 +154,5 @@ Screenshots are in `.local/editor-native-ui/follow-up/`. The `104-01` images inc
 `BAG-104 Record native image and button typography checks` owns cases 71–75 and the updated inventory, index, and commit plan.
 
 `BAG-104 Record native image filters and Heading typography` owns cases 76–81 and the updated inventory, index, and commit plan.
+
+`BAG-104 Record image borders and Heading type controls` owns cases 82–85 and the updated inventory, index, and commit plan.
