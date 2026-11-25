@@ -38,23 +38,38 @@ Queued after [BAG-103](BAG-103-fresh-wordpress-media-upload.md). Use the [BAG-09
 | 24 Home hero image border radius | Set a linked 24 px radius in the native Image Style controls. The customer image rendered with 24 px corners and the original photo and alt text. | Restored all corners to 0 px. |
 | 25 About button explicit background | In native WordPress, chose Black under Background. Preview displayed `#000000` and retained the Visit destination. | Restored the tomato fill. |
 | 26 About button explicit text color | Chose White under the Button's native Typography color. Preview displayed `#FFFFFF`, retained its tomato fill and still linked to Visit. | Restored the original cream text. |
+| 27 Elementor hero image width | Published 72% from the native Image Style panel. Customer Preview rendered the same photo at 334.44 px in a 464.52 px container, with the original alt text. | Restored the image to the full 464.52 px. |
+| 28 Visit heading letter spacing | In the native Typography popup, published 1.5 px letter spacing. Preview showed 1.5 px and retained the original line height, weight and text. | Restored the original spacing of approximately −2.27 px. |
+| 29 Home button normal background | Selected `#FFE2A1` in Elementor's normal Background control. Customer Preview used that color and retained the original text color and Menu link. | Restored the original cream fill and kept the destination. |
+| 30 Elementor hero image height | Published 320 px from the native Image Style panel. Customer Preview measured exactly 320 px after the reveal, with the original width and alt text. | Restored the original 580.64 px height. |
+| 31 Home button Advanced custom width | Published a 67% custom width in the widget Layout controls. Customer Preview measured 229.09 px within the approximately 342 px available width. The link still pointed to Menu. | Restored the full available width and the original destination. |
+| 32 Elementor hero image Contain | Set 320 px height to expose the Object Fit control, then published Contain in the same crop edit. Customer Preview computed `contain` at the requested height and retained the original photo's alt text. | Restored `cover`, the original 580.64 px height and the original focal position. |
+| 33 Elementor hero image focal position | Published Top Left with the native Cover and height prerequisites. Customer Preview computed `0% 0%` and kept the same image and alt text. | Preview returned to 50% 62% and 580.64 px. The reopened native Image widget retained Top Left and 320 px. See [BAG-109](BAG-109-elementor-undo-retained-autosave.md). |
+| 34 Menu text native color | Published `#173B31` on the exact Elementor Text Editor widget. Both the widget and paragraph computed the requested color. The item title and description remained unchanged. | Restored the original `#655145` on the widget and paragraph. |
+| 35 Visit heading text shadow | Published a 3 px horizontal shadow from the native Heading. The shadow rendered, and the earlier 1.5 px spacing unexpectedly returned. | Preview returned to no shadow and −2.27 px spacing. Inspect reopened the native field with 1.5 px retained. See [BAG-109](BAG-109-elementor-undo-retained-autosave.md). |
 
 The first font-size attempt showed the larger text in the editor, then returned a customer page navigation error. The reopened copy kept the original size. The successful retry waited for WordPress's explicit “Page updated” confirmation before checking the customer preview. The original timeout is in `104-04-preview-transition-timeout.jpg`.
+
+The first Visit letter-spacing attempt also timed out in the customer-view handoff with Elementor still offering Publish. Reopening the copy showed the original spacing. On retry, the native Publish button became disabled after saving and the customer edit and Undo both passed. See `104-28-heading-preview-navigation-retry.jpg` and the remaining `104-28` evidence.
+
+The first Top Left attempt also hit the customer-view timeout before a completed native Publish. Reopening showed the original image. The successful retry confirmed native Publish had completed before opening the customer Preview. Its published rollback and subsequent native draft mismatch are recorded separately.
 
 ## Control inventory and gaps
 
 | Surface | Tested here or in BAG-097 | Additional exposed controls |
 | --- | --- | --- |
-| Elementor Heading | Title, HTML tag, Blend Mode, responsive margin, widget CSS ID, native color, alignment and font weight | Remaining typography fields, stroke, shadow and hover colors |
-| Elementor Text Editor | Home intro and Menu description copy, Menu paragraph spacing and alignment, Visit address and hours | Typography, shadow, normal and hover text and link colors |
-| Elementor Image | Media selection, source size, replacement, custom caption, normal opacity, Media File link and its default lightbox, and image border radius | Custom link and explicit lightbox override, alignment, dimensions, object fit and position, hover opacity, filters, border type and color, shadows and caption styling |
-| Elementor Button | Label, link, border type and radius, hover text color | Position, typography, normal text color, normal and hover backgrounds, shadows and button padding |
-| Elementor Advanced | Widget CSS ID, phone-only margin, widget padding, mobile visibility, and widget order | Responsive width and placement, sizing and other layout controls |
+| Elementor Heading | Title, HTML tag, Blend Mode, responsive margin, widget CSS ID, native color, alignment, font weight, letter spacing and shadow | Remaining typography fields, stroke and hover colors |
+| Elementor Text Editor | Home intro and Menu description copy, Menu paragraph spacing, alignment and text color, Visit address and hours | Typography, shadow, hover text color and link colors |
+| Elementor Image | Media selection, source size, replacement, caption, normal opacity, Media File link and default lightbox, border radius, width, height, fit and focal position | Custom link and explicit lightbox override, alignment, max width, hover opacity, filters, border type and color, shadows and caption styling |
+| Elementor Button | Label, link, border type and radius, hover text color and normal background | Position, typography, normal text color, hover backgrounds, shadows and button padding |
+| Elementor Advanced | Widget CSS ID, phone-only margin, widget padding, mobile visibility, widget order and custom desktop width | Responsive width and placement, sizing and other layout controls |
 | WordPress About blocks | Paragraph content, alignment, size and text color. Image replacement, Rounded style, custom crop, width and height. Button Outline, background and text color. | Remaining paragraph typography and background, image object position and border, Button dimensions and additional styles |
 
 At the original 1280 px test width, the in-app browser refused pointer actions in the nested editor iframe at a fractional x-coordinate. The button Hover panel appears in `104-10-hover-pointer-blocked.jpg`. At 1200 px, the iframe starts at x = 228. Native Heading Alignment, Button Hover and its text color picker accepted clicks at that width. The untested controls in the table are outside the confirmed live coverage.
 
 The follow-up checks also exposed a native canvas contrast issue, an About image sizing mismatch and an About Button style mismatch. Their fixes and evidence are in [BAG-106](BAG-106-elementor-hero-canvas-contrast.md), [BAG-107](BAG-107-honor-native-about-image-crop.md) and [BAG-108](BAG-108-honor-native-about-button-outline.md).
+
+[BAG-109](BAG-109-elementor-undo-retained-autosave.md) tracks a separate native draft issue. Customer Undo restored the published page, but a later Elementor publish could include a value that had already been undone.
 
 Screenshots are in `.local/editor-native-ui/follow-up/`. The `104-01` images include the restored native editor. The `104-06` group includes each preview width. The caption is below the initial fold in Tablet and Phone, where its bounds were checked from the rendered page. Some captures show the loading transition. The measured style and restored values in the table came from the live storefront DOM.
 
@@ -65,3 +80,5 @@ Screenshots are in `.local/editor-native-ui/follow-up/`. The `104-01` images inc
 `BAG-104 Record native widget Preview and Undo checks` owns these results, inventory, and the matching ticket index and plan entries.
 
 `BAG-104 Record extended native editor and Undo checks` owns cases 12–26, the updated coverage inventory, and the matching ticket index and plan entries.
+
+`BAG-104 Record image and typography Preview checks` owns cases 27–35, the updated inventory, and the matching ticket index and plan entries.
