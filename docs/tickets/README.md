@@ -129,3 +129,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-105](BAG-105-verify-undo-checkpoint-boundaries.md) | Verify Undo across native autosave and publish | BAG-103, BAG-104 | [History retention verified](BAG-105-verify-undo-checkpoint-boundaries.md#checkpoint-retention-fix) |
 | [BAG-106](BAG-106-elementor-hero-canvas-contrast.md) | Keep Elementor canvas colors aligned with the storefront | BAG-104 | [Browser verified](BAG-106-elementor-hero-canvas-contrast.md#verification) |
 | [BAG-107](BAG-107-honor-native-about-image-crop.md) | Honor WordPress image crops in the About preview | BAG-104 | [Browser verified](BAG-107-honor-native-about-image-crop.md#verification) |
+| [BAG-108](BAG-108-honor-native-about-button-outline.md) | Honor the WordPress About button's Outline style | BAG-104 | [Browser verified](BAG-108-honor-native-about-button-outline.md#verification) |

@@ -271,13 +271,18 @@ p:last-child { margin-bottom: 0; }
   min-height: 48px;
   padding: .65rem 1.35rem;
   border-radius: 999px;
-  background: var(--tomato);
-  color: var(--light);
   font-weight: 730;
   text-decoration: none;
   transition: background-color 170ms ease;
 }
-.story-page .wp-block-button__link:hover { background: var(--tomato-dark); }
+.story-page .wp-block-button__link:not(.has-background) { background-color: var(--story-button-background, var(--tomato)); }
+.story-page .wp-block-button__link:not(.has-background):hover { background-color: var(--story-button-hover, var(--tomato-dark)); }
+.story-page .wp-block-button__link:not(.has-text-color) { color: var(--story-button-color, var(--light)); }
+.story-page :is(.wp-block-button.is-style-outline > .wp-block-button__link, .wp-block-button__link.is-style-outline) {
+  --story-button-background: transparent;
+  --story-button-hover: var(--rust);
+  --story-button-color: var(--tomato-dark);
+}
 
 .special-grid {
   display: grid;
