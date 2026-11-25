@@ -87,6 +87,12 @@ Queued after [BAG-103](BAG-103-fresh-wordpress-media-upload.md). Use the [BAG-09
 | 73 Home image hover opacity | Published Elementor's Hover Opacity at 0.55. An actual pointer interaction in standard customer Preview activated the native hover rule and measured 0.55 opacity. Idle opacity remained 1. | Preview returned to opacity 1 and the 0.55 hover rule disappeared. Inspect reopened the exact image and the native Hover Opacity input was blank. |
 | 74 Home button font weight | Published 400 from Elementor's Weight selector. Preview rendered font weight 400 and retained the Menu link. | Preview returned to the storefront weight of 730. The native selector reopened at Default. |
 | 75 Home image blur | Applied 2 px Blur in Elementor's Normal CSS Filters. Preview rendered `blur(2px)` while maintaining the original photo description and widget width. | The Preview filter returned to `none`. The reopened native Blur field read 0. |
+| 76 Home image brightness | Published 78% Brightness from Elementor. Preview measured `brightness(0.78)` with the original photo description and width. | The Preview filter returned to `none` and the native Brightness control returned to 100. |
+| 77 Home heading size | Published a 55 px desktop setting from native Heading Typography. Preview rendered 55 px and kept the H1 text. | Preview returned to 48.6 px at the test viewport. The native Size was blank. |
+| 78 Home image contrast | Published 128% Contrast. Preview used `contrast(1.28)` with the same photo and description. | Preview returned to `filter: none`. Elementor showed Contrast at 100. |
+| 79 Home heading case | Published Uppercase from Heading Transform. The H1 rendered uppercase while retaining its text and level. | The original visual case returned and Elementor showed Default. |
+| 80 Home image hue | Published a 25° Hue change. Preview applied `hue-rotate(25deg)` to the original image. | Preview returned to `filter: none` and the native Hue field returned to 0. |
+| 81 Home heading decoration | Published Underline from Heading Decoration. Preview showed the underline with the same H1 text. | Preview returned to no decoration and Elementor showed Default. |
 
 The first font-size attempt showed the larger text in the editor, then returned a customer page navigation error. The reopened copy kept the original size. The successful retry waited for WordPress's explicit “Page updated” confirmation before checking the customer preview. The original timeout is in `104-04-preview-transition-timeout.jpg`.
 
@@ -98,9 +104,9 @@ The first Top Left attempt also hit the customer-view timeout before a completed
 
 | Surface | Tested here or in BAG-097 | Additional exposed controls |
 | --- | --- | --- |
-| Elementor Heading | Title, HTML tag, Blend Mode, responsive margin, widget CSS ID, native color, alignment, font weight, font style, line height, letter spacing and shadow | Remaining typography fields, stroke and hover colors |
+| Elementor Heading | Title, HTML tag, Blend Mode, responsive margin, widget CSS ID, native color, alignment, font size, weight and style, transform, decoration, line height, letter spacing and shadow | Font family, word spacing, stroke and hover colors |
 | Elementor Text Editor | Home intro and Menu description copy, Menu paragraph spacing, alignment, text color, line height and shadow, Visit address and hours | Remaining typography fields, hover text color and link colors |
-| Elementor Image | Media selection, source size, replacement, caption, normal and hover opacity, Media File link, default lightbox and explicit Lightbox No, border radius, width, height, fit, focal position, max width, alignment, blur, saturation, border type, box shadow and Custom URL | Brightness, contrast, hue, border color and caption styling |
+| Elementor Image | Media selection, source size, replacement, caption, normal and hover opacity, Media File link, default lightbox and explicit Lightbox No, border radius, width, height, fit, focal position, max width, alignment, all five normal CSS filters, border type, box shadow and Custom URL | Hover filter group, border color, caption styling |
 | Elementor Button | Label, link, border type and radius, normal and hover text color, normal and hover/focus background, position, font size and weight, text transform, shadow and inner padding | Remaining typography and border controls |
 | Elementor Advanced | Widget CSS ID, phone-only margin, widget padding, mobile visibility, widget order, custom desktop width and phone-only width with native rollback | Responsive placement, sizing and other layout controls |
 | WordPress About blocks | Paragraph content, alignment, size, appearance, letter spacing, decoration, letter case, text color, solid background and gradient. Image replacement, Rounded style, aspect ratio, width, height, duotone, caption, link, lightbox, decorative role and a crop made with Edit media. Button Outline, background, text color, width, type size and radius. Heading level, HTML anchor, block order and its Inspect route. | Additional Heading and Button styles. The pinned Image panel showed Styles, Filters and Dimensions with no border or standalone focal-position fields (`104-46-native-image-styles-inventory.jpg`). The Button Dimensions menu exposed Width (`104-59-native-button-dimensions-inventory.jpg`). |
@@ -142,3 +148,5 @@ Screenshots are in `.local/editor-native-ui/follow-up/`. The `104-01` images inc
 `BAG-104 Record interactive button and media link checks` owns cases 68–70, the case 64 rollback retest, and the updated inventory, index, and commit plan.
 
 `BAG-104 Record native image and button typography checks` owns cases 71–75 and the updated inventory, index, and commit plan.
+
+`BAG-104 Record native image filters and Heading typography` owns cases 76–81 and the updated inventory, index, and commit plan.
