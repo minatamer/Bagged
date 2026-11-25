@@ -362,6 +362,10 @@ p:last-child { margin-bottom: 0; }
 }
 .elementor .bagged-hero-copy .elementor-heading-title { color: var(--light); }
 .elementor .bagged-hero-copy .bagged-lead { color: var(--light); }
+.bagged-hero-copy :is(.elementor-widget-text-editor, p) a {
+  color: inherit;
+  text-decoration: underline;
+}
 .elementor .bagged-hero-copy .bagged-action .elementor-button { color: var(--tomato-dark); background: var(--light); border-color: var(--light); }
 .elementor .bagged-hero-copy .bagged-action .elementor-button:hover { background: var(--rust); border-color: var(--rust); }
 .elementor .bagged-hero-copy .bagged-action.secondary .elementor-button { color: var(--light); background: transparent; }
