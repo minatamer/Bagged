@@ -18,6 +18,32 @@ async function digest(bytes) {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)).toHex();
 }
 
+async function verifyBakerySizedHistory(release, signal) {
+  const createdAt = Date.now();
+  const bytes = new Uint8Array(18 * 1024 * 1024);
+  let revision = null;
+  for (let version = 1; version <= 3; version++) {
+    bytes[0] = version;
+    const changeId = String(version).repeat(64);
+    const saved = await saveCopy(release, bytes, signal, 'bakery', revision, createdAt, changeId, CONTENT_ARCHIVE_FORMAT);
+    revision = copyRevision(saved);
+  }
+  const reopened = await loadCopy();
+  check(reopened.history.length === 2, 'A Bakery-sized native autosave displaced the pre-edit checkpoint.');
+  for (const value of [2, 1]) {
+    const undone = await restorePreviousCopy(revision, signal);
+    const restored = await loadCopy();
+    const marker = new Uint8Array(await restored.archive.slice(0, 1).arrayBuffer())[0];
+    check(marker === value && restored.changeId === String(value).repeat(64), 'Undo restored the wrong Bakery-sized archive.');
+    check(restored.createdAt === createdAt, 'Bakery history changed the session deadline.');
+    revision = copyRevision(undone);
+  }
+  await clearCopy(revision);
+  const item = document.createElement('li');
+  item.textContent = 'Three Bakery-sized archives reopened and retained both Undo steps';
+  list.append(item);
+}
+
 async function verify(starter) {
   const root = `/checkpoints/${starter}/`;
   const { release, history } = await get(`${root}index.json`, 'json');
@@ -56,6 +82,7 @@ async function verify(starter) {
     list.append(item);
   }
   await clearCopy(copyRevision(previous));
+  if (starter === 'bakery') await verifyBakerySizedHistory(release, signal);
   status.textContent = `${starter}: ${history.length - 1} checkpoint and Undo cases passed.`;
 }
 

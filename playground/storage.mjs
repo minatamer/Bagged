@@ -2,6 +2,7 @@ import { WorkspaceArchiveLimit } from './workspace.mjs';
 
 const databaseName = 'bagged-workspace';
 const MAX_ARCHIVE_SIZE = 50 * 1024 * 1024;
+const MAX_COPY_STORAGE = 100 * 1024 * 1024;
 const MAX_UNDO_VERSIONS = 4;
 export const SESSION_LIFETIME_MS = 2 * 60 * 60 * 1000;
 export const CONTENT_ARCHIVE_FORMAT = 'content-v1';
@@ -99,7 +100,7 @@ function boundedHistory(entries, archive) {
   for (const entry of entries) {
     if (!entry || !hasArchive(entry) || !validChangeId(entry.changeId)) continue;
     bytes += entry.archive.size;
-    if (bytes > MAX_ARCHIVE_SIZE || history.length === MAX_UNDO_VERSIONS) break;
+    if (bytes > MAX_COPY_STORAGE || history.length === MAX_UNDO_VERSIONS) break;
     history.push({ release: entry.release, changeId: entry.changeId, archive: entry.archive, format: entry.format });
   }
   return history;

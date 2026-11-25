@@ -155,7 +155,7 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | [BAG-102](BAG-102-inspect-from-wordpress-code-mode.md) | `BAG-102 Inspect blocks from WordPress Code editor mode`. Stage the native block focus logic, its automated case, and its ticket entries. |
 | [BAG-103](BAG-103-fresh-wordpress-media-upload.md) | `BAG-103 Plan the fresh WordPress media upload check`. Stage the upload handoff and its ticket entries. |
 | [BAG-104](BAG-104-remaining-bakery-widget-settings.md) | `BAG-104 Plan the remaining Bakery widget checks`. Stage the widget handoff and its ticket entries. |
-| [BAG-105](BAG-105-verify-undo-checkpoint-boundaries.md) | `BAG-105 Record the native Undo checkpoint mismatch`. Stage the reproduction and its ticket records. Record the focused implementation files when the cause is isolated. |
+| [BAG-105](BAG-105-verify-undo-checkpoint-boundaries.md) | `BAG-105 Record the native Undo checkpoint mismatch`. Stage the reproduction and its ticket records. `BAG-105 Retain Undo history for Bakery-sized checkpoints`. Stage the browser storage limit, storage regression, workflow and product specification, and the ticket update. |
 
 ## Starter handoff from the landing
 

@@ -16,6 +16,16 @@ Two disposable Bakery checks exposed a mismatch after Bagged Undo. Undo of a pas
 
 Screenshots are in `.local/editor-native-ui/follow-up/` under the `104-01`, `104-02` and `105` prefixes.
 
+## Checkpoint retention fix
+
+The trace measured an 18,049,945-byte clean archive and an 18,093,438-byte archive after upload. The intervening checkpoint still had 12 attachments in the traced run. The 50 MiB combined budget kept only one older archive, so another native save could evict the last version from before the upload. When Undo selected the pre-upload checkpoint in the traced run, the restored Media Library contained the 12 original files.
+
+Raise the combined browser budget to 100 MiB and keep the 50 MiB per-archive limit, four prior versions and original session deadline. This gives the default Bakery copy room for more than one Undo step while preserving the full native WordPress state. An earlier native autosave can still be a distinct saved version.
+
+The Codex in-app browser passed all 15 existing Bakery IndexedDB checks and the new three-archive check. The new check reopened three 18 MiB checkpoints and restored two predecessor archives byte-for-byte at the original session deadline. The 24 Node tests passed and release `6ba2c7e5e159e2dc` packaged successfully. The browser regression screenshot is `105-06-indexeddb-retention-passed.jpg`.
+
 ## File-level commit plan
 
-`BAG-105 Record the native Undo checkpoint mismatch` owns this ticket and its rows in `docs/tickets/README.md` and `docs/tickets/COMMIT_PLAN.md`. Record the specific source files and tests before staging any implementation fix.
+`BAG-105 Record the native Undo checkpoint mismatch` owns this ticket and its rows in `docs/tickets/README.md` and `docs/tickets/COMMIT_PLAN.md`.
+
+`BAG-105 Retain Undo history for Bakery-sized checkpoints` owns `playground/storage.mjs`, the browser storage regression in `tools/editor-browser-storage.mjs`, this ticket, `docs/LOCAL_WORKFLOW.md`, and `docs/REDESIGN.md`.
