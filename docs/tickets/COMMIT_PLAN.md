@@ -153,7 +153,7 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | [BAG-100](BAG-100-keyboard-elementor-image-picker.md) | `BAG-100 Make the inspected Elementor image picker keyboard-operable`. Stage the image action in `wp-content/themes/food-site/assets/inspect-admin.js` and its ticket entries. |
 | [BAG-101](BAG-101-inspect-menu-item-details.md) | `BAG-101 Inspect individual fields in the Menu details dialog`. Stage `wp-content/themes/food-site/assets/inspect-preview.js` and its ticket entries. |
 | [BAG-102](BAG-102-inspect-from-wordpress-code-mode.md) | `BAG-102 Inspect blocks from WordPress Code editor mode`. Stage the native block focus logic, its automated case, and its ticket entries. |
-| [BAG-103](BAG-103-fresh-wordpress-media-upload.md) | `BAG-103 Plan the fresh WordPress media upload check`. Stage the upload handoff and its ticket entries. |
+| [BAG-103](BAG-103-fresh-wordpress-media-upload.md) | `BAG-103 Plan the fresh WordPress media upload check`. Stage the upload handoff and its ticket entries. `BAG-103 Confirm fresh media can be undone`. Stage the live rollback record, ticket index and this plan. |
 | [BAG-104](BAG-104-remaining-bakery-widget-settings.md) | `BAG-104 Plan the remaining Bakery widget checks`. Stage the widget handoff and its ticket entries. |
 | [BAG-105](BAG-105-verify-undo-checkpoint-boundaries.md) | `BAG-105 Record the native Undo checkpoint mismatch`. Stage the reproduction and its ticket records. `BAG-105 Retain Undo history for Bakery-sized checkpoints`. Stage the browser storage limit, storage regression, workflow and product specification, and the ticket update. |
 

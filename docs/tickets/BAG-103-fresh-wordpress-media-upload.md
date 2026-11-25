@@ -17,7 +17,7 @@ On a disposable Bakery copy of release `69843713b260be19`, the dedicated WordPre
 
 Screenshots `103-01-dedicated-chooser.jpg`, `103-02-editor-paste-complete.jpg` and `103-03-attachment-after-reopen.jpg` are in `.local/editor-native-ui/follow-up/`.
 
-Upload-only Undo remains open. In the first attempt the uploaded attachment was still in the restored Media Library and further Undo was disabled. A controlled repeat recorded 12 seeded attachments before uploading, reverted the inserted block in the native editor, and used visible Bagged Undo before reopening. Bagged reported success, but the restored library contained 13 attachments, including the upload. [BAG-105](BAG-105-verify-undo-checkpoint-boundaries.md) tracks the checkpoint investigation.
+The original release could run out of Undo history while the restored library still contained the upload. After the [BAG-105 retention fix](BAG-105-verify-undo-checkpoint-boundaries.md), a clean library went from 12 to 13 attachments and a separate native draft title checkpoint followed. The first visible Undo removed the titled draft from the Preview page picker while retaining the image. The fourth reached the 12-attachment baseline with the uploaded file gone. The intermediate checkpoints still contained the attachment. See screenshots `105-07` through `105-14`.
 
 The separate placement edit passed. Inspect opened the About image block, the native Media Library picker selected the uploaded PNG, and the saved customer page rendered the new 720 × 480 image. After reopening the browser copy, the new image still loaded. Visible Undo restored the original seeded-loaves photo and kept the uploaded attachment available in Media Library. Screenshots `103-05` through `103-09` show the original, changed, reopened and restored states.
 
@@ -26,3 +26,5 @@ The separate placement edit passed. Inspect opened the About image block, the na
 `BAG-103 Plan the fresh WordPress media upload check` owns this ticket and its entries in `docs/tickets/README.md` and `docs/tickets/COMMIT_PLAN.md`.
 
 `BAG-103 Record the native upload and image placement checks` owns these live results and the updated ticket status. Screenshots remain in `.local/`.
+
+`BAG-103 Confirm fresh media can be undone` owns the patched rollback results here and its rows in `docs/tickets/README.md` and `docs/tickets/COMMIT_PLAN.md`.
