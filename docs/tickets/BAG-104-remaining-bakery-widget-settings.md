@@ -23,6 +23,21 @@ Queued after [BAG-103](BAG-103-fresh-wordpress-media-upload.md). Use the [BAG-09
 | 08 Home button border style | Inspect opened the exact Explore the menu button. Published Dotted from Elementor's Style panel. The customer link had a 1 px dotted border and retained its Menu destination. | The border returned to solid at 1 px and the same Menu route. |
 | 09 Menu text paragraph spacing | Inspect opened the Country Sourdough description's exact Elementor Text Editor. Published 22 px paragraph spacing. Elementor and the customer paragraph computed at 22 px, with the description and item title intact. | The customer paragraph returned to 0 px and retained its original text. |
 | 11 Home hero image opacity | Inspect opened the exact Elementor Image widget. Published 65% opacity. The settled customer image reached 65% and kept the original photo and alt text. | The customer image returned to 100%, and a screenshot confirmed the same seeded loaf was visible. |
+| 12 About paragraph text color | Inspect opened the first native paragraph. Chose Black in the Typography color picker and waited for WordPress's “Page updated.” Customer Preview computed `#000000` and kept the paragraph copy. | Restored its original `#655145` without the WordPress text color class. |
+| 13 Visit heading alignment | Opened the Visit Heading through Inspect. Selected Center in the native Style panel and published. The customer heading computed as centered and kept its copy. | The customer heading returned to start alignment. |
+| 14 About image width | Set 420 px in the native Image block's Styles dimensions. Preview measured 420 px in Full and Tablet and 349.31 px within the 384 px phone content viewport. The original alt text remained. | The inline width disappeared, and the full-width image returned to approximately 936 px in Full. |
+| 15 Home button hover text color | Opened Elementor's Hover styles and set `#142F57`. In customer Preview the resting text stayed `#81261C`. Under the pointer, the actual link computed as `#142F57` and retained its Menu destination. | Removed the generated custom hover rule. The restored link computed as `#81261C` under the pointer. |
+| 16 Home button widget padding | Published 18 px linked padding in Elementor's Advanced Layout panel. Customer Preview computed 18 px on Full and Phone. The link stayed within the phone pane and kept its Menu destination. | The widget returned to 0 px padding and kept its link. |
+| 17 Home hero image lightbox | Set Link to Media File and kept Lightbox on Default. Preview generated a link to the original sourdough file and opened Elementor's lightbox. Its full-size photo loaded at 1122 px. | Removed the link and lightbox while retaining the original image and alt text. |
+| 18 Home button mobile visibility | In Elementor Advanced, enabled Hide On Mobile Portrait. The customer link remained visible at 972 px in Full and 768 px in Tablet. At 394 px in Phone, the widget computed `display: none` and the link had no visible box. | Phone Preview had the link again, with the responsive hiding class removed. |
+| 19 About image Square crop | WordPress saved Square. The affected storefront still capped the 936 px wide image at 480 px. After [BAG-107](BAG-107-honor-native-about-image-crop.md), the same native edit rendered a square in Full, Tablet and Phone. | Removed the native ratio and restored the original 936 × 480 px desktop crop. |
+| 20 About button Outline | WordPress saved Outline. The affected storefront kept its tomato fill. After [BAG-108](BAG-108-honor-native-about-button-outline.md), the same edit rendered a transparent button with a 2 px tomato-dark border and matching text. | Undo restored the original Fill and retained the Visit destination. |
+| 21 Visit heading font weight | Opened the native Heading's Typography popup and published Extra Bold. Customer Preview rendered weight 800 with the unchanged “Come by the counter.” heading. | The original 650 weight returned. |
+| 22 Menu text alignment | Selected Center in the Country Sourdough description's native Text Editor. Customer Preview rendered the paragraph centered and retained the item title and copy. | Restored start alignment and the original copy. |
+| 23 Home CTA order | Selected Start in the Elementor widget's Advanced Layout panel. Customer Preview used `order: -99999` and the CTA moved above the heading with its Menu link intact. | The widget order returned to 0 and the CTA returned below the heading. |
+| 24 Home hero image border radius | Set a linked 24 px radius in the native Image Style controls. The customer image rendered with 24 px corners and the original photo and alt text. | Restored all corners to 0 px. |
+| 25 About button explicit background | In native WordPress, chose Black under Background. Preview displayed `#000000` and retained the Visit destination. | Restored the tomato fill. |
+| 26 About button explicit text color | Chose White under the Button's native Typography color. Preview displayed `#FFFFFF`, retained its tomato fill and still linked to Visit. | Restored the original cream text. |
 
 The first font-size attempt showed the larger text in the editor, then returned a customer page navigation error. The reopened copy kept the original size. The successful retry waited for WordPress's explicit “Page updated” confirmation before checking the customer preview. The original timeout is in `104-04-preview-transition-timeout.jpg`.
 
@@ -30,16 +45,16 @@ The first font-size attempt showed the larger text in the editor, then returned 
 
 | Surface | Tested here or in BAG-097 | Additional exposed controls |
 | --- | --- | --- |
-| Elementor Heading | Title, HTML tag, Blend Mode, responsive margin, widget CSS ID, normal text color in BAG-106 | Alignment, typography, stroke, shadow, hover colors |
-| Elementor Text Editor | Home intro and Menu description copy, Menu paragraph spacing, Visit address and hours | Alignment, typography, shadow, normal and hover text and link colors |
-| Elementor Image | Media selection, source size, replacement, custom caption, normal opacity | Link and lightbox, alignment, dimensions, object fit and position, hover opacity, filters, borders, shadows and caption styling |
-| Elementor Button | Label, link, border type and radius | Position, typography, normal and hover colors and backgrounds, shadows and padding |
-| Elementor Advanced | Widget CSS ID and phone-only margin | Padding, responsive width and placement, order, sizing and visibility |
-| WordPress About blocks | Paragraph content, alignment and size. Image replacement and Rounded style. | Additional block settings, including paragraph color and image dimensions |
+| Elementor Heading | Title, HTML tag, Blend Mode, responsive margin, widget CSS ID, native color, alignment and font weight | Remaining typography fields, stroke, shadow and hover colors |
+| Elementor Text Editor | Home intro and Menu description copy, Menu paragraph spacing and alignment, Visit address and hours | Typography, shadow, normal and hover text and link colors |
+| Elementor Image | Media selection, source size, replacement, custom caption, normal opacity, Media File link and its default lightbox, and image border radius | Custom link and explicit lightbox override, alignment, dimensions, object fit and position, hover opacity, filters, border type and color, shadows and caption styling |
+| Elementor Button | Label, link, border type and radius, hover text color | Position, typography, normal text color, normal and hover backgrounds, shadows and button padding |
+| Elementor Advanced | Widget CSS ID, phone-only margin, widget padding, mobile visibility, and widget order | Responsive width and placement, sizing and other layout controls |
+| WordPress About blocks | Paragraph content, alignment, size and text color. Image replacement, Rounded style, custom crop, width and height. Button Outline, background and text color. | Remaining paragraph typography and background, image object position and border, Button dimensions and additional styles |
 
-The heading Alignment radios and the button Hover tab lack keyboard-operable targets in this Elementor panel. Both locator and screenshot-based clicks hit the same fractional nested iframe restriction in the Codex in-app browser. The button Hover state appears in `104-10-hover-pointer-blocked.jpg`. The untested controls in the table are outside the confirmed live coverage.
+At the original 1280 px test width, the in-app browser refused pointer actions in the nested editor iframe at a fractional x-coordinate. The button Hover panel appears in `104-10-hover-pointer-blocked.jpg`. At 1200 px, the iframe starts at x = 228. Native Heading Alignment, Button Hover and its text color picker accepted clicks at that width. The untested controls in the table are outside the confirmed live coverage.
 
-The Home button check also exposed a native canvas contrast defect. [BAG-106](BAG-106-elementor-hero-canvas-contrast.md) owns that fix.
+The follow-up checks also exposed a native canvas contrast issue, an About image sizing mismatch and an About Button style mismatch. Their fixes and evidence are in [BAG-106](BAG-106-elementor-hero-canvas-contrast.md), [BAG-107](BAG-107-honor-native-about-image-crop.md) and [BAG-108](BAG-108-honor-native-about-button-outline.md).
 
 Screenshots are in `.local/editor-native-ui/follow-up/`. The `104-01` images include the restored native editor. The `104-06` group includes each preview width. The caption is below the initial fold in Tablet and Phone, where its bounds were checked from the rendered page. Some captures show the loading transition. The measured style and restored values in the table came from the live storefront DOM.
 
@@ -48,3 +63,5 @@ Screenshots are in `.local/editor-native-ui/follow-up/`. The `104-01` images inc
 `BAG-104 Plan the remaining Bakery widget checks` owns this ticket and its entries in `docs/tickets/README.md` and `docs/tickets/COMMIT_PLAN.md`.
 
 `BAG-104 Record native widget Preview and Undo checks` owns these results, inventory, and the matching ticket index and plan entries.
+
+`BAG-104 Record extended native editor and Undo checks` owns cases 12–26, the updated coverage inventory, and the matching ticket index and plan entries.
