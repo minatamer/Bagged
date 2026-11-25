@@ -1,8 +1,8 @@
 # BAG-103 Verify a fresh WordPress Media Library upload
 
-Queued for the next editor QA session. Resume from [BAG-097](BAG-097-native-bakery-editor-ui.md#live-evidence), where 37 edits passed customer Preview and Bagged Undo. Image replacement from existing Media Library files passed. The in-app browser timed out waiting for a file chooser after activating Select Files and could not target the nested file input on retry.
+Follow-up to [BAG-097](BAG-097-native-bakery-editor-ui.md#live-evidence), where 37 edits passed customer Preview and Bagged Undo. This pass verified a fresh native paste upload, independent image placement, browser recovery, and Undo.
 
-## Next session
+## Test procedure
 
 1. Start a disposable Bakery copy and use only the Codex in-app browser. Create a small synthetic image with a unique filename so it is distinguishable from seeded media.
 2. Open WordPress Media Library → Add Media File. Register the in-app browser’s supported file chooser before activating Select Files. If the embedded panel still blocks the chooser, try WordPress’s dedicated Add New Media screen inside the same in-app browser. Record which entry point, control and browser operation failed if neither opens the chooser.
@@ -23,6 +23,10 @@ The original release could run out of Undo history while the restored library st
 
 The separate placement edit passed. Inspect opened the About image block, the native Media Library picker selected the uploaded PNG, and the saved customer page rendered the new 720 × 480 image. After reopening the browser copy, the new image still loaded. Visible Undo restored the original seeded-loaves photo and kept the uploaded attachment available in Media Library. Screenshots `103-05` through `103-09` show the original, changed, reopened and restored states.
 
+## Outcome
+
+The native paste supplied the fresh WordPress attachment used for the placement check. The platform file chooser remains blocked inside the in-app browser at both documented WordPress upload entry points. Placement and its one-step rollback are confirmed independently of the earlier attachment checkpoints.
+
 ## File-level commit plan
 
 `BAG-103 Plan the fresh WordPress media upload check` owns this ticket and its entries in `docs/tickets/README.md` and `docs/tickets/COMMIT_PLAN.md`.
@@ -32,3 +36,5 @@ The separate placement edit passed. Inspect opened the About image block, the na
 `BAG-103 Confirm fresh media can be undone` owns the patched rollback results here and its rows in `docs/tickets/README.md` and `docs/tickets/COMMIT_PLAN.md`.
 
 `BAG-103 Record the native file chooser retest` owns the 1200 px upload evidence here.
+
+`BAG-103 Close the native media upload verification` owns the final outcome and its index and commit-plan entries.
