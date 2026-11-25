@@ -166,6 +166,7 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | [BAG-113](BAG-113-wordpress-block-preview-with-unsaved-changes.md) | `BAG-113 Record the unsaved block Preview timeout`. Stage the reproduction, index, and this plan. `BAG-113 Guide Preview from unsaved WordPress block edits`. Stage `playground/guide.mjs`, `playground/workspace.mjs`, `wp-content/themes/food-site/inspect-admin.php`, `wp-content/themes/food-site/assets/inspect-admin.js`, `tools/editor-inspect.test.mjs`, the ticket's live verification, index, and this plan. |
 | [BAG-114](BAG-114-trace-intermittent-native-undo.md) | `BAG-114 Record the intermittent first-attempt Undo failures`. Stage the investigation, evidence references, index, and this plan. `BAG-114 Reconnect once when WordPress Undo startup fails`. Stage `playground/guide.mjs`, `tools/editor-autosave.test.mjs`, the ticket’s validation, the index, and this plan. |
 | [BAG-115](BAG-115-elementor-undo-final-edit-after-autosave.md) | `BAG-115 Record the partial mobile width draft`. Stage the reproduction, index, and this plan. `BAG-115 Group a finished Elementor edit with its partial autosave`. Stage `playground/storage.mjs`, `tools/editor-browser-storage.mjs`, `docs/LOCAL_WORKFLOW.md`, the ticket's live evidence, index, and this plan. |
+| [BAG-116](BAG-116-restored-preview-photo-loading.md) | `BAG-116 Record the restored Preview photo failure`. Stage the reproduction, index and this plan. |
 
 ## Starter handoff from the landing
 

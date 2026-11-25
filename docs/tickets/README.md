@@ -137,3 +137,4 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-113](BAG-113-wordpress-block-preview-with-unsaved-changes.md) | Preserve unsaved WordPress block edits when opening Preview | BAG-104, BAG-110 | [Browser verified](BAG-113-wordpress-block-preview-with-unsaved-changes.md#verification) |
 | [BAG-114](BAG-114-trace-intermittent-native-undo.md) | Reconnect after a transient WordPress Undo startup failure | BAG-104, BAG-105 | [Browser verified](BAG-114-trace-intermittent-native-undo.md#verification) |
 | [BAG-115](BAG-115-elementor-undo-final-edit-after-autosave.md) | Undo an Elementor publish that finishes an autosaved edit | BAG-104, BAG-112 | [Browser verified](BAG-115-elementor-undo-final-edit-after-autosave.md#verification) |
+| [BAG-116](BAG-116-restored-preview-photo-loading.md) | Decode the original Bakery photo on the first restored Preview render | BAG-069, BAG-104 | Reproduced in the in-app browser |
