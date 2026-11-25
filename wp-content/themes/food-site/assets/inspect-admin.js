@@ -15,20 +15,108 @@
   const focusable = '[contenteditable="true"], input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled), a[href], [tabindex]';
   const validId = (value) => /^[1-9][0-9]{0,9}$/.test(value);
 
+  function blockEditorChanged() {
+    const data = window.wp?.data;
+    const dirtyRecords = data?.select?.('core')?.__experimentalGetDirtyEntityRecords?.();
+    return Array.isArray(dirtyRecords) ? dirtyRecords.length > 0 : data?.select?.('core/editor')?.isEditedPostDirty?.();
+  }
+
+  function nativeEditorState() {
+    if (isElementor) {
+      const post = window.elementor?.documents?.getCurrent?.();
+      if (!validId(post?.id) || !post.editor || !post.config?.status?.value) return null;
+      const status = post.config.status.value;
+      return {
+        id: Number(post.id), dirty: Boolean(post.editor.isChanged), busy: Boolean(post.editor.isSaving),
+        status, editedStatus: post.container?.settings?.get('post_status'), builder: post,
+      };
+    }
+    const editor = window.wp?.data?.select?.('core/editor');
+    const post = editor?.getCurrentPost?.();
+    if (!validId(post?.id) || !post.status) return null;
+    return {
+      id: Number(post.id), dirty: blockEditorChanged(), busy: Boolean(editor.isSavingPost()),
+      status: post.status, editedStatus: editor.getEditedPostAttribute('status'), editor,
+    };
+  }
+
+  async function saveNativeEditor() {
+    let state = nativeEditorState();
+    const until = Date.now() + 12_000;
+    while (state?.busy && Date.now() < until) {
+      await new Promise(resolve => window.setTimeout(resolve, 125));
+      state = nativeEditorState();
+    }
+    if (!state || state.busy) return { outcome: 'retry' };
+    const { id, dirty, status, editedStatus, builder, editor } = state;
+    if (!dirty) return { outcome: 'clean', id };
+    const draft = status === 'auto-draft';
+    if (editedStatus !== status && !(draft && editedStatus === 'draft')) return { outcome: 'visibility' };
+    if (!['publish', 'draft', 'pending', 'auto-draft'].includes(status)) return { outcome: 'visibility' };
+    if (builder) {
+      // Elementor's default command publishes drafts. Update accepts the original status.
+      await window.$e.run('document/save/update', { document: builder, status: draft ? 'draft' : status });
+    } else {
+      if (!editor.isEditedPostDirty() || !editor.isEditedPostSaveable() || editor.isPostSavingLocked?.()) {
+        return { outcome: 'retry' };
+      }
+      const actions = window.wp.data.dispatch('core/editor');
+      if (draft) actions.editPost({ status: 'draft' });
+      await actions.savePost();
+      if (editor.didPostSaveRequestFail()) return { outcome: 'retry' };
+    }
+    state = nativeEditorState();
+    return state?.id === id && !state.dirty && !state.busy
+      ? { outcome: 'saved', id } : { outcome: 'retry' };
+  }
+
+  function connectWorkspaceEditor(origin) {
+    let previous;
+    const sendState = () => {
+      const state = nativeEditorState();
+      if (!state) return;
+      const signature = `${state.id}:${state.dirty}:${state.busy}`;
+      if (signature === previous) return;
+      previous = signature;
+      window.top.postMessage({ type: 'bagged:editor:state', pending: Boolean(state.dirty || state.busy) }, origin);
+    };
+    window.setInterval(sendState, 400);
+
+    if (!isElementor) return;
+    function connectPreview() {
+      const elementor = window.elementorV2;
+      const menu = elementor?.editorAppBar?.utilitiesMenu;
+      if (!menu || !elementor.icons?.EyeIcon) return false;
+      // Replace the pinned app bar action while retaining its icon and keyboard behavior.
+      menu.registerAction({
+        id: 'document-preview-button', priority: 30, overwrite: true,
+        props: {
+          title: 'Preview my site', icon: elementor.icons.EyeIcon,
+          onClick: () => window.top.postMessage({ type: 'bagged:editor:preview' }, origin),
+        },
+      });
+      return true;
+    }
+    if (!connectPreview()) window.addEventListener('load', connectPreview, { once: true });
+  }
+
   if (isPostEditor && window.top && window.top !== window) {
+    const origin = window.baggedWorkspaceOrigin;
+    let saving;
     window.addEventListener('message', (event) => {
       const reply = event.ports[0];
-      if (event.source !== window.top || event.data !== 'bagged:editor:pending-changes' || !reply) return;
-      let changed;
-      if (isElementor) {
-        changed = window.elementor?.saver?.isEditorChanged?.();
-      } else {
-        const data = window.wp?.data;
-        const dirtyRecords = data?.select?.('core')?.__experimentalGetDirtyEntityRecords?.();
-        changed = Array.isArray(dirtyRecords) ? dirtyRecords.length > 0 : data?.select?.('core/editor')?.isEditedPostDirty?.();
+      if (event.source !== window.top || !reply) return;
+      if (event.data === 'bagged:editor:pending-changes') {
+        const changed = isElementor ? window.elementor?.saver?.isEditorChanged?.() : blockEditorChanged();
+        if (typeof changed === 'boolean') reply.postMessage(changed);
+      } else if (event.data === 'bagged:editor:save' && origin && event.origin === origin) {
+        reply.postMessage('accepted');
+        saving ??= Promise.resolve().then(saveNativeEditor)
+          .catch(() => ({ outcome: 'retry' })).finally(() => { saving = undefined; });
+        void saving.then(result => reply.postMessage(result));
       }
-      if (typeof changed === 'boolean') reply.postMessage(changed);
     });
+    if (origin) connectWorkspaceEditor(origin);
   }
   if (!target) return;
 

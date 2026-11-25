@@ -24,6 +24,9 @@ function food_site_inspect_admin_enqueue(array $dependencies = []): void {
     $script = '/assets/inspect-admin.js';
     $style = '/assets/inspect-admin.css';
     wp_enqueue_script('food-site-inspect-admin', get_theme_file_uri($script), $dependencies, (string) filemtime(get_theme_file_path($script)), true);
+    if (defined('BAGGED_WORKSPACE_ORIGIN') && food_site_inspect_admin_workspace()) {
+        wp_add_inline_script('food-site-inspect-admin', 'window.baggedWorkspaceOrigin = ' . wp_json_encode(BAGGED_WORKSPACE_ORIGIN, JSON_HEX_TAG) . ';', 'before');
+    }
     wp_enqueue_style('food-site-inspect-admin', get_theme_file_uri($style), [], (string) filemtime(get_theme_file_path($style)));
 }
 

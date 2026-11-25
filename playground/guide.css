@@ -128,6 +128,7 @@ a { color: var(--blue); text-underline-offset: .2em; }
 .button.secondary { color: var(--blue); border-color: var(--blue-edge); background: var(--card); }
 .button.secondary:hover { background: var(--light-blue); border-color: color-mix(in srgb, var(--blue) 50%, white); }
 button:disabled { cursor: wait; opacity: .65; }
+#save-copy:disabled { cursor: default; }
 select:disabled, input:disabled { opacity: .65; }
 
 body:has(#workspace:not([hidden])) { overflow: hidden; }

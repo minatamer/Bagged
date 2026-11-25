@@ -235,8 +235,20 @@ function showEditorMessage(text, kind = 'pending') {
 }
 
 function setCopyStatus(state, message) {
-  copyStatus.dataset.state = state;
+  if (!active) return;
+  active.copyState = state;
+  active.copyMessage = message;
+  refreshSave(active);
+}
+
+function refreshSave(launch) {
+  const pending = launch.mode === 'admin' && launch.nativePending;
+  const { copyState, copyMessage } = launch;
+  const ready = pending && copyState === 'saved';
+  copyStatus.dataset.state = ready ? 'pending' : copyState || 'pending';
+  const message = ready ? 'Editor changes pending' : copyMessage || '';
   if (copyStatus.textContent !== message) copyStatus.textContent = message;
+  saveCopyButton.disabled = launch.busy || !hasStorage || !(pending || copyState === 'attention');
 }
 
 const saveToastTitles = {
@@ -319,8 +331,9 @@ function setBusy(launch, busy) {
   runtime.inert = busy;
   runtime.setAttribute('aria-busy', String(busy));
   for (const control of liveControls) {
-    if (control !== navigationToggle) control.disabled = busy;
+    if (control !== navigationToggle && control !== saveCopyButton) control.disabled = busy;
   }
+  refreshSave(launch);
   if (!busy) {
     refreshUndo(launch);
     scheduleCheckpoint(launch);
@@ -368,6 +381,10 @@ function watchWorkspaceNavigation(launch) {
     if (active !== launch || launch.client !== client || launch.busy) return;
     if (launch.mode === 'admin') {
       launch.adminPath = undoEditorView(current).path;
+      if (!nativePostEditor(current) && launch.nativePending) {
+        launch.nativePending = false;
+        refreshSave(launch);
+      }
       saveView(launch);
       return;
     }
@@ -381,6 +398,8 @@ function watchWorkspaceNavigation(launch) {
 
 function showMode(launch, mode) {
   launch.mode = mode;
+  if (mode === 'customer') launch.nativePending = false;
+  refreshSave(launch);
   setWordPressReference(workspaceViewToggle, mode === 'admin' ? 'Preview site' : 'WordPress');
   byId('workspace-switcher').dataset.mode = mode;
   byId('preview-title').textContent = mode === 'customer' ? 'Customer preview' : 'WordPress editor';
@@ -435,7 +454,7 @@ function restoredView(launch) {
   }
 }
 
-async function pendingNativeEditor(launch, signal) {
+async function requestNativeEditor(launch, signal, command, budget) {
   const current = await timed(launch.client.getCurrentURL(), signal, 1500).catch(() => null);
   signal.throwIfAborted();
   const kind = nativePostEditor(current);
@@ -446,17 +465,45 @@ async function pendingNativeEditor(launch, signal) {
 
   const { port1, port2 } = new MessageChannel();
   try {
-    const status = new Promise(resolve => {
-      port1.onmessage = event => resolve(event.data === true ? kind : null);
-      editor.postMessage('bagged:editor:pending-changes', origin, [port2]);
+    let acknowledge;
+    const ready = new Promise(resolve => { acknowledge = resolve; });
+    const result = new Promise(resolve => {
+      port1.onmessage = event => {
+        acknowledge();
+        if (event.data !== 'accepted') resolve(event.data);
+      };
     });
-    return await timed(status, signal, 600);
+    editor.postMessage(command, origin, [port2]);
+    await timed(ready, signal, Math.min(1200, budget));
+    return { kind, result: await timed(result, signal, budget) };
   } catch {
     signal.throwIfAborted();
-    return null;
+    return { kind };
   } finally {
     port1.close();
   }
+}
+
+async function pendingNativeEditor(launch, signal) {
+  const response = await requestNativeEditor(launch, signal, 'bagged:editor:pending-changes', 600);
+  return response?.result === true ? response.kind : null;
+}
+
+async function applyNativeEdits(launch, signal) {
+  if (launch.mode !== 'admin') return null;
+  const response = await requestNativeEditor(launch, signal, 'bagged:editor:save', 22_000);
+  if (!response) return null;
+  const { outcome, id } = response.result ?? {};
+  if ((outcome === 'saved' || outcome === 'clean') && Number.isSafeInteger(id) && id > 0) {
+    launch.nativePending = false;
+    if (outcome === 'saved') launch.dirty = true;
+    refreshSave(launch);
+    return id;
+  }
+  if (!outcome && response.kind === 'block' && !launch.nativePending) return null;
+  throw new WorkspaceMessage(outcome === 'visibility'
+    ? 'Confirm the visibility or schedule in the editor first, then try again.'
+    : 'Your changes are still open in the editor. Try again after it finishes saving.');
 }
 
 async function keepPendingEditorOpen(launch, signal, nextStep) {
@@ -561,7 +608,7 @@ async function mount(launch, configuration, savedCopy) {
     setStage('Restoring your copy', 'Opening the pages and photos saved in this browser.', { pending: true });
     launch.restoring = true;
   }
-  const [sdk, starterRecipe, archive] = await Promise.all([
+  const [sdk, blueprint, archive] = await Promise.all([
     import(configuration.client),
     fetch(configuration.blueprint, { signal }).then(response => {
       if (!response.ok) throw new Error('Could not load starting content');
@@ -570,6 +617,7 @@ async function mount(launch, configuration, savedCopy) {
     savedCopy?.archive.arrayBuffer(),
   ]);
   if (active !== launch) return;
+  const starterRecipe = { ...blueprint, constants: { ...blueprint.constants, BAGGED_WORKSPACE_ORIGIN: location.origin } };
   const recipe = {
     ...(savedCopy ? restoredRecipe(starterRecipe, savedCopy, launch.release, archive) : starterRecipe),
     landingPage: initialPage,
@@ -873,22 +921,30 @@ for (const button of nativeButtons) {
   button.addEventListener('click', () => openNative(button.dataset.native));
 }
 function openCustomerPreview() {
-  update('Opening the customer site…', async (launch, signal) => {
+  const titles = { pending: 'Applying editor changes…', error: 'Couldn’t open your preview' };
+  update('Saving the latest edits so they appear in Preview.', async (launch, signal) => {
     setNavigation(false, workspace.dataset.navigation === 'open');
-    if (await keepPendingEditorOpen(launch, signal, 'open Preview to see your changes')) return;
+    notice.hidden = true;
+    clearEditorNavigationPrompt();
+    const editedPage = await applyNativeEdits(launch, signal);
+    if (saveToastTitle.textContent === titles.pending) hideSaveToast();
     if (!launch.stopObserving && launch.mode === 'admin') launch.dirty = true;
     const content = await askWordPress(launch.client, 'state');
     signal.throwIfAborted();
     if (active !== launch) return;
     launch.content = content;
     refreshControls(launch);
-    await goTo(launch, launch.previewPath, 'customer', signal);
+    const destination = editedPage && content.previewPages.find(page => page.id === editedPage);
+    await goTo(launch, destination?.path || launch.previewPath, 'customer', signal);
     if (active !== launch) return;
     markNativeScreen();
     byId('preview-title').focus({ preventScroll: true });
-    notice.hidden = true;
-    clearEditorNavigationPrompt();
-  }, 'This customer page could not open. Try again.', { keepOpen: true });
+  }, 'This customer page could not open. Try again.', {
+    keepOpen: true,
+    feedback(detail, kind = 'pending') {
+      if (kind === 'error' || active?.nativePending) showSaveToast(detail, kind, titles);
+    },
+  });
 }
 
 byId('view-site').addEventListener('click', openCustomerPreview);
@@ -1024,7 +1080,7 @@ for (const button of inspectDesign.querySelectorAll('button[data-inspect-design]
 window.addEventListener('message', event => {
   const launch = active;
   if (!launch || !playgroundOrigins.has(event.origin)) return;
-  const { type, token, target } = event.data ?? {};
+  const { type, token, target, pending: nativePending } = event.data ?? {};
   if (type === 'bagged:inspect:ready') {
     const pending = launch.pendingInspection;
     const pendingFrame = pending?.frame?.contentWindow;
@@ -1034,6 +1090,20 @@ window.addEventListener('message', event => {
   }
   const frame = byId('wordpress-copy')?.contentWindow;
   if (!frame || !event.source || (event.source !== frame && event.source.parent !== frame)) return;
+  if (type === 'bagged:editor:state' || type === 'bagged:editor:preview') {
+    if (event.source !== frame.frames[0] || !URL.canParse(launch.content?.siteOrigin) ||
+        event.origin !== new URL(launch.content.siteOrigin).origin) return;
+    if (type === 'bagged:editor:preview' && launch.mode === 'admin') openCustomerPreview();
+    if (type === 'bagged:editor:state' && typeof nativePending === 'boolean') {
+      if (launch.nativePending && !nativePending) {
+        launch.dirty = true;
+        scheduleCheckpoint(launch);
+      }
+      launch.nativePending = nativePending;
+      refreshSave(launch);
+    }
+    return;
+  }
   if (launch.mode !== 'customer' || launch.previewMode !== 'inspect' || launch.busy || token !== launch.inspectToken) return;
   if (type === 'bagged:inspect:exit') changePreviewMode('preview');
   if (type === 'bagged:inspect' && target && typeof target === 'object' && typeof target.kind === 'string') {
@@ -1235,8 +1305,11 @@ function saveCurrentCopy(confirmation) {
         confirmReplacement(launch, latest);
         return;
       }
+      clearEditorNavigationPrompt();
+      await applyNativeEdits(launch, signal);
       launch.dirty = false;
-      await captureCopy(launch, signal, approved, false, true);
+      launch.tooLarge = null;
+      await captureCopy(launch, signal, approved, approved === copyRevision(launch.savedCopy));
       if (active === launch) showSaveToast('Reopen your copy during this two-hour session.', 'success');
     } catch (error) {
       if (error instanceof ExpiredSavedCopy) return expireSession(launch);
@@ -1244,15 +1317,19 @@ function saveCurrentCopy(confirmation) {
         confirmReplacement(launch, error.revision);
         return;
       }
-      throw error instanceof WorkspaceArchiveLimit ? error : new WorkspaceMessage(failure);
+      if (active === launch && launch.copyState === 'pending') {
+        setCopyStatus('attention', error instanceof WorkspaceArchiveLimit ? 'Copy is too large to save' : 'Browser save interrupted');
+      }
+      throw error instanceof WorkspaceMessage ? error : new WorkspaceMessage(failure);
     }
   }, failure, { feedback: showSaveToast, budget: 90_000, keepOpen: true });
 }
 saveCopyButton.addEventListener('click', () => saveCurrentCopy());
 saveToastDismiss.addEventListener('click', () => {
   hideSaveToast();
-  (compactLayout.matches && workspace.dataset.navigation !== 'open' ? navigationToggle : saveCopyButton)
-    .focus({ preventScroll: true });
+  const control = active?.mode === 'admin' ? byId('dashboard') : byId('view-site');
+  (compactLayout.matches && workspace.dataset.navigation !== 'open' ? navigationToggle
+    : saveCopyButton.disabled ? control : saveCopyButton).focus({ preventScroll: true });
 });
 saveDialog.addEventListener('close', () => {
   const confirmation = replacement;

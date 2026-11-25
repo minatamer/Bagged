@@ -34,7 +34,7 @@ The workspace starts a private WordPress copy in Playground. **Edit the Bakery**
 
 Use **Restaurant starter kit** to create editable Home, Menu, About, Visit, Catering or Events drafts in WordPress. Open **Add a page** to insert a restaurant page or section pattern directly in the block editor. The tour demonstrates Elementor in both starters. Bakery starts with a Home heading edit. Scratch starts with adding a Heading widget and saving a draft.
 
-Bagged keeps one recovery copy of WordPress edits and attachments in first-party IndexedDB. It checkpoints successful native saves and autosaves. Playground sets the native block editor and Elementor autosave interval to 10 seconds. WordPress keeps autosaves for published content as drafts until you update or publish them. Settings screens that require submission still use their native Save or Publish button.
+Bagged keeps one recovery copy of WordPress edits and attachments in first-party IndexedDB. It checkpoints successful native saves and autosaves. Playground sets the native block editor and Elementor autosave interval to 10 seconds. In the block editor or Elementor, **Preview my site** applies pending edits in the private copy before opening the current page. The Elementor eye button opens that same view. New pages stay drafts until you publish them. **Save** applies pending editor changes and updates the browser copy when needed.
 
 Refreshing a compact saved copy loads the release's pinned WordPress and SQLite files before importing the checkpoint. The regular Playground restore remains available for older formats or when the bundle could not open. The package step caches and verifies the WordPress core archive on its first build.
 

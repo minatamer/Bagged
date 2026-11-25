@@ -307,3 +307,9 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | Ticket | Planned commit |
 | --- | --- |
 | [BAG-128](BAG-128-fast-workspace-refresh.md) | `BAG-128 Reopen the saved workspace faster on refresh`. Stage the refresh implementation and ticket evidence. |
+
+## Native editing and preview
+
+| Ticket | Planned commit |
+| --- | --- |
+| [BAG-129](BAG-129-sync-editor-save-and-preview.md) | `BAG-129 Sync WordPress edits with customer preview`. Stage the workspace, WordPress bridge, focused tests and ticket records together. |

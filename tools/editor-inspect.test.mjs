@@ -192,3 +192,87 @@ test('the block editor status mirrors WordPress dirty entities and supports the 
   onMessage(event);
   assert.deepEqual(replies, [true, false, true]);
 });
+
+function connectNative(kind, native) {
+  const origin = 'https://bagged.example';
+  const messages = [];
+  const listeners = {};
+  const top = { postMessage: (message, target) => messages.push([message, target]) };
+  const location = { pathname: '/wp-admin/post.php', search: kind === 'elementor' ? '?post=5&action=elementor' : '?post=5' };
+  const window = {
+    top, location, baggedWorkspaceOrigin: origin,
+    addEventListener(type, listener) { listeners[type] = listener; },
+    setInterval(listener) { listeners.state = listener; },
+    ...native,
+  };
+  runInNewContext(script, { window, document: { readyState: 'complete' }, URLSearchParams });
+  function save(sendOrigin = origin, source = top) {
+    return new Promise(resolve => listeners.message({
+      source, origin: sendOrigin, data: 'bagged:editor:save',
+      ports: [{ postMessage: result => { if (result !== 'accepted') resolve({ ...result }); } }],
+    }));
+  }
+  return { save, messages, sendState: listeners.state };
+}
+
+test('Elementor keeps the document status and routes its eye button to Bagged', async () => {
+  const post = { id: 5, editor: { isChanged: true }, config: { status: { value: 'publish' } },
+    container: { settings: { get: () => post.config.status.value } } };
+  const writes = [];
+  let action;
+  const fixture = connectNative('elementor', {
+    elementor: { documents: { getCurrent: () => post } },
+    $e: { async run(command, args) {
+      writes.push([command, args.status]);
+      post.editor.isChanged = false;
+    } },
+    elementorV2: { icons: { EyeIcon() {} },
+      editorAppBar: { utilitiesMenu: { registerAction(value) { action = value; } } } },
+  });
+  fixture.sendState();
+  assert.equal(fixture.messages[0][0].pending, true);
+  assert.equal(await Promise.race([fixture.save('https://other.example'), 'ignored']), 'ignored');
+  assert.equal(await Promise.race([fixture.save('https://bagged.example', {}), 'ignored']), 'ignored');
+  assert.deepEqual(writes, []);
+  assert.deepEqual(await fixture.save(), { outcome: 'saved', id: 5 });
+  fixture.sendState();
+  assert.equal(fixture.messages[1][0].pending, false);
+  assert.deepEqual(await fixture.save(), { outcome: 'clean', id: 5 });
+  post.config.status.value = 'draft';
+  post.editor.isChanged = true;
+  assert.deepEqual(await fixture.save(), { outcome: 'saved', id: 5 });
+  assert.deepEqual(writes, [['document/save/update', 'publish'], ['document/save/update', 'draft']]);
+  assert.equal(action.id, 'document-preview-button');
+  assert.equal(action.overwrite, true);
+  action.props.onClick();
+  assert.equal(fixture.messages.at(-1)[0].type, 'bagged:editor:preview');
+});
+
+test('the block editor saves a new page as a draft and defers visibility changes and failed saves', async () => {
+  const post = { id: 7, status: 'auto-draft' };
+  let edited = post.status;
+  let dirty = true;
+  let fail = false;
+  let writes = 0;
+  const editor = {
+    getCurrentPost: () => post, isSavingPost: () => false, isEditedPostDirty: () => dirty,
+    getEditedPostAttribute: () => edited, isEditedPostSaveable: () => true, didPostSaveRequestFail: () => fail,
+  };
+  const fixture = connectNative('block', { wp: { data: {
+    select: name => name === 'core/editor' ? editor : {},
+    dispatch: () => ({
+      editPost({ status }) { edited = status; },
+      async savePost() { writes++; if (!fail) { post.status = edited; dirty = false; } },
+    }),
+  } } });
+  assert.deepEqual(await fixture.save(), { outcome: 'saved', id: 7 });
+  assert.equal(post.status, 'draft');
+  dirty = true;
+  edited = 'publish';
+  assert.deepEqual(await fixture.save(), { outcome: 'visibility' });
+  assert.equal(writes, 1);
+  edited = 'draft';
+  fail = true;
+  assert.deepEqual(await fixture.save(), { outcome: 'retry' });
+  assert.equal(dirty, true);
+});
