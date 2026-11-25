@@ -3,7 +3,7 @@
 require_once '/wordpress/wp-load.php';
 wp_set_current_user(1);
 
-function bagged_workspace_change_id(): string {
+function bagged_workspace_version(bool $include_undo = false): array {
     global $wpdb;
 
     // Draft content and native autosave revisions are recoverable. Editor locks,
@@ -35,12 +35,87 @@ function bagged_workspace_change_id(): string {
     ];
 
     $hash = hash_init('sha256');
-    foreach ($queries as $query) {
+    $other = hash_init('sha256');
+    $replacements = $include_undo ? bagged_workspace_undo_urls() : [];
+    foreach ($queries as $index => $query) {
         $rows = $wpdb->get_results($query, ARRAY_N);
         if ($wpdb->last_error || !is_array($rows)) throw new RuntimeException('Could not read the current WordPress version.');
-        hash_update($hash, wp_json_encode($rows, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
+        $encoded = wp_json_encode($rows, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+        hash_update($hash, $encoded);
+        if ($include_undo) {
+            // Restoring a copy changes Playground's scoped URLs without changing the edit.
+            foreach ($rows as &$row) {
+                foreach ($row as &$value) {
+                    if (is_string($value)) $value = strtr($value, $replacements);
+                }
+                unset($value);
+            }
+            unset($row);
+            if ($index === 0) $posts = $rows;
+            elseif ($index === 1) $meta = $rows;
+            else hash_update($other, wp_json_encode($rows, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
+        }
     }
-    return hash_final($hash);
+    $version = ['changeId' => hash_final($hash)];
+    if ($include_undo) $version['undoState'] = bagged_workspace_undo_state($posts, $meta, hash_final($other));
+    return $version;
+}
+
+function bagged_workspace_change_id(): string {
+    return bagged_workspace_version()['changeId'];
+}
+
+function bagged_workspace_undo_urls(): array {
+    $home = home_url('/');
+    $paths = [$home => "\0bagged-home/"];
+    if (preg_match('~^/scope:[^/]+/~', wp_parse_url($home, PHP_URL_PATH) ?? '', $scope)) {
+        $paths[$scope[0]] = "\0bagged-scope/";
+    }
+    $replacements = $paths;
+    foreach ($paths as $path => $canonical) {
+        foreach (['"', "'", '?', '#'] as $ending) {
+            $replacements[rtrim($path, '/') . $ending] = rtrim($canonical, '/') . $ending;
+        }
+    }
+    foreach ($replacements as $path => $canonical) {
+        $replacements[str_replace('/', '\\/', $path)] = str_replace('/', '\\/', $canonical);
+    }
+    return $replacements;
+}
+
+function bagged_workspace_undo_state(array $posts, array $meta, string $other): array {
+    $digest = static fn (array $rows): string => hash('sha256', wp_json_encode($rows, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
+    $by_id = array_column($posts, null, 0);
+    $meta_by_post = [];
+    foreach ($meta as $entry) $meta_by_post[$entry[0]][] = $entry;
+    $documents = $drafts = [];
+    foreach ($meta_by_post as $id => $entries) {
+        $values = array_column($entries, 2, 1);
+        if (empty($values['_elementor_data'])) continue;
+        $post = $by_id[$id];
+        [, , , $title, $body, $excerpt, $status, , $parent, , $type] = $post;
+        $content = $digest([
+            $title, $body, $excerpt, $values['_elementor_data'],
+            $values['_elementor_page_settings'] ?? '', ($values['_wp_page_template'] ?? '') ?: 'default',
+        ]);
+        if (in_array($status, ['publish', 'private'], true)) {
+            $documents[$id] = $content;
+        } elseif ($type === 'revision' && in_array($by_id[$parent][6] ?? '', ['publish', 'private'], true)) {
+            // The fingerprint query includes only native autosave revisions.
+            $drafts[$id] = ['parent' => (string) $parent, 'content' => $content, 'revision' => $digest([$post, $entries])];
+        }
+    }
+    return [
+        'base' => $digest([
+            array_values(array_filter($posts, static fn (array $row): bool => !isset($drafts[$row[0]]))),
+            array_values(array_filter($meta, static fn (array $row): bool => !isset($drafts[$row[0]]) &&
+                // Elementor writes the default template when the first autosave omits a template.
+                !(isset($documents[$row[0]]) && $row[1] === '_wp_page_template' && $row[2] === 'default'))),
+            $other,
+        ]),
+        'documents' => (object) $documents,
+        'drafts' => (object) $drafts,
+    ];
 }
 
 function bagged_workspace_archive(): void {
@@ -270,7 +345,7 @@ try {
         return;
     }
     if (($input['action'] ?? null) === 'change-id') {
-        echo wp_json_encode(['data' => ['changeId' => bagged_workspace_change_id()]]);
+        echo wp_json_encode(['data' => bagged_workspace_version(($input['target']['includeUndo'] ?? false) === true)]);
         return;
     }
     if (($input['action'] ?? null) === 'checkpoint') {

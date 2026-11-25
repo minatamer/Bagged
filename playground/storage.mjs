@@ -101,12 +101,27 @@ function boundedHistory(entries, archive) {
     if (!entry || !hasArchive(entry) || !validChangeId(entry.changeId)) continue;
     bytes += entry.archive.size;
     if (bytes > MAX_COPY_STORAGE || history.length === MAX_UNDO_VERSIONS) break;
-    history.push({ release: entry.release, changeId: entry.changeId, archive: entry.archive, format: entry.format });
+    history.push({
+      release: entry.release, changeId: entry.changeId, archive: entry.archive, format: entry.format,
+      undoState: entry.undoState, explicit: entry.explicit,
+    });
   }
   return history;
 }
 
 const historyOf = record => boundedHistory(Array.isArray(record.history) ? record.history : [], record.archive);
+
+function promotedAutosave(previous, earlier, current) {
+  const pending = previous.undoState;
+  const baseline = earlier?.undoState;
+  if (previous.explicit || !pending?.drafts || !baseline?.drafts || !current?.drafts ||
+      !pending.base || pending.base !== baseline.base) return false;
+  const changed = Object.entries(pending.drafts).filter(([id, draft]) => draft.revision !== baseline.drafts[id]?.revision);
+  if (changed.length !== 1 || Object.keys(baseline.drafts).some(id => !Object.hasOwn(pending.drafts, id))) return false;
+  const [id, draft] = changed[0];
+  return !Object.hasOwn(current.drafts, id) && validChangeId(draft.content) &&
+    current.documents?.[draft.parent] === draft.content && pending.documents?.[draft.parent] !== draft.content;
+}
 
 export async function loadCopy() {
   let record = null;
@@ -168,7 +183,8 @@ async function writeCopy(signal, expectedRevision, makeRecord) {
   return record;
 }
 
-export async function saveCopy(release, bytes, signal, starter, expectedRevision, createdAt, changeId, format, retainPrevious = true) {
+export async function saveCopy(release, bytes, signal, starter, expectedRevision, createdAt, changeId, format,
+  retainPrevious = true, { undoState, explicit = false } = {}) {
   if (!validRelease(release) || !validStarter(starter) || !bytes.byteLength) {
     throw new Error('The workspace checkpoint metadata is invalid.');
   }
@@ -180,11 +196,13 @@ export async function saveCopy(release, bytes, signal, starter, expectedRevision
     let history = [];
     if (previous && hasArchive(previous) && previous.createdAt === createdAt && (previous.starter || 'bakery') === starter) {
       history = historyOf(previous);
-      if (retainPrevious && validChangeId(previous.changeId) && changeId !== previous.changeId) history.unshift(previous);
+      if (retainPrevious && validChangeId(previous.changeId) && changeId !== previous.changeId &&
+          !(previous.release === release && promotedAutosave(previous, history[0], undoState))) history.unshift(previous);
+      if (changeId === previous.changeId) explicit ||= previous.explicit;
     }
     return {
       release, archive, starter, revision: crypto.randomUUID(), createdAt, expiresAt, changeId, format,
-      history: boundedHistory(history, archive),
+      history: boundedHistory(history, archive), undoState, explicit,
     };
   });
 }

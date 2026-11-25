@@ -44,6 +44,46 @@ async function verifyBakerySizedHistory(release, signal) {
   list.append(item);
 }
 
+async function verifyElementorPromotion(release, signal) {
+  const hash = letter => letter.repeat(64);
+  const nativeDraft = { parent: '7', content: hash('b'), revision: hash('d') };
+  const unrelated = { parent: '9', content: hash('c'), revision: hash('e') };
+  const baseline = { base: hash('1'), documents: { 7: hash('a') }, drafts: { 36: unrelated } };
+  const draft = { ...baseline, drafts: { ...baseline.drafts, 34: nativeDraft } };
+  const published = { base: hash('2'), documents: { 7: hash('b') }, drafts: baseline.drafts };
+  const cases = [
+    ['Promoted autosave', draft, published, false, 1],
+    ['Explicit Bagged save', draft, published, true, 2],
+    ['Autosave with another change', { ...draft, base: hash('3') }, published, false, 2],
+    ['Autosave with a second new draft', { ...draft, drafts: { ...draft.drafts, 38: unrelated } }, published, false, 2],
+    ['Publish with different document content', draft, { ...published, documents: { 7: hash('f') } }, false, 2],
+    ['Legacy archive', undefined, published, false, 2],
+  ];
+  for (const [name, middle, last, explicit, expected] of cases) {
+    const createdAt = Date.now();
+    const write = (marker, previous, undoState, manual = false) => saveCopy(release, Uint8Array.of(marker),
+      signal, 'bakery', copyRevision(previous), createdAt, hash(String(marker)), CONTENT_ARCHIVE_FORMAT, true,
+      { undoState, explicit: manual });
+    const original = await write(1, null, baseline);
+    let pending = await write(2, original, middle);
+    if (explicit) pending = await write(2, pending, middle, true);
+    const reopened = await loadCopy();
+    check(reopened.changeId === pending.changeId, `${name}: lost recoverable autosave before Publish.`);
+    const committed = await write(3, reopened, last);
+    const undone = await restorePreviousCopy(copyRevision(committed), signal);
+    const restored = await loadCopy();
+    check(restored.changeId === hash(String(expected)), `${name}: restored the wrong checkpoint.`);
+    check(new Uint8Array(await restored.archive.arrayBuffer())[0] === expected, `${name}: restored the wrong archive.`);
+    check(restored.undoState?.drafts?.['36']?.revision === unrelated.revision || !middle,
+      `${name}: lost an independent draft.`);
+    check(restored.createdAt === createdAt, `${name}: Undo changed the session start.`);
+    await clearCopy(copyRevision(undone));
+  }
+  const item = document.createElement('li');
+  item.textContent = 'Elementor Publish groups its matching autosave and preserves independent and explicit checkpoints';
+  list.append(item);
+}
+
 async function verify(starter) {
   const root = `/checkpoints/${starter}/`;
   const { release, history } = await get(`${root}index.json`, 'json');
@@ -82,7 +122,10 @@ async function verify(starter) {
     list.append(item);
   }
   await clearCopy(copyRevision(previous));
-  if (starter === 'bakery') await verifyBakerySizedHistory(release, signal);
+  if (starter === 'bakery') {
+    await verifyBakerySizedHistory(release, signal);
+    await verifyElementorPromotion(release, signal);
+  }
   status.textContent = `${starter}: ${history.length - 1} checkpoint and Undo cases passed.`;
 }
 

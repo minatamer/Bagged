@@ -38,6 +38,8 @@ Bagged keeps one recovery copy of WordPress edits and attachments in first-party
 
 Opening `/demo/` or choosing the saved copy’s starter reopens it within two hours of the original start. Each archive is limited to 50 MiB. The latest version and up to four Undo versions share 100 MiB of browser storage. **Save** captures the current WordPress state on demand. **Undo** opens the previous checkpoint and preserves the original deadline. A checkpoint can contain recoverable drafts alongside published pages, and edits saved together can share a checkpoint. Use the native editor’s own Undo for work that has yet to reach WordPress. **Replay Tour** reopens the walkthrough, and **Reset** clears the live session and saved versions. Selecting a different starter keeps the earlier saved copy available until you confirm replacement.
 
+When an Elementor publish consumes the exact draft saved in the immediately preceding browser checkpoint, Bagged groups the two as one edit if that checkpoint contained only the draft change. An explicit **Save** in Bagged keeps that checkpoint as its own Undo step.
+
 ### Editing assistant
 
 Open **Ask Bagged** after the Bakery or Scratch workspace is ready. Use one message for a set of changes. Review the exact fields and values, then choose **Apply** or **Open in WordPress**. The assistant works on saved WordPress fields. Save any edits still open in a native form before applying a review. Applying uses the existing browser checkpoint and Undo when available.

@@ -987,13 +987,17 @@ function scheduleCheckpoint(launch) {
 
 const validChangeId = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 
-async function wordpressChangeId(client, signal) {
-  const { changeId } = await timed(askWordPress(client, 'change-id'), signal, 12_000);
-  if (!validChangeId(changeId)) throw new Error('WordPress returned an invalid saved version.');
-  return changeId;
+async function wordpressVersion(client, signal, includeUndo = false) {
+  const version = await timed(askWordPress(client, 'change-id', includeUndo ? { includeUndo } : undefined), signal, 12_000);
+  if (!validChangeId(version.changeId)) throw new Error('WordPress returned an invalid saved version.');
+  return version;
 }
 
-function captureCopy(launch, signal, revision, onlyIfChanged = false) {
+async function wordpressChangeId(client, signal) {
+  return (await wordpressVersion(client, signal)).changeId;
+}
+
+function captureCopy(launch, signal, revision, onlyIfChanged = false, explicit = false) {
   const abort = new AbortController();
   const saveSignal = AbortSignal.any([signal, abort.signal]);
   launch.snapshotAbort = abort;
@@ -1017,7 +1021,7 @@ function captureCopy(launch, signal, revision, onlyIfChanged = false) {
         if (error instanceof WorkspaceArchiveLimit) launch.tooLarge = changeId;
         throw error;
       }
-      const after = await wordpressChangeId(launch.client, saveSignal);
+      const { changeId: after, undoState } = await wordpressVersion(launch.client, saveSignal, true);
       if (changeId !== after) {
         changeId = after;
         continue;
@@ -1025,7 +1029,7 @@ function captureCopy(launch, signal, revision, onlyIfChanged = false) {
       saveSignal.throwIfAborted();
       try {
         const record = await saveCopy(launch.release, bytes, saveSignal, launch.starter, revision, launch.createdAt,
-          changeId, CONTENT_ARCHIVE_FORMAT, changeId !== launch.savedChangeId);
+          changeId, CONTENT_ARCHIVE_FORMAT, changeId !== launch.savedChangeId, { undoState, explicit });
         if (active !== launch) return;
         saved = launch.savedCopy = record;
         launch.savedChangeId = changeId;
@@ -1093,7 +1097,7 @@ function saveCurrentCopy(confirmation) {
         return;
       }
       launch.dirty = false;
-      await captureCopy(launch, signal, approved);
+      await captureCopy(launch, signal, approved, false, true);
       if (active === launch) showSaveToast('Reopen your copy during this two-hour session.', 'success');
     } catch (error) {
       if (error instanceof ExpiredSavedCopy) return expireSession(launch);
