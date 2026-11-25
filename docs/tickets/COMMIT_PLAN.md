@@ -161,6 +161,7 @@ The clean-scroll commit precedes the responsive, route, and loading commits. The
 | [BAG-108](BAG-108-honor-native-about-button-outline.md) | `BAG-108 Honor the WordPress About button Outline style`. Stage the About button CSS and the three ticket records. |
 | [BAG-109](BAG-109-elementor-undo-retained-autosave.md) | `BAG-109 Record the restored Elementor draft mismatch`. Stage the reproduction, index, and this plan. `BAG-109 Verify Elementor autosave promotion`. Stage the native WordPress trace in the ticket. `BAG-109 Group a promoted Elementor autosave with Publish`. Stage `tools/workspace.php`, `playground/guide.mjs`, `playground/storage.mjs`, `tools/editor-browser-storage.mjs`, `docs/LOCAL_WORKFLOW.md`, the ticket, the index, and this plan. |
 | [BAG-110](BAG-110-elementor-preview-with-unpublished-changes.md) | `BAG-110 Record the unpublished Elementor Preview block`. Stage the reproduction, index, and this plan. `BAG-110 Guide Preview from unpublished Elementor changes`. Stage `playground/guide.mjs`, `playground/workspace.mjs`, `wp-content/themes/food-site/inspect-admin.php`, `wp-content/themes/food-site/assets/inspect-admin.js`, `tools/editor-inspect.test.mjs`, the ticket verification, index, and this plan. |
+| [BAG-111](BAG-111-sync-preview-page-picker.md) | `BAG-111 Record the stale Preview page picker`. Stage the reproduction, index, and this plan. `BAG-111 Sync the Preview picker with WordPress navigation`. Stage `playground/guide.mjs`, the ticket's live evidence, the index, and this plan. |
 
 ## Starter handoff from the landing
 
