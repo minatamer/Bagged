@@ -645,13 +645,13 @@ No analytics is required for V1. If later added, do not collect sandbox content 
 
 ## 25. Security and privacy boundaries
 
-Cloud Run serves the public bakery and guide from reviewed assets. The server's only application endpoint is the guide's stateless Start check. The release contains no shared WordPress administration, hosted database, visitor uploads, SMTP or AI keys. Every downloadable seed and resource must be safe to publish in full.
+Cloud Run serves the landing, public Bakery and guide from reviewed assets. Hosted Start validates Turnstile. Assistant planning and public-site capture use the grant from Start and have bounded request and concurrency limits. WordPress administration, visitor uploads and editing checkpoints stay in browser-owned Playground and IndexedDB. Provider secrets are injected server-side when enabled. Every downloadable seed and resource must be safe to publish in full. See the [current security review](validation/BAG-137-security.md).
 
 ### Hosted Start check
 
-- Lazy-load managed Turnstile when a desktop visitor selects **Start**. Submit the resulting proof to same-origin `POST /editor/start`. Validate the browser origin against the configured guide origin, restrict the method and content type, and enforce a small request bound before reading the token. Call Cloudflare Siteverify with a short deadline and a bounded response. Require success, the configured hostname and the editor-start action. Refuse missing, expired, invalid or mismatched proofs. Return only the fixed launch configuration for this release and mark the response `no-store`. [S72](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
+- Lazy-load managed Turnstile when a visitor starts the demo. Submit the proof to same-origin `POST /demo/start`. Validate the browser origin against the configured guide origin, restrict the method and content type, and enforce a small request bound before reading the token. Call Cloudflare Siteverify with a short deadline and a bounded response. Require success, the configured hostname and `editor_start` action. Refuse missing, expired, invalid or mismatched proofs. Return the release launch configuration and bounded workspace grant, and mark the response `no-store`. [S72](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
 - Turnstile expects fresh, single-use proofs. Let the visitor retry explicitly with a fresh challenge, use at most one verification per UI start, and ignore late results after cancel/reset. Show an accessible, branded problem state if the challenge fails. The one authorized start opens the current copy. In-guide reset repeats Start for a new hosted copy. Show the top-level Playground fallback after verification when embedding fails, using the same seed and temporary-storage settings.
-- This check gates the hosted guide's launch. Seed files are intentionally public. Avoid a session store, signed grants, an IP-tracking table or a separate gateway. Keep the bakery and guide readable during a verification outage. The application handles no visitor account, server-side session or persisted edit. Turnstile and Cloud Run capacity settings do not cap the billing account.
+- This check gates the hosted guide's launch. Seed files are public. The server keeps short-lived grants and request budgets in process memory. Keep the Bakery and guide readable during a verification outage. There are no hosted guest accounts or editing records. Verify actual provider limits before attaching a paid key. Turnstile and Cloud Run capacity settings do not cap the billing account.
 - Bind a specific Secret Manager version at runtime and grant the service account access to that secret only. The site key may be public. Exclude tokens, secrets, raw provider responses and visitor content from logs and browser errors. Use official test keys or a deterministic verifier for local checks. The hosted release requires live configuration and fails closed for Start if it is unavailable. Give guide scripts and frames a scoped content policy and apply secure defaults such as `nosniff` and a referrer policy to both surfaces. [S22](https://developers.cloudflare.com/turnstile/reference/content-security-policy/) [S75](https://docs.cloud.google.com/run/docs/configuring/services/secrets) [S76](https://developers.cloudflare.com/turnstile/troubleshooting/testing/)
 
 The actual plugin still follows WordPress security practices: validate the content shape/ranges, sanitize stored inputs, escape each output context and use capabilities/nonces for custom administrative writes where needed. A nonce is not a replacement for a capability check. Reuse WordPress save behavior instead of creating a redundant public write API for native Special fields. [S23](https://developer.wordpress.org/plugins/security/) [S24](https://learn.wordpress.org/tutorial/introduction-to-securely-developing-plugins/)
@@ -2591,6 +2591,28 @@ This checklist records local work. Human approvals and unresolved external check
           },
           "prior_approval": null,
           "prior_decision": null
+        },
+        {
+          "reopened_at": "2026-11-26T09:54:40+00:00",
+          "reason": "Owner requested a fresh full quality audit before manual QA, after BAG-081 through BAG-135 changed the guest runtime, storage, and native editor.",
+          "prior_status": "complete_local",
+          "prior_prompt": {
+            "text": "Execute Bagged’s local code quality, efficiency, and structure review for the settled restaurant-site builder. Bagged has a product landing, a static WordPress Bakery sample, and private WordPress Playground starters with native Elementor, preview and inspection, optional browser save and undo, an editing assistant, owner export and reviewed public-site migration. It is intended for one Google Cloud Run service with Cloudflare Registrar, DNS and Turnstile. Establish a clean baseline by committing verified BAG-075 through BAG-078 with their exact ticket hunks. Inventory runtime modules and visual patterns, trace normal and failure paths, identify repeated logic, repeated classes and designs, and write a dependency-ordered quality ticket with concrete file allocations before implementing. Prioritize direct consolidation of the same behavior and removal of dead rules or branches. Preserve the intended motion, responsive hierarchy, WordPress-native editing, save/undo and session semantics, request bounds, the static release boundary, and private operator logs. Keep technical errors out of the application UI and browser-console logging. Identify any change deliberately deferred to avoid a larger rewrite. Run focused checks, review the settled patch without edits, confirm and correct findings, then run local acceptance and commit by ticket. Respect the earlier instruction to stop opening the browser or file picker. Use existing browser evidence and local route, fixture and source checks. Use no paid calls, cloud deploy, push or external scanner uploads. Move on to a separate audit-only 10b security prompt after the quality ticket validates.",
+            "sha256": "556a50c34fb41e872ff902da04faa2ef4184fd795429d59568937b8b0d71e44c",
+            "context_sources": [
+              "README.md",
+              "docs/WORDPRESS_DEMO.md",
+              "docs/REDESIGN.md",
+              "docs/tickets/COMMIT_PLAN.md",
+              "docs/tickets/BAG-007-post-deployment-and-pre-sharing.md",
+              "human:current AFK audit request"
+            ],
+            "status": "afk",
+            "approval": null,
+            "afk_session": "AFK-SESSION-001"
+          },
+          "prior_approval": null,
+          "prior_decision": null
         }
       ]
     },
@@ -2600,25 +2622,23 @@ This checklist records local work. Human approvals and unresolved external check
       "gate": "security",
       "status": "provisional",
       "prompt": {
-        "text": "Perform an audit-only, proportionate STRIDE security review of Bagged after BAG-079. Identify only substantial risks for the current private Playground editor, public static Bakery and Node server intended to run on Google Cloud Run with Cloudflare DNS and Turnstile. Inspect Start/Turnstile origin, host and action binding, admission and shared and per-session bounds for AI and outbound migration, OpenAI/Codex provider separation, private WordPress mutations and nonces, assistant proposal trust, outbound URL/DNS/redirect/asset constraints, secret sources, response headers, and release/archive allowlists. Check public maintainer advisories for deployed package and WordPress pins without transmitting the lockfile or repository metadata. Distinguish threat, likelihood, severity, boundary, concrete source evidence, proportionate fix and validation, and owner-only hosted/paid evidence. Write a detailed Markdown report and severity-ranked PM HTML and a ticket with a file-level plan. Complete review before code changes. Under AFK select only confirmed, reversible local fixes and record them provisionally in the main ledger. Run local fixtures only. Continue to 11-security-fixes for the exact selected findings, then commit the audit and any validated fixes using their ticket prefixes. Do not push, deploy, provision services, run paid calls or export scan metadata.",
-        "sha256": "93c6415da586eaa49e1430237538a86dd2c6ea4962083b17626d75a0857882ea",
+        "text": "Perform an audit-only STRIDE review of the current Bagged release before owner manual QA. Cover the public static sample and packaged artifacts, Turnstile and request budgets, private WordPress Playground with Bakery and Scratch, browser checkpoints and message boundaries, assistant provider exposure and confirmed edits, launch review, public-site capture, host/Cloud Run deployment configuration, dependencies, and operator versus guest diagnostics. Verify public vendor advisories for shipped pins and record the scope of unverified items. Verify source, policy tests, and packaged release contracts. Document only substantial findings with impact, evidence, and proportional fix plans in BAG-137, plus an easy-to-read HTML report. Preserve all guest functionality and the completed quality work. Record a provisional AFK decision based on the reviewed evidence before implementing any selected fix. Keep hosted checks and local-only limitations explicit, and leave protected actions for their separate authorization.",
+        "sha256": "98cf7ad878c4e6a32a7a5b78541a640a1f962099efa2f96f34a35320ac0e59b3",
         "context_sources": [
-          "docs/validation/BAG-007-security.md",
-          "docs/tickets/BAG-079-code-quality-review.md",
-          "tools/wordpress-versions.json",
-          "package-lock.json",
-          "tools/serve.mjs",
-          "human:current AFK audit request"
+          "docs/WORDPRESS_DEMO.md",
+          "docs/LOCAL_WORKFLOW.md",
+          "docs/validation/BAG-080-security.md",
+          "docs/tickets/BAG-136-final-code-quality-audit.md",
+          "human:Bagged build chat/2026-11-26 pre-manual-test audit"
         ],
         "status": "afk",
         "approval": null,
         "afk_session": "AFK-SESSION-001"
       },
       "evidence": [
-        "docs/tickets/BAG-080-security-review-refresh.md",
-        "docs/validation/BAG-080-security.md",
-        "docs/validation/BAG-080-security.html",
-        "docs/LOCAL_WORKFLOW.md"
+        "docs/tickets/BAG-137-final-security-audit.md",
+        "docs/validation/BAG-137-security.md",
+        "docs/validation/BAG-137-security.html"
       ],
       "blockers": [],
       "approval": null,

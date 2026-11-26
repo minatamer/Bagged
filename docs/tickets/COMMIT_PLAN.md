@@ -320,3 +320,4 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | [BAG-134](BAG-134-reduce-undo-latency.md) | `BAG-134 Speed up Undo in the current workspace`. Stage the workspace, SQLite bridge, Undo test hunks, workflow note and ticket evidence. |
 | [BAG-135](BAG-135-remove-media-library-promotions.md) | `BAG-135 Remove Elementor promotions from demo media`. Stage the native media hooks, media test hunks and ticket evidence. |
 | [BAG-136](BAG-136-final-code-quality-audit.md) | `BAG-136 Consolidate workspace recovery and bounded preview`. Stage the runtime, scan, test, and quality audit hunks by file. |
+| [BAG-137](BAG-137-final-security-audit.md) | `BAG-137 Document pre-QA security review`. Stage the audit ticket, reports, index, plan and review decision hunks. |

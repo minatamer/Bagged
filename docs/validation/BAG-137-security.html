@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bagged security review</title>
+<style>
+  :root { color: #1b2547; background: #f4efdf; font: 1rem/1.55 system-ui, sans-serif; }
+  body { max-width: 45rem; margin: 0 auto; padding: clamp(1rem, 5vw, 4rem); }
+  h1, h2 { line-height: 1.15; margin: 0 0 .65rem; }
+  h1 { font-size: clamp(2rem, 7vw, 3.25rem); }
+  header { border-top: .35rem solid #283caa; padding-top: 1.25rem; }
+  article { background: #fffcf4; border: 1px solid #d5cbb4; border-radius: .65rem; padding: 1.2rem; margin: 1rem 0; }
+  article p:last-child { margin-bottom: 0; }
+  .label { color: #283caa; font-size: .8rem; font-weight: 750; letter-spacing: .05em; }
+  a { color: #283caa; text-underline-offset: .2em; }
+</style>
+<main>
+  <header>
+    <h1>Bagged security review</h1>
+    <p>26 November 2026. The local review found two medium-priority changes for the manual QA build and retained one hosted release requirement.</p>
+  </header>
+  <article>
+    <p class="label">MEDIUM · BAG-SEC-05</p>
+    <h2>Release interrupted downloads</h2>
+    <p>Closing the demo during a large download can leave work open on the server. The fix closes the file stream when the connection ends and keeps normal downloads and video seeking usable.</p>
+  </article>
+  <article>
+    <p class="label">MEDIUM · BAG-SEC-06</p>
+    <h2>Use the current Node 24 security patch</h2>
+    <p>The local server predates the November Node fixes. Set a patched minimum and verify that the manual QA server and release image use it.</p>
+  </article>
+  <article>
+    <p class="label">HOSTED RELEASE GATE · BAG-SEC-04</p>
+    <h2>Verify hosted limits before enabling paid chat</h2>
+    <p>Verify Cloud Run instance configuration, the live Turnstile widget and the provider account controls on the hosted release. Public chat can stay unavailable until those checks are done.</p>
+  </article>
+  <p><a href="BAG-137-security.md">Read the technical audit</a> · <a href="../tickets/BAG-138-release-stream-and-node-baseline.md">Fix and verification record</a></p>
+</main>
+</html>
