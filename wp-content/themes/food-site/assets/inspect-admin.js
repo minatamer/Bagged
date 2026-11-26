@@ -15,6 +15,8 @@
   const focusable = '[contenteditable="true"], input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled), a[href], [tabindex]';
   const validId = (value) => /^[1-9][0-9]{0,9}$/.test(value);
   const settings = window.createBaggedSettingsAutosave?.(screen);
+  let saving;
+  let elementorSaveRevision = 0;
 
   function blockEditorChanged() {
     const data = window.wp?.data;
@@ -73,21 +75,77 @@
       ? { outcome: 'saved', id } : { outcome: 'retry' };
   }
 
+  function flushNativeEditor() {
+    saving ??= Promise.resolve().then(saveNativeEditor)
+      .catch(() => ({ outcome: 'retry' })).then(result => {
+        if (isElementor && result.outcome === 'saved') elementorSaveRevision++;
+        return result;
+      }).finally(() => { saving = undefined; });
+    return saving;
+  }
+
   function connectWorkspaceEditor(origin) {
     let previous;
     let revision = 0;
+    let editorId;
+    let quietUntil;
+    let autoResult;
+    let editCount = 0;
+    const pause = 2200;
+
+    function editorInput() {
+      quietUntil = Date.now() + pause;
+      autoResult = undefined;
+      editCount++;
+    }
+    if (isElementor) {
+      document.addEventListener('input', editorInput, true);
+      document.addEventListener('change', editorInput, true);
+    }
+
+    function autosaveElementor(state) {
+      if (editorId !== state.id || !state.dirty) {
+        editorId = state.id;
+        quietUntil = undefined;
+        autoResult = undefined;
+      }
+      if (!state.dirty || state.busy || saving) return;
+      quietUntil ??= Date.now() + pause;
+      if (Date.now() < quietUntil || autoResult) return;
+      const edited = editCount;
+      void flushNativeEditor().then(({ outcome }) => {
+        if (editorId !== state.id || editCount !== edited || outcome === 'saved' || outcome === 'clean') return;
+        const latest = nativeEditorState();
+        if (latest?.id === state.id && latest.dirty) {
+          autoResult = outcome;
+          // Elementor leaves the modified flag set if a widget changes during save.
+          // A new input gets its own quiet period and can be saved normally.
+          if (latest.builder.editor.isChangedDuringSave && outcome === 'retry') {
+            autoResult = undefined;
+            quietUntil = Date.now() + pause;
+          }
+        }
+      });
+    }
+
     const sendState = () => {
       settings?.autosave();
       const state = nativeEditorState();
       if (!state) return;
-      const signature = `${state.id}:${state.dirty}:${state.busy}:${state.error}:${state.blocked}:${state.revision}`;
+      if (isElementor) autosaveElementor(state);
+      const editorSaving = state.busy || Boolean(isElementor && saving);
+      const signature = `${state.id}:${state.dirty}:${editorSaving}:${state.error}:${state.blocked}:${state.revision}:${elementorSaveRevision}:${autoResult}`;
       if (signature === previous) return;
       previous = signature;
-      const message = { type: 'bagged:editor:state', pending: Boolean(state.dirty || state.busy) };
+      const message = { type: 'bagged:editor:state', pending: Boolean(state.dirty || editorSaving) };
       if (settings) {
         message.settings = state.busy ? 'saving' : state.error || state.blocked || 'dirty';
         message.saved = state.revision > revision;
         revision = state.revision;
+      } else if (isElementor) {
+        message.elementor = editorSaving ? 'saving' : autoResult;
+        message.saved = elementorSaveRevision > revision;
+        revision = elementorSaveRevision;
       }
       window.top.postMessage(message, origin);
     };
@@ -111,7 +169,6 @@
 
   if ((isPostEditor || settings) && window.top && window.top !== window) {
     const origin = window.baggedWorkspaceOrigin;
-    let saving;
     window.addEventListener('message', (event) => {
       const reply = event.ports[0];
       if (event.source !== window.top || !reply) return;
@@ -122,9 +179,7 @@
         if (typeof changed === 'boolean') reply.postMessage(changed);
       } else if (event.data === 'bagged:editor:save' && origin && event.origin === origin) {
         reply.postMessage('accepted');
-        saving ??= Promise.resolve().then(saveNativeEditor)
-          .catch(() => ({ outcome: 'retry' })).finally(() => { saving = undefined; });
-        void saving.then(result => reply.postMessage(result));
+        void flushNativeEditor().then(result => reply.postMessage(result));
       }
     });
     if (origin) connectWorkspaceEditor(origin);

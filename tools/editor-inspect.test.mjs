@@ -14,7 +14,7 @@ test('a WordPress shortcut waits for the active native editor to save before nav
     ['function openNative(', "byId('dashboard').addEventListener"],
   ].map(([start, end]) => guide.slice(guide.indexOf(start), guide.indexOf(end))).join('\n');
   for (const [kind, instruction] of [
-    ['elementor', 'Use Publish in Elementor'],
+    ['elementor', 'Wait for autosave or use Bagged Save'],
     ['block', 'Use Save or Save draft in WordPress'],
   ]) {
     const calls = [];
@@ -206,6 +206,7 @@ function connectNative(kind, native) {
   const origin = 'https://bagged.example';
   const messages = [];
   const listeners = {};
+  let time = 0;
   const top = { postMessage: (message, target) => messages.push([message, target]) };
   const location = { pathname: '/wp-admin/post.php', search: kind === 'elementor' ? '?post=5&action=elementor' : '?post=5' };
   const window = {
@@ -214,14 +215,20 @@ function connectNative(kind, native) {
     setInterval(listener) { listeners.state = listener; },
     ...native,
   };
-  runInNewContext(script, { window, document: { readyState: 'complete' }, URLSearchParams });
+  const document = { readyState: 'complete', addEventListener(type, listener) { listeners[type] = listener; } };
+  runInNewContext(script, { window, document, URLSearchParams, Date: { now: () => time } });
   function save(sendOrigin = origin, source = top) {
     return new Promise(resolve => listeners.message({
       source, origin: sendOrigin, data: 'bagged:editor:save',
       ports: [{ postMessage: result => { if (result !== 'accepted') resolve({ ...result }); } }],
     }));
   }
-  return { save, messages, sendState: listeners.state };
+  return { save, messages, sendState: listeners.state,
+    input() { listeners.input(); }, async tick(ms) {
+      time += ms;
+      listeners.state();
+      await new Promise(resolve => setImmediate(resolve));
+    } };
 }
 
 test('Elementor keeps the document status when Bagged saves edits', async () => {
@@ -248,6 +255,67 @@ test('Elementor keeps the document status when Bagged saves edits', async () => 
   post.editor.isChanged = true;
   assert.deepEqual(await fixture.save(), { outcome: 'saved', id: 5 });
   assert.deepEqual(writes, [['document/save/update', 'publish'], ['document/save/update', 'draft']]);
+});
+
+test('Elementor applies idle edits to the actual page, and Save joins the same operation', async () => {
+  const post = { id: 5, editor: { isChanged: true }, config: { status: { value: 'publish' } },
+    container: { settings: { get: () => 'publish' } } };
+  const writes = [];
+  let finish;
+  const fixture = connectNative('elementor', {
+    elementor: { documents: { getCurrent: () => post } },
+    $e: { run(command, { status }) {
+      writes.push([command, status]);
+      return new Promise(resolve => { finish = () => { post.editor.isChanged = false; resolve(); }; });
+    } },
+  });
+  await fixture.tick(0);
+  await fixture.tick(1800);
+  fixture.input();
+  await fixture.tick(1000);
+  assert.deepEqual(writes, []);
+  await fixture.tick(1300);
+  assert.deepEqual(writes, [['document/save/update', 'publish']]);
+  assert.equal(fixture.messages.at(-1)[0].elementor, 'saving');
+  const manual = fixture.save();
+  finish();
+  assert.deepEqual(await manual, { outcome: 'saved', id: 5 });
+  await fixture.tick(400);
+  assert.equal(fixture.messages.at(-1)[0].saved, true);
+  assert.equal(fixture.messages.at(-1)[0].pending, false);
+  assert.equal(writes.length, 1);
+});
+
+test('Elementor autosave requests no visibility changes and leaves a failed draft open for retry', async () => {
+  const post = { id: 7, editor: { isChanged: true }, config: { status: { value: 'draft' } },
+    container: { settings: { get: () => editedStatus } } };
+  let editedStatus = 'publish';
+  let failure = true;
+  const writes = [];
+  const fixture = connectNative('elementor', {
+    elementor: { documents: { getCurrent: () => post } },
+    $e: { async run(_command, { status }) {
+      writes.push(status);
+      if (failure) throw Error('Save failed');
+      post.editor.isChanged = false;
+    } },
+  });
+  await fixture.tick(0);
+  await fixture.tick(2300);
+  await fixture.tick(400);
+  assert.equal(fixture.messages.at(-1)[0].elementor, 'visibility');
+  assert.deepEqual(writes, []);
+  editedStatus = 'draft';
+  fixture.input();
+  await fixture.tick(2300);
+  await fixture.tick(400);
+  assert.equal(fixture.messages.at(-1)[0].elementor, 'retry');
+  await fixture.tick(5000);
+  assert.deepEqual(writes, ['draft']);
+  assert.equal(post.editor.isChanged, true);
+  failure = false;
+  assert.deepEqual(await fixture.save(), { outcome: 'saved', id: 7 });
+  assert.deepEqual(writes, ['draft', 'draft']);
 });
 
 test('only private Elementor demos hide the installer and duplicate preview actions', () => {

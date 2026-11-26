@@ -247,8 +247,9 @@ function refreshSave(launch) {
   const pending = launch.mode === 'admin' && launch.nativePending;
   const { copyState, copyMessage } = launch;
   const ready = pending && copyState === 'saved';
-  copyStatus.dataset.state = ready ? 'pending' : copyState || 'pending';
-  const message = ready ? launch.settingsStatus || 'Editor changes pending' : copyMessage || '';
+  const editorAttention = ['visibility', 'retry'].includes(launch.elementorStatus);
+  copyStatus.dataset.state = ready ? editorAttention ? 'attention' : 'pending' : copyState || 'pending';
+  const message = ready ? pendingElementorLabels[launch.elementorStatus] || launch.settingsStatus || 'Editor changes pending' : copyMessage || '';
   if (copyStatus.textContent !== message) copyStatus.textContent = message;
   saveCopyButton.disabled = launch.busy || !hasStorage || !(pending || copyState === 'attention');
 }
@@ -259,7 +260,7 @@ const saveToastTitles = {
   error: 'Couldn’t save your copy',
 };
 const editorNavigationPrompts = {
-  elementor: { error: 'Publish your changes first', instruction: 'Use Publish in Elementor' },
+  elementor: { error: 'Elementor changes are still open', instruction: 'Wait for autosave or use Bagged Save' },
   block: { error: 'Save your changes first', instruction: 'Use Save or Save draft in WordPress' },
   settings: { error: 'Save your settings first', instruction: 'Use the Bagged Save button or finish saving in WordPress' },
 };
@@ -270,6 +271,11 @@ const pendingSettingsLabels = {
   manual: 'Confirm this change in WordPress',
   incomplete: 'Finish the settings change',
   retry: 'WordPress settings save interrupted',
+};
+const pendingElementorLabels = {
+  saving: 'Saving Elementor changes…',
+  visibility: 'Confirm visibility in Elementor',
+  retry: 'Autosave paused. Use Save to retry.',
 };
 
 function hideSaveToast() {
@@ -395,6 +401,7 @@ function watchWorkspaceNavigation(launch) {
       if (!nativeSaveSurface(current) && launch.nativePending) {
         launch.nativePending = false;
         launch.settingsStatus = undefined;
+        launch.elementorStatus = undefined;
         refreshSave(launch);
       }
       saveView(launch);
@@ -413,6 +420,7 @@ function showMode(launch, mode) {
   if (mode === 'customer') {
     launch.nativePending = false;
     launch.settingsStatus = undefined;
+    launch.elementorStatus = undefined;
   }
   refreshSave(launch);
   setWordPressReference(workspaceViewToggle, mode === 'admin' ? 'Preview site' : 'WordPress');
@@ -514,6 +522,7 @@ async function applyNativeEdits(launch, signal) {
     launch.nativePending = false;
     if (outcome === 'saved') launch.dirty = true;
     launch.settingsStatus = undefined;
+    launch.elementorStatus = undefined;
     refreshSave(launch);
     return settings ? null : id;
   }
@@ -1139,6 +1148,7 @@ window.addEventListener('message', event => {
     launch.nativePending = nativePending;
     launch.settingsStatus = Object.hasOwn(pendingSettingsLabels, event.data.settings)
       ? pendingSettingsLabels[event.data.settings] : undefined;
+    launch.elementorStatus = Object.hasOwn(pendingElementorLabels, event.data.elementor) ? event.data.elementor : undefined;
     refreshSave(launch);
     return;
   }

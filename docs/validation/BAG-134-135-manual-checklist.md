@@ -9,6 +9,11 @@ Use release `e0eec109ba82e0cd` in the Codex in-app browser. It also remembers th
 - [x] **Remember the Undo preference.** After the two Undo checks above, make another edit and let it save. In Undo, select **Don’t show this again** and click **Keep editing**. Reopen Undo and confirm the box is unchecked. Select it and confirm **Undo change**. The next Undo should skip the dialog, even after a refresh.
 - [x] **Media Library and upload controls.** The owner confirmed the Library and upload flow. [Earlier regression evidence](../tickets/BAG-135-remove-media-library-promotions.md#verification) covers the native controls and promotion removal in both starters.
 
+## Verify editor, templates, and navigation
+
+- [ ] **Elementor autosave and preview parity.** Wait for autosave and compare the customer preview.
+- [x] **Inspect click-through in Bakery.** The owner confirmed Inspect works.
+- [x] **Fresh upload in Bakery.** The owner uploaded a new image and used it as the site logo.
 Record the starter, page, and steps for anything that fails. For a slow Undo, time from **Undo change** to **Change undone** and note whether you refreshed immediately before it.
 
 [Undo ticket](../tickets/BAG-134-reduce-undo-latency.md) · [Media Library ticket](../tickets/BAG-135-remove-media-library-promotions.md) · [Code quality verification](../tickets/BAG-136-final-code-quality-audit.md) · [Security verification](../tickets/BAG-138-release-stream-and-node-baseline.md)
