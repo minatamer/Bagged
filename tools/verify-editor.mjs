@@ -148,6 +148,17 @@ function restoreInOpenRuntime(session, from, checkpoint, view) {
 
 const inspectQuery = 'bagged_inspect=0123456789abcdef0123456789abcdef&bagged_parent=http%3A%2F%2Flocalhost%3A46235';
 
+async function verifyMediaPromotions(session, starter) {
+  const library = await session.preview('/wp-admin/upload.php', null, true);
+  const addMedia = await session.preview('/wp-admin/media-new.php', null, true);
+  assert.match(library, /id="wp-media-grid"/, `${starter}: the native library must render`);
+  assert.match(addMedia, /id="plupload-upload-ui"/, `${starter}: the native upload controls must render`);
+  for (const html of [library, addMedia]) {
+    assert.doesNotMatch(html, /plugin_image_optimization|Speed up your website with Image Optimization|(?:ai-media-library|media-hints)(?:\.min)?\.js/);
+  }
+  console.log(`${starter}: native media screens render without the Elementor media promotions`);
+}
+
 async function verifyInspect(session, starter, site) {
   const read = async path => parse(await session.preview(`${path}${path.includes('?') ? '&' : '?'}${inspectQuery}`, null, true));
   const targets = dom => descendants(dom, node => attr(node, 'data-bagged-target'))
@@ -289,6 +300,7 @@ async function verifyStarter(starter) {
     const directory = join(results, starter, 'checkpoints');
     await mkdir(directory, { recursive: true });
     await session.preview('/', 'before');
+    await verifyMediaPromotions(session, starter);
     if (starter === 'bakery') await verifyWidgetCheckpoints(session);
     await verifyInspect(session, starter, initial);
     let previous = await saveCheckpoint(session, directory, 'before', await session.fingerprint());

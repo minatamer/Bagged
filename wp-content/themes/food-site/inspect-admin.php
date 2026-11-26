@@ -25,6 +25,29 @@ add_filter('elementor/editor/v2/packages', static function (array $packages): ar
         ? array_values(array_diff($packages, ['editor-widget-creation'])) : $packages;
 }, 20);
 
+add_action('current_screen', static function (WP_Screen $screen): void {
+    if (!in_array($screen->base, ['upload', 'media'], true) || !food_site_is_demo_workspace() ||
+        !class_exists(\Elementor\Plugin::class, false)) return;
+
+    $ai = \Elementor\Plugin::$instance?->modules_manager?->get_modules('ai');
+    if ($ai) {
+        remove_action('wp_enqueue_media', [$ai, 'enqueue_ai_media_library']);
+        remove_action('admin_head', [$ai, 'enqueue_ai_media_library_upload_screen']);
+    }
+    add_action('admin_enqueue_scripts', static function (): void {
+        wp_dequeue_script('media-hints');
+    }, 100);
+
+    // Mark only this optimizer notice as viewed for this request.
+    add_filter('get_user_metadata', static function ($value, int $id, string $key, bool $single) {
+        if ($value !== null || !$single || $key !== 'elementor_admin_notices') return $value;
+        $notices = maybe_unserialize(get_user_meta($id)[$key][0] ?? '');
+        $notices = is_array($notices) ? $notices : [];
+        $notices['plugin_image_optimization'] = ['is_viewed' => true];
+        return [$notices];
+    }, 10, 4);
+});
+
 function food_site_inspect_admin_enqueue(array $dependencies = []): void {
     $script = '/assets/inspect-admin.js';
     $style = '/assets/inspect-admin.css';
