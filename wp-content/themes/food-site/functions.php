@@ -38,6 +38,19 @@ function food_site_is_demo_workspace(): bool {
     return food_site_is_scratch() || (bool) get_option('bagged_fixture_site');
 }
 
+function food_site_workspace_preview_url(WP_Post $post): ?string {
+    if ($post->post_status === 'publish') {
+        return get_permalink($post) ?: null;
+    }
+    if (!current_user_can('edit_post', $post->ID)) {
+        return null;
+    }
+    // Use the real draft ID even when the slug is empty or has been reused.
+    $query = $post->post_type === 'page' ? ['page_id' => $post->ID]
+        : ['post_type' => $post->post_type, 'p' => $post->ID];
+    return get_preview_post_link($post, [], add_query_arg($query, home_url('/'))) ?: null;
+}
+
 add_action('admin_menu', static function (): void {
     if (!food_site_is_demo_workspace()) {
         return;

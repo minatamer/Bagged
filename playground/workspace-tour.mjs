@@ -9,11 +9,11 @@ const pageStep = { panel: 'navigation', target: '[data-native="new-page"]', titl
 
 const bakeryElementorStep = { panel: 'navigation', target: '[data-native="home"]', fallback: '[data-native="pages"]',
   title: 'Edit a Bakery heading in Elementor',
-  detail: 'Open Home in Elementor and select the large heading. In the left panel, change its Title under Content. Click Publish to save it in your copy, then switch to Preview my site. The About story uses the block editor.' };
+  detail: 'Open Home in Elementor, switch to Editing canvas and select the large heading. Change its Title under Content. Bagged autosaves the edit and shows it in Site preview.' };
 
 const scratchElementorStep = { panel: 'navigation', target: '[data-native="pages"]',
   title: 'Build a page in Elementor',
-  detail: 'In Add a page, close Choose a pattern, then choose Edit with Elementor. In the left panel, select Heading under Basic and replace its Title under Content. Open Save Options and choose Save Draft. In Preview my site, choose the page under Draft pages.' };
+  detail: 'In Add a page, close Choose a pattern and choose Edit with Elementor. Switch to Editing canvas, add a Heading and replace its Title. Bagged saves the draft. Check it in Site preview or under Draft pages in Preview my site.' };
 
 const assistantStep = { panel: 'assistant', target: '#assistant-launcher', title: 'Meet your AI assistant',
   detail: 'Ask Bagged to help with anything from menu prices to a storefront redesign. It can prepare edits for you to review, point you to the right control, or check what needs attention before launch.' };

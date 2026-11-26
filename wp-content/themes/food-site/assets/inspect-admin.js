@@ -85,6 +85,7 @@
   }
 
   function connectWorkspaceEditor(origin) {
+    const syncPreview = isElementor ? window.createBaggedElementorPreview?.() : null;
     let previous;
     let revision = 0;
     let editorId;
@@ -132,6 +133,7 @@
       settings?.autosave();
       const state = nativeEditorState();
       if (!state) return;
+      syncPreview?.(state);
       if (isElementor) autosaveElementor(state);
       const editorSaving = state.busy || Boolean(isElementor && saving);
       const signature = `${state.id}:${state.dirty}:${editorSaving}:${state.error}:${state.blocked}:${state.revision}:${elementorSaveRevision}:${autoResult}`;

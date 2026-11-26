@@ -162,5 +162,6 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-138](BAG-138-release-stream-and-node-baseline.md) | Close interrupted downloads and use the patched Node runtime | BAG-137 | Fixed and verified locally |
 | [BAG-139](BAG-139-remember-undo-confirmation.md) | Remember the Undo confirmation preference | BAG-134, BAG-136 | Verified locally |
 | [BAG-140](BAG-140-elementor-autosaves-storefront-edits.md) | Save Elementor changes without pressing Publish | BAG-129, BAG-133 | [Owner verified](BAG-140-elementor-autosaves-storefront-edits.md#verification) |
+| [BAG-141](BAG-141-elementor-customer-preview-pane.md) | Show the Bagged storefront beside Elementor controls | BAG-131, BAG-140 | [Owner verified](BAG-141-elementor-customer-preview-pane.md#verification) |
 
 [Manual checklist for the Undo and Media fixes](../validation/BAG-134-135-manual-checklist.md)

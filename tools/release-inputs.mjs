@@ -53,7 +53,8 @@ export function archiveInputs(bakery) {
     'patterns/section-visit-details.php', 'patterns/section-call-to-action.php',
     'assets/restaurant-starter.css', 'assets/campaigns.css', 'assets/favicon.png',
     'inspect-preview.php', 'inspect-admin.php', 'assets/inspect-preview.js', 'assets/inspect-preview.css',
-    'assets/inspect-admin.js', 'assets/inspect-admin.css', 'settings-autosave.php', 'assets/settings-autosave.js',
+    'assets/inspect-admin.js', 'assets/inspect-admin.css', 'assets/elementor-customer-preview.js',
+    'settings-autosave.php', 'assets/settings-autosave.js',
     'assets/fonts/fraunces.woff2', 'assets/fonts/fraunces-OFL.txt',
     'assets/fonts/dm-sans.woff2', 'assets/fonts/dm-sans-OFL.txt',
   ].map(file => [`food-site/${file}`, `wp-content/themes/food-site/${file}`]);

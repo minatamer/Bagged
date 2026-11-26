@@ -106,10 +106,26 @@ add_action('elementor/editor/after_enqueue_scripts', static function (): void {
     $targets = ['content', 'image', 'title', 'price', 'link', 'button'];
     $widget = food_site_inspect_admin_query('bagged_widget');
     $has_target = preg_match('/\A[0-9a-f]{3,32}\z/i', $widget) && in_array(food_site_inspect_admin_query('bagged_focus'), $targets, true);
+    $dependencies = ['elementor-editor'];
+    if ($workspace && defined('BAGGED_WORKSPACE_ORIGIN')) {
+        $preview = '/assets/elementor-customer-preview.js';
+        wp_enqueue_script('food-site-elementor-customer-preview', get_theme_file_uri($preview), $dependencies,
+            (string) filemtime(get_theme_file_path($preview)), true);
+        $dependencies[] = 'food-site-elementor-customer-preview';
+    }
     if ($has_target || $workspace) {
-        food_site_inspect_admin_enqueue(['elementor-editor']);
+        food_site_inspect_admin_enqueue($dependencies);
     }
     if ($workspace) {
         wp_add_inline_script('food-site-inspect-admin', 'window.baggedElementorWorkspace = true;', 'before');
     }
 });
+
+add_filter('elementor/document/config', static function (array $config, int $post_id): array {
+    if (!defined('BAGGED_WORKSPACE_ORIGIN') || !food_site_is_demo_workspace()) return $config;
+    $post = get_post($post_id);
+    if ($post && in_array($post->post_type, ['page', 'post', 'food_special'], true) && current_user_can('edit_post', $post_id)) {
+        $config['baggedCustomerPreview'] = food_site_workspace_preview_url($post);
+    }
+    return $config;
+}, 10, 2);

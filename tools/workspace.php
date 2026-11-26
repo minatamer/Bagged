@@ -198,17 +198,7 @@ function bagged_workspace_posts(string $type, array $statuses): array {
 }
 
 function bagged_workspace_preview_url(WP_Post $post): ?string {
-    if ($post->post_status === 'publish') {
-        $url = get_permalink($post);
-    } else {
-        if (!current_user_can('edit_post', $post->ID)) {
-            return null;
-        }
-        // Address the actual draft, even when its slug is empty or has since been reused.
-        $query = $post->post_type === 'page' ? ['page_id' => $post->ID]
-            : ['post_type' => $post->post_type, 'p' => $post->ID];
-        $url = get_preview_post_link($post, [], add_query_arg($query, home_url('/')));
-    }
+    $url = food_site_workspace_preview_url($post);
     return $url ? bagged_workspace_relative_url($url) : null;
 }
 

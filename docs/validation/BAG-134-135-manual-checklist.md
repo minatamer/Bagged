@@ -1,6 +1,6 @@
 # Bagged manual QA after the Undo, Media and audit fixes
 
-Use release `e0eec109ba82e0cd` in the Codex in-app browser. It also remembers the Undo confirmation preference. The [isolated QA demo](http://localhost:47445/demo/) runs on Node 24.22.3 and uses a separate browser copy from the usual local demo. Run the Bakery checks first, then open the Scratch starter.
+Use release `b7e1740d98599660` in the Codex in-app browser. It includes Elementor autosave and the customer preview pane. The [isolated QA demo](http://localhost:47445/demo/) runs on Node 24.22.3 and uses a separate browser copy from the usual local demo. Run the Bakery checks first, then open the Scratch starter.
 
 ## Verify the fixes in the UI
 
@@ -11,7 +11,7 @@ Use release `e0eec109ba82e0cd` in the Codex in-app browser. It also remembers th
 
 ## Verify editor, templates, and navigation
 
-- [ ] **Elementor autosave and preview parity.** Wait for autosave and compare the customer preview.
+- [x] **Elementor autosave and preview parity.** The owner confirmed autosave and that the previews align. [Recorded browser evidence](BAG-140-141-elementor-evidence.md)
 - [x] **Inspect click-through in Bakery.** The owner confirmed Inspect works.
 - [x] **Fresh upload in Bakery.** The owner uploaded a new image and used it as the site logo.
 Record the starter, page, and steps for anything that fails. For a slow Undo, time from **Undo change** to **Change undone** and note whether you refreshed immediately before it.
