@@ -335,3 +335,4 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | Ticket | Documentation commit allocation | Execution allocation |
 | --- | --- | --- |
 | [BAG-146](BAG-146-hosted-turnstile-admission.md) | Stage the ticket, index entry, this row, and the Turnstile and env setup hunks with the implementation. The shared `$build` skill is outside this repository. | `BAG-146 Reuse verified Turnstile admission across workspace starts`. Stage `.env.example`, `README.md`, `playground/{guide.css,guide.mjs,index.html}`, and `tools/{serve.mjs,assistant.mjs,assistant.test.mjs,verify.mjs,verify-editor.mjs}`. |
+| [BAG-147](BAG-147-deploy-bagged-to-cloud-run.md) | `BAG-147 Plan the Bagged Cloud Run rollout` with the ticket, index entry, this row and the local workflow's rollout note. | `BAG-147 Record the verified Bagged Cloud Run release`. Stage the release receipt, workflow and ticket statuses with any verified, necessary deployment changes. |

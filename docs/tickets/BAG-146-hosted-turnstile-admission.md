@@ -2,7 +2,7 @@
 
 - **Status** Implemented and verified with local fixtures and Cloudflare test widgets. The Bagged Managed widget and live localhost acceptance are pending Cloudflare sign-in and keys. Hosted acceptance follows in BAG-147.
 - **Depends on** [BAG-005](BAG-005-release.md), [BAG-128](BAG-128-fast-workspace-refresh.md), [BAG-137](BAG-137-final-security-audit.md)
-- **Precedes** BAG-147
+- **Precedes** [BAG-147](BAG-147-deploy-bagged-to-cloud-run.md)
 - [Bagged ticket queue](README.md)
 
 ## Starting point

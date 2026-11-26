@@ -84,6 +84,8 @@ The Turnstile pair is the only required credential set for live localhost startu
 
 ### Google Cloud and Cloudflare
 
+Use [BAG-147 Cloud Run deployment](tickets/BAG-147-deploy-bagged-to-cloud-run.md) for the planned artifact verification, named revision rollout, canonical-domain checks, rollback and optional paid activation.
+
 The Dockerfile packages the three surfaces and a small Node server. Cloud Run serves one immutable revision. Use Cloudflare Registrar and DNS for `trybagged.com`. Use the approved Google-managed HTTPS path and the confirmed registrar records during cutover. [Cloud Run container contract](https://cloud.google.com/run/docs/container-contract)
 
 For a hosted candidate, set `FRONTEND_ORIGIN` to the exact HTTPS origin being verified, supply the matching public `TURNSTILE_SITE_KEY`, and bind `TURNSTILE_SECRET_KEY` from Secret Manager. Use the `editor_start` action and a widget enabled for the exact host. Verify the candidate on Cloud Run first, then repeat the check for the custom domain. [Turnstile validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
