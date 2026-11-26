@@ -48,6 +48,8 @@ Opening `/demo/` or choosing the saved copy’s starter reopens it within two ho
 
 For consecutive automatic saves of the same Elementor draft, Bagged keeps the latest draft and the checkpoint that preceded it. Publishing that page groups the consumed automatic saves and Publish into one Undo step, including edits made after the last autosave. An explicit **Save** in Bagged or a checkpoint containing another WordPress edit keeps its own Undo step.
 
+To skip future Undo confirmations, select **Don’t show this again** and confirm **Undo change**. Bagged remembers this preference in the same browser across refreshes and demo copies. **Keep editing** or Escape leaves the preference as it was.
+
 ### Editing assistant
 
 Open **Ask Bagged** after the Bakery or Scratch workspace is ready. Use one message for a set of changes. Review the exact fields and values, then choose **Apply** or **Open in WordPress**. The assistant works on saved WordPress fields. Save any edits still open in a native form before applying a review. Applying uses the existing browser checkpoint and Undo when available.

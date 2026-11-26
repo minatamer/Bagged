@@ -543,6 +543,24 @@ dialog { width: min(100% - 2rem, 30rem); border: 1px solid var(--edge); border-r
 dialog h2 { font: 650 2rem/1 var(--display); letter-spacing: -.04em; }
 dialog p { margin-block: .75rem; color: var(--muted); }
 dialog::backdrop { background: #1924439e; }
+.undo-preference {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  min-block-size: 44px;
+  margin-block: .85rem;
+  padding: .55rem .72rem;
+  border: 1px solid var(--edge);
+  border-radius: .6rem;
+  background: var(--card);
+  font-size: .86rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+.undo-preference:is(:hover, :focus-within) { border-color: var(--blue-edge); }
+.undo-preference:has(input:checked) { border-color: var(--blue-edge); background: var(--light-blue); color: var(--blue); }
+.undo-preference input { flex: none; inline-size: 1.1rem; block-size: 1.1rem; margin: 0; accent-color: var(--blue); cursor: pointer; }
 .review-dialog {
   width: min(calc(100% - var(--review-gutter, 1.5rem)), var(--review-width));
   max-height: calc(100dvh - 1.5rem);

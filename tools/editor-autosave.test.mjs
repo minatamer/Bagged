@@ -11,8 +11,69 @@ const code = useFunction('function scheduleCheckpoint(', 'async function wordpre
   useFunction('async function checkpoint(', 'function saveCurrentCopy(');
 const undoStartup = useFunction('async function withWorkspaceFrame(', 'async function mount(') +
   useFunction('async function bootPreviousFrame(', 'async function openPreviousVersion(');
-const undoRestore = useFunction('async function openPreviousVersion(', "undoButton.addEventListener('click'");
+const undoRestore = useFunction('async function openPreviousVersion(', 'function undoLastChange(');
+const undoConfirmation = useFunction('function undoLastChange(', 'const askReset');
 const previewSwitch = useFunction('function changePreviewMode(', 'function openWordPressControl(');
+
+function undoDialogFixture(localStorage = new Map()) {
+  const listeners = {};
+  const checkbox = { checked: false };
+  const button = { disabled: false, addEventListener: (_name, fn) => { listeners.click = fn; } };
+  const dialog = { open: false, returnValue: '', showModal() { this.open = true; },
+    addEventListener: (_name, fn) => { listeners.close = fn; } };
+  const updates = [];
+  vm.runInNewContext(undoConfirmation, {
+    active: {}, undoButton: button, undoDialog: dialog, skipUndoConfirmation: checkbox, skipUndoKey: 'test',
+    localStorage: { getItem: key => localStorage.get(key), setItem: (key, value) => localStorage.set(key, value) },
+    update: label => updates.push(label),
+  });
+  return { checkbox, button, dialog, updates, click: () => listeners.click(), close(value) {
+    dialog.open = false;
+    dialog.returnValue = value;
+    listeners.close();
+  } };
+}
+
+test('only confirming a checked Undo skips later confirmations in the same browser', () => {
+  const preferences = new Map();
+  const current = undoDialogFixture(preferences);
+  for (const cancel of ['cancel', '']) {
+    current.click();
+    assert(current.dialog.open);
+    assert.equal(current.checkbox.checked, false);
+    current.checkbox.checked = true;
+    current.close(cancel);
+  }
+  assert.equal(current.updates.length, 0);
+  current.click();
+  current.close('undo');
+  current.click();
+  assert(current.dialog.open);
+  current.checkbox.checked = true;
+  current.close('undo');
+  assert.equal(current.updates.length, 2);
+
+  const refreshed = undoDialogFixture(preferences);
+  refreshed.click();
+  assert.equal(refreshed.dialog.open, false);
+  assert.deepEqual(refreshed.updates, ['Restoring your last saved change.']);
+  refreshed.button.disabled = true;
+  refreshed.click();
+  assert.equal(refreshed.updates.length, 1);
+});
+
+test('Undo still works when the browser blocks preference storage', () => {
+  const blocked = () => { throw new Error('Storage is unavailable'); };
+  const current = undoDialogFixture({ get: blocked, set: blocked });
+  current.click();
+  assert(current.dialog.open);
+  current.checkbox.checked = true;
+  current.close('undo');
+  assert.equal(current.updates.length, 1);
+  current.click();
+  assert(current.dialog.open);
+  assert.equal(current.checkbox.checked, false);
+});
 
 function undoFrameFixture(outcomes, compact = false, restoreBundleFailed = false) {
   const frames = [];

@@ -322,3 +322,4 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | [BAG-136](BAG-136-final-code-quality-audit.md) | `BAG-136 Consolidate workspace recovery and bounded preview`. Stage the runtime, scan, test, and quality audit hunks by file. |
 | [BAG-137](BAG-137-final-security-audit.md) | `BAG-137 Document pre-QA security review`. Stage the audit ticket, reports, index, plan and review decision hunks. |
 | [BAG-138](BAG-138-release-stream-and-node-baseline.md) | `BAG-138 Close interrupted asset streams and update Node`. Stage the HTTP lifecycle, container/runtime metadata, and scoped implementation and handoff docs. |
+| [BAG-139](BAG-139-remember-undo-confirmation.md) | `BAG-139 Remember Undo confirmation preference`. Stage the Undo dialog, styles, preference logic and regression tests, plus the related docs. |

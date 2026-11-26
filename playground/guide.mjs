@@ -31,6 +31,7 @@ const fallback = byId('fallback');
 const dialog = byId('confirm-reset');
 const saveDialog = byId('confirm-save');
 const undoDialog = byId('confirm-undo');
+const skipUndoConfirmation = byId('skip-undo-confirmation');
 const handoff = byId('handoff-panel');
 const notice = byId('editor-notice');
 const copyStatus = byId('copy-status');
@@ -67,6 +68,7 @@ let lastChoice;
 let saveToastTimer;
 const tour = createWorkspaceTour({ onPanel: panel => setNavigation(panel === 'navigation') });
 const viewKey = 'bagged-workspace-view';
+const skipUndoKey = 'bagged-skip-undo-confirmation';
 const assistant = createEditingAssistant({
   context: () => active?.client && !workspace.hidden ? {
     identity: active.client, starter: active.starter, access: active.assistant, admin: active.mode === 'admin',
@@ -1546,13 +1548,7 @@ async function openPreviousVersion(launch, signal) {
   }
 }
 
-undoButton.addEventListener('click', () => {
-  if (!active || undoButton.disabled) return;
-  undoDialog.returnValue = '';
-  undoDialog.showModal();
-});
-undoDialog.addEventListener('close', () => {
-  if (undoDialog.returnValue !== 'undo') return;
+function undoLastChange() {
   update('Restoring your last saved change.', async (launch, signal) => {
     try {
       await openPreviousVersion(launch, signal);
@@ -1575,6 +1571,23 @@ undoDialog.addEventListener('close', () => {
     keepOpen: true,
     feedback: (text, kind) => showSaveToast(text, kind, undoToastTitles),
   });
+}
+
+undoButton.addEventListener('click', () => {
+  if (!active || undoButton.disabled || undoDialog.open) return;
+  let skip = false;
+  try { skip = localStorage.getItem(skipUndoKey) === 'yes'; } catch { /* Keep the confirmation if storage is unavailable. */ }
+  if (skip) return undoLastChange();
+  skipUndoConfirmation.checked = false;
+  undoDialog.returnValue = '';
+  undoDialog.showModal();
+});
+undoDialog.addEventListener('close', () => {
+  if (!active || undoButton.disabled || undoDialog.returnValue !== 'undo') return;
+  if (skipUndoConfirmation.checked) {
+    try { localStorage.setItem(skipUndoKey, 'yes'); } catch { /* Don't block Undo when storage is unavailable. */ }
+  }
+  undoLastChange();
 });
 
 const askReset = () => {
