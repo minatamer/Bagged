@@ -161,6 +161,14 @@ async function verifySeasonalTemplates(session, site) {
     assert(page?.draft, `${label} must appear as a draft in the Bagged page picker`);
     const rendered = await session.preview(page.path, evidence, true);
     assert(rendered.includes(heading), `${label} draft did not render its campaign content`);
+    if (site.starter === 'bakery') {
+      assert.match(rendered, /class="site-width bakery-campaign-page"/);
+      assert.match(rendered, /wp-image-\d+/);
+      assert.doesNotMatch(rendered, /Add a featured dish or offer/);
+    } else {
+      assert.match(rendered, /Add a featured dish or offer/);
+      assert.doesNotMatch(rendered, /bakery-campaign-page/);
+    }
   }
   return { path: '/', draft: 'Fall collection' };
 }

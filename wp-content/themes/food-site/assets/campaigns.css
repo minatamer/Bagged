@@ -1,6 +1,8 @@
 .bagged-campaign {
   --campaign-accent: #8c3d25;
   --campaign-paper: #fff2dc;
+  --campaign-serif: var(--serif, Fraunces, Georgia, serif);
+  --campaign-sans: var(--sans, "DM Sans", system-ui, sans-serif);
   display: grid;
   gap: .68rem;
   padding: clamp(1.1rem, 3.8vw, 3rem);
@@ -9,12 +11,15 @@
   border-radius: .22rem;
   background: var(--campaign-paper);
   color: #261b19;
+  font: 400 1rem/1.55 var(--campaign-sans);
   box-shadow: inset 0 -1px #38251324;
 }
 .bagged-campaign > * { margin: 0; }
-.bagged-campaign .bagged-campaign-kicker { color: var(--campaign-accent); font: 760 .76rem/1.4 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
-.bagged-campaign h2.wp-block-heading { max-width: 19ch; margin: 0; color: var(--campaign-accent); font-size: clamp(1.92rem, 4.4vw, 3.25rem); line-height: 1.05; text-wrap: balance; }
-.bagged-campaign h3.wp-block-heading { margin: .38rem 0 0; padding-top: .78rem; border-top: 1px solid color-mix(in srgb, var(--campaign-accent) 27%, transparent); }
+.bagged-campaign .bagged-campaign-kicker { color: var(--campaign-accent); font: 760 .76rem/1.4 var(--campaign-sans); letter-spacing: .12em; text-transform: uppercase; }
+.bagged-campaign :is(h1, h2, h3).wp-block-heading { font-family: var(--campaign-serif); font-weight: 650; letter-spacing: -.04em; line-height: 1.05; overflow-wrap: anywhere; text-wrap: balance; }
+.bagged-campaign h2.wp-block-heading { max-width: 19ch; margin: 0; color: var(--campaign-accent); font-size: clamp(1.92rem, 4.4vw, 3.25rem); }
+.bagged-campaign h3.wp-block-heading { margin: .38rem 0 0; padding-top: .78rem; border-top: 1px solid color-mix(in srgb, var(--campaign-accent) 27%, transparent); font-size: clamp(1.35rem, 2.8vw, 1.85rem); }
+.bagged-campaign p { font-family: var(--campaign-sans); line-height: 1.55; }
 .bagged-campaign .wp-block-list { padding-inline-start: 1.25rem; }
 .bagged-campaign--valentines { --campaign-accent: #86264d; --campaign-paper: #fff0f2; }
 .bagged-campaign--mothers-day { --campaign-accent: #61437a; --campaign-paper: #f6effb; }
@@ -26,3 +31,58 @@
 .bagged-campaign--black-friday { --campaign-accent: #293662; --campaign-paper: #eff0fb; }
 .bagged-campaign--christmas { --campaign-accent: #2d5b3f; --campaign-paper: #eef6e6; }
 .bagged-campaign--winter-new-year { --campaign-accent: #36546a; --campaign-paper: #ecf4f7; }
+.bagged-campaign--catering { --campaign-accent: #435b38; --campaign-paper: #eaf0de; }
+.bagged-campaign--events { --campaign-accent: #71452f; --campaign-paper: #f6e8d4; }
+
+.bakery-campaign-page { padding-block: 1.5rem clamp(3rem, 7vw, 6rem); }
+.bagged-campaign.bagged-campaign-bakery {
+  display: block;
+  container-type: inline-size;
+  color: #261b19;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.bagged-campaign-bakery .wp-block-group__inner-container { display: contents; }
+.bagged-campaign-bakery :is(.bagged-campaign-hero, .bagged-campaign-menu) { margin: 0 0 clamp(1.3rem, 5cqi, 4rem); }
+.bagged-campaign-bakery :is(.bagged-campaign-intro, .bagged-campaign-items, .bagged-campaign-item, .bagged-campaign-visit) { margin: 0; }
+.bagged-campaign-hero {
+  display: grid;
+  background: var(--campaign-accent);
+  color: #fffaf0;
+  min-inline-size: 0;
+}
+.bagged-campaign-intro {
+  display: grid;
+  align-content: center;
+  gap: clamp(.75rem, 2cqi, 1.65rem);
+  min-inline-size: 0;
+  padding: clamp(1.35rem, 5cqi, 4rem);
+}
+.bagged-campaign-bakery :is(.bagged-campaign-intro, .bagged-campaign-visit, .bagged-campaign-item) :is(p, .wp-block-heading) { margin: 0; }
+.bagged-campaign-bakery .bagged-campaign-intro .bagged-campaign-kicker { color: inherit; }
+.bagged-campaign-bakery h1.wp-block-heading { font-size: clamp(2.25rem, 6.2cqi, 5.3rem); }
+.bagged-campaign-intro p:not(.bagged-campaign-kicker) { max-inline-size: 41ch; font-size: clamp(1rem, 1.9cqi, 1.3rem); }
+.bagged-campaign-hero .wp-block-image { margin: 0; min-inline-size: 0; }
+.bagged-campaign-hero .wp-block-image img { display: block; inline-size: 100%; block-size: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.bagged-campaign-menu { padding-inline: clamp(.3rem, 2.8cqi, 2rem); }
+.bagged-campaign-bakery :is(.bagged-campaign-menu, .bagged-campaign-visit) h2 { margin: 0 0 .65em; font-size: clamp(1.65rem, 4.2cqi, 3.2rem); }
+.bagged-campaign-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.bagged-campaign-item { padding: 1rem clamp(.7rem, 2.25cqi, 1.5rem); border-top: 1px solid color-mix(in srgb, var(--campaign-accent) 42%, transparent); }
+.bagged-campaign-bakery .bagged-campaign-item h3 { margin: 0 0 .45rem; padding: 0; border: 0; font-size: clamp(1.25rem, 2.45cqi, 1.85rem); }
+.bagged-campaign-visit { padding: clamp(1.25rem, 4cqi, 3.1rem); background: var(--campaign-paper); border-inline-start: .3rem solid var(--campaign-accent); }
+.bagged-campaign-bakery .bagged-campaign-links { display: flex; flex-wrap: wrap; gap: .55rem .9rem; margin-block-start: 1.15rem; }
+.bagged-campaign-links a { display: inline-flex; align-items: center; min-block-size: 44px; padding: .4rem .9rem; border: 1px solid var(--campaign-accent); border-radius: 2rem; color: var(--campaign-accent); font-weight: 700; text-underline-offset: .17em; transition: background-color 180ms ease, color 180ms ease; }
+.bagged-campaign-links a:hover, .bagged-campaign-links a:focus-visible { background: var(--campaign-accent); color: #fffaf0; }
+
+@container (min-width: 38rem) {
+  .bagged-campaign-hero:not(.bagged-campaign-hero--text) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); }
+  .bagged-campaign-hero .bagged-campaign-intro { grid-area: 1 / 1; }
+  .bagged-campaign-hero .wp-block-image { grid-area: 1 / 2; }
+  .bagged-campaign-hero .wp-block-image img { aspect-ratio: 5 / 4; }
+  .bagged-campaign-bakery--event .bagged-campaign-hero:not(.bagged-campaign-hero--text) { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); background: var(--campaign-paper); color: var(--campaign-accent); }
+  .bagged-campaign-bakery--event .bagged-campaign-hero .wp-block-image { grid-area: 1 / 1; }
+  .bagged-campaign-bakery--event .bagged-campaign-hero .bagged-campaign-intro { grid-area: 1 / 2; }
+}

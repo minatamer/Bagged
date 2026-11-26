@@ -164,5 +164,6 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-140](BAG-140-elementor-autosaves-storefront-edits.md) | Save Elementor changes without pressing Publish | BAG-129, BAG-133 | [Owner verified](BAG-140-elementor-autosaves-storefront-edits.md#verification) |
 | [BAG-141](BAG-141-elementor-customer-preview-pane.md) | Show the Bagged storefront beside Elementor controls | BAG-131, BAG-140 | [Owner verified](BAG-141-elementor-customer-preview-pane.md#verification) |
 | [BAG-142](BAG-142-seasonal-templates-and-workspace-navigation.md) | Make seasonal templates easy to find | BAG-063, BAG-124, BAG-141 | [Verified locally](BAG-142-seasonal-templates-and-workspace-navigation.md#verification) |
+| [BAG-143](BAG-143-bakery-template-design.md) | Design finished Bakery add-on pages | BAG-142 | [Owner verified](BAG-143-bakery-template-design.md#verification) |
 
 [Manual checklist for the Undo and Media fixes](../validation/BAG-134-135-manual-checklist.md)

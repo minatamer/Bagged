@@ -1,6 +1,6 @@
 # Bagged manual QA after the Undo, Media and audit fixes
 
-Use release `77692bdd8cec3cbc` in the Codex in-app browser. It includes the seasonal templates shortcut. The [isolated QA demo](http://localhost:47445/demo/) runs on Node 24.22.3 and uses a separate browser copy from the usual local demo. Run the Bakery checks first, then open the Scratch starter.
+Use release `b7e1740d98599660` in the Codex in-app browser. It includes Elementor autosave and the customer preview pane. The [isolated QA demo](http://localhost:47445/demo/) runs on Node 24.22.3 and uses a separate browser copy from the usual local demo. Run the Bakery checks first, then open the Scratch starter.
 
 ## Verify the fixes in the UI
 
@@ -14,6 +14,8 @@ Use release `77692bdd8cec3cbc` in the Codex in-app browser. It includes the seas
 - [x] **Elementor autosave and preview parity.** The owner confirmed autosave and that the previews align. [Recorded browser evidence](BAG-140-141-elementor-evidence.md)
 - [x] **Inspect click-through in Bakery.** The owner confirmed Inspect works.
 - [x] **Fresh upload in Bakery.** The owner uploaded a new image and used it as the site logo.
+- [ ] **Bakery template design and preview parity.** Open a Bakery campaign in Gutenberg and Preview. Confirm that the headline, photo, and layout match and that the preview fits on a phone. Scratch shows editable starter prompts. [BAG-143 verification](../tickets/BAG-143-bakery-template-design.md#verification)
+
 - [ ] **Add a seasonal template.** Open **Content → Seasonal templates** and create a draft. Look for it under **Draft pages** in Preview.
 - [ ] **Scratch starter kit.** Open **Restaurant starter kit**, select **Catering** and **Christmas menu**, and prepare the pages. Check that both open separately in Preview.
 

@@ -2,6 +2,8 @@
 
 defined('ABSPATH') || exit;
 
+require_once __DIR__ . '/bakery-campaigns.php';
+
 function food_site_campaigns(): array {
     return [
         'valentines' => ['Valentine’s dinner', 'Make it a date', 'Plan your Valentine’s service', 'Add the evening’s menu, dates and seating times.', 'Set the mood', 'Describe the dishes, pairings or dessert you’re offering for two.'],
@@ -35,15 +37,39 @@ function food_site_campaign_content(string $key, array $campaign): string {
 
 add_action('init', static function (): void {
     register_block_pattern_category('bagged-seasons', ['label' => __('Restaurant campaigns', 'food-site')]);
+    $bakery = get_option('bagged_fixture_site') && !food_site_is_scratch() ? food_site_bakery_campaigns() : [];
     foreach (food_site_campaigns() as $key => $campaign) {
         register_block_pattern('food-site/' . $key, [
             'title' => $campaign[0], 'categories' => ['bagged-seasons'],
-            'content' => food_site_campaign_content($key, $campaign),
+            'content' => isset($bakery[$key]) ? food_site_bakery_campaign_content($key, $bakery[$key]) : food_site_campaign_content($key, $campaign),
         ]);
     }
-});
+    foreach (['catering' => 'Catering', 'events' => 'Events'] as $key => $title) {
+        if (!isset($bakery[$key])) continue;
+        $name = 'food-site/' . $key;
+        if (WP_Block_Patterns_Registry::get_instance()->is_registered($name)) unregister_block_pattern($name);
+        register_block_pattern($name, [
+            'title' => $title, 'categories' => ['food-site-pages'], 'blockTypes' => ['core/post-content'],
+            'content' => food_site_bakery_campaign_content($key, $bakery[$key]),
+        ]);
+    }
+}, 20);
 
 add_action('enqueue_block_assets', static function (): void {
     $path = '/assets/campaigns.css';
-    wp_enqueue_style('food-site-campaigns', get_theme_file_uri($path), [], (string) filemtime(get_theme_file_path($path)));
+    wp_enqueue_style('food-site-campaigns', get_theme_file_uri($path), is_admin() ? [] : ['food-site-design'], (string) filemtime(get_theme_file_path($path)));
+    if (is_admin()) {
+        $fonts = '';
+        foreach (['Fraunces' => ['fraunces', '100 900'], 'DM Sans' => ['dm-sans', '100 1000']] as $family => [$file, $weights]) {
+            $fonts .= '@font-face{font-family:"' . $family . '";font-weight:' . $weights . ';font-display:swap;src:url("' .
+                esc_url_raw(get_theme_file_uri('/assets/fonts/' . $file . '.woff2')) . '") format("woff2")}';
+        }
+        $type = food_site_design()['type'];
+        $serif = match ($type) {
+            'modern' => '"DM Sans",system-ui,sans-serif',
+            'classic' => 'Georgia,"Times New Roman",serif',
+            default => 'Fraunces,Georgia,serif',
+        };
+        wp_add_inline_style('food-site-campaigns', $fonts . '.bagged-campaign{--campaign-serif:' . $serif . '}');
+    }
 });

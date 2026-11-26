@@ -5,15 +5,17 @@ while (have_posts()) {
     $built = did_action('elementor/loaded')
         && \Elementor\Plugin::$instance->documents->get(get_the_ID())?->is_built_with_elementor();
     if (!$built) {
-        $markup = new WP_HTML_Tag_Processor(get_post_field('post_content', get_the_ID()));
-        $block_home = $markup->next_tag(['class_name' => 'bagged-block-home']);
+        $content = get_post_field('post_content', get_the_ID());
+        $block_home = (new WP_HTML_Tag_Processor($content))->next_tag(['class_name' => 'bagged-block-home']);
+        $bakery_campaign = !$block_home && (new WP_HTML_Tag_Processor($content))->next_tag(['class_name' => 'bagged-campaign-bakery']);
         $class = match (true) {
             $block_home => 'site-width block-home-page',
+            $bakery_campaign => 'site-width bakery-campaign-page',
             get_post_meta(get_the_ID(), '_bagged_fixture_key', true) === 'page-about' => 'site-width prose story-page',
             default => 'site-width prose',
         };
         printf('<article class="%s"%s>', esc_attr($class), food_site_inspect_post_attrs('content'));
-        if (!$block_home) {
+        if (!$block_home && !$bakery_campaign) {
             the_title('<h1' . food_site_inspect_post_attrs('title') . '>', '</h1>');
         }
     }
