@@ -325,3 +325,4 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | [BAG-139](BAG-139-remember-undo-confirmation.md) | `BAG-139 Remember Undo confirmation preference`. Stage the Undo dialog, styles, preference logic and regression tests, plus the related docs. |
 | [BAG-140](BAG-140-elementor-autosaves-storefront-edits.md) | `BAG-140 Autosave native Elementor document changes`. Stage the native save coordinator, workspace status and tests. |
 | [BAG-141](BAG-141-elementor-customer-preview-pane.md) | `BAG-141 Show Bagged customer preview in Elementor`. Stage the shared customer route, pane, integration styles, tests and evidence documentation. |
+| [BAG-142](BAG-142-seasonal-templates-and-workspace-navigation.md) | `BAG-142 Surface seasonal templates in workspace navigation`. Stage workspace navigation, the WordPress chooser and patterns, assistant catalog ordering, scoped verification, and ticket docs. |

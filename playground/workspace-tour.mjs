@@ -5,7 +5,7 @@ const designStep = { panel: 'navigation', target: '[data-native="design"]', titl
   detail: 'Choose a layout, colors and type in the Customizer. Publish there to keep your design.' };
 
 const pageStep = { panel: 'navigation', target: '[data-native="new-page"]', title: 'Create a page',
-  detail: 'Use the block editor to insert a restaurant pattern. The optional Restaurant starter kit can prepare several editable drafts at once.' };
+  detail: 'Add a page in the block editor, or use Restaurant starter kit for ready-made pages. Seasonal templates has holiday menus, offers and seasonal collections.' };
 
 const bakeryElementorStep = { panel: 'navigation', target: '[data-native="home"]', fallback: '[data-native="pages"]',
   title: 'Edit a Bakery heading in Elementor',

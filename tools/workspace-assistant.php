@@ -107,8 +107,11 @@ function bagged_assistant_catalog(): Bagged_Assistant_Fields {
     }
     $catalog->options('media', $media);
     $catalog->options('photos', array_diff_key($media, [0 => true]));
-    $posts = array_merge(bagged_workspace_posts('page', ['publish', 'draft', 'pending']),
-        bagged_workspace_posts('food_special', ['publish', 'draft', 'pending']));
+    $page_posts = bagged_workspace_posts('page', ['publish', 'draft', 'pending']);
+    // Keep existing storefront controls discoverable when optional drafts fill the catalog.
+    usort($page_posts, static fn (WP_Post $first, WP_Post $second): int =>
+        ($second->post_status === 'publish') <=> ($first->post_status === 'publish'));
+    $posts = array_merge($page_posts, bagged_workspace_posts('food_special', ['publish', 'draft', 'pending']));
     $pages = [];
     foreach ($posts as $post) {
         if ($post->post_type === 'page' && $post->post_status === 'publish' && current_user_can('edit_post', $post->ID)) {

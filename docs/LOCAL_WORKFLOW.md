@@ -36,7 +36,7 @@ The workspace starts a private WordPress copy in Playground. **Edit the Bakery**
 
 Use **Site Identity** in the WordPress Customizer for the business name, tagline, logo and site icon. **Storefront design** controls the homepage layout, palette, fonts and navigation layout. Use **Appearance → Menus** to change the actual links and **Settings → Reading** to choose the homepage. The demo admin hides Posts, Comments, Plugins, Users and Updates. Pages and Specials are the content types used by the Bakery.
 
-Use **Restaurant starter kit** to create editable Home, Menu, About, Visit, Catering or Events drafts in WordPress. Open **Add a page** to insert a restaurant page or section pattern directly in the block editor. The tour demonstrates Elementor in both starters. Bakery starts with a Home heading edit. Scratch starts with adding a Heading widget and saving a draft.
+Use **Restaurant starter kit** to create editable Home, Menu, About, Visit, Catering or Events drafts in WordPress. Open **Add a page** to insert a restaurant page or section pattern directly in the block editor. Bakery starts with a Home heading edit in Elementor. Scratch starts with adding a Heading widget and saving a draft.
 
 Bagged keeps one recovery copy of WordPress edits and attachments in first-party IndexedDB. It checkpoints successful native saves and autosaves. Playground sets WordPress’s native autosave interval to 10 seconds. Inside the private demo, Bagged also saves native Elementor edits to the actual WordPress document after a short pause. An existing published page updates in the private copy, and a draft stays a draft. **Save** applies pending editor changes and updates browser recovery when needed.
 
@@ -62,7 +62,7 @@ Cloud Run defaults to OpenAI. Supply `OPENAI_API_KEY` from Secret Manager if dep
 
 Use **Run a launch check** in Ask Bagged to review published pages. The check reads the rendered WordPress copy without requesting links found in the content. When available, the AI provider prioritizes recommendations from your current question and the scan’s published-page observations and findings. Edit requests use editable fields, including draft values, and prior chat turns. Use the header buttons to expand, return to compact mode or minimize the chat into its icon.
 
-Open **Restaurant starter kit** and choose a seasonal campaign to create a native WordPress draft. Eight patterns cover Valentine’s Day, Mother’s Day, summer, Halloween, Thanksgiving, Black Friday, Christmas and winter/New Year. Drafts can be previewed and edited before publishing.
+Open **Content → Seasonal templates** in either starter. Pick a collection or event, then click **Create selected drafts**. Open the result from **Preview my site → Page → Draft pages**. **Restaurant starter kit** supports mixed batches such as Catering and Christmas. **Site tools** holds import and owner handoff.
 
 Open **Owner handoff** for the editor shortcuts and portable ZIP. It contains WordPress WXR, local uploads and a map of their old URLs. Enable the corresponding theme and plugins on the destination, import the WXR through WordPress, use the included uploads to reconnect media, then review homepage and navigation assignments. The round-trip check uses WordPress Importer 0.9.7 in two temporary copies. Place the [official importer archive](https://downloads.wordpress.org/plugin/wordpress-importer.0.9.7.zip) at `.local/packages/wordpress-importer.0.9.7.zip` and run `node tools/verify-content-handoff.mjs` after preparing the local WordPress files.
 

@@ -76,7 +76,7 @@ function regression_edit(string $key): array {
             if (!$autosave || !(str_contains($autosave->post_content, 'Native autosave bytes'))) throw new RuntimeException('WordPress did not write a native autosave.');
             return ['path' => '/', 'draft' => 'Regression draft'];
         case 'restaurant-kit':
-            $kit = food_site_starter_prepare(['catering', 'events']);
+            $kit = food_site_starter_prepare(food_site_starter_selection('selected', ['catering', 'christmas']));
             if ($kit['created'] !== 2) throw new RuntimeException('Starter kit did not create both drafts.');
             return ['path' => '/', 'draft' => 'Catering'];
         case 'pages':
@@ -108,6 +108,9 @@ function regression_edit(string $key): array {
             $content = get_post_field('post_content', $id);
             regression_result(wp_update_post(['ID' => $id, 'post_content' => $content . "\n<!-- wp:paragraph --><p>New native About story.</p><!-- /wp:paragraph -->"], true));
             return ['path' => get_permalink($id), 'text' => 'New native About story.'];
+        case 'visit':
+            regression_elementor('page-visit', 'Come by the counter.', 'Visit the QA Bakery');
+            return ['path' => get_permalink(regression_fixture('page-visit')), 'text' => 'Visit the QA Bakery'];
         case 'specials':
             $special = regression_result(wp_insert_post(['post_type' => 'food_special', 'post_title' => 'Fresh QA special',
                 'post_content' => '<p>Specials regression proof</p>', 'post_status' => 'publish'], true));

@@ -18,7 +18,9 @@
 .bagged-campaign .wp-block-list { padding-inline-start: 1.25rem; }
 .bagged-campaign--valentines { --campaign-accent: #86264d; --campaign-paper: #fff0f2; }
 .bagged-campaign--mothers-day { --campaign-accent: #61437a; --campaign-paper: #f6effb; }
+.bagged-campaign--spring-collection { --campaign-accent: #426245; --campaign-paper: #eef4db; }
 .bagged-campaign--summer-specials { --campaign-accent: #486222; --campaign-paper: #f4f6d4; }
+.bagged-campaign--fall-collection { --campaign-accent: #864125; --campaign-paper: #f9ead3; }
 .bagged-campaign--halloween { --campaign-accent: #6c2d13; --campaign-paper: #fee5ce; }
 .bagged-campaign--thanksgiving { --campaign-accent: #813727; --campaign-paper: #f9e7d9; }
 .bagged-campaign--black-friday { --campaign-accent: #293662; --campaign-paper: #eff0fb; }

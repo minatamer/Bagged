@@ -18,8 +18,9 @@ const packages = await Promise.all(['food-site.zip', 'food-site-core.zip', 'elem
 const sqlite = await readFile('node_modules/@wp-playground/cli/sqlite-database-integration.zip');
 const mutationScript = await readFile(new URL('./editor-regression.php', import.meta.url));
 const guide = await readFile('playground/index.html', 'utf8');
-const common = ['settings', 'media', 'branding', 'new-page', 'native-autosave', 'restaurant-kit', 'pages', 'design', 'navigation', 'reading', 'remove-logo'];
-const cases = { bakery: [...common.slice(0, -1), 'home', 'menu', 'about', 'specials', common.at(-1)], scratch: common };
+const common = ['settings', 'media', 'branding', 'new-page', 'native-autosave', 'restaurant-kit', 'seasonal-templates',
+  'pages', 'specials', 'design', 'navigation', 'reading', 'remove-logo'];
+const cases = { bakery: [...common.slice(0, -1), 'home', 'menu', 'about', 'visit', common.at(-1)], scratch: common };
 const encoder = new TextEncoder();
 const cms = "<?php require '/wordpress/wp-load.php'; wp_set_current_user(1); ";
 const databasePath = /^wp-content\/database\/(?:[^/]+\/)*[^/]+\.sqlite$/i;
@@ -94,12 +95,16 @@ async function boot(starter) {
     assert.match(output.headers['content-type'][0], /zip/);
     return new Uint8Array(output.bytes);
   };
+  function request(path, options = {}, authenticated = false) {
+    const url = new URL(path, origin);
+    assert.equal(url.origin, origin);
+    return runtime.request({ ...options, url: url.pathname + url.search,
+      headers: { ...options.headers, ...(authenticated ? { Cookie: auth.text } : {}) } });
+  }
   async function preview(path, key, authenticated = false) {
     const url = new URL(path, origin);
     for (let redirect = 0; redirect < 3; redirect++) {
-      assert.equal(url.origin, origin);
-      const response = await runtime.request({ url: url.pathname + url.search, method: 'GET',
-        headers: authenticated ? { Cookie: auth.text } : {} });
+      const response = await request(url, { method: 'GET' }, authenticated);
       if (response.httpStatusCode === 200) {
         if (key) {
           const target = join(directory, 'previews', key + '.html');
@@ -114,8 +119,50 @@ async function boot(starter) {
     }
     throw new Error(`Too many preview redirects for ${key}`);
   }
-  return { php, archive, fingerprint, state, preview, bridge, unpack,
+  return { php, archive, fingerprint, state, request, preview, bridge, unpack,
     mutate: async key => (await call('/tmp/editor-regression.php', { key })).json };
+}
+
+async function verifySeasonalTemplates(session, site) {
+  const screen = nativeScreen(site, 'seasonal-templates');
+  const chooser = parse(await session.preview(screen, 'seasonal-chooser', true));
+  const form = descendants(chooser, node => node.tagName === 'form' &&
+    descendants(node, field => attr(field, 'name') === 'food_site_setup_nonce').length === 1)[0];
+  assert(form, 'The seasonal chooser must render the WordPress starter form');
+  const inputs = descendants(form, node => node.tagName === 'input');
+  const choices = inputs.filter(input => attr(input, 'name') === 'restaurant_pages[]').map(input => attr(input, 'value'));
+  for (const key of ['spring-collection', 'summer-specials', 'fall-collection', 'winter-new-year', 'halloween', 'christmas']) {
+    assert(choices.includes(key), `The seasonal chooser must offer ${key}`);
+  }
+  assert(!choices.includes('catering'));
+  const body = new URLSearchParams(inputs.filter(input => attr(input, 'type') === 'hidden')
+    .map(input => [attr(input, 'name'), attr(input, 'value')]));
+  body.set('prepare_mode', 'selected');
+  for (const key of ['fall-collection', 'halloween', 'catering']) body.append('restaurant_pages[]', key);
+  const submit = () => session.request(attr(form, 'action'), { method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: encoder.encode(body.toString()) }, true);
+  const response = await submit();
+  assert.equal(response.httpStatusCode, 303);
+  const result = response.headers.location[0];
+  assert.equal(new URL(result).searchParams.get('section'), 'seasonal');
+  const completed = await session.preview(result, 'seasonal-drafts-created', true);
+  assert.match(completed, /Drafts created: 2\./);
+  assert.match(completed, /Edit existing Fall collection page/);
+  assert.match(completed, /Edit existing Halloween special page/);
+  const duplicate = await submit();
+  assert.equal(duplicate.httpStatusCode, 303);
+  assert.equal(new URL(duplicate.headers.location[0]).searchParams.get('existing'), '2');
+  const { previewPages } = await session.state();
+  for (const [label, heading, evidence] of [
+    ['Fall collection', 'A taste of the fall harvest', 'seasonal-fall-preview'],
+    ['Halloween special', 'Something wickedly delicious', 'seasonal-halloween-preview'],
+  ]) {
+    const page = previewPages.find(item => item.label === label);
+    assert(page?.draft, `${label} must appear as a draft in the Bagged page picker`);
+    const rendered = await session.preview(page.path, evidence, true);
+    assert(rendered.includes(heading), `${label} draft did not render its campaign content`);
+  }
+  return { path: '/', draft: 'Fall collection' };
 }
 
 async function saveCheckpoint(session, directory, key, changeId, attachment) {
@@ -238,7 +285,13 @@ async function verifyAssistant(session, starter) {
     fields: catalog.fields.map(({ id, label, type, current, options }) => ({ id, label, type, current, options })) });
   const guide = await plan(starter === 'bakery' ? 'Show me where to edit opening hours.' : 'Where can I change the site logo?');
   assert.equal(guide.status, 200);
-  assert(guide.guides.length);
+  const target = catalog.fields.find(field => field.id === guide.guides[0]);
+  if (starter === 'bakery') {
+    assert.match(target?.label ?? '', /Visit page.*opening hours/i);
+    assert.match(target.screen, /action=elementor/);
+  } else {
+    assert.equal(target?.id, 'site.logo');
+  }
   assert.equal(guide.edits.length, 0);
   const proposal = await plan('Rename my business to Cedar Kitchen.');
   assert.equal(proposal.status, 200);
@@ -291,9 +344,11 @@ async function verifyStarter(starter) {
   try {
     const initial = await session.state();
     const nav = descendants(parse(guide), node => attr(node, 'id') === 'workspace-nav')[0];
-    const displays = descendants(nav, node => attr(node, 'data-native')).map(node => attr(node, 'data-native'));
-    for (const key of displays) {
-      if (starter === 'scratch' && ['home', 'menu', 'about', 'specials'].includes(key)) continue;
+    const bakery = descendants(nav, node => attr(node, 'data-bakery-only') !== undefined);
+    const bakeryKeys = bakery.flatMap(item => descendants(item, node => attr(node, 'data-native')).map(node => attr(node, 'data-native')));
+    for (const node of descendants(nav, node => attr(node, 'data-native'))) {
+      const key = attr(node, 'data-native');
+      if (starter === 'scratch' && bakeryKeys.includes(key)) continue;
       assert(cases[starter].includes(key), `Add a regression case for ${key}`);
       assert.match(nativeScreen(initial, key), /^\/wp-admin\//);
     }
@@ -307,7 +362,7 @@ async function verifyStarter(starter) {
     let previousExpected = { path: '/', text: initial.name };
     const history = [{ key: previous.key, changeId: previous.changeId, file: previous.file }];
     for (const key of cases[starter]) {
-      const expected = await session.mutate(key);
+      const expected = key === 'seasonal-templates' ? await verifySeasonalTemplates(session, initial) : await session.mutate(key);
       const after = await session.fingerprint();
       assert.notEqual(after, previous.changeId, `${starter}/${key} was missed by the autosave fingerprint`);
       const current = await saveCheckpoint(session, directory, key, after, expected.attachment);

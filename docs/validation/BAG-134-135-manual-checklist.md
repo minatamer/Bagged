@@ -1,6 +1,6 @@
 # Bagged manual QA after the Undo, Media and audit fixes
 
-Use release `b7e1740d98599660` in the Codex in-app browser. It includes Elementor autosave and the customer preview pane. The [isolated QA demo](http://localhost:47445/demo/) runs on Node 24.22.3 and uses a separate browser copy from the usual local demo. Run the Bakery checks first, then open the Scratch starter.
+Use release `77692bdd8cec3cbc` in the Codex in-app browser. It includes the seasonal templates shortcut. The [isolated QA demo](http://localhost:47445/demo/) runs on Node 24.22.3 and uses a separate browser copy from the usual local demo. Run the Bakery checks first, then open the Scratch starter.
 
 ## Verify the fixes in the UI
 
@@ -14,6 +14,9 @@ Use release `b7e1740d98599660` in the Codex in-app browser. It includes Elemento
 - [x] **Elementor autosave and preview parity.** The owner confirmed autosave and that the previews align. [Recorded browser evidence](BAG-140-141-elementor-evidence.md)
 - [x] **Inspect click-through in Bakery.** The owner confirmed Inspect works.
 - [x] **Fresh upload in Bakery.** The owner uploaded a new image and used it as the site logo.
+- [ ] **Add a seasonal template.** Open **Content → Seasonal templates** and create a draft. Look for it under **Draft pages** in Preview.
+- [ ] **Scratch starter kit.** Open **Restaurant starter kit**, select **Catering** and **Christmas menu**, and prepare the pages. Check that both open separately in Preview.
+
 Record the starter, page, and steps for anything that fails. For a slow Undo, time from **Undo change** to **Change undone** and note whether you refreshed immediately before it.
 
 [Undo ticket](../tickets/BAG-134-reduce-undo-latency.md) · [Media Library ticket](../tickets/BAG-135-remove-media-library-promotions.md) · [Code quality verification](../tickets/BAG-136-final-code-quality-audit.md) · [Security verification](../tickets/BAG-138-release-stream-and-node-baseline.md)

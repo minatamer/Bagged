@@ -134,6 +134,7 @@ const standardScreens = {
   pages: '/wp-admin/edit.php?post_type=page',
   'new-page': '/wp-admin/post-new.php?post_type=page',
   'restaurant-kit': '/wp-admin/themes.php?page=bagged-restaurant-starter',
+  'seasonal-templates': '/wp-admin/themes.php?page=bagged-restaurant-starter&section=seasonal',
   navigation: '/wp-admin/nav-menus.php',
   reading: '/wp-admin/options-reading.php',
   specials: '/wp-admin/edit.php?post_type=food_special',
@@ -179,6 +180,9 @@ export function undoEditorView(current) {
     if (query.has(key) && (key !== 'page' || query.get(key) === 'bagged-restaurant-starter')) {
       params.set(key, query.get(key));
     }
+  }
+  if (name === 'themes.php' && params.get('page') === 'bagged-restaurant-starter' && query.get('section') === 'seasonal') {
+    params.set('section', 'seasonal');
   }
   return { path: location.path + (params.size ? '?' + params : '') };
 }

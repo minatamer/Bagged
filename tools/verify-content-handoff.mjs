@@ -53,7 +53,7 @@ require '/tmp/handoff.php';
 require '/tmp/migration.php';
 wp_set_current_user(1);
 $campaigns = food_site_campaigns();
-if (count($campaigns) !== 8) throw new Exception('Wrong campaign count');
+if (count($campaigns) !== 10 || !isset($campaigns['spring-collection'], $campaigns['fall-collection'])) throw new Exception('Missing seasonal collection');
 foreach ($campaigns as $key => $campaign) {
   $pattern = WP_Block_Patterns_Registry::get_instance()->get_registered('food-site/'.$key);
   if (!str_contains(do_blocks($pattern['content']), $campaign[2])) throw new Exception('Missing campaign '.$key);

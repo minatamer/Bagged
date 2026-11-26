@@ -366,9 +366,9 @@ function refreshUndo(launch) {
 function refreshControls(launch) {
   for (const control of bakeryControls) {
     const key = control.querySelector('[data-native]')?.dataset.native;
-    control.hidden = launch.starter === 'scratch' ||
-      (['home', 'menu', 'about'].includes(key) && !launch.content.pages[key]);
+    control.hidden = launch.starter === 'scratch' || !launch.content.pages[key];
   }
+  byId('bakery-tools').hidden = bakeryControls.every(control => control.hidden);
   const pages = launch.content.previewPages;
   const previous = pages.find(page => page.path === launch.previewPath) ||
     (launch.previewId && pages.find(page => page.id === launch.previewId));

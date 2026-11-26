@@ -39,9 +39,9 @@ function food_site_starter_existing_page(string $key, string $title): ?WP_Post {
         ?? (get_posts($pages + ['title' => $title])[0] ?? null);
 }
 
-function food_site_starter_selection(string $mode, array $requested): array {
-    $keys = array_keys(food_site_starter_templates());
-    if ($mode === 'core') {
+function food_site_starter_selection(string $mode, array $requested, bool $seasonal = false): array {
+    $keys = array_keys($seasonal ? food_site_campaigns() : food_site_starter_templates());
+    if ($mode === 'core' && !$seasonal) {
         return array_slice($keys, 0, 4);
     }
     if ($mode !== 'selected') {
@@ -81,8 +81,9 @@ function food_site_starter_prepare(array $keys): array {
     return $result;
 }
 
-function food_site_starter_url(): string {
-    return admin_url('themes.php?page=bagged-restaurant-starter');
+function food_site_starter_url(bool $seasonal = false): string {
+    $url = admin_url('themes.php?page=bagged-restaurant-starter');
+    return $seasonal ? add_query_arg('section', 'seasonal', $url) : $url;
 }
 
 add_action('admin_menu', static function (): void {
@@ -112,15 +113,18 @@ add_action('admin_post_food_site_prepare_restaurant', static function (): void {
 
     $mode = isset($_POST['prepare_mode']) && is_string($_POST['prepare_mode']) ? wp_unslash($_POST['prepare_mode']) : '';
     $requested = isset($_POST['restaurant_pages']) && is_array($_POST['restaurant_pages']) ? wp_unslash($_POST['restaurant_pages']) : [];
-    $keys = food_site_starter_selection($mode, $requested);
+    $seasonal = ($_POST['starter_section'] ?? '') === 'seasonal';
+    $keys = food_site_starter_selection($mode, $requested, $seasonal);
     $result = $keys ? food_site_starter_prepare($keys) : ['selection' => 'empty'];
-    wp_safe_redirect(add_query_arg($result, food_site_starter_url()), 303);
+    wp_safe_redirect(add_query_arg($result, food_site_starter_url($seasonal)), 303);
     exit;
 });
 
-function food_site_starter_notices(): void {
+function food_site_starter_notices(bool $seasonal): void {
     if (($_GET['selection'] ?? null) === 'empty') {
-        echo '<div class="notice notice-warning"><p>' . esc_html__('Select at least one page, or use the four core pages button.', 'food-site') . '</p></div>';
+        echo '<div class="notice notice-warning"><p>' . ($seasonal
+            ? esc_html__('Select at least one seasonal template.', 'food-site')
+            : esc_html__('Select at least one page, or use the four core pages button.', 'food-site')) . '</p></div>';
         return;
     }
 
@@ -142,6 +146,17 @@ function food_site_starter_screen(): void {
         wp_die(esc_html__('You do not have permission to prepare restaurant drafts.', 'food-site'), '', ['response' => 403]);
     }
 
+    $seasonal = ($_GET['section'] ?? '') === 'seasonal';
+    $templates = food_site_starter_templates();
+    $campaigns = array_intersect_key($templates, food_site_campaigns());
+    $collections = array_intersect_key($campaigns, array_flip(['spring-collection', 'summer-specials', 'fall-collection', 'winter-new-year']));
+    $groups = $seasonal ? [
+        [__('Seasonal collections', 'food-site'), $collections],
+        [__('Holidays and events', 'food-site'), array_diff_key($campaigns, $collections)],
+    ] : [
+        [__('Restaurant pages', 'food-site'), array_diff_key($templates, $campaigns)],
+        [__('Seasonal campaigns', 'food-site'), $campaigns],
+    ];
     $steps = [
         [__('Set your name and tagline', 'food-site'), admin_url('options-general.php'), __('Update how your business is identified across the site.', 'food-site')],
         [__('Choose a layout and logo', 'food-site'), admin_url('customize.php'), __('Use Storefront design for layout, colour and type, and Site Identity for your logo.', 'food-site')],
@@ -153,23 +168,23 @@ function food_site_starter_screen(): void {
     ];
     ?>
     <div class="wrap food-site-starter">
-        <h1><?php esc_html_e('Restaurant starter kit', 'food-site'); ?></h1>
-        <p class="food-site-starter-intro"><?php esc_html_e('Prepare the pages you need and customise them in the editor. New pages stay private as drafts until you publish them.', 'food-site'); ?></p>
-        <?php food_site_starter_notices(); ?>
+        <h1><?php echo $seasonal ? esc_html__('Seasonal templates', 'food-site') : esc_html__('Restaurant starter kit', 'food-site'); ?></h1>
+        <p class="food-site-starter-intro"><?php echo $seasonal
+            ? esc_html__('Start a seasonal menu, collection or event page. Edit the draft before you publish it.', 'food-site')
+            : esc_html__('Prepare the pages you need and customise them in the editor. New pages stay private as drafts until you publish them.', 'food-site'); ?></p>
+        <?php food_site_starter_notices($seasonal); ?>
 
         <section class="food-site-starter-panel" aria-labelledby="food-site-starter-pages">
             <h2 id="food-site-starter-pages"><?php esc_html_e('Prepare page drafts', 'food-site'); ?></h2>
             <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                 <input type="hidden" name="action" value="food_site_prepare_restaurant">
+                <?php if ($seasonal) : ?><input type="hidden" name="starter_section" value="seasonal"><?php endif; ?>
                 <?php wp_nonce_field('food_site_prepare_restaurant', 'food_site_setup_nonce'); ?>
                 <fieldset>
-                    <legend><?php esc_html_e('Choose pages one by one, or prepare Home, Menu, About and Visit together.', 'food-site'); ?></legend>
+                    <legend><?php echo $seasonal
+                        ? esc_html__('Choose the templates you want to use.', 'food-site')
+                        : esc_html__('Choose pages one by one, or prepare Home, Menu, About and Visit together.', 'food-site'); ?></legend>
                     <?php
-                    $templates = food_site_starter_templates();
-                    $groups = [
-                        [__('Restaurant pages', 'food-site'), array_diff_key($templates, food_site_campaigns())],
-                        [__('Seasonal campaigns', 'food-site'), array_intersect_key($templates, food_site_campaigns())],
-                    ];
                     foreach ($groups as [$label, $group_pages]) :
                         echo '<h3>' . esc_html($label) . '</h3>';
                         ?>
@@ -196,11 +211,14 @@ function food_site_starter_screen(): void {
                 </fieldset>
                 <div class="food-site-starter-actions">
                     <button type="submit" class="button button-primary" name="prepare_mode" value="selected"><?php esc_html_e('Create selected drafts', 'food-site'); ?></button>
-                    <button type="submit" class="button" name="prepare_mode" value="core"><?php esc_html_e('Prepare the four core pages', 'food-site'); ?></button>
+                    <?php if (!$seasonal) : ?>
+                        <button type="submit" class="button" name="prepare_mode" value="core"><?php esc_html_e('Prepare the four core pages', 'food-site'); ?></button>
+                    <?php endif; ?>
                 </div>
             </form>
         </section>
 
+        <?php if (!$seasonal) : ?>
         <section class="food-site-starter-panel" aria-labelledby="food-site-starter-next">
             <h2 id="food-site-starter-next"><?php esc_html_e('Make the site yours', 'food-site'); ?></h2>
             <ol class="food-site-starter-steps">
@@ -209,6 +227,7 @@ function food_site_starter_screen(): void {
                 <?php endforeach; ?>
             </ol>
         </section>
+        <?php endif; ?>
     </div>
     <?php
 }

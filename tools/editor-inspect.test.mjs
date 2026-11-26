@@ -2,10 +2,19 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { nativePostEditor, nativeSaveSurface } from '../playground/workspace.mjs';
+import { nativePostEditor, nativeSaveSurface, nativeScreen, undoEditorView } from '../playground/workspace.mjs';
 
 const script = readFileSync(new URL('../wp-content/themes/food-site/assets/inspect-admin.js', import.meta.url), 'utf8');
 const guide = readFileSync(new URL('../playground/guide.mjs', import.meta.url), 'utf8');
+
+test('the seasonal shortcut preserves its section when restoring the workspace', () => {
+  const route = nativeScreen({}, 'seasonal-templates');
+  const url = new URL(route, 'https://wpsandbox.wordpress.net');
+  assert.equal(url.searchParams.get('section'), 'seasonal');
+  assert.equal(url.hash, '');
+  assert.equal(undoEditorView(`${route}&created=1`).path, route);
+  assert.equal(undoEditorView(route.replace('seasonal', 'unsupported')).path, nativeScreen({}, 'restaurant-kit'));
+});
 
 test('a WordPress shortcut waits for the active native editor to save before navigating', async () => {
   const code = [
