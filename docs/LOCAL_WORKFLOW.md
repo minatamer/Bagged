@@ -26,6 +26,8 @@ Restore into another checkout or first retain the current `.local/site/` under a
 
 ## Release
 
+Use Node.js 24.22.3 or a newer patched release. Before promoting an image, confirm its `node --version` and keep the matching release receipt. The Dockerfile pins the November 2026 Node 24 security patch. [Node.js security release](https://nodejs.org/en/blog/release/v24.22.3)
+
 Run `node tools/wordpress.mjs export` against a stopped authoring site. The script verifies the anonymous loopback homepage before starting the pinned Free plugin. It bounds retries for Playground's first-request self-redirect. Simply Static exports the customer routes, public dependencies and theme 404 to a fresh ignored directory. The script services the plugin's local health check during the export. If interrupted, `export --resume` reuses the recorded job and destination. Verify its final log if a required output is missing.
 
 `node tools/package.mjs` builds the product landing, the static Bakery and the workspace alongside a hash receipt at `dist/release.json`. Keep that receipt with the shipped image and retain the previous compatible release. Restart the local release server after packaging so it loads the new receipt. `node tools/serve.mjs --local` binds to loopback and enables deterministic Start. The visitor entry points are `/`, `/demo/` and `/demo/sample/`. Previously shared `/editor/` and `/bakery/` paths redirect to their new locations.

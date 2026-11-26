@@ -8,7 +8,7 @@ The sample site is a static WordPress export. Each visitor gets an isolated Play
 
 ## Local workflow
 
-Use Node.js 24.18 or later and install the locked packages. Run these commands from the repository root.
+Use Node.js 24.22.3 or a newer patched release and install the locked packages. Run these commands from the repository root.
 
 ```sh
 npm ci --ignore-scripts

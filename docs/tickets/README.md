@@ -159,5 +159,6 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-135](BAG-135-remove-media-library-promotions.md) | Remove Elementor promotions from the demo Media Library | BAG-130, BAG-132 | [Fixed and locally verified](BAG-135-remove-media-library-promotions.md#verification) |
 | [BAG-136](BAG-136-final-code-quality-audit.md) | Audit code quality before manual QA | BAG-079, BAG-134, BAG-135 | Verified locally |
 | [BAG-137](BAG-137-final-security-audit.md) | Review Bagged before manual QA | BAG-080, BAG-081, BAG-136 | Audit documented |
+| [BAG-138](BAG-138-release-stream-and-node-baseline.md) | Close interrupted downloads and use the patched Node runtime | BAG-137 | Fixed and verified locally |
 
 [Manual checklist for the Undo and Media fixes](../validation/BAG-134-135-manual-checklist.md)

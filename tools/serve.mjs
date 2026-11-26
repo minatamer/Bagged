@@ -4,6 +4,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { createAssistant } from './assistant.mjs';
 import { guideFiles } from './release-inputs.mjs';
 import { capturePublicSite } from './migration-capture.mjs';
@@ -236,25 +237,23 @@ async function sendFile(request, response, group, key, status = 200) {
     response.writeHead(304, { ETag: headers.ETag }).end();
     return true;
   }
+  let range;
   if (headers['Content-Type'] === 'video/mp4' && status === 200) {
     headers['Accept-Ranges'] = 'bytes';
     if (request.method === 'GET' && request.headers.range &&
         (!request.headers['if-range'] || request.headers['if-range'] === headers.ETag)) {
-      const range = mediaRange(request.headers.range, information.size);
+      range = mediaRange(request.headers.range, information.size);
       if (!range) {
         response.writeHead(416, { 'Content-Range': `bytes */${information.size}` }).end();
         return true;
       }
       headers['Content-Length'] = range.end - range.start + 1;
       headers['Content-Range'] = `bytes ${range.start}-${range.end}/${information.size}`;
-      response.writeHead(206, headers);
-      createReadStream(file, range).on('error', () => response.destroy()).pipe(response);
-      return true;
     }
   }
-  response.writeHead(status, headers);
+  response.writeHead(range ? 206 : status, headers);
   if (request.method === 'HEAD') response.end();
-  else createReadStream(file).on('error', () => response.destroy()).pipe(response);
+  else await pipeline(createReadStream(file, range), response);
   return true;
 }
 

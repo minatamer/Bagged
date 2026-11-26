@@ -328,4 +328,12 @@ for (const archiveUrl of archives) {
   assert.equal(archive.headers.get('content-type'), 'application/zip');
   assert(Number(archive.headers.get('content-length')) < 32 * 1024 * 1024);
 }
+const elementorKey = `releases/${release.release}/elementor.zip`;
+const elementorDownload = await get('/demo/' + elementorKey);
+const elementorReceipt = release.files['portfolio-demo/' + elementorKey];
+assert.equal(elementorDownload.status, 200);
+assert.equal(elementorDownload.headers.get('etag'), `"${elementorReceipt.sha256}"`);
+const elementorBytes = Buffer.from(await elementorDownload.arrayBuffer());
+assert.equal(elementorBytes.length, elementorReceipt.bytes);
+assert.equal(createHash('sha256').update(elementorBytes).digest('hex'), elementorReceipt.sha256);
 console.log(`Verified landing, ${checks.size} Bakery pages, route redirects, HTTP 404, both starter Blueprints and fallbacks, editor resources, bounded Start and ${expectedFiles.length} packaged files.`);
