@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { nativePostEditor, nativeSaveSurface, nativeScreen, undoEditorView } from '../playground/workspace.mjs';
+import { completedTemplateAddition, nativePostEditor, nativeSaveSurface, nativeScreen, undoEditorView } from '../playground/workspace.mjs';
 
 const script = readFileSync(new URL('../wp-content/themes/food-site/assets/inspect-admin.js', import.meta.url), 'utf8');
 const guide = readFileSync(new URL('../playground/guide.mjs', import.meta.url), 'utf8');
@@ -13,6 +13,8 @@ test('the seasonal shortcut preserves its section when restoring the workspace',
   assert.equal(url.searchParams.get('section'), 'seasonal');
   assert.equal(url.hash, '');
   assert.equal(undoEditorView(`${route}&created=1`).path, route);
+  assert(completedTemplateAddition(`${route}&added=1`));
+  assert(!completedTemplateAddition(`${route}&existing=1`));
   assert.equal(undoEditorView(route.replace('seasonal', 'unsupported')).path, nativeScreen({}, 'restaurant-kit'));
 });
 
@@ -24,7 +26,7 @@ test('a WordPress shortcut waits for the active native editor to save before nav
   ].map(([start, end]) => guide.slice(guide.indexOf(start), guide.indexOf(end))).join('\n');
   for (const [kind, instruction] of [
     ['elementor', 'Wait for autosave or use Bagged Save'],
-    ['block', 'Use Save or Save draft in WordPress'],
+    ['block', 'Wait for autosave or use Bagged Save'],
   ]) {
     const calls = [];
     const launch = { mode: 'admin', content: {} };
@@ -285,7 +287,7 @@ test('Elementor applies idle edits to the actual page, and Save joins the same o
   assert.deepEqual(writes, []);
   await fixture.tick(1300);
   assert.deepEqual(writes, [['document/save/update', 'publish']]);
-  assert.equal(fixture.messages.at(-1)[0].elementor, 'saving');
+  assert.equal(fixture.messages.at(-1)[0].editor, 'saving');
   const manual = fixture.save();
   finish();
   assert.deepEqual(await manual, { outcome: 'saved', id: 5 });
@@ -312,13 +314,13 @@ test('Elementor autosave requests no visibility changes and leaves a failed draf
   await fixture.tick(0);
   await fixture.tick(2300);
   await fixture.tick(400);
-  assert.equal(fixture.messages.at(-1)[0].elementor, 'visibility');
+  assert.equal(fixture.messages.at(-1)[0].editor, 'visibility');
   assert.deepEqual(writes, []);
   editedStatus = 'draft';
   fixture.input();
   await fixture.tick(2300);
   await fixture.tick(400);
-  assert.equal(fixture.messages.at(-1)[0].elementor, 'retry');
+  assert.equal(fixture.messages.at(-1)[0].editor, 'retry');
   await fixture.tick(5000);
   assert.deepEqual(writes, ['draft']);
   assert.equal(post.editor.isChanged, true);
@@ -375,4 +377,24 @@ test('the block editor saves a new page as a draft and defers visibility changes
   fail = true;
   assert.deepEqual(await fixture.save(), { outcome: 'retry' });
   assert.equal(dirty, true);
+});
+
+test('a published block page saves after idle without switching screens or publishing again', async () => {
+  const post = { id: 52, status: 'publish' };
+  let dirty = true;
+  let writes = 0;
+  const editor = { getCurrentPost: () => post, isSavingPost: () => false, isEditedPostDirty: () => dirty,
+    getEditedPostAttribute: () => 'publish', isEditedPostSaveable: () => true, didPostSaveRequestFail: () => false };
+  const fixture = connectNative('block', { wp: { data: {
+    select: name => name === 'core/editor' ? editor : {},
+    dispatch: () => ({ async savePost() { writes++; dirty = false; } }),
+  } } });
+  await fixture.tick(0);
+  await fixture.tick(1900);
+  assert.equal(writes, 0);
+  await fixture.tick(400);
+  await fixture.tick(400);
+  assert.equal(writes, 1);
+  assert.equal(fixture.messages.at(-1)[0].saved, true);
+  assert.equal(fixture.messages.at(-1)[0].pending, false);
 });

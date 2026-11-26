@@ -129,6 +129,12 @@ export function currentPreviewPath(current) {
   return path + url.search + url.hash;
 }
 
+export function completedTemplateAddition(current) {
+  const location = currentPlaygroundLocation(current);
+  return location?.path === '/wp-admin/themes.php' && location.url.searchParams.get('page') === 'bagged-restaurant-starter' &&
+    /^[1-9]\d?$/.test(location.url.searchParams.get('added') ?? '');
+}
+
 const standardScreens = {
   dashboard: '/wp-admin/',
   pages: '/wp-admin/edit.php?post_type=page',

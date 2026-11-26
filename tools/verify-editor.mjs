@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { cp, mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { createNodeFsMountHandler, loadNodeRuntime } from '@php-wasm/node';
-import { importWordPressFiles } from '@wp-playground/blueprints';
+import { defineWpConfigConsts, importWordPressFiles } from '@wp-playground/blueprints';
 import { bootWordPressAndRequestHandler } from '@wp-playground/wordpress';
 import { Uint8ArrayReader, Uint8ArrayWriter, ZipReader } from '@zip.js/zip.js';
 import { parse } from 'parse5';
@@ -54,6 +54,7 @@ async function boot(starter) {
     sqliteIntegrationPluginZip: new File([sqlite], 'sqlite-database-integration.zip'),
   });
   const php = await runtime.getPrimaryPhp();
+  await defineWpConfigConsts(php, { step: 'defineWpConfigConsts', consts: { BAGGED_WORKSPACE_ORIGIN: 'https://bagged-qa.example' } });
   const run = async options => {
     const result = await php.run(options);
     assert.equal(result.exitCode, 0, result.errors);
@@ -146,7 +147,7 @@ async function verifySeasonalTemplates(session, site) {
   const result = response.headers.location[0];
   assert.equal(new URL(result).searchParams.get('section'), 'seasonal');
   const completed = await session.preview(result, 'seasonal-drafts-created', true);
-  assert.match(completed, /Drafts created: 2\./);
+  assert.match(completed, /Pages added to your demo: 2\./);
   assert.match(completed, /Edit existing Fall collection page/);
   assert.match(completed, /Edit existing Halloween special page/);
   const duplicate = await submit();
@@ -158,9 +159,9 @@ async function verifySeasonalTemplates(session, site) {
     ['Halloween special', 'Something wickedly delicious', 'seasonal-halloween-preview'],
   ]) {
     const page = previewPages.find(item => item.label === label);
-    assert(page?.draft, `${label} must appear as a draft in the Bagged page picker`);
-    const rendered = await session.preview(page.path, evidence, true);
-    assert(rendered.includes(heading), `${label} draft did not render its campaign content`);
+    assert(page && !page.draft, `${label} must appear among published pages in the private workspace`);
+    const rendered = await session.preview(page.path, evidence);
+    assert(rendered.includes(heading), `${label} did not render its campaign content`);
     if (site.starter === 'bakery') {
       assert.match(rendered, /class="site-width bakery-campaign-page"/);
       assert.match(rendered, /wp-image-\d+/);
@@ -170,7 +171,7 @@ async function verifySeasonalTemplates(session, site) {
       assert.doesNotMatch(rendered, /bakery-campaign-page/);
     }
   }
-  return { path: '/', draft: 'Fall collection' };
+  return { path: '/', published: 'Fall collection' };
 }
 
 async function saveCheckpoint(session, directory, key, changeId, attachment) {
@@ -381,6 +382,7 @@ async function verifyStarter(starter) {
         assert.equal(new URL(inspection.screen, 'https://verify.invalid').searchParams.get('autofocus[control]'), 'custom_logo');
       }
       if (expected.draft) assert((await session.state()).previewPages.some(page => page.draft && page.label.includes(expected.draft)));
+      if (expected.published) assert((await session.state()).previewPages.some(page => !page.draft && page.label === expected.published));
       const html = await session.preview(expected.path, key);
       if (expected.text) assert(html.includes(expected.text), `${starter}/${key}: missing ${expected.text}`);
       if (expected.logo !== undefined) assertBrand(html, expected.logo);

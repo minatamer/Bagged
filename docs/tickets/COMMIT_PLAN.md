@@ -327,3 +327,4 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | [BAG-141](BAG-141-elementor-customer-preview-pane.md) | `BAG-141 Show Bagged customer preview in Elementor`. Stage the shared customer route, pane, integration styles, tests and evidence documentation. |
 | [BAG-142](BAG-142-seasonal-templates-and-workspace-navigation.md) | `BAG-142 Surface seasonal templates in workspace navigation`. Stage workspace navigation, the WordPress chooser and patterns, assistant catalog ordering, scoped verification, and ticket docs. |
 | [BAG-143](BAG-143-bakery-template-design.md) | `BAG-143 Design finished Bakery add-on pages`. Stage Bakery content, shared campaign styles, and visual proof notes. |
+| [BAG-144](BAG-144-save-template-pages-in-private-demo.md) | `BAG-144 Save template additions in the private demo`. Stage form, publication and checkpoint changes and functional proof notes. |

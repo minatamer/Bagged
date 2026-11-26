@@ -15,9 +15,8 @@ Use release `b7e1740d98599660` in the Codex in-app browser. It includes Elemento
 - [x] **Inspect click-through in Bakery.** The owner confirmed Inspect works.
 - [x] **Fresh upload in Bakery.** The owner uploaded a new image and used it as the site logo.
 - [ ] **Bakery template design and preview parity.** Open a Bakery campaign in Gutenberg and Preview. Confirm that the headline, photo, and layout match and that the preview fits on a phone. Scratch shows editable starter prompts. [BAG-143 verification](../tickets/BAG-143-bakery-template-design.md#verification)
-
-- [ ] **Add a seasonal template.** Open **Content → Seasonal templates** and create a draft. Look for it under **Draft pages** in Preview.
-- [ ] **Scratch starter kit.** Open **Restaurant starter kit**, select **Catering** and **Christmas menu**, and prepare the pages. Check that both open separately in Preview.
+- [ ] **Add and edit a seasonal page.** Open **Content → Seasonal templates**, select **Fall collection** or **Halloween special**, and click **Add selected pages**. Find the page under **Preview my site → Page → Published pages**. Edit a block, wait for **Saved to this browser**, check the customer page, then Undo. [BAG-144 verification](../tickets/BAG-144-save-template-pages-in-private-demo.md#verification)
+- [ ] **Native starter-kit submission in Scratch.** Open **Restaurant starter kit**, select **Catering** and **Christmas menu**, and click **Add selected pages**. Check that you can open each separately from the **Page** picker in Preview.
 
 Record the starter, page, and steps for anything that fails. For a slow Undo, time from **Undo change** to **Change undone** and note whether you refreshed immediately before it.
 

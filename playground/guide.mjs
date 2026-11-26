@@ -1,5 +1,5 @@
 import { clearCopy, CONTENT_ARCHIVE_FORMAT, copyRevision, ExpiredSavedCopy, InvalidSavedCopy, loadCopy, readCopyRevision, restorePreviousCopy, saveCopy, SavedCopyConflict, SESSION_LIFETIME_MS } from './storage.mjs';
-import { askWordPress, currentPreviewPath, downloadWordPressContent, exportWordPressContent, exportWordPressCopy, isWordPressDashboard, nativeSaveSurface, nativeScreen, playgroundOrigins, restoreWordPressDatabase, undoEditorView, WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from './workspace.mjs';
+import { askWordPress, completedTemplateAddition, currentPreviewPath, downloadWordPressContent, exportWordPressContent, exportWordPressCopy, isWordPressDashboard, nativeSaveSurface, nativeScreen, playgroundOrigins, restoreWordPressDatabase, undoEditorView, WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from './workspace.mjs';
 import { createWorkspaceTour } from './workspace-tour.mjs';
 import { setWordPressReference } from './wordpress-reference.mjs';
 import { observeSessionChanges } from './session-changes.mjs';
@@ -247,9 +247,9 @@ function refreshSave(launch) {
   const pending = launch.mode === 'admin' && launch.nativePending;
   const { copyState, copyMessage } = launch;
   const ready = pending && copyState === 'saved';
-  const editorAttention = ['visibility', 'retry'].includes(launch.elementorStatus);
+  const editorAttention = ['visibility', 'retry'].includes(launch.editorStatus);
   copyStatus.dataset.state = ready ? editorAttention ? 'attention' : 'pending' : copyState || 'pending';
-  const message = ready ? pendingElementorLabels[launch.elementorStatus] || launch.settingsStatus || 'Editor changes pending' : copyMessage || '';
+  const message = ready ? pendingEditorLabels[launch.editorStatus] || launch.settingsStatus || 'Editor changes pending' : copyMessage || '';
   if (copyStatus.textContent !== message) copyStatus.textContent = message;
   saveCopyButton.disabled = launch.busy || !hasStorage || !(pending || copyState === 'attention');
 }
@@ -261,7 +261,7 @@ const saveToastTitles = {
 };
 const editorNavigationPrompts = {
   elementor: { error: 'Elementor changes are still open', instruction: 'Wait for autosave or use Bagged Save' },
-  block: { error: 'Save your changes first', instruction: 'Use Save or Save draft in WordPress' },
+  block: { error: 'Save your changes first', instruction: 'Wait for autosave or use Bagged Save' },
   settings: { error: 'Save your settings first', instruction: 'Use the Bagged Save button or finish saving in WordPress' },
 };
 
@@ -272,9 +272,9 @@ const pendingSettingsLabels = {
   incomplete: 'Finish the settings change',
   retry: 'WordPress settings save interrupted',
 };
-const pendingElementorLabels = {
-  saving: 'Saving Elementor changes…',
-  visibility: 'Confirm visibility in Elementor',
+const pendingEditorLabels = {
+  saving: 'Saving editor changes…',
+  visibility: 'Confirm visibility in the editor',
   retry: 'Autosave paused. Use Save to retry.',
 };
 
@@ -398,10 +398,15 @@ function watchWorkspaceNavigation(launch) {
     if (active !== launch || launch.client !== client || launch.busy) return;
     if (launch.mode === 'admin') {
       launch.adminPath = undoEditorView(current).path;
+      if (completedTemplateAddition(current)) {
+        launch.dirty = true;
+        if (hasStorage && !launch.autosaveBlocked) setCopyStatus('pending', 'Saving to this browser…');
+        scheduleCheckpoint(launch);
+      }
       if (!nativeSaveSurface(current) && launch.nativePending) {
         launch.nativePending = false;
         launch.settingsStatus = undefined;
-        launch.elementorStatus = undefined;
+        launch.editorStatus = undefined;
         refreshSave(launch);
       }
       saveView(launch);
@@ -420,7 +425,7 @@ function showMode(launch, mode) {
   if (mode === 'customer') {
     launch.nativePending = false;
     launch.settingsStatus = undefined;
-    launch.elementorStatus = undefined;
+    launch.editorStatus = undefined;
   }
   refreshSave(launch);
   setWordPressReference(workspaceViewToggle, mode === 'admin' ? 'Preview site' : 'WordPress');
@@ -522,7 +527,7 @@ async function applyNativeEdits(launch, signal) {
     launch.nativePending = false;
     if (outcome === 'saved') launch.dirty = true;
     launch.settingsStatus = undefined;
-    launch.elementorStatus = undefined;
+    launch.editorStatus = undefined;
     refreshSave(launch);
     return settings ? null : id;
   }
@@ -972,6 +977,11 @@ function openCustomerPreview() {
     notice.hidden = true;
     clearEditorNavigationPrompt();
     const editedPage = await applyNativeEdits(launch, signal);
+    if (launch.mode === 'admin') {
+      const current = await timed(launch.client.getCurrentURL(), signal, 1500).catch(() => null);
+      signal.throwIfAborted();
+      if (completedTemplateAddition(current)) launch.dirty = true;
+    }
     if (saveToastTitle.textContent === titles.pending) hideSaveToast();
     if (!launch.stopObserving && launch.mode === 'admin') launch.dirty = true;
     const content = await askWordPress(launch.client, 'state');
@@ -1148,7 +1158,7 @@ window.addEventListener('message', event => {
     launch.nativePending = nativePending;
     launch.settingsStatus = Object.hasOwn(pendingSettingsLabels, event.data.settings)
       ? pendingSettingsLabels[event.data.settings] : undefined;
-    launch.elementorStatus = Object.hasOwn(pendingElementorLabels, event.data.elementor) ? event.data.elementor : undefined;
+    launch.editorStatus = Object.hasOwn(pendingEditorLabels, event.data.editor) ? event.data.editor : undefined;
     refreshSave(launch);
     return;
   }

@@ -50,19 +50,40 @@ function food_site_starter_selection(string $mode, array $requested, bool $seaso
     return array_values(array_filter($keys, static fn (string $key): bool => in_array($key, $requested, true)));
 }
 
-function food_site_starter_prepare(array $keys): array {
+function food_site_starter_publishes_here(): bool {
+    return defined('BAGGED_WORKSPACE_ORIGIN') && food_site_is_demo_workspace() && current_user_can('publish_pages');
+}
+
+function food_site_starter_can_add_draft(WP_Post $post, string $key): bool {
+    return $post->post_status === 'draft' && get_post_meta($post->ID, '_bagged_starter_pattern', true) === $key
+        && current_user_can('edit_post', $post->ID);
+}
+
+function food_site_starter_prepare(array $keys, bool $publish = false): array {
     $templates = food_site_starter_templates();
     $patterns = WP_Block_Patterns_Registry::get_instance();
-    $result = ['created' => 0, 'existing' => 0, 'failed' => 0];
+    $result = $publish ? ['added' => 0, 'existing' => 0, 'failed' => 0] : ['created' => 0, 'existing' => 0, 'failed' => 0];
 
     foreach ($keys as $key) {
         $title = $templates[$key];
-        if (food_site_starter_existing_page($key, $title)) {
-            ++$result['existing'];
+        $pattern = $patterns->get_registered('food-site/' . $key);
+        $existing = food_site_starter_existing_page($key, $title);
+        if ($existing) {
+            if (!$publish || !food_site_starter_can_add_draft($existing, $key)) {
+                ++$result['existing'];
+                continue;
+            }
+            $changes = ['ID' => $existing->ID, 'post_status' => 'publish'];
+            $campaign = food_site_campaigns()[$key] ?? null;
+            if ($campaign && !empty($pattern['content']) &&
+                trim($existing->post_content) === trim(food_site_campaign_content($key, $campaign))) {
+                $changes['post_content'] = $pattern['content'];
+            }
+            $updated = wp_update_post(wp_slash($changes), true);
+            ++$result[is_wp_error($updated) || !$updated ? 'failed' : 'added'];
             continue;
         }
 
-        $pattern = $patterns->get_registered('food-site/' . $key);
         if (empty($pattern['content'])) {
             ++$result['failed'];
             continue;
@@ -70,12 +91,12 @@ function food_site_starter_prepare(array $keys): array {
 
         $post_id = wp_insert_post(wp_slash([
             'post_type' => 'page',
-            'post_status' => 'draft',
+            'post_status' => $publish ? 'publish' : 'draft',
             'post_title' => $title,
             'post_content' => $pattern['content'],
             'meta_input' => ['_bagged_starter_pattern' => $key],
         ]), true);
-        ++$result[is_wp_error($post_id) || !$post_id ? 'failed' : 'created'];
+        ++$result[is_wp_error($post_id) || !$post_id ? 'failed' : ($publish ? 'added' : 'created')];
     }
 
     return $result;
@@ -115,7 +136,7 @@ add_action('admin_post_food_site_prepare_restaurant', static function (): void {
     $requested = isset($_POST['restaurant_pages']) && is_array($_POST['restaurant_pages']) ? wp_unslash($_POST['restaurant_pages']) : [];
     $seasonal = ($_POST['starter_section'] ?? '') === 'seasonal';
     $keys = food_site_starter_selection($mode, $requested, $seasonal);
-    $result = $keys ? food_site_starter_prepare($keys) : ['selection' => 'empty'];
+    $result = $keys ? food_site_starter_prepare($keys, food_site_starter_publishes_here()) : ['selection' => 'empty'];
     wp_safe_redirect(add_query_arg($result, food_site_starter_url($seasonal)), 303);
     exit;
 });
@@ -129,6 +150,7 @@ function food_site_starter_notices(bool $seasonal): void {
     }
 
     $messages = [
+        'added' => ['success', __('Pages added to your demo: %d. Find them under Published pages in Preview.', 'food-site')],
         'created' => ['success', __('Drafts created: %d.', 'food-site')],
         'existing' => ['info', __('Existing pages kept: %d.', 'food-site')],
         'failed' => ['error', __('Drafts that could not be created: %d. Try again to prepare any missing pages.', 'food-site')],
@@ -147,6 +169,7 @@ function food_site_starter_screen(): void {
     }
 
     $seasonal = ($_GET['section'] ?? '') === 'seasonal';
+    $publish = food_site_starter_publishes_here();
     $templates = food_site_starter_templates();
     $campaigns = array_intersect_key($templates, food_site_campaigns());
     $collections = array_intersect_key($campaigns, array_flip(['spring-collection', 'summer-specials', 'fall-collection', 'winter-new-year']));
@@ -169,13 +192,13 @@ function food_site_starter_screen(): void {
     ?>
     <div class="wrap food-site-starter">
         <h1><?php echo $seasonal ? esc_html__('Seasonal templates', 'food-site') : esc_html__('Restaurant starter kit', 'food-site'); ?></h1>
-        <p class="food-site-starter-intro"><?php echo $seasonal
-            ? esc_html__('Start a seasonal menu, collection or event page. Edit the draft before you publish it.', 'food-site')
-            : esc_html__('Prepare the pages you need and customise them in the editor. New pages stay private as drafts until you publish them.', 'food-site'); ?></p>
+        <p class="food-site-starter-intro"><?php echo $publish
+            ? esc_html__('Choose templates to add to your private demo. Edit them in WordPress or see them under Published pages in Preview.', 'food-site')
+            : esc_html__('Choose templates to save as drafts. Edit them in WordPress before publishing.', 'food-site'); ?></p>
         <?php food_site_starter_notices($seasonal); ?>
 
         <section class="food-site-starter-panel" aria-labelledby="food-site-starter-pages">
-            <h2 id="food-site-starter-pages"><?php esc_html_e('Prepare page drafts', 'food-site'); ?></h2>
+            <h2 id="food-site-starter-pages"><?php echo $publish ? esc_html__('Choose pages to add', 'food-site') : esc_html__('Prepare page drafts', 'food-site'); ?></h2>
             <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
                 <input type="hidden" name="action" value="food_site_prepare_restaurant">
                 <?php if ($seasonal) : ?><input type="hidden" name="starter_section" value="seasonal"><?php endif; ?>
@@ -191,12 +214,13 @@ function food_site_starter_screen(): void {
                     <div class="food-site-starter-options">
                     <?php foreach ($group_pages as $key => $title) :
                         $existing = food_site_starter_existing_page($key, $title);
+                        $add_draft = $publish && $existing && food_site_starter_can_add_draft($existing, $key);
                         $edit_link = $existing ? get_edit_post_link($existing->ID, 'raw') : '';
                         $status = $existing ? get_post_status_object($existing->post_status) : null;
                         ?>
                         <div class="food-site-starter-option">
                             <label>
-                                <input type="checkbox" name="restaurant_pages[]" value="<?php echo esc_attr($key); ?>" <?php disabled((bool) $existing); ?>>
+                                <input type="checkbox" name="restaurant_pages[]" value="<?php echo esc_attr($key); ?>" <?php disabled($existing && !$add_draft); ?>>
                                 <?php echo esc_html($title); ?>
                             </label>
                             <?php if ($edit_link) : ?>
@@ -210,9 +234,9 @@ function food_site_starter_screen(): void {
                     <?php endforeach; ?>
                 </fieldset>
                 <div class="food-site-starter-actions">
-                    <button type="submit" class="button button-primary" name="prepare_mode" value="selected"><?php esc_html_e('Create selected drafts', 'food-site'); ?></button>
+                    <button type="submit" class="button button-primary" name="prepare_mode" value="selected"><?php echo $publish ? esc_html__('Add selected pages', 'food-site') : esc_html__('Create selected drafts', 'food-site'); ?></button>
                     <?php if (!$seasonal) : ?>
-                        <button type="submit" class="button" name="prepare_mode" value="core"><?php esc_html_e('Prepare the four core pages', 'food-site'); ?></button>
+                        <button type="submit" class="button" name="prepare_mode" value="core"><?php echo $publish ? esc_html__('Add the four core pages', 'food-site') : esc_html__('Prepare the four core pages', 'food-site'); ?></button>
                     <?php endif; ?>
                 </div>
             </form>

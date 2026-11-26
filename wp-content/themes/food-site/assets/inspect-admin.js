@@ -16,7 +16,7 @@
   const validId = (value) => /^[1-9][0-9]{0,9}$/.test(value);
   const settings = window.createBaggedSettingsAutosave?.(screen);
   let saving;
-  let elementorSaveRevision = 0;
+  let postSaveRevision = 0;
 
   function blockEditorChanged() {
     const data = window.wp?.data;
@@ -78,7 +78,7 @@
   function flushNativeEditor() {
     saving ??= Promise.resolve().then(saveNativeEditor)
       .catch(() => ({ outcome: 'retry' })).then(result => {
-        if (isElementor && result.outcome === 'saved') elementorSaveRevision++;
+        if (!settings && result.outcome === 'saved') postSaveRevision++;
         return result;
       }).finally(() => { saving = undefined; });
     return saving;
@@ -99,12 +99,12 @@
       autoResult = undefined;
       editCount++;
     }
-    if (isElementor) {
+    if (!settings) {
       document.addEventListener('input', editorInput, true);
       document.addEventListener('change', editorInput, true);
     }
 
-    function autosaveElementor(state) {
+    function autosavePost(state) {
       if (editorId !== state.id || !state.dirty) {
         editorId = state.id;
         quietUntil = undefined;
@@ -121,7 +121,7 @@
           autoResult = outcome;
           // Elementor leaves the modified flag set if a widget changes during save.
           // A new input gets its own quiet period and can be saved normally.
-          if (latest.builder.editor.isChangedDuringSave && outcome === 'retry') {
+          if (latest.builder?.editor.isChangedDuringSave && outcome === 'retry') {
             autoResult = undefined;
             quietUntil = Date.now() + pause;
           }
@@ -134,9 +134,9 @@
       const state = nativeEditorState();
       if (!state) return;
       syncPreview?.(state);
-      if (isElementor) autosaveElementor(state);
-      const editorSaving = state.busy || Boolean(isElementor && saving);
-      const signature = `${state.id}:${state.dirty}:${editorSaving}:${state.error}:${state.blocked}:${state.revision}:${elementorSaveRevision}:${autoResult}`;
+      if (!settings) autosavePost(state);
+      const editorSaving = state.busy || Boolean(!settings && saving);
+      const signature = `${state.id}:${state.dirty}:${editorSaving}:${state.error}:${state.blocked}:${state.revision}:${postSaveRevision}:${autoResult}`;
       if (signature === previous) return;
       previous = signature;
       const message = { type: 'bagged:editor:state', pending: Boolean(state.dirty || editorSaving) };
@@ -144,10 +144,10 @@
         message.settings = state.busy ? 'saving' : state.error || state.blocked || 'dirty';
         message.saved = state.revision > revision;
         revision = state.revision;
-      } else if (isElementor) {
-        message.elementor = editorSaving ? 'saving' : autoResult;
-        message.saved = elementorSaveRevision > revision;
-        revision = elementorSaveRevision;
+      } else {
+        message.editor = editorSaving ? 'saving' : autoResult;
+        message.saved = postSaveRevision > revision;
+        revision = postSaveRevision;
       }
       window.top.postMessage(message, origin);
     };
