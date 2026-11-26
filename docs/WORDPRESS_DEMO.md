@@ -1332,6 +1332,14 @@ Provisional owner reviews: 04-decisions, 05-tickets, 09-visual-review, 10b-secur
   Reason: Read-only published review unnecessarily forwarded private drafts, media labels and past chat. Hosted quotas and spend policy cannot be confirmed from the repository and do not require a new stateful service for this demo.
   Consequence / reversibility: Published scan evidence alone goes to the provider for a launch review. Ordinary edits remain capable of using draft fields. Real hosted provider controls and owner acceptance remain open. No paid or hosted changes are authorized.
   Owner review requested on return: yes. Evidence: docs/tickets/BAG-080-security-review-refresh.md, docs/validation/BAG-080-security.md, docs/validation/BAG-080-security.html, docs/LOCAL_WORKFLOW.md
+- **AFK-0030** (AFK-SESSION-001, 2026-11-26T09:54:40+00:00, 10a-quality): Continue AFK-SESSION-001 for the owner’s November 26 request to finish quality and security before manual QA.
+  Reason: The owner explicitly requested the build workflow in AFK mode and asked for consequential findings without overengineering. BAG-134 and BAG-135 are the verified local baseline and their changes are still unstaged.
+  Consequence / reversibility: Reopen quality, security review, selected security fixes, and local handoff only. Keep existing visual decisions and release evidence. Make reversible local fixes without staging, deployment, paid calls, private scanner exports, or changes to unrelated running services.
+  Owner review requested on return: yes. Evidence: human:Bagged build chat/2026-11-26 pre-manual-test build and AFK instruction, docs/validation/BAG-134-135-manual-checklist.md, docs/tickets/BAG-079-code-quality-review.md, docs/validation/BAG-080-security.md
+- **AFK-0031** (AFK-SESSION-001, 2026-11-26T09:56:12+00:00, 10a-quality): Execute BAG-136 against the existing uncommitted Undo/Media baseline. Centralize only matching recovery behavior and keep route lookup and launch scans bounded.
+  Reason: The newly shared workspace behavior must preserve cancellation and genuine progress. The read-only scan repeatedly reparses URLs inside its bounded link loop, which can be removed without widening the scan.
+  Consequence / reversibility: No policy, data format or visual change. Preserve native boundary checks and diagnostics. Leave prior and new code unstaged for a separate Git decision.
+  Owner review requested on return: yes. Evidence: docs/tickets/BAG-136-final-code-quality-audit.md, playground/guide.mjs, playground/launch-check.mjs, docs/validation/BAG-134-135-manual-checklist.md
 
 - [x] 01-docs — Documentation (complete)
 - [x] 02-flow — Core flow (complete)
@@ -1342,7 +1350,7 @@ Provisional owner reviews: 04-decisions, 05-tickets, 09-visual-review, 10b-secur
 - [x] 07-build — Execute and validate tickets (complete_local)
 - [x] 08-performance — Performance investigation (complete)
 - [x] 09-visual-review — Frontend visual approval checkpoint (provisional)
-- [x] 10a-quality — Quality audit and fixes (complete_local)
+- [x] 10a-quality — Quality audit and fixes (complete)
 - [x] 10b-security-review — Security audit and manual review (provisional)
 - [x] 11-security-fixes — Approved security fixes (complete_local)
 - [x] 12-handoff — Final local handoff (complete_local)
@@ -1354,7 +1362,7 @@ This checklist records local work. Human approvals and unresolved external check
   "schema_version": 3,
   "repo_root": "C:\\Users\\minat\\Work\\Bagged",
   "main_document": "docs/WORDPRESS_DEMO.md",
-  "updated_at": "2026-11-24T12:59:26+00:00",
+  "updated_at": "2026-11-26T10:11:30+00:00",
   "context": {
     "PROJECT_NAME": {
       "value": "Bagged is the reusable starter, repository and portfolio name. The public example is a generic fictional bakery with the plain text label Bakery and the sample logo unset.",
@@ -1891,6 +1899,38 @@ This checklist records local work. Human approvals and unresolved external check
           "docs/validation/BAG-080-security.md",
           "docs/validation/BAG-080-security.html",
           "docs/LOCAL_WORKFLOW.md"
+        ]
+      },
+      {
+        "id": "AFK-0030",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-26T09:54:40+00:00",
+        "phase": "10a-quality",
+        "choice": "Continue AFK-SESSION-001 for the owner’s November 26 request to finish quality and security before manual QA.",
+        "rationale": "The owner explicitly requested the build workflow in AFK mode and asked for consequential findings without overengineering. BAG-134 and BAG-135 are the verified local baseline and their changes are still unstaged.",
+        "consequence": "Reopen quality, security review, selected security fixes, and local handoff only. Keep existing visual decisions and release evidence. Make reversible local fixes without staging, deployment, paid calls, private scanner exports, or changes to unrelated running services.",
+        "review_needed": true,
+        "evidence": [
+          "human:Bagged build chat/2026-11-26 pre-manual-test build and AFK instruction",
+          "docs/validation/BAG-134-135-manual-checklist.md",
+          "docs/tickets/BAG-079-code-quality-review.md",
+          "docs/validation/BAG-080-security.md"
+        ]
+      },
+      {
+        "id": "AFK-0031",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-11-26T09:56:12+00:00",
+        "phase": "10a-quality",
+        "choice": "Execute BAG-136 against the existing uncommitted Undo/Media baseline. Centralize only matching recovery behavior and keep route lookup and launch scans bounded.",
+        "rationale": "The newly shared workspace behavior must preserve cancellation and genuine progress. The read-only scan repeatedly reparses URLs inside its bounded link loop, which can be removed without widening the scan.",
+        "consequence": "No policy, data format or visual change. Preserve native boundary checks and diagnostics. Leave prior and new code unstaged for a separate Git decision.",
+        "review_needed": true,
+        "evidence": [
+          "docs/tickets/BAG-136-final-code-quality-audit.md",
+          "playground/guide.mjs",
+          "playground/launch-check.mjs",
+          "docs/validation/BAG-134-135-manual-checklist.md"
         ]
       }
     ]
@@ -2487,33 +2527,28 @@ This checklist records local work. Human approvals and unresolved external check
       "id": "10a-quality",
       "name": "Quality audit and fixes",
       "gate": null,
-      "status": "complete_local",
+      "status": "complete",
       "prompt": {
-        "text": "Execute Bagged’s local code quality, efficiency, and structure review for the settled restaurant-site builder. Bagged has a product landing, a static WordPress Bakery sample, and private WordPress Playground starters with native Elementor, preview and inspection, optional browser save and undo, an editing assistant, owner export and reviewed public-site migration. It is intended for one Google Cloud Run service with Cloudflare Registrar, DNS and Turnstile. Establish a clean baseline by committing verified BAG-075 through BAG-078 with their exact ticket hunks. Inventory runtime modules and visual patterns, trace normal and failure paths, identify repeated logic, repeated classes and designs, and write a dependency-ordered quality ticket with concrete file allocations before implementing. Prioritize direct consolidation of the same behavior and removal of dead rules or branches. Preserve the intended motion, responsive hierarchy, WordPress-native editing, save/undo and session semantics, request bounds, the static release boundary, and private operator logs. Keep technical errors out of the application UI and browser-console logging. Identify any change deliberately deferred to avoid a larger rewrite. Run focused checks, review the settled patch without edits, confirm and correct findings, then run local acceptance and commit by ticket. Respect the earlier instruction to stop opening the browser or file picker. Use existing browser evidence and local route, fixture and source checks. Use no paid calls, cloud deploy, push or external scanner uploads. Move on to a separate audit-only 10b security prompt after the quality ticket validates.",
-        "sha256": "556a50c34fb41e872ff902da04faa2ef4184fd795429d59568937b8b0d71e44c",
+        "text": "Audit code quality, structure, and efficiency across Bagged for owners evaluating the fictional Bakery or Scratch WordPress and Elementor starters. Bagged also offers a static Bakery, customer Preview and Inspect, browser checkpoints and Undo, Ask Bagged, and the reviewed import/export paths. The production design is one Google Cloud Run service with the public sample, release bundles, and bounded HTTP helpers, plus a private browser Playground per guest. Preserve behavior, visuals, motion, navigation, native editor data, checkpoint recovery, resource bounds, and private logs. Review the actual landing, theme and WordPress plugin, editor shell, storage and native bridge, provider/migration helpers, static packaging and checks. Document a detailed BAG-136 review and file-level plan before implementing any chosen change. Fix demonstrated duplication, dead code, costly repeated work or poor failure handling where there is real maintenance or guest impact. Leave separate trust-boundary checks intact. Keep guest errors concise and keep diagnostic details private. Use the execute and read-only validate routines, confirm findings independently, and run affected automated and in-app browser checks. Keep prior BAG-134 and BAG-135 edits and manual-test limitations intact. Keep modifications unstaged without verified permission for this audit. Move to audit-only security review after settling the quality changes.",
+        "sha256": "a54307518ba77bd8de45f97418962af22ab4d56b4497af203a643d6de21af73a",
         "context_sources": [
-          "README.md",
           "docs/WORDPRESS_DEMO.md",
           "docs/REDESIGN.md",
-          "docs/tickets/COMMIT_PLAN.md",
-          "docs/tickets/BAG-007-post-deployment-and-pre-sharing.md",
-          "human:current AFK audit request"
+          "docs/LOCAL_WORKFLOW.md",
+          "docs/tickets/BAG-079-code-quality-review.md",
+          "docs/validation/BAG-134-135-manual-checklist.md",
+          "human:Bagged build chat/2026-11-26 pre-manual-test audit"
         ],
         "status": "afk",
         "approval": null,
         "afk_session": "AFK-SESSION-001"
       },
       "evidence": [
-        "docs/tickets/BAG-079-code-quality-review.md#local-evidence",
-        "release:d03e43fcc9dc9a72"
+        "docs/tickets/BAG-136-final-code-quality-audit.md",
+        "playground/guide.mjs",
+        "playground/launch-check.mjs"
       ],
-      "blockers": [
-        {
-          "kind": "external",
-          "reason": "New in-app browser interaction checks were deferred at the owner's earlier instruction to stop opening the browser. The local verifier, native PHP round trip and focused tests passed.",
-          "reference": "docs/tickets/BAG-079-code-quality-review.md#local-evidence"
-        }
-      ],
+      "blockers": [],
       "approval": null,
       "decision": null,
       "reviews": [

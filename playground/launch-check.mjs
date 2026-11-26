@@ -40,6 +40,7 @@ export async function checkStorefront({ pages, origin, request, signal }) {
   const findings = [];
   const observations = [];
   const rendered = new Map();
+  const renderedRoutes = new Map();
   let scanned = 0;
   const report = (page, label, detail, element, fallback) => {
     if (findings.length >= 16) return;
@@ -90,6 +91,8 @@ export async function checkStorefront({ pages, origin, request, signal }) {
     const visibleLinks = [...main.querySelectorAll('a[href]')].slice(0, 3).map(link => link.textContent);
     observations.push(formatStorefrontObservation({ page: page.label, title, mainHeading, visibleLinks }));
     rendered.set(page, { root, text: main.textContent.replace(/\s+/g, ' ').slice(0, 18_000) });
+    const key = pageKey(page.path);
+    if (!renderedRoutes.has(key)) renderedRoutes.set(key, root);
     scanned++;
   }
   const mainPage = rendered.get(selected[0]);
@@ -102,8 +105,8 @@ export async function checkStorefront({ pages, origin, request, signal }) {
       const route = localRoute(link.getAttribute('href'), page.path, home);
       if (!route || (route.query && !known.has(route.key)) || /\.[a-z0-9]{2,5}\/?$/i.test(route.path) ||
           /\/wp-(?:admin|content|includes)(?:\/|$)/.test(route.path)) continue;
-      const destination = [...rendered].find(([entry]) => pageKey(entry.path) === route.key)?.[1];
-      const missing = !known.has(route.key) || (route.hash && destination && !destination.root.getElementById(route.hash));
+      const destination = renderedRoutes.get(route.key);
+      const missing = !known.has(route.key) || (route.hash && destination && !destination.getElementById(route.hash));
       if (!missing || unseen.has(route.key + route.hash)) continue;
       unseen.add(route.key + route.hash);
       const label = (link.textContent.trim() || link.getAttribute('aria-label') || 'Unlabeled link').slice(0, 90);

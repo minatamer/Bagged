@@ -14,6 +14,7 @@ function workspace({ format = 'content-v1', failBundle = false, cancel = false }
   const frames = [];
   const attempts = [];
   const messages = [];
+  const budgets = [];
   const content = {
     starter: 'bakery', changeId: 'verified', canReopenPost: true,
     previewPages: [{ path: '/' }, { path: '/menu/' }],
@@ -34,7 +35,8 @@ function workspace({ format = 'content-v1', failBundle = false, cancel = false }
     fetch: async () => ({ ok: true, json: async () => ({ constants: {}, steps: [{ step: 'unzip' }, { step: 'login' }] }) }),
     document: { createElement: () => ({ remove() { this.isConnected = false; } }) },
     runtime: { append(frame) { frame.isConnected = true; frames.push(frame); } },
-    timed: async promise => promise, askWordPress: async () => content,
+    timed: async (promise, _signal, budget) => { budgets.push(budget); return promise; },
+    askWordPress: async () => content,
     byId: id => elements.get(id),
     setStage: (title, detail) => messages.push({ title, detail }),
     showMode: (copy, mode) => { copy.mode = mode; },
@@ -42,7 +44,7 @@ function workspace({ format = 'content-v1', failBundle = false, cancel = false }
     validChangeId: value => value === 'verified', isWordPressDashboard, currentPreviewPath, nativeScreen, undoEditorView,
   };
   const mount = runInNewContext(code + '\nmount;', context);
-  return { launch, frames, attempts, messages,
+  return { launch, frames, attempts, messages, budgets,
     open: () => mount(launch, { client: '/demo/catalog.mjs', blueprint: '/demo/releases/aaaaaaaaaaaaaaaa/blueprint.json' }, archive) };
 }
 
@@ -51,6 +53,7 @@ test('a compact checkpoint loads from the pinned bundle and returns to General S
   await fixture.open();
   const [attempt] = fixture.attempts;
   assert.equal(fixture.attempts.length, 1);
+  assert.deepEqual(fixture.budgets, [38_000, 12_000, 15_000, 2500]);
   assert.equal(attempt.wordpressInstallMode, 'do-not-attempt-installing');
   assert.equal(attempt.blueprint.landingPage, '/wp-admin/options-general.php');
   assert.equal(attempt.blueprint.steps[1].zipFile.url, 'https://bagged.example/demo/releases/aaaaaaaaaaaaaaaa/restore-runtime.zip');

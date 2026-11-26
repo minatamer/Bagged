@@ -599,11 +599,28 @@ function restoredRecipe(starterRecipe, savedCopy, release, archive) {
   };
 }
 
-function bootPlayground(sdk, iframe, blueprint, callbacks = {}) {
-  return sdk.startPlaygroundWeb({
+async function withWorkspaceFrame(replacement, open) {
+  const frame = document.createElement('iframe');
+  frame.title = 'Your live WordPress site';
+  if (replacement) frame.hidden = true;
+  else frame.id = 'wordpress-copy';
+  runtime.append(frame);
+  try {
+    return { frame, ...await open(frame) };
+  } catch (error) {
+    frame.remove();
+    throw error;
+  }
+}
+
+async function bootPlayground(sdk, iframe, blueprint, signal, { bundled, replacement, ...callbacks }) {
+  const client = await timed(sdk.startPlaygroundWeb({
     iframe, blueprint, remoteUrl: 'https://playground.wordpress.net/remote.html',
     workerMode: 'dedicated', disableProgressBar: true, ...callbacks,
-  });
+    ...(bundled && { wordpressInstallMode: 'do-not-attempt-installing' }),
+  }), signal, bundled ? 38_000 : 130_000);
+  await timed(client.isReady(), signal, replacement ? 15_000 : 12_000);
+  return client;
 }
 
 function bundledRestoreRecipe(recipe, blueprintUrl) {
@@ -614,6 +631,19 @@ function bundledRestoreRecipe(recipe, blueprintUrl) {
   ];
   const first = recipe.steps.findIndex(step => step.step === 'importWordPressFiles');
   return { ...recipe, steps: [...recipe.steps.slice(0, first), ...setup, ...recipe.steps.slice(first)] };
+}
+
+async function openWithRestoreBundle(launch, recipe, signal, compact, open, showFallback) {
+  if (compact && launch.blueprintUrl && !launch.restoreBundleFailed) {
+    try {
+      return await open(bundledRestoreRecipe(recipe, launch.blueprintUrl), true);
+    } catch {
+      signal.throwIfAborted();
+      launch.restoreBundleFailed = true;
+      showFallback();
+    }
+  }
+  return open(recipe, false);
 }
 
 async function mount(launch, configuration, savedCopy) {
@@ -641,11 +671,7 @@ async function mount(launch, configuration, savedCopy) {
     ...(savedCopy ? restoredRecipe(starterRecipe, savedCopy, launch.release, archive) : starterRecipe),
     landingPage: initialPage,
   };
-  async function openFrame(blueprint, bundled = false) {
-    const frame = document.createElement('iframe');
-    frame.id = 'wordpress-copy';
-    frame.title = 'Your live WordPress site';
-    runtime.append(frame);
+  const openFrame = (blueprint, bundled) => withWorkspaceFrame(false, async frame => {
     const remaining = blueprint.steps.map(step => step.step);
     const count = remaining.length;
     let opening = false;
@@ -655,57 +681,43 @@ async function mount(launch, configuration, savedCopy) {
       opening = true;
       setStage('Opening your workspace', 'Connecting the editor and preparing your customer preview.', { pending: true });
     }
-    try {
-      const client = await timed(bootPlayground(sdk, frame, blueprint, {
-        ...(bundled && { wordpressInstallMode: 'do-not-attempt-installing' }),
-        onClientConnected() {
-          if (connected() && !opening) byId('status-detail').textContent = savedCopy
-            ? 'Editor connected. Applying your saved copy.'
-            : launch.starter === 'scratch' ? 'Editor connected. Preparing your blank site.'
-              : 'Editor connected. Loading the Bakery starter.';
-        },
-        onBlueprintStepCompleted(_result, step) {
-          if (!connected() || opening) return;
-          const index = remaining.indexOf(step?.step);
-          if (index === -1) return;
-          remaining.splice(index, 1);
-          if (!remaining.length) return showOpeningWorkspace();
-          const completed = count - remaining.length;
-          progress.max = count;
-          progress.value = completed;
-          progressRow.style.setProperty('--setup-fraction', completed / count);
-          progress.setAttribute('aria-valuetext', `${completed} of ${count} setup steps complete`);
-          progressCount.textContent = `${completed} / ${count} steps`;
-          progressCount.hidden = false;
-        },
-      }), signal, bundled ? 38_000 : 130_000);
-      await timed(client.isReady(), signal, 12_000);
-      showOpeningWorkspace();
-      const [content, current] = await Promise.all([
-        timed(askWordPress(client, 'state', savedCopy ? {
-          includeChangeId: true, reopenPost: requestedEditor?.post,
-        } : undefined), signal, 15_000),
-        timed(client.getCurrentURL(), signal, 2500).catch(() => null),
-      ]);
-      signal.throwIfAborted();
-      if (savedCopy && content.starter !== launch.starter) throw new Error('The saved starter did not match.');
-      return { client, content, current };
-    } catch (error) {
-      frame.remove();
-      throw error;
-    }
-  }
-  let mounted;
-  if (savedCopy?.format === CONTENT_ARCHIVE_FORMAT) {
-    try {
-      mounted = await openFrame(bundledRestoreRecipe(recipe, launch.blueprintUrl), true);
-    } catch {
-      signal.throwIfAborted();
-      launch.restoreBundleFailed = true;
-      setStage('Restoring your copy', 'Opening your archive with the standard WordPress setup.', { pending: true });
-    }
-  }
-  const { client, content, current } = mounted ?? await openFrame(recipe);
+    const client = await bootPlayground(sdk, frame, blueprint, signal, {
+      bundled,
+      onClientConnected() {
+        if (connected() && !opening) byId('status-detail').textContent = savedCopy
+          ? 'Editor connected. Applying your saved copy.'
+          : launch.starter === 'scratch' ? 'Editor connected. Preparing your blank site.'
+            : 'Editor connected. Loading the Bakery starter.';
+      },
+      onBlueprintStepCompleted(_result, step) {
+        if (!connected() || opening) return;
+        const index = remaining.indexOf(step?.step);
+        if (index === -1) return;
+        remaining.splice(index, 1);
+        if (!remaining.length) return showOpeningWorkspace();
+        const completed = count - remaining.length;
+        progress.max = count;
+        progress.value = completed;
+        progressRow.style.setProperty('--setup-fraction', completed / count);
+        progress.setAttribute('aria-valuetext', `${completed} of ${count} setup steps complete`);
+        progressCount.textContent = `${completed} / ${count} steps`;
+        progressCount.hidden = false;
+      },
+    });
+    showOpeningWorkspace();
+    const [content, current] = await Promise.all([
+      timed(askWordPress(client, 'state', savedCopy ? {
+        includeChangeId: true, reopenPost: requestedEditor?.post,
+      } : undefined), signal, 15_000),
+      timed(client.getCurrentURL(), signal, 2500).catch(() => null),
+    ]);
+    signal.throwIfAborted();
+    if (savedCopy && content.starter !== launch.starter) throw new Error('The saved starter did not match.');
+    return { client, content, current };
+  });
+  const { client, content, current } = await openWithRestoreBundle(launch, recipe, signal,
+    savedCopy?.format === CONTENT_ARCHIVE_FORMAT, openFrame,
+    () => setStage('Restoring your copy', 'Opening your archive with the standard WordPress setup.', { pending: true }));
   if (active !== launch) return;
   launch.sdk = sdk;
   launch.starterRecipe = starterRecipe;
@@ -998,7 +1010,7 @@ for (const button of sizeButtons) {
 function changePreviewMode(mode) {
   if (active?.mode !== 'customer' || active.previewMode === mode) return;
   update(mode === 'inspect' ? 'Opening Inspect…' : 'Opening the customer site…', async (launch, signal) => {
-    const current = await launch.client.getCurrentURL().catch(() => null);
+    const current = await timed(launch.client.getCurrentURL(), signal, 1500).catch(() => null);
     signal.throwIfAborted();
     if (active !== launch) return;
     await goTo(launch, currentPreviewPath(current) ?? launch.previewPath, 'customer', signal, mode);
@@ -1368,38 +1380,21 @@ const undoToastTitles = {
 };
 
 async function bootPreviousFrame(launch, recipe, signal, compact) {
-  async function start(blueprint, bundled = false) {
-    const frame = document.createElement('iframe');
-    frame.title = 'Your live WordPress site';
-    frame.hidden = true;
-    runtime.append(frame);
+  const start = (blueprint, bundled) => withWorkspaceFrame(true, async frame => ({
+    client: await bootPlayground(launch.sdk, frame, blueprint, signal, { bundled, replacement: true }),
+  }));
+  async function open(blueprint, bundled) {
     try {
-      const client = await timed(bootPlayground(launch.sdk, frame, blueprint,
-        bundled ? { wordpressInstallMode: 'do-not-attempt-installing' } : {}), signal, bundled ? 38_000 : 130_000);
-      await timed(client.isReady(), signal, 15_000);
-      return { frame, client };
+      return await start(blueprint, bundled);
     } catch (error) {
-      frame.remove();
-      throw error;
-    }
-  }
-  if (compact && launch.blueprintUrl && !launch.restoreBundleFailed) {
-    try {
-      return await start(bundledRestoreRecipe(recipe, launch.blueprintUrl), true);
-    } catch {
       signal.throwIfAborted();
-      launch.restoreBundleFailed = true;
-      showSaveToast('Opening the saved copy with the standard WordPress setup.', 'pending', undoToastTitles);
+      if (bundled || error?.name !== 'TypeError' || error.message !== 'Failed to fetch') throw error;
+      showSaveToast('Reconnecting to the saved version. You can keep this screen open.', 'pending', undoToastTitles);
+      return start(blueprint, false);
     }
   }
-  try {
-    return await start(recipe);
-  } catch (error) {
-    signal.throwIfAborted();
-    if (error?.name !== 'TypeError' || error.message !== 'Failed to fetch') throw error;
-    showSaveToast('Reconnecting to the saved version. You can keep this screen open.', 'pending', undoToastTitles);
-    return start(recipe);
-  }
+  return openWithRestoreBundle(launch, recipe, signal, compact, open,
+    () => showSaveToast('Opening the saved copy with the standard WordPress setup.', 'pending', undoToastTitles));
 }
 
 async function openPreviousVersion(launch, signal) {

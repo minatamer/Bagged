@@ -9,8 +9,10 @@ const guide = readFileSync(new URL('../playground/guide.mjs', import.meta.url), 
 const useFunction = (name, next) => guide.slice(guide.indexOf(name), guide.indexOf(next));
 const code = useFunction('function scheduleCheckpoint(', 'async function wordpressChangeId(') +
   useFunction('async function checkpoint(', 'function saveCurrentCopy(');
-const undoStartup = useFunction('async function bootPreviousFrame(', 'async function openPreviousVersion(');
+const undoStartup = useFunction('async function withWorkspaceFrame(', 'async function mount(') +
+  useFunction('async function bootPreviousFrame(', 'async function openPreviousVersion(');
 const undoRestore = useFunction('async function openPreviousVersion(', "undoButton.addEventListener('click'");
+const previewSwitch = useFunction('function changePreviewMode(', 'function openWordPressControl(');
 
 function undoFrameFixture(outcomes, compact = false, restoreBundleFailed = false) {
   const frames = [];
@@ -18,26 +20,30 @@ function undoFrameFixture(outcomes, compact = false, restoreBundleFailed = false
   const controller = new AbortController();
   const liveFrame = { hidden: false, removed: false };
   const starts = [];
+  const budgets = [];
   const blueprintUrl = new URL('https://bagged.example/demo/releases/aaaaaaaaaaaaaaaa/blueprint.json');
-  const scope = vm.createContext({
-    document: { createElement: () => ({ remove() { this.removed = true; } }) },
-    runtime: { append: frame => frames.push(frame) },
-    bundledRestoreRecipe: (recipe, url) => ({ ...recipe, bundle: url.href }),
-    bootPlayground: async (_sdk, frame, blueprint, options) => {
-      assert.equal(frame.hidden, true);
-      starts.push({ blueprint, options });
+  const sdk = {
+    async startPlaygroundWeb(options) {
+      assert.equal(options.iframe.hidden, true);
+      starts.push(options);
       const result = outcomes.shift();
       if (typeof result === 'function') return result(controller);
       if (result instanceof Error) throw result;
       return result;
     },
-    timed: operation => operation,
+  };
+  const scope = vm.createContext({
+    URL,
+    document: { createElement: () => ({ remove() { this.removed = true; } }) },
+    runtime: { append: frame => frames.push(frame) },
+    timed: (operation, _signal, budget) => { budgets.push(budget); return operation; },
     showSaveToast: message => messages.push(message),
     undoToastTitles: {},
   });
   vm.runInContext(undoStartup, scope);
-  return { frames, messages, liveFrame, starts,
-    open: () => scope.bootPreviousFrame({ frame: liveFrame, blueprintUrl, restoreBundleFailed }, {}, controller.signal, compact) };
+  const recipe = { steps: [{ step: 'importWordPressFiles' }] };
+  return { frames, messages, liveFrame, starts, budgets,
+    open: () => scope.bootPreviousFrame({ sdk, blueprintUrl, restoreBundleFailed }, recipe, controller.signal, compact) };
 }
 
 function workspace(outcomes) {
@@ -69,7 +75,7 @@ function workspace(outcomes) {
   } };
 }
 
-function runningUndo({ conflict = false, compatible = true, dirty = false } = {}) {
+function runningUndo({ conflict = false, compatible = true, dirty = false, needsFreshState = false } = {}) {
   const previous = { release: 'release', format: 'content', changeId: 'before', archive: new Blob(['prior']) };
   const current = { ...previous, changeId: 'after', history: [previous] };
   const launch = { mode: 'customer', previewMode: 'inspect', previewPath: '/menu/', previewId: 8, starter: 'bakery',
@@ -88,7 +94,7 @@ function runningUndo({ conflict = false, compatible = true, dirty = false } = {}
     restoreWordPressDatabase: async (_client, expected, checkpoint, _signal, view) => {
       calls.push(['database', expected, checkpoint.changeId]);
       if (view) assert.equal(view.reopenPost, undefined);
-      return compatible ? { restored: true, state } : { restored: false };
+      return compatible ? { restored: true, state: needsFreshState ? undefined : state } : { restored: false };
     },
     restoredRecipe: () => ({}),
     bootPreviousFrame: async (_launch, blueprint, _signal, compact) => {
@@ -121,6 +127,12 @@ test('in-place Undo commits the revision before refreshing the same Inspect view
   ]);
   assert.equal(fixture.launch.savedChangeId, 'before');
   assert.equal(fixture.launch.inspectToken, 'inspect-token');
+
+  const fresh = runningUndo({ needsFreshState: true });
+  await fresh.undo();
+  assert.deepEqual(fresh.calls, [
+    ['database', 'after', 'before'], ['state'], ['storage', 'after'], ['navigate', '/menu/', 'customer', 'inspect'],
+  ]);
 });
 
 test('in-place Undo rolls the database back if another tab wins the storage revision', async () => {
@@ -166,20 +178,21 @@ test('compact Undo tries the pinned bundle first and removes it before using the
   const bundled = undoFrameFixture([client], true);
   await bundled.open();
   assert.equal(bundled.starts.length, 1);
-  assert.equal(bundled.starts[0].options.wordpressInstallMode, 'do-not-attempt-installing');
-  assert.match(bundled.starts[0].blueprint.bundle, /\/blueprint\.json$/);
+  assert.equal(bundled.starts[0].wordpressInstallMode, 'do-not-attempt-installing');
+  assert.match(bundled.starts[0].blueprint.steps[0].zipFile.url, /\/restore-runtime\.zip$/);
+  assert.deepEqual(bundled.budgets, [38_000, 15_000]);
 
   const fallback = undoFrameFixture([new Error('Bundle could not start'), client], true);
   await fallback.open();
   assert.equal(fallback.starts.length, 2);
-  assert.equal(fallback.starts[1].options.wordpressInstallMode, undefined);
+  assert.equal(fallback.starts[1].wordpressInstallMode, undefined);
   assert.equal(fallback.frames[0].removed, true);
   assert.equal(fallback.frames[1].removed, undefined);
 
   const unavailable = undoFrameFixture([client], true, true);
   await unavailable.open();
   assert.equal(unavailable.starts.length, 1);
-  assert.equal(unavailable.starts[0].options.wordpressInstallMode, undefined);
+  assert.equal(unavailable.starts[0].wordpressInstallMode, undefined);
 
   const canceled = undoFrameFixture([controller => {
     controller.abort(new Error('Operation canceled'));
@@ -188,6 +201,36 @@ test('compact Undo tries the pinned bundle first and removes it before using the
   await assert.rejects(canceled.open(), /Operation canceled/);
   assert.equal(canceled.starts.length, 1);
   assert.equal(canceled.frames[0].removed, true);
+});
+
+test('switching to Inspect falls back to the stored page after a slow probe and honors cancellation', async () => {
+  const controller = new AbortController();
+  const active = { mode: 'customer', previewMode: 'preview', previewPath: '/menu/', client: {
+    getCurrentURL: async () => 'https://wpsandbox.wordpress.net/scope:fixture/visit/',
+  } };
+  const destinations = [];
+  let operation;
+  let probe = 'responsive';
+  const scope = vm.createContext({
+    active, currentPreviewPath, notice: {},
+    update: (_label, run) => { operation = run(active, controller.signal); },
+    timed: async (request, signal, budget) => {
+      assert.equal(signal, controller.signal);
+      assert.equal(budget, 1500);
+      if (probe === 'canceled') controller.abort();
+      if (probe !== 'responsive') throw new Error('Probe unavailable');
+      return request;
+    },
+    goTo: async (_launch, path, mode, _signal, view) => destinations.push([path, mode, view]),
+  });
+  vm.runInContext(previewSwitch, scope);
+  for (const condition of ['responsive', 'slow', 'canceled']) {
+    probe = condition;
+    scope.changePreviewMode('inspect');
+    if (condition === 'canceled') await assert.rejects(operation, { name: 'AbortError' });
+    else await operation;
+  }
+  assert.deepEqual(destinations, [['/visit/', 'customer', 'inspect'], ['/menu/', 'customer', 'inspect']]);
 });
 
 test('Undo stays in the same editor or Customizer control and drops action nonces', () => {

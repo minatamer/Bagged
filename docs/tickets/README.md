@@ -157,5 +157,6 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-133](BAG-133-autosave-native-site-settings.md) | Save native WordPress site settings automatically | BAG-054, BAG-129, BAG-132 | [Locally verified](BAG-133-autosave-native-site-settings.md#verification) |
 | [BAG-134](BAG-134-reduce-undo-latency.md) | Reduce Undo latency in the open workspace | BAG-127, BAG-128 | [Fixed and locally verified](BAG-134-reduce-undo-latency.md#verification) |
 | [BAG-135](BAG-135-remove-media-library-promotions.md) | Remove Elementor promotions from the demo Media Library | BAG-130, BAG-132 | [Fixed and locally verified](BAG-135-remove-media-library-promotions.md#verification) |
+| [BAG-136](BAG-136-final-code-quality-audit.md) | Audit code quality before manual QA | BAG-079, BAG-134, BAG-135 | Verified locally |
 
 [Manual checklist for the Undo and Media fixes](../validation/BAG-134-135-manual-checklist.md)
