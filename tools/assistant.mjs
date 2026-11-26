@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { interpret } from './assistant-provider.mjs';
 
 const assistantTypes = new Set(['text', 'copy', 'choice', 'image', 'url', 'usd', 'position', 'draft', 'guide']);
@@ -77,8 +77,12 @@ export function assistantResult(result, request) {
 }
 
 export function createAssistant({ local, env = process.env, run = interpret, now = Date.now } = {}) {
-  const provider = env.BAGGED_AI_PROVIDER || (local ? 'codex' : 'openai');
-  const available = provider === 'openai' ? Boolean(env.OPENAI_API_KEY) : local && ['codex', 'fixture'].includes(provider);
+  const fake = env.FAKE_MODE === 'true';
+  const selected = env.AI_PROVIDER ?? env.BAGGED_AI_PROVIDER;
+  const provider = local && fake ? 'fixture' : selected || (local ? 'codex' : 'openai');
+  const paid = !fake && env.PAID_DEMO_ENABLED === 'true';
+  const available = (local && provider === 'fixture') ||
+    (paid && (provider === 'openai' ? Boolean(env.OPENAI_API_KEY) : local && provider === 'codex'));
   const mode = available ? provider : 'unavailable';
   const sessions = new Map();
   const sessionMs = 2 * 60 * 60 * 1000;
@@ -89,14 +93,31 @@ export function createAssistant({ local, env = process.env, run = interpret, now
   let captureBusy = 0;
   let windowStart = now();
 
+  function access(token) {
+    return { mode, ...(available ? { token } : {}), captureToken: token };
+  }
+
+  function tokenForAdmission(admission) {
+    return createHash('sha256').update(admission).digest().subarray(0, 24).toString('base64url');
+  }
+
   function grant() {
+    const issued = now();
     for (const [token, session] of sessions) {
-      if (session.expires <= now()) sessions.delete(token);
+      if (session.expires <= issued) sessions.delete(token);
     }
     if (sessions.size >= 512) sessions.delete(sessions.keys().next().value);
-    const token = randomBytes(24).toString('base64url');
-    sessions.set(token, { expires: now() + sessionMs, remaining: sessionLimit, captures: 4, pending: false, capturing: false });
-    return { mode, ...(available ? { token } : {}), captureToken: token };
+    const admission = randomBytes(24).toString('base64url');
+    const token = tokenForAdmission(admission);
+    const expires = issued + sessionMs;
+    sessions.set(token, { expires, remaining: sessionLimit, captures: 4, pending: false, capturing: false });
+    return { admission, expires, access: access(token) };
+  }
+
+  function resume(admission) {
+    if (typeof admission !== 'string' || !/^[A-Za-z0-9_-]{32}$/.test(admission)) return null;
+    const token = tokenForAdmission(admission);
+    return sessionFor(token) ? access(token) : null;
   }
 
   function refreshWindow() {
@@ -158,5 +179,5 @@ export function createAssistant({ local, env = process.env, run = interpret, now
       --busy;
     }
   }
-  return { grant, plan, capture };
+  return { grant, resume, plan, capture };
 }

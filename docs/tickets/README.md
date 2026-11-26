@@ -167,5 +167,6 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-143](BAG-143-bakery-template-design.md) | Design finished Bakery add-on pages | BAG-142 | [Owner verified](BAG-143-bakery-template-design.md#verification) |
 | [BAG-144](BAG-144-save-template-pages-in-private-demo.md) | Save template pages automatically | BAG-142, BAG-143 | [Owner verified](BAG-144-save-template-pages-in-private-demo.md#verification) |
 | [BAG-145](BAG-145-restore-last-wordpress-screen.md) | Return to the last WordPress screen | BAG-128, BAG-142 | [Owner verified](BAG-145-restore-last-wordpress-screen.md#verification) |
+| [BAG-146](BAG-146-hosted-turnstile-admission.md) | Finish Turnstile admission on localhost and the hosted demo | BAG-005, BAG-128, BAG-137 | [Implemented and fixture-verified. Live localhost keys pending](BAG-146-hosted-turnstile-admission.md#verification) |
 
 [Bagged manual QA checklist](../validation/BAG-134-135-manual-checklist.md)

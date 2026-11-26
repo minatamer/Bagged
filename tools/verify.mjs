@@ -7,7 +7,12 @@ import { Uint8ArrayReader, ZipReader } from '@zip.js/zip.js';
 import { assetReferences, migrateSamplePaths, sampleUrlPath } from './public-assets.mjs';
 import { archiveInputs, guideFiles, landingInputs } from './release-inputs.mjs';
 
-const origin = process.env.BAGGED_GUIDE_ORIGIN || 'http://localhost:46235';
+try {
+  process.loadEnvFile(fileURLToPath(new URL('../.env', import.meta.url)));
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
+const origin = (process.env.FRONTEND_ORIGIN ?? process.env.BAGGED_GUIDE_ORIGIN) || `http://localhost:${process.env.PORT || 46235}`;
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const fixtures = JSON.parse(await readFile(new URL('../fixtures/bakery.json', import.meta.url)));
 const release = JSON.parse(await readFile(join(root, 'release.json')));
@@ -281,6 +286,10 @@ assert.equal((await start({ headers: { Origin: origin, 'Content-Type': 'text/pla
 assert.equal((await start({ body: '{' })).status, 400);
 assert.equal((await start({ body: JSON.stringify({ token: 'invalid' }) })).status, 403);
 assert.equal((await start({ body: JSON.stringify({ token: 'x'.repeat(3500) }) })).status, 413);
+const unverified = await start({ body: '{}' });
+assert.equal(unverified.status, 428);
+assert.deepEqual(await unverified.json(), { error: 'proof_required' });
+assert.equal(unverified.headers.has('set-cookie'), false);
 for (const starter of ['other', null]) {
   const invalid = await start({ body: JSON.stringify({ token: 'bagged-local-test', starter }) });
   assert.equal(invalid.status, 400);
@@ -288,11 +297,25 @@ for (const starter of ['other', null]) {
 }
 
 const archives = new Set();
+let admissionHeaders;
+let firstAccess;
 for (const [starter, filename, seed] of [[undefined, 'blueprint.json', 'seed-site.php'], ['scratch', 'scratch-blueprint.json', 'seed-scratch.php']]) {
-  const admitted = await start({ body: JSON.stringify({ token: 'bagged-local-test', starter }) });
+  const admitted = await start(admissionHeaders ? { headers: admissionHeaders, body: JSON.stringify({ starter }) }
+    : { body: JSON.stringify({ token: 'bagged-local-test', starter }) });
   assert.equal(admitted.status, 200);
   assert.equal(admitted.headers.get('cache-control'), 'no-store');
   const launch = await admitted.json();
+  const receipt = admitted.headers.get('set-cookie');
+  if (admissionHeaders) {
+    assert.equal(receipt, null);
+    assert.deepEqual(launch.assistant, firstAccess);
+  } else {
+    assert.match(receipt, /^bagged-admission=[\w-]{32}; Path=\/demo\/start; HttpOnly; SameSite=Strict; Expires=/);
+    assert.doesNotMatch(receipt, /; Domain=/i);
+    admissionHeaders = { ...captureHeaders, Cookie: receipt.split(';', 1)[0] };
+    firstAccess = launch.assistant;
+    assert.equal((await start({ headers: admissionHeaders, body: JSON.stringify({ token: 'invalid' }) })).status, 403);
+  }
   assert.equal(launch.blueprint, `/demo/releases/${release.release}/${filename}`);
   assert.equal(launch.client, `/demo/releases/${release.release}/client/index.js`);
   const fallback = new URL(launch.fallback);

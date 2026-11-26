@@ -286,8 +286,8 @@ function assertBrand(html, expectedLogo) {
 }
 
 async function verifyAssistant(session, starter) {
-  const service = createAssistant({ local: true, env: { BAGGED_AI_PROVIDER: 'fixture' } });
-  const { token } = service.grant();
+  const service = createAssistant({ local: true, env: { AI_PROVIDER: 'fixture' } });
+  const { token } = service.grant().access;
   const catalog = await session.state('assistant-fields');
   const before = await session.fingerprint();
   const plan = message => service.plan({ token, message, history: [], choices: catalog.choices,

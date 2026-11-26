@@ -18,7 +18,7 @@
   <script src="/landing/section-scroll.js" defer></script>
   <title>Business workspace · Bagged</title>
 </head>
-<body data-local="__BAGGED_LOCAL__" data-sitekey="__BAGGED_SITEKEY__">
+<body data-turnstile-fixture="__BAGGED_TURNSTILE_FIXTURE__" data-sitekey="__BAGGED_SITEKEY__">
   <div id="bagged-cloth-breeze" aria-hidden="true"></div>
   <button class="skip" type="button" data-scroll-to="guide" aria-controls="guide">Skip to workspace</button>
   <header class="site-header wrap">
@@ -43,7 +43,6 @@
               <span class="launch-progress-track" aria-hidden="true"></span>
               <span id="progress-count" aria-hidden="true" hidden></span>
             </div>
-            <div id="challenge"></div>
             <div class="actions launch-actions">
               <button id="start" class="button primary" type="button" hidden disabled>Resume saved copy</button>
               <button id="cancel" class="button ghost" type="button" hidden>Cancel</button>
@@ -228,6 +227,16 @@
     <noscript><p>Enable JavaScript to edit the demo. You can still <a href="/demo/sample/">browse the bakery</a>.</p></noscript>
   </main>
 
+  <dialog id="verification-dialog" class="verification-dialog" aria-labelledby="verification-title" aria-describedby="verification-detail">
+    <span class="bag-mark" aria-hidden="true"></span>
+    <h2 id="verification-title" tabindex="-1">One quick check</h2>
+    <p id="verification-detail">Complete the check to open your workspace.</p>
+    <div id="challenge" class="verification-widget"></div>
+    <div class="actions verification-actions">
+      <button id="verification-cancel" class="button secondary" type="button">Cancel</button>
+      <button id="verification-retry" class="button primary" type="button" hidden>Try again</button>
+    </div>
+  </dialog>
   <dialog id="confirm-reset" aria-labelledby="reset-title">
     <h2 id="reset-title">Reset your copy?</h2>
     <p>This clears your edits and the copy saved in this browser. You can then choose a starting point.</p>

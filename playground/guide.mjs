@@ -28,6 +28,11 @@ const progress = byId('progress');
 const progressCount = byId('progress-count');
 const startupScene = byId('startup-scene');
 const fallback = byId('fallback');
+const verificationDialog = byId('verification-dialog');
+const verificationTitle = byId('verification-title');
+const verificationDetail = byId('verification-detail');
+const verificationRetry = byId('verification-retry');
+const challengeWidget = byId('challenge');
 const dialog = byId('confirm-reset');
 const saveDialog = byId('confirm-save');
 const undoDialog = byId('confirm-undo');
@@ -51,7 +56,7 @@ const inspectHint = byId('inspect-hint');
 const inspectDesign = byId('inspect-design');
 const nativeButtons = [...document.querySelectorAll('[data-native]')];
 const liveControls = [...workspace.querySelectorAll('button, select')];
-const local = document.body.dataset.local === 'yes';
+const turnstileFixture = document.body.dataset.turnstileFixture === 'yes';
 const sitekey = document.body.dataset.sitekey;
 const launchButtons = [startButton, freshButton, scratchButton, clearButton];
 const bakeryControls = [...document.querySelectorAll('[data-bakery-only]')];
@@ -172,14 +177,6 @@ function setStage(title, detail, options = {}) {
   if (options.fallback) fallback.href = options.fallback;
 }
 
-function cleanupChallenge(launch) {
-  if (launch.widget !== undefined && window.turnstile) {
-    window.turnstile.remove(launch.widget);
-    launch.widget = undefined;
-  }
-  byId('challenge').replaceChildren();
-}
-
 function retire() {
   const previous = active;
   active = null;
@@ -189,13 +186,13 @@ function retire() {
   if (saveDialog.open) saveDialog.close();
   if (undoDialog.open) undoDialog.close();
   if (handoff.open) handoff.close();
+  if (verificationDialog.open) verificationDialog.close();
   if (previous) {
     previous.abort.abort();
     clearTimeout(previous.checkpointTimer);
     clearTimeout(previous.expiryTimer);
     clearInterval(previous.checkpointPoll);
     if (previous.stopObserving) void Promise.resolve(previous.stopObserving()).catch(() => {});
-    cleanupChallenge(previous);
   }
   tour.reset();
   runtime.replaceChildren();
@@ -303,7 +300,7 @@ function loadTurnstile(signal) {
       const script = document.createElement('script');
       const clear = () => {
         clearTimeout(timeout);
-        delete window.baggedTurnstileReady;
+        script.removeEventListener('load', loaded);
         script.removeEventListener('error', failed);
       };
       const failed = () => {
@@ -312,13 +309,15 @@ function loadTurnstile(signal) {
         turnstileScript = null;
         reject(new Error('Verification could not load.'));
       };
-      const timeout = setTimeout(failed, 15_000);
-      window.baggedTurnstileReady = () => {
+      const loaded = () => {
+        if (!window.turnstile?.render) return failed();
         clear();
         resolve(window.turnstile);
       };
-      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=baggedTurnstileReady';
+      const timeout = setTimeout(failed, 15_000);
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
       script.async = true;
+      script.addEventListener('load', loaded, { once: true });
       script.addEventListener('error', failed, { once: true });
       document.head.append(script);
     });
@@ -326,21 +325,76 @@ function loadTurnstile(signal) {
   return timed(turnstileScript, signal, 18_000);
 }
 
-async function proof(launch) {
-  if (local) return 'bagged-local-test';
-  if (!sitekey) throw new Error('Verification unavailable');
-  const signal = launch.abort.signal;
+function showVerification(problem = '') {
+  verificationTitle.textContent = problem ? 'Couldn’t finish the check' : 'One quick check';
+  const message = problem || 'Complete the check to open your workspace.';
+  verificationDetail.textContent = saved ? `${message} Your saved copy stays in this browser.` : message;
+  verificationRetry.hidden = !problem;
+  if (!verificationDialog.open) verificationDialog.showModal();
+  (problem ? verificationRetry : verificationTitle).focus({ preventScroll: true });
+}
+
+async function proof(signal) {
+  if (turnstileFixture) return 'bagged-local-test';
+  if (!sitekey) throw new Error('verification_config');
   const turnstile = await loadTurnstile(signal);
-  if (active !== launch) throw signal.reason;
-  const token = new Promise((resolve, reject) => {
-    const failure = () => reject(new Error('Verification incomplete'));
-    launch.widget = turnstile.render(byId('challenge'), {
-      sitekey, action: 'editor_start', appearance: 'interaction-only',
-      theme: 'light', retry: 'never', 'refresh-expired': 'manual',
-      callback: resolve, 'error-callback': failure, 'expired-callback': failure, 'timeout-callback': failure,
+  signal.throwIfAborted();
+  let widget;
+  let pending = true;
+  try {
+    const token = new Promise((resolve, reject) => {
+      const failure = () => reject(new Error('Verification incomplete'));
+      widget = turnstile.render(challengeWidget, {
+        sitekey, action: 'editor_start', appearance: 'interaction-only', theme: 'light',
+        size: matchMedia('(max-width: 370px)').matches ? 'compact' : 'normal',
+        retry: 'never', 'refresh-expired': 'never', 'refresh-timeout': 'never', 'response-field': false,
+        'before-interactive-callback': () => {
+          if (pending && !signal.aborted && !verificationDialog.open) showVerification();
+        },
+        callback: resolve, 'error-callback': failure, 'expired-callback': failure, 'timeout-callback': failure,
+      });
     });
+    return await timed(token, signal, 90_000);
+  } finally {
+    pending = false;
+    if (widget !== undefined) turnstile.remove(widget);
+    challengeWidget.replaceChildren();
+    if (verificationDialog.open) verificationDialog.close();
+  }
+}
+
+function waitForVerificationRetry(signal, error) {
+  showVerification(error.message === 'verification_config'
+    ? 'Verification is unavailable for this demo right now.'
+    : 'Try the check again to continue.');
+  return new Promise((resolve, reject) => {
+    const cancel = () => reject(signal.reason);
+    signal.addEventListener('abort', cancel, { once: true });
+    verificationRetry.addEventListener('click', () => {
+      signal.removeEventListener('abort', cancel);
+      verificationDialog.close();
+      resolve();
+    }, { once: true, signal });
   });
-  return timed(token, signal, 90_000);
+}
+
+async function admittedStart(starter, signal) {
+  const request = token => fetch('/demo/start', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ starter, token }), signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
+  });
+  while (!signal.aborted) {
+    try {
+      let response = await request();
+      if (response.status === 428) response = await request(await proof(signal));
+      if (!response.ok) throw new Error((await response.json()).error);
+      return await response.json();
+    } catch (error) {
+      signal.throwIfAborted();
+      await waitForVerificationRetry(signal, error);
+    }
+  }
+  signal.throwIfAborted();
 }
 
 function setBusy(launch, busy) {
@@ -776,7 +830,9 @@ async function start(choice, freshCopy = null) {
   active = launch;
   const signal = launch.abort.signal;
   byId('storage-notice').textContent = '';
-  setStage('Verifying your start', 'Complete the security check if it appears.', { pending: true });
+  setStage(savedCopy ? 'Restoring your copy' : 'Opening your workspace', savedCopy
+    ? 'Opening the pages and photos saved in this browser.'
+    : 'Getting your private copy ready.', { pending: true });
   cancelButton.focus();
   try {
     if (savedCopy && savedCopy !== freshCopy) {
@@ -792,15 +848,7 @@ async function start(choice, freshCopy = null) {
       }
       saved = savedCopy = launch.savedCopy = latest;
     }
-    const token = await proof(launch);
-    if (active !== launch) return;
-    cleanupChallenge(launch);
-    const verified = await fetch('/demo/start', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token, starter }), signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
-    });
-    if (!verified.ok) throw new Error('Start unavailable');
-    const configuration = await verified.json();
+    const configuration = await admittedStart(starter, signal);
     if (active !== launch) return;
     launch.fallback = configuration.fallback;
     launch.assistant = configuration.assistant;
@@ -836,7 +884,7 @@ async function start(choice, freshCopy = null) {
       return;
     }
     launchError(launch.fallback ? 'The editor could not open' : 'Could not start your copy',
-      launch.fallback ? 'Try again here or use the backup editor below.' : 'Try again to run a fresh verification check.',
+      launch.fallback ? 'Try again here or use the backup editor below.' : 'Try again to open your workspace.',
       launch.fallback);
   }
 }
@@ -900,10 +948,16 @@ setNavigation(false);
 startButton.addEventListener('click', () => start(launchPanel.dataset.state === 'error' ? lastChoice : 'resume'));
 freshButton.addEventListener('click', () => start('bakery'));
 scratchButton.addEventListener('click', () => start('scratch'));
-cancelButton.addEventListener('click', () => {
+function cancelStart() {
   replaceStarterHint(null);
   retire();
   welcome(true, 'Setup canceled. Both starting points are ready.', lastChoice);
+}
+cancelButton.addEventListener('click', cancelStart);
+byId('verification-cancel').addEventListener('click', cancelStart);
+verificationDialog.addEventListener('cancel', event => {
+  event.preventDefault();
+  cancelStart();
 });
 byId('replay-tour').addEventListener('click', () => {
   if (active?.content && !active.busy) {

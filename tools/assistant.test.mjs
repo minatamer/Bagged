@@ -63,12 +63,12 @@ test('launch review passes the literal page title and keeps long observations pa
   assert.equal(readObservation(bounded).title, escaped.slice(0, 80));
 
   const review = ['1 published page inspected.', observation];
-  const assistant = createAssistant({ local: true, env: {}, run: async (_provider, turn) => {
+  const assistant = createAssistant({ local: true, env: { PAID_DEMO_ENABLED: 'true' }, run: async (_provider, turn) => {
     assert.deepEqual(turn.review, review);
     assert.match(turn.instructions, /quoted field values, including punctuation/);
     return { reply: 'Check mobile navigation.', edits: [], guides: [] };
   } });
-  const { token } = assistant.grant();
+  const { token } = assistant.grant().access;
   const result = await assistant.plan({ ...request, token, review });
   assert.equal(result.status, 200);
   assert.deepEqual(result.edits, []);
@@ -82,14 +82,14 @@ test('launch requests never pass draft fields, media choices or earlier chat to 
     choices: { ...choices, media: [{ value: '9', label: 'Synthetic private image' }] },
     history: [{ role: 'visitor', text: 'Synthetic private chat' }],
   };
-  const assistant = createAssistant({ local: false, env: { OPENAI_API_KEY: 'unit-test' }, run: async (provider, turn) => {
+  const assistant = createAssistant({ local: false, env: { PAID_DEMO_ENABLED: 'true', OPENAI_API_KEY: 'unit-test' }, run: async (provider, turn) => {
     assert.equal(provider, 'openai');
     assert.deepEqual(Object.keys(turn).sort(), ['instructions', 'message', 'review', 'schema']);
     assert.equal(turn.message, legacy.message);
     assert.deepEqual(turn.review, review);
     return { reply: 'Give the Home link a useful label.', edits: [], guides: [] };
   } });
-  const { token } = assistant.grant();
+  const { token } = assistant.grant().access;
   assert.equal((await assistant.plan({ ...legacy, token })).status, 200);
   assert.equal((await assistant.plan({ message: legacy.message, review, token })).status, 200);
   assert.equal(assistantResult({ reply: 'Try this link.', edits: [], guides: ['guide.media'] }, assistantRequest(legacy)), null);
@@ -107,31 +107,42 @@ test('the local launch review distinguishes observations from flagged findings',
   assert.deepEqual([...clean.edits, ...flagged.edits], []);
 });
 
-test('local defaults to Codex, local override and hosted default use OpenAI, and hosted Codex/fixture are blocked', async () => {
+test('the shared mode switches gate paid providers and keep fixtures local', async () => {
   const dispatches = [];
   const run = async (provider, turn) => {
     dispatches.push(provider);
     assert.deepEqual(turn.fields, fields);
     return reply;
   };
+  const paid = { PAID_DEMO_ENABLED: 'true', OPENAI_API_KEY: 'test' };
   for (const config of [
-    { local: true, env: {} },
-    { local: true, env: { BAGGED_AI_PROVIDER: 'openai', OPENAI_API_KEY: 'test' } },
-    { local: false, env: { OPENAI_API_KEY: 'test' } },
+    { local: true, env: paid },
+    { local: true, env: { ...paid, AI_PROVIDER: 'openai', BAGGED_AI_PROVIDER: 'codex' } },
+    { local: true, env: { ...paid, BAGGED_AI_PROVIDER: 'openai' } },
+    { local: false, env: paid },
+    { local: true, env: { ...paid, FAKE_MODE: 'true', AI_PROVIDER: 'openai' } },
   ]) {
     const assistant = createAssistant({ ...config, run });
-    const { token } = assistant.grant();
+    const { token } = assistant.grant().access;
     assert.equal((await assistant.plan({ ...request, token })).status, 200);
   }
-  for (const env of [{}, { BAGGED_AI_PROVIDER: 'codex' }, { BAGGED_AI_PROVIDER: 'fixture' }]) {
-    const assistant = createAssistant({ local: false, env, run });
-    const grant = assistant.grant();
+  for (const config of [
+    { local: true, env: { PAID_DEMO_ENABLED: 'false' } },
+    { local: true, env: { AI_PROVIDER: 'openai', OPENAI_API_KEY: 'test' } },
+    { local: false, env: {} },
+    { local: false, env: { AI_PROVIDER: 'openai', OPENAI_API_KEY: 'test' } },
+    { local: false, env: { ...paid, AI_PROVIDER: 'codex' } },
+    { local: false, env: { ...paid, AI_PROVIDER: 'fixture' } },
+    { local: false, env: { ...paid, FAKE_MODE: 'true' } },
+  ]) {
+    const assistant = createAssistant({ ...config, run });
+    const grant = assistant.grant().access;
     assert.equal(grant.mode, 'unavailable');
     assert.equal(grant.token, undefined);
     assert.match(grant.captureToken, /^[a-zA-Z0-9_-]{32}$/);
     assert.equal((await assistant.plan(request)).status, 503);
   }
-  assert.deepEqual(dispatches, ['codex', 'openai', 'openai']);
+  assert.deepEqual(dispatches, ['codex', 'openai', 'openai', 'openai', 'fixture']);
 });
 
 test('verified grants have finite lifetime, allowance, and no duplicate in-flight requests', async () => {
@@ -142,9 +153,9 @@ test('verified grants have finite lifetime, allowance, and no duplicate in-fligh
     if (++dispatches === 1) await new Promise(resolve => { finish = resolve; });
     return reply;
   };
-  const assistant = createAssistant({ local: true, env: {}, now: () => now, run });
+  const assistant = createAssistant({ local: true, env: { PAID_DEMO_ENABLED: 'true' }, now: () => now, run });
   assert.equal((await assistant.plan(request)).status, 403);
-  const { token } = assistant.grant();
+  const { token } = assistant.grant().access;
   const turn = { ...request, token };
   const first = assistant.plan(turn);
   assert.equal((await assistant.plan(turn)).error, 'busy');
@@ -156,9 +167,25 @@ test('verified grants have finite lifetime, allowance, and no duplicate in-fligh
   assert.equal((await assistant.plan(turn)).error, 'session');
 });
 
+test('resuming admission preserves capture allowances and the original expiry', async () => {
+  let time = 0;
+  const assistant = createAssistant({ local: false, env: {}, now: () => time });
+  const grant = assistant.grant();
+  assert.notEqual(grant.admission, grant.access.captureToken);
+  assert.equal(assistant.resume(grant.access.captureToken), null);
+  const capture = () => assistant.capture(grant.access.captureToken, () => ({ status: 200 }));
+  for (let attempt = 0; attempt < 4; attempt++) assert.equal((await capture()).status, 200);
+  time = grant.expires - 1;
+  assert.deepEqual(assistant.resume(grant.admission), grant.access);
+  assert.deepEqual(await capture(), { status: 429, error: 'limit' });
+  time = grant.expires;
+  assert.equal(assistant.resume(grant.admission), null);
+  assert.deepEqual(await capture(), { status: 403, error: 'session' });
+});
+
 test('the demo prompt proposes both native edits as valid values', async () => {
-  const fixture = createAssistant({ local: true, env: { BAGGED_AI_PROVIDER: 'fixture' } });
-  const { token } = fixture.grant();
+  const fixture = createAssistant({ local: true, env: { AI_PROVIDER: 'fixture' } });
+  const { token } = fixture.grant().access;
   const result = await fixture.plan({ ...request, token });
   assert.equal(result.status, 200);
   assert.deepEqual(result.edits, reply.edits);

@@ -24,7 +24,7 @@ node tools/package.mjs
 node tools/serve.mjs --local
 ```
 
-Open `http://localhost:46235/` for the product landing, `http://localhost:46235/demo/` to edit the Bakery or start from scratch, and `http://localhost:46235/demo/sample/` to browse the public sample site. Run `node tools/verify.mjs` while the release server is running. Local Start uses the deterministic verifier.
+Set up the local Managed widget with its public site key in `.env` and its secret in `.env.local`. Both files are ignored. Follow the [Turnstile instructions](docs/LOCAL_WORKFLOW.md#local-turnstile). Open `http://localhost:46235/` for the landing, `/demo/` to edit the Bakery or start from scratch, and `/demo/sample/` to browse the public Bakery. For offline work and `node tools/verify.mjs`, start the release server with `--local --turnstile-fixture`.
 
 - [Authoring, backup and release](docs/LOCAL_WORKFLOW.md)
 - [Redesign acceptance](docs/validation/BAG-018.md) and [initial feasibility evidence](docs/validation/BAG-001.md)
