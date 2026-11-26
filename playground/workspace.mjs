@@ -69,7 +69,7 @@ export async function askWordPress(client, action, target) {
   return result.data;
 }
 
-export async function restoreWordPressDatabase(client, from, to, signal) {
+export async function restoreWordPressDatabase(client, from, to, signal, view) {
   const archive = crypto.randomUUID().replaceAll('-', '');
   const path = '/tmp/bagged-undo-' + archive + '.zip';
   const bytes = new Uint8Array(await to.archive.arrayBuffer());
@@ -78,7 +78,9 @@ export async function restoreWordPressDatabase(client, from, to, signal) {
     await client.writeFile(path, bytes);
     signal.throwIfAborted();
     // Once started, let the database operation report its result so the caller can roll it back.
-    return await askWordPress(client, 'restore-database', { archive, expected: from, desired: to.changeId });
+    return await askWordPress(client, 'restore-database', {
+      archive, expected: from, desired: to.changeId, ...(view && { includeState: true, reopenPost: view.reopenPost }),
+    });
   } finally {
     await client.unlink(path).catch(() => {});
   }

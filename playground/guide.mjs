@@ -636,6 +636,7 @@ async function mount(launch, configuration, savedCopy) {
   ]);
   if (active !== launch) return;
   const starterRecipe = { ...blueprint, constants: { ...blueprint.constants, BAGGED_WORKSPACE_ORIGIN: location.origin } };
+  launch.blueprintUrl = new URL(configuration.blueprint, location.origin);
   const recipe = {
     ...(savedCopy ? restoredRecipe(starterRecipe, savedCopy, launch.release, archive) : starterRecipe),
     landingPage: initialPage,
@@ -697,9 +698,10 @@ async function mount(launch, configuration, savedCopy) {
   let mounted;
   if (savedCopy?.format === CONTENT_ARCHIVE_FORMAT) {
     try {
-      mounted = await openFrame(bundledRestoreRecipe(recipe, new URL(configuration.blueprint, location.origin)), true);
+      mounted = await openFrame(bundledRestoreRecipe(recipe, launch.blueprintUrl), true);
     } catch {
       signal.throwIfAborted();
+      launch.restoreBundleFailed = true;
       setStage('Restoring your copy', 'Opening your archive with the standard WordPress setup.', { pending: true });
     }
   }
@@ -1365,27 +1367,38 @@ const undoToastTitles = {
   error: 'Couldn’t undo the change',
 };
 
-async function bootPreviousFrame(launch, recipe, signal) {
-  async function start() {
+async function bootPreviousFrame(launch, recipe, signal, compact) {
+  async function start(blueprint, bundled = false) {
     const frame = document.createElement('iframe');
     frame.title = 'Your live WordPress site';
     frame.hidden = true;
     runtime.append(frame);
     try {
-      const client = await timed(bootPlayground(launch.sdk, frame, recipe), signal, 130_000);
+      const client = await timed(bootPlayground(launch.sdk, frame, blueprint,
+        bundled ? { wordpressInstallMode: 'do-not-attempt-installing' } : {}), signal, bundled ? 38_000 : 130_000);
+      await timed(client.isReady(), signal, 15_000);
       return { frame, client };
     } catch (error) {
       frame.remove();
       throw error;
     }
   }
+  if (compact && launch.blueprintUrl && !launch.restoreBundleFailed) {
+    try {
+      return await start(bundledRestoreRecipe(recipe, launch.blueprintUrl), true);
+    } catch {
+      signal.throwIfAborted();
+      launch.restoreBundleFailed = true;
+      showSaveToast('Opening the saved copy with the standard WordPress setup.', 'pending', undoToastTitles);
+    }
+  }
   try {
-    return await start();
+    return await start(recipe);
   } catch (error) {
     signal.throwIfAborted();
     if (error?.name !== 'TypeError' || error.message !== 'Failed to fetch') throw error;
     showSaveToast('Reconnecting to the saved version. You can keep this screen open.', 'pending', undoToastTitles);
-    return start();
+    return start(recipe);
   }
 }
 
@@ -1394,9 +1407,16 @@ async function openPreviousVersion(launch, signal) {
   if (await keepPendingEditorOpen(launch, signal, 'try Undo again')) return;
   if (launch.snapshot) await launch.snapshot.catch(() => {});
   signal.throwIfAborted();
-  // If WordPress saved while the confirmation was open, Undo must start at that version.
-  launch.dirty = false;
-  await captureCopy(launch, signal, copyRevision(launch.savedCopy), true);
+  const revision = copyRevision(launch.savedCopy);
+  if (launch.dirty) {
+    // If WordPress saved while the confirmation was open, Undo must start at that version.
+    launch.dirty = false;
+    await captureCopy(launch, signal, revision, true);
+  } else {
+    const latest = await readCopyRevision(signal);
+    if (latest !== revision) throw new SavedCopyConflict(latest);
+    // Both restore paths verify the live WordPress fingerprint before committing.
+  }
   if (launch.tooLarge) throw new WorkspaceMessage('The current changes are too large to save. Remove unused photos and try again.');
   const current = launch.savedCopy;
   const previous = current?.history?.[0];
@@ -1415,11 +1435,14 @@ async function openPreviousVersion(launch, signal) {
   let committed = false;
   try {
     let client = liveClient;
+    let content;
     if (previous.release === launch.release && previous.format === CONTENT_ARCHIVE_FORMAT) {
       restoreUnconfirmed = true;
-      const restored = await restoreWordPressDatabase(liveClient, launch.savedChangeId, previous, signal);
+      const restored = await restoreWordPressDatabase(liveClient, launch.savedChangeId, previous, signal,
+        { reopenPost: currentView?.post });
       restoreUnconfirmed = false;
       reusedRuntime = restored.restored === true;
+      content = restored.state;
       if (restored.changed) {
         launch.dirty = true;
         throw new WorkspaceMessage('The editor saved another change while Undo was opening. Try again.');
@@ -1427,17 +1450,19 @@ async function openPreviousVersion(launch, signal) {
     }
     if (!reusedRuntime) {
       showSaveToast('Opening the saved version in the background.', 'pending', undoToastTitles);
-      const recipe = restoredRecipe(launch.starterRecipe, previous, launch.release, await previous.archive.arrayBuffer());
+      const recipe = {
+        ...restoredRecipe(launch.starterRecipe, previous, launch.release, await previous.archive.arrayBuffer()),
+        landingPage: mode === 'customer' && previewMode !== 'inspect' ? launch.previewPath : '/',
+      };
       signal.throwIfAborted();
-      const prepared = await bootPreviousFrame(launch, recipe, signal);
+      const prepared = await bootPreviousFrame(launch, recipe, signal, previous.format === CONTENT_ARCHIVE_FORMAT);
       frame = prepared.frame;
       client = prepared.client;
-      await timed(client.isReady(), signal, 15_000);
     }
-    const content = await timed(askWordPress(client, 'state', {
+    content ??= await timed(askWordPress(client, 'state', {
       includeChangeId: true, reopenPost: currentView?.post,
     }), signal, 15_000);
-    if (content.starter !== launch.starter) {
+    if (content?.starter !== launch.starter) {
       throw new WorkspaceMessage('The previous version could not be verified. Your current copy is still open.');
     }
     const restoredChangeId = content.changeId;
@@ -1451,7 +1476,11 @@ async function openPreviousVersion(launch, signal) {
     const destination = mode === 'customer' ? path :
       nativePostRemoved ? nativeScreen(content, 'pages') : currentView.path;
     let inspectToken;
-    if (frame) inspectToken = await navigateFrame(launch, client, frame, destination, mode, previewMode, signal);
+    if (frame) {
+      const atDestination = page && mode === 'customer' && previewMode !== 'inspect' &&
+        currentPreviewPath(await timed(client.getCurrentURL(), signal, 2500).catch(() => null)) === destination;
+      if (!atDestination) inspectToken = await navigateFrame(launch, client, frame, destination, mode, previewMode, signal);
+    }
     if (frame && await wordpressChangeId(liveClient, signal) !== launch.savedChangeId) {
       launch.dirty = true;
       throw new WorkspaceMessage('The editor saved another change while Undo was opening. Try again.');

@@ -137,13 +137,13 @@ async function restoreDatabase(session, checkpoint) {
   assert.equal(await session.fingerprint(), checkpoint.changeId, `Unexpected WordPress state after restoring ${checkpoint.key}`);
 }
 
-function restoreInOpenRuntime(session, from, checkpoint) {
+function restoreInOpenRuntime(session, from, checkpoint, view) {
   const client = {
     run: options => session.php.run(options),
     writeFile: async (path, bytes) => session.php.writeFile(path, bytes),
     unlink: async path => session.php.unlink(path),
   };
-  return restoreWordPressDatabase(client, from, checkpoint, new AbortController().signal);
+  return restoreWordPressDatabase(client, from, checkpoint, new AbortController().signal, view);
 }
 
 const inspectQuery = 'bagged_inspect=0123456789abcdef0123456789abcdef&bagged_parent=http%3A%2F%2Flocalhost%3A46235';
@@ -321,13 +321,17 @@ async function verifyStarter(starter) {
           assert.equal(await session.fingerprint(), current.changeId, 'Failed restore must retain the current content');
         }
         const start = performance.now();
-        const restored = await restoreInOpenRuntime(session, current.changeId, undo);
+        const restored = await restoreInOpenRuntime(session, current.changeId, undo, { reopenPost: initial.pages.home?.id ?? 999999 });
         if (key === 'media') {
           assert.deepEqual(restored, { restored: false }, 'Uploads require a complete restore');
           assert.equal(await session.fingerprint(), current.changeId);
           await restoreDatabase(session, previous);
         } else {
-          assert.deepEqual(restored, { restored: true }, `${starter}/${key}: compatible restore should reuse the live runtime`);
+          assert.equal(restored.restored, true, `${starter}/${key}: compatible restore should reuse the live runtime`);
+          assert.equal(restored.state.changeId, previous.changeId);
+          assert.equal(restored.state.starter, starter);
+          assert(restored.state.previewPages.some(page => page.path === '/'));
+          assert.equal(restored.state.canReopenPost, Boolean(initial.pages.home?.id));
           assert.equal(await session.fingerprint(), previous.changeId);
           console.log(`${starter}: ${key} database restore reused the open runtime in ${Math.round(performance.now() - start)} ms`);
         }

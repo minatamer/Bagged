@@ -317,3 +317,4 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | [BAG-131](BAG-131-hide-elementor-preview-actions.md) | `BAG-131 Keep customer preview in the Bagged workspace`. Stage the Elementor preview actions, relay removal, usage note and verification. |
 | [BAG-132](BAG-132-simplify-wordpress-admin-navigation.md) | `BAG-132 Simplify the WordPress demo menu`. Stage the theme hooks, shared scoping, editing map and ticket evidence. |
 | [BAG-133](BAG-133-autosave-native-site-settings.md) | `BAG-133 Autosave WordPress site settings`. Stage the form adapters, native bridge, package wiring, tests and ticket evidence by file. |
+| [BAG-134](BAG-134-reduce-undo-latency.md) | `BAG-134 Speed up Undo in the current workspace`. Stage the workspace, SQLite bridge, Undo test hunks, workflow note and ticket evidence. |

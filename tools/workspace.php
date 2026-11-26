@@ -348,6 +348,16 @@ function bagged_workspace_inspect(array $target): ?string {
     return null;
 }
 
+function bagged_workspace_state_for_view($reopen_post): array {
+    $state = bagged_workspace_state();
+    if (is_int($reopen_post) && $reopen_post > 0) {
+        $post = get_post($reopen_post);
+        $state['canReopenPost'] = $post && !in_array($post->post_status, ['trash', 'auto-draft'], true)
+            && current_user_can('edit_post', $post->ID);
+    }
+    return $state;
+}
+
 try {
     $raw = file_get_contents('php://input', false, null, 0, 65537);
     if (strlen($raw) > 65536) {
@@ -393,14 +403,9 @@ try {
         echo wp_json_encode(['error' => 'Choose a supported workspace action.']);
         return;
     }
-    $state = bagged_workspace_state();
+    $state = bagged_workspace_state_for_view($input['target']['reopenPost'] ?? null);
     if (($input['target']['includeChangeId'] ?? false) === true) {
         $state['changeId'] = bagged_workspace_change_id();
-    }
-    if (is_int($input['target']['reopenPost'] ?? null) && $input['target']['reopenPost'] > 0) {
-        $post = get_post($input['target']['reopenPost']);
-        $state['canReopenPost'] = $post && !in_array($post->post_status, ['trash', 'auto-draft'], true)
-            && current_user_can('edit_post', $post->ID);
     }
     echo wp_json_encode(['data' => $state]);
 } catch (Throwable $error) {

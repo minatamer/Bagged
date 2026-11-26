@@ -45,13 +45,22 @@ function bagged_workspace_restore_database(array $target): array {
             return ['restored' => false];
         }
         if (bagged_workspace_change_id() !== $expected) return ['restored' => false, 'changed' => true];
+        $include_state = ($target['includeState'] ?? false) === true;
+        // A fresh request is needed if the restored settings change what WordPress bootstraps.
+        $bootstrap_options = ['active_plugins', 'template', 'stylesheet', 'permalink_structure', 'category_base', 'tag_base', 'WPLANG'];
+        $before_bootstrap = $include_state ? array_map('get_option', $bootstrap_options) : [];
         if (!$source->backup($destination)) return ['restored' => false];
         try {
             if (bagged_workspace_change_id() === $desired) {
                 // The new request should rebuild generated files from the restored Elementor settings.
                 wp_cache_flush();
                 if (did_action('elementor/loaded')) \Elementor\Plugin::$instance->files_manager->clear_cache();
-                if (bagged_workspace_change_id() === $desired) return ['restored' => true];
+                $result = ['restored' => true];
+                if ($include_state && $before_bootstrap === array_map('get_option', $bootstrap_options)) {
+                    $result['state'] = bagged_workspace_state_for_view($target['reopenPost'] ?? null);
+                    $result['state']['changeId'] = $desired;
+                }
+                if (bagged_workspace_change_id() === $desired) return $result;
             }
         } catch (Throwable $error) {
             error_log('[Bagged Undo] Could not verify restored database: ' . $error->getMessage());

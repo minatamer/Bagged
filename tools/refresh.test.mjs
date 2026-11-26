@@ -65,6 +65,7 @@ test('a failed bundled restore removes its frame and starts the standard restore
   assert.equal(fixture.attempts.length, 2);
   assert.equal(fixture.attempts[1].wordpressInstallMode, undefined);
   assert.deepEqual(fixture.frames.map(frame => frame.isConnected), [false, true]);
+  assert.equal(fixture.launch.restoreBundleFailed, true);
   assert(fixture.messages.some(({ detail }) => detail.includes('standard WordPress setup')));
 });
 
