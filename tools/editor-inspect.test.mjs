@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { completedTemplateAddition, nativePostEditor, nativeSaveSurface, nativeScreen, undoEditorView } from '../playground/workspace.mjs';
+import { completedTemplateAddition, currentWordPressView, nativePostEditor, nativeSaveSurface, nativeScreen, undoEditorView } from '../playground/workspace.mjs';
 
 const script = readFileSync(new URL('../wp-content/themes/food-site/assets/inspect-admin.js', import.meta.url), 'utf8');
 const guide = readFileSync(new URL('../playground/guide.mjs', import.meta.url), 'utf8');
@@ -13,9 +13,19 @@ test('the seasonal shortcut preserves its section when restoring the workspace',
   assert.equal(url.searchParams.get('section'), 'seasonal');
   assert.equal(url.hash, '');
   assert.equal(undoEditorView(`${route}&created=1`).path, route);
+  assert.equal(currentWordPressView(`${route}&added=1`).path, route);
   assert(completedTemplateAddition(`${route}&added=1`));
   assert(!completedTemplateAddition(`${route}&existing=1`));
   assert.equal(undoEditorView(route.replace('seasonal', 'unsupported')).path, nativeScreen({}, 'restaurant-kit'));
+});
+
+test('WordPress toggle reopens the last screen without treating storefront or form actions as editor destinations', () => {
+  assert.equal(currentWordPressView('https://wpsandbox.wordpress.net/scope:123/fall-collection/'), null);
+  assert.equal(currentWordPressView('/wp-admin/admin-post.php?action=food_site_prepare_restaurant'), null);
+  assert.equal(currentWordPressView('https://outside.example/wp-admin/'), null);
+  assert.equal(currentWordPressView('/wp-admin/post.php?post=15&action=edit&message=1').path, '/wp-admin/post.php?post=15&action=edit');
+  assert.equal(currentWordPressView('/wp-admin/edit.php?post_type=food_special').path, nativeScreen({}, 'specials'));
+  assert.equal(currentWordPressView('/wp-admin/media-new.php').path, '/wp-admin/media-new.php');
 });
 
 test('a WordPress shortcut waits for the active native editor to save before navigating', async () => {
@@ -44,7 +54,7 @@ test('a WordPress shortcut waits for the active native editor to save before nav
       hideSaveToast() { calls.push('clear prompt'); },
       nativeScreen: (_content, key) => key,
       goTo: async (_launch, path) => { calls.push(path); },
-      markNativeScreen() {}, byId: () => ({ focus() {} }),
+      markNativeScreen() {}, saveView() {}, byId: () => ({ focus() {} }),
     };
     runInNewContext(code, scope);
     scope.openNative('design');

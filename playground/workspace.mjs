@@ -129,6 +129,12 @@ export function currentPreviewPath(current) {
   return path + url.search + url.hash;
 }
 
+export function currentWordPressView(current) {
+  const location = currentPlaygroundLocation(current);
+  if (!location?.path.startsWith('/wp-admin/') || /^\/wp-admin\/(?:admin-post|admin-ajax|options)\.php$/.test(location.path)) return null;
+  return undoEditorView(current);
+}
+
 export function completedTemplateAddition(current) {
   const location = currentPlaygroundLocation(current);
   return location?.path === '/wp-admin/themes.php' && location.url.searchParams.get('page') === 'bagged-restaurant-starter' &&
@@ -152,6 +158,7 @@ const standardScreens = {
 
 const undoAdminQueries = {
   'edit.php': ['post_type', 'post_status', 'paged', 's', 'orderby', 'order'],
+  'post-new.php': ['post_type'],
   'upload.php': ['mode', 'm', 'paged', 's'],
   'nav-menus.php': ['menu'],
   'customize.php': ['autofocus[panel]', 'autofocus[section]', 'autofocus[control]', 'bagged_focus'],
@@ -159,7 +166,7 @@ const undoAdminQueries = {
   'options-reading.php': ['bagged_focus'],
 };
 const undoAdminScreens = new Set([
-  'index.php', 'widgets.php', 'options-general.php', 'options-writing.php', 'options-discussion.php',
+  'index.php', 'media-new.php', 'widgets.php', 'options-general.php', 'options-writing.php', 'options-discussion.php',
   'options-media.php', 'options-permalink.php', 'options-privacy.php', 'plugins.php', 'users.php', 'profile.php',
 ]);
 

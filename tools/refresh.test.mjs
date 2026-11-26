@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { isWordPressDashboard, currentPreviewPath, nativeScreen, undoEditorView } from '../playground/workspace.mjs';
+import { isWordPressDashboard, currentPreviewPath, currentWordPressView, nativeScreen, undoEditorView } from '../playground/workspace.mjs';
 
 const guide = readFileSync(new URL('../playground/guide.mjs', import.meta.url), 'utf8');
 const code = guide.slice(guide.indexOf('function restoredRecipe('), guide.indexOf('async function start(choice'))
   .replace('import(configuration.client)', 'loadSdk(configuration.client)');
 
-function workspace({ format = 'content-v1', failBundle = false, cancel = false } = {}) {
+function workspace({ format = 'content-v1', failBundle = false, cancel = false, mode = 'admin' } = {}) {
   const launch = { abort: new AbortController(), starter: 'bakery', release: 'aaaaaaaaaaaaaaaa' };
   const archive = { format, release: launch.release, archive: new Blob(['test bytes']) };
   const frames = [];
@@ -23,7 +23,8 @@ function workspace({ format = 'content-v1', failBundle = false, cancel = false }
   const context = {
     active: launch, CONTENT_ARCHIVE_FORMAT: 'content-v1', URL, Uint8Array,
     location: new URL('https://bagged.example/demo/'),
-    restoredView: () => ({ mode: 'admin', adminPath: '/wp-admin/options-general.php', size: 'phone', path: '/menu/' }),
+    restoredView: () => ({ mode, adminPath: '/wp-admin/options-general.php', adminShortcut: 'settings', size: 'phone', path: '/menu/' }),
+    nativeButtons: [{ dataset: { native: 'settings' } }], markNativeScreen() {},
     loadSdk: async () => ({
       async startPlaygroundWeb(options) {
         attempts.push(options);
@@ -36,12 +37,16 @@ function workspace({ format = 'content-v1', failBundle = false, cancel = false }
     document: { createElement: () => ({ remove() { this.isConnected = false; } }) },
     runtime: { append(frame) { frame.isConnected = true; frames.push(frame); } },
     timed: async (promise, _signal, budget) => { budgets.push(budget); return promise; },
-    askWordPress: async () => content,
+    askWordPress: async () => content, wordpressChangeId: async () => content.changeId,
     byId: id => elements.get(id),
     setStage: (title, detail) => messages.push({ title, detail }),
     showMode: (copy, mode) => { copy.mode = mode; },
-    goTo: async () => assert.fail('The restored editor should already be open'),
-    validChangeId: value => value === 'verified', isWordPressDashboard, currentPreviewPath, nativeScreen, undoEditorView,
+    goTo: async (copy, path, view) => {
+      assert.equal(mode, 'customer', 'The restored editor should already be open');
+      assert.equal(path, '/menu/');
+      copy.mode = view;
+    },
+    validChangeId: value => value === 'verified', isWordPressDashboard, currentPreviewPath, currentWordPressView, nativeScreen, undoEditorView,
   };
   const mount = runInNewContext(code + '\nmount;', context);
   return { launch, frames, attempts, messages, budgets,
@@ -70,6 +75,15 @@ test('a failed bundled restore removes its frame and starts the standard restore
   assert.deepEqual(fixture.frames.map(frame => frame.isConnected), [false, true]);
   assert.equal(fixture.launch.restoreBundleFailed, true);
   assert(fixture.messages.some(({ detail }) => detail.includes('standard WordPress setup')));
+});
+
+test('refreshing from customer preview also retains the last WordPress path and shortcut', async () => {
+  const fixture = workspace({ mode: 'customer' });
+  await fixture.open();
+  assert.equal(fixture.launch.mode, 'customer');
+  assert.equal(fixture.launch.previewPath, '/menu/');
+  assert.equal(fixture.launch.adminPath, '/wp-admin/options-general.php');
+  assert.equal(fixture.launch.adminShortcut, 'settings');
 });
 
 test('a legacy archive uses the standard runtime and cancel does not launch a replacement', async () => {

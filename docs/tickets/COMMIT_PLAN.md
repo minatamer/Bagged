@@ -328,3 +328,4 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | [BAG-142](BAG-142-seasonal-templates-and-workspace-navigation.md) | `BAG-142 Surface seasonal templates in workspace navigation`. Stage workspace navigation, the WordPress chooser and patterns, assistant catalog ordering, scoped verification, and ticket docs. |
 | [BAG-143](BAG-143-bakery-template-design.md) | `BAG-143 Design finished Bakery add-on pages`. Stage Bakery content, shared campaign styles, and visual proof notes. |
 | [BAG-144](BAG-144-save-template-pages-in-private-demo.md) | `BAG-144 Save template additions in the private demo`. Stage form, publication and checkpoint changes and functional proof notes. |
+| [BAG-145](BAG-145-restore-last-wordpress-screen.md) | `BAG-145 Return to the last WordPress screen`. Stage guide and route hunks, regression checks, and evidence workflow documentation. |

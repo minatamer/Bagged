@@ -1,5 +1,5 @@
 import { clearCopy, CONTENT_ARCHIVE_FORMAT, copyRevision, ExpiredSavedCopy, InvalidSavedCopy, loadCopy, readCopyRevision, restorePreviousCopy, saveCopy, SavedCopyConflict, SESSION_LIFETIME_MS } from './storage.mjs';
-import { askWordPress, completedTemplateAddition, currentPreviewPath, downloadWordPressContent, exportWordPressContent, exportWordPressCopy, isWordPressDashboard, nativeSaveSurface, nativeScreen, playgroundOrigins, restoreWordPressDatabase, undoEditorView, WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from './workspace.mjs';
+import { askWordPress, completedTemplateAddition, currentPreviewPath, currentWordPressView, downloadWordPressContent, exportWordPressContent, exportWordPressCopy, isWordPressDashboard, nativeSaveSurface, nativeScreen, playgroundOrigins, restoreWordPressDatabase, undoEditorView, WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from './workspace.mjs';
 import { createWorkspaceTour } from './workspace-tour.mjs';
 import { setWordPressReference } from './wordpress-reference.mjs';
 import { observeSessionChanges } from './session-changes.mjs';
@@ -397,7 +397,8 @@ function watchWorkspaceNavigation(launch) {
   void client.onNavigation(current => {
     if (active !== launch || launch.client !== client || launch.busy) return;
     if (launch.mode === 'admin') {
-      launch.adminPath = undoEditorView(current).path;
+      const view = currentWordPressView(current);
+      if (view) launch.adminPath = view.path;
       if (completedTemplateAddition(current)) {
         launch.dirty = true;
         if (hasStorage && !launch.autosaveBlocked) setCopyStatus('pending', 'Saving to this browser…');
@@ -468,7 +469,7 @@ function saveView(launch) {
   try {
     sessionStorage.setItem(viewKey, JSON.stringify({
       createdAt: launch.createdAt, mode: launch.mode, size: launch.size, path: launch.previewPath,
-      adminPath: launch.adminPath,
+      adminPath: launch.adminPath, adminShortcut: launch.adminShortcut,
     }));
   } catch { /* The editor can still work with tab storage disabled. */ }
 }
@@ -667,6 +668,8 @@ async function mount(launch, configuration, savedCopy) {
   const view = savedCopy ? restoredView(launch) : {};
   const mode = view.mode === 'admin' || (launch.starter === 'scratch' && !savedCopy) ? 'admin' : 'customer';
   const requestedEditor = mode === 'admin' ? undoEditorView(view.adminPath) : null;
+  launch.adminPath = currentWordPressView(view.adminPath)?.path;
+  launch.adminShortcut = nativeButtons.some(button => button.dataset.native === view.adminShortcut) ? view.adminShortcut : '';
   const initialPage = requestedEditor && !requestedEditor.post ? requestedEditor.path : mode === 'admin' ? '/wp-admin/' : '/';
   if (savedCopy) {
     setStage('Restoring your copy', 'Opening the pages and photos saved in this browser.', { pending: true });
@@ -750,6 +753,7 @@ async function mount(launch, configuration, savedCopy) {
     ? isWordPressDashboard(current) : undoEditorView(current).path === path) : currentPreviewPath(current) === path;
   if (alreadyOpen) showMode(launch, mode);
   else await goTo(launch, path, mode);
+  if (mode === 'admin') markNativeScreen(launch.adminShortcut);
   if (savedCopy && active === launch) {
     // Playground rebases the site's own URLs when loading an archived database.
     launch.savedChangeId = alreadyOpen && validChangeId(content.changeId)
@@ -914,22 +918,36 @@ function markNativeScreen(key = '') {
   }
 }
 
-function openNative(key) {
+function openNative(key = '') {
+  if (!key && active?.mode === 'admin') return;
   update('Opening the editor…', async (launch, signal) => {
     setNavigation(false, workspace.dataset.navigation === 'open');
     if (launch.mode === 'admin' && nativeSaveSurface(launch.adminPath) === 'settings') {
       await applyNativeEdits(launch, signal);
     } else if (await keepPendingEditorOpen(launch, signal, 'try the shortcut again')) return;
-    await goTo(launch, nativeScreen(launch.content, key), 'admin', signal);
+    const remembered = !key && currentWordPressView(launch.adminPath);
+    let destination = remembered ? remembered.path : nativeScreen(launch.content, key || 'dashboard');
+    let shortcut = key || launch.adminShortcut;
+    if (remembered?.post) {
+      const state = await askWordPress(launch.client, 'state', { reopenPost: remembered.post });
+      signal.throwIfAborted();
+      if (!state.canReopenPost) {
+        destination = nativeScreen(launch.content, 'pages');
+        shortcut = 'pages';
+      }
+    }
+    await goTo(launch, destination, 'admin', signal);
     if (active !== launch) return;
-    markNativeScreen(key);
+    launch.adminShortcut = shortcut;
+    saveView(launch);
+    markNativeScreen(shortcut);
     byId('preview-title').focus({ preventScroll: true });
     notice.hidden = true;
     clearEditorNavigationPrompt();
   }, 'This editor screen could not open. Try again.', { keepOpen: true });
 }
 
-byId('dashboard').addEventListener('click', () => openNative('dashboard'));
+byId('dashboard').addEventListener('click', () => openNative());
 byId('owner-handoff').addEventListener('click', () => {
   if (active?.client && !handoff.open) handoff.showModal();
 });
@@ -980,6 +998,9 @@ function openCustomerPreview() {
     if (launch.mode === 'admin') {
       const current = await timed(launch.client.getCurrentURL(), signal, 1500).catch(() => null);
       signal.throwIfAborted();
+      const view = currentWordPressView(current);
+      if (view) launch.adminPath = editedPage && view.path.startsWith('/wp-admin/post-new.php')
+        ? `/wp-admin/post.php?post=${editedPage}&action=edit` : view.path;
       if (completedTemplateAddition(current)) launch.dirty = true;
     }
     if (saveToastTitle.textContent === titles.pending) hideSaveToast();
@@ -1005,7 +1026,7 @@ function openCustomerPreview() {
 byId('view-site').addEventListener('click', openCustomerPreview);
 workspaceViewToggle.addEventListener('click', () => {
   if (active?.mode === 'admin') openCustomerPreview();
-  else openNative('dashboard');
+  else openNative();
 });
 pageSelect.addEventListener('change', () => {
   const path = pageSelect.value;
@@ -1537,8 +1558,11 @@ async function openPreviousVersion(launch, signal) {
     if (active !== launch) return;
     launch.previewMode = mode === 'customer' && !inspectToken ? 'preview' : previewMode;
     launch.inspectToken = inspectToken;
-    if (mode === 'admin') launch.adminPath = destination;
-    markNativeScreen(mode === 'admin' ? nativePostRemoved ? 'pages' : nativeShortcut : undefined);
+    if (mode === 'admin') {
+      launch.adminPath = destination;
+      launch.adminShortcut = nativePostRemoved ? 'pages' : nativeShortcut;
+    }
+    markNativeScreen(mode === 'admin' ? launch.adminShortcut : undefined);
     showMode(launch, mode);
     setCopyStatus('saved', 'Saved to this browser');
     if (refreshFailed) {
