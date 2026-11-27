@@ -21,7 +21,7 @@ BAG-002 through BAG-006 run inside Phase 07. Check each changed feature at its n
 
 After the build queue, Phase 08 checks measured bottlenecks and bounded failure paths in Playground and Start if still relevant. Phase 09 reviews the actual bakery and editor guide. Phase 10a handles functionality-preserving quality cleanup, Phase 10b records a defensive security audit and proposed checks, and Phase 11 handles selected local fixes. Phase 12 prepares handoff with the Bagged README cover and a separate exact 4:3 Upwork thumbnail from verified product visuals. Save artwork source, dimensions and small-card check in the handoff. The separate thumbnail is planned for final repo placement and Downloads delivery.
 
-Finish the [localhost and hosted Turnstile work](BAG-146-hosted-turnstile-admission.md) before the [authorized Cloud Run rollout](BAG-147-deploy-bagged-to-cloud-run.md). Local packaging and simulated admission can continue independently. Use the approved product scope and the [verification matrix](../WORDPRESS_DEMO.md#29-verification-strategy-and-acceptance-matrix) to settle acceptance.
+Finish the [Turnstile admission work](BAG-146-hosted-turnstile-admission.md) and [genuine local setup verification](BAG-148-verify-turnstile-env-setup.md) before the [authorized Cloud Run rollout](BAG-147-deploy-bagged-to-cloud-run.md). Local packaging and simulated admission can continue independently. Use the approved product scope and the [verification matrix](../WORDPRESS_DEMO.md#29-verification-strategy-and-acceptance-matrix) to settle acceptance.
 
 ## Restaurant builder redesign
 
@@ -167,7 +167,8 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-143](BAG-143-bakery-template-design.md) | Design finished Bakery add-on pages | BAG-142 | [Owner verified](BAG-143-bakery-template-design.md#verification) |
 | [BAG-144](BAG-144-save-template-pages-in-private-demo.md) | Save template pages automatically | BAG-142, BAG-143 | [Owner verified](BAG-144-save-template-pages-in-private-demo.md#verification) |
 | [BAG-145](BAG-145-restore-last-wordpress-screen.md) | Return to the last WordPress screen | BAG-128, BAG-142 | [Owner verified](BAG-145-restore-last-wordpress-screen.md#verification) |
-| [BAG-146](BAG-146-hosted-turnstile-admission.md) | Finish Turnstile admission on localhost and the hosted demo | BAG-005, BAG-128, BAG-137 | [Implemented and fixture-verified. Live localhost keys pending](BAG-146-hosted-turnstile-admission.md#verification) |
-| [BAG-147](BAG-147-deploy-bagged-to-cloud-run.md) | Deploy Bagged to Cloud Run | BAG-005, BAG-137, BAG-138, BAG-145, BAG-146 | Planned, hosted authorization pending |
+| [BAG-146](BAG-146-hosted-turnstile-admission.md) | Finish Turnstile admission on localhost and the hosted demo | BAG-005, BAG-128, BAG-137 | [Implemented and fixture-verified](BAG-146-hosted-turnstile-admission.md#verification). Live proof tracked in BAG-148. |
+| [BAG-147](BAG-147-deploy-bagged-to-cloud-run.md) | Deploy Bagged to Cloud Run | BAG-005, BAG-137, BAG-138, BAG-145, BAG-146, BAG-148 | Planned, hosted authorization pending |
+| [BAG-148](BAG-148-verify-turnstile-env-setup.md) | Align Turnstile setup and prove live local admission | BAG-146 | Planned, precedes BAG-147 |
 
 [Bagged manual QA checklist](../validation/BAG-134-135-manual-checklist.md)
