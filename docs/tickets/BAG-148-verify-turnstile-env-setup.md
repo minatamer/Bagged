@@ -1,6 +1,6 @@
 # BAG-148 — Align Turnstile setup and prove live local admission
 
-- **Status** Planned. Initial parity audit recorded 27 November 2026. Implementation and live-browser proof are pending.
+- **Status** Implemented and validated 27 November 2026. Genuine verification and refresh reuse passed on the normal local server.
 - **Depends on** [BAG-146](BAG-146-hosted-turnstile-admission.md)
 - **Blocks** [BAG-147](BAG-147-deploy-bagged-to-cloud-run.md)
 - [Bagged ticket queue](README.md)
@@ -62,6 +62,19 @@ The local `FAKE_MODE` and `PAID_DEMO_ENABLED` switches control independent conce
 - Both initial entry URLs in the documented local setup lead to the configured demo origin. Only the exact configured origin can submit Start proof. Wrong hostname or action remains blocked, and hosted mode never accepts fixture proof.
 - A genuine local Start passes Siteverify against Bagged's pair and opens a workspace with paid AI off. Refresh and starter switching reuse admission. Record browser and safe server evidence for the same build. Fixture tests cover repeatable UI, rejection and recovery cases separately.
 - Local setup and verification leave both env files ignored. Hosted rollout remains gated on this ticket and gets its own exact-host proof under BAG-147.
+
+## Double audit against Retailor
+
+### Pass 1 — configuration and startup
+
+- Compared Retailor’s backend template, env loader, launch modes and readiness with Bagged’s templates, process environment, packaged verifier and effective preflight output. Both provider keys now resolve from Bagged’s ignored, server-owned root `.env.local`. `.env` contains ordinary runtime settings. The preflight reports sources, overrides, incomplete credentials and the exact frontend origin without reporting values. The verifier now uses the same loader as the server. The actual local profile leaves paid AI off while keeping real Turnstile enabled. [Retailor config](../../../Retailor/apps/backend/src/config/environment.ts) · [Bagged runtime config](../../tools/runtime-config.mjs) · [Bagged preflight](../../tools/check-local-config.mjs)
+- Retailor signs operation-specific grants. Bagged issues an opaque random session receipt and keeps its authority server-side. Confirmed zero grant-key entries in Bagged’s local files, templates and runtime. The local widget key also differs from Retailor’s. [Retailor admission](../../../Retailor/apps/backend/src/security/admission.ts) · [Bagged session authority](../../tools/assistant.mjs)
+
+### Pass 2 — admission and browser evidence
+
+- Compared exact-origin enforcement, Siteverify hostname and action checks, abort handling, and the interaction-only browser widget. The packaged verifier passed, including both starter Blueprints, alternate-host GET and HEAD redirects, alternate-origin POST rejection and 130 packaged files. A separate local test with simulated Siteverify passed missing proof, invalid proof, expiry, bad hostname, bad action, provider rejection and timeout, request cancellation, and receipt reuse across Bakery and Scratch. Diagnostics contained no key, token or receipt values. All 64 Node tests passed. [Retailor verifier](../../../Retailor/apps/backend/src/security/turnstile.ts) · [Bagged verifier](../../tools/serve.mjs) · [Package checks](../../tools/verify.mjs)
+- Codex browser testing with the real pair found Cloudflare code `110200` on `localhost`. Bagged now shows the specific hostname recovery message. The same pair verified on `127.0.0.1`, opened the live Bakery preview, and reused admission on refresh with no visible challenge. The server recorded `Turnstile verified (127.0.0.1, editor_start)` and `Turnstile reused (127.0.0.1, editor_start)`. This is why the local default now uses IPv4 loopback, matching Retailor. [Cloudflare error codes](https://developers.cloudflare.com/turnstile/troubleshooting/client-side-errors/error-codes/)
+- Final release `e5172171139a31da` was rebuilt and restarted on port `46235`. The Codex browser opened `http://localhost:46235/demo/?starter=scratch`, observed the redirect preserving the starter, and loaded the Scratch WordPress dashboard at `http://127.0.0.1:46235`. Refresh reopened the workspace without showing the check. The normal listener recorded one real `verified` and one `reused`. The live Bakery preview and the verified Scratch dashboard were captured during browser testing. Temporary test listeners were stopped.
 
 ## File-level plan
 

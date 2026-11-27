@@ -10,6 +10,7 @@
     "wordpress": "node tools/wordpress.mjs",
     "package": "node tools/package.mjs",
     "serve": "node tools/serve.mjs --local",
+    "check:local": "node tools/check-local-config.mjs",
     "verify": "node tools/verify.mjs",
     "verify:editor": "node --test tools/editor-autosave.test.mjs && node tools/verify-editor.mjs"
   },

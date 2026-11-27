@@ -24,7 +24,7 @@ node tools/package.mjs
 node tools/serve.mjs --local
 ```
 
-Set up the local Managed widget with its public site key in `.env` and its secret in `.env.local`. Both files are ignored. Follow the [Turnstile instructions](docs/LOCAL_WORKFLOW.md#local-turnstile). Open `http://localhost:46235/` for the landing, `/demo/` to edit the Bakery or start from scratch, and `/demo/sample/` to browse the public Bakery. For offline work and `node tools/verify.mjs`, start the release server with `--local --turnstile-fixture`.
+Copy `.env.example` to `.env` for runtime settings. Copy `.env.local.example` to `.env.local` and put both keys from the same local Managed widget there. Both populated files are ignored. Run `npm run check:local` before starting the server to confirm the effective profile and demo URL. Follow the [Turnstile instructions](docs/LOCAL_WORKFLOW.md#local-turnstile). Open `http://127.0.0.1:46235/` for the landing, `/demo/` to edit the Bakery or start from scratch, and `/demo/sample/` to browse the public Bakery. For offline work and `node tools/verify.mjs`, start the release server with `--local --turnstile-fixture`.
 
 - [Authoring, backup and release](docs/LOCAL_WORKFLOW.md)
 - [Redesign acceptance](docs/validation/BAG-018.md) and [initial feasibility evidence](docs/validation/BAG-001.md)

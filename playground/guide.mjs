@@ -303,18 +303,18 @@ function loadTurnstile(signal) {
         script.removeEventListener('load', loaded);
         script.removeEventListener('error', failed);
       };
-      const failed = () => {
+      const failed = (reason = 'widget_unavailable') => {
         clear();
         script.remove();
         turnstileScript = null;
-        reject(new Error('Verification could not load.'));
+        reject(new Error(reason === 'widget_timeout' ? reason : 'widget_unavailable'));
       };
       const loaded = () => {
         if (!window.turnstile?.render) return failed();
         clear();
         resolve(window.turnstile);
       };
-      const timeout = setTimeout(failed, 15_000);
+      const timeout = setTimeout(() => failed('widget_timeout'), 15_000);
       script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
       script.async = true;
       script.addEventListener('load', loaded, { once: true });
@@ -343,7 +343,19 @@ async function proof(signal) {
   let pending = true;
   try {
     const token = new Promise((resolve, reject) => {
-      const failure = () => reject(new Error('Verification incomplete'));
+      const failure = () => reject(new Error('widget_unavailable'));
+      const expired = () => reject(new Error('widget_timeout'));
+      const widgetError = code => {
+        switch (String(code)) {
+          case '110200': reject(new Error('widget_hostname')); break;
+          case '110100':
+          case '110110': reject(new Error('verification_config')); break;
+          case '110600':
+          case '110620': expired(); break;
+          default: failure();
+        }
+        return true;
+      };
       widget = turnstile.render(challengeWidget, {
         sitekey, action: 'editor_start', appearance: 'interaction-only', theme: 'light',
         size: matchMedia('(max-width: 370px)').matches ? 'compact' : 'normal',
@@ -351,22 +363,33 @@ async function proof(signal) {
         'before-interactive-callback': () => {
           if (pending && !signal.aborted && !verificationDialog.open) showVerification();
         },
-        callback: resolve, 'error-callback': failure, 'expired-callback': failure, 'timeout-callback': failure,
+        callback: resolve, 'error-callback': widgetError, 'unsupported-callback': failure,
+        'expired-callback': expired, 'timeout-callback': expired,
       });
     });
     return await timed(token, signal, 90_000);
   } finally {
     pending = false;
-    if (widget !== undefined) turnstile.remove(widget);
+    if (widget !== undefined) {
+      try { turnstile.remove(widget); } catch { /* The vendor widget may have already detached. */ }
+    }
     challengeWidget.replaceChildren();
     if (verificationDialog.open) verificationDialog.close();
   }
 }
 
 function waitForVerificationRetry(signal, error) {
-  showVerification(error.message === 'verification_config'
-    ? 'Verification is unavailable for this demo right now.'
-    : 'Try the check again to continue.');
+  const messages = {
+    verification_config: 'Verification is unavailable for this demo right now.',
+    widget_hostname: ['localhost', '127.0.0.1'].includes(location.hostname)
+      ? `Allow ${location.hostname} in the local Turnstile widget’s Hostname Management, then try again.`
+      : 'Verification is unavailable at this address. Open the demo from the Bagged home page.',
+    widget_unavailable: 'The verification widget could not load. Try again.',
+    widget_timeout: 'Verification took too long. Try again to continue.',
+    origin: 'Open the demo at its configured address, then start again.',
+  };
+  showVerification(messages[error.name === 'TimeoutError' ? 'widget_timeout' : error.message]
+    || 'Try the check again to continue.');
   return new Promise((resolve, reject) => {
     const cancel = () => reject(signal.reason);
     signal.addEventListener('abort', cancel, { once: true });

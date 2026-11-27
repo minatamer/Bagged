@@ -9,6 +9,12 @@ import { createAssistant } from './assistant.mjs';
 import { guideFiles } from './release-inputs.mjs';
 import { capturePublicSite } from './migration-capture.mjs';
 import { CaptureError, normalizePublicUrl } from './public-capture.mjs';
+import { runtimeConfig, turnstileAction } from './runtime-config.mjs';
+
+const { env, local, container, port, parsedOrigin, sitekey, secret, fixture, alternateHost, summary, fatal } = runtimeConfig();
+if (fatal.length) throw new Error(fatal.join('. '));
+const assistant = createAssistant({ local: local && !container, env });
+const origin = parsedOrigin?.origin || '';
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const bakery = join(root, 'bakery');
@@ -25,30 +31,6 @@ const blueprintPaths = new Map([
   ['bakery', resourcePrefix + 'blueprint.json'],
   ['scratch', resourcePrefix + 'scratch-blueprint.json'],
 ]);
-const local = process.argv.includes('--local') && !process.env.K_SERVICE;
-const container = Boolean(process.env.K_SERVICE || process.env.BAGGED_CONTAINER === '1');
-if (local && !container) {
-  for (const filename of ['.env.local', '.env']) {
-    try {
-      process.loadEnvFile(fileURLToPath(new URL('../' + filename, import.meta.url)));
-    } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
-    }
-  }
-}
-const assistant = createAssistant({ local: local && !container });
-const port = Number(process.env.PORT || 46235);
-const configured = (process.env.FRONTEND_ORIGIN ?? process.env.BAGGED_GUIDE_ORIGIN) || (local ? `http://localhost:${port}` : '');
-const parsedOrigin = configured ? new URL(configured) : null;
-if (parsedOrigin && (parsedOrigin.origin !== configured || (!local && parsedOrigin.protocol !== 'https:') ||
-    (local && !['localhost', '127.0.0.1'].includes(parsedOrigin.hostname)))) {
-  throw new Error('FRONTEND_ORIGIN must be a bare loopback origin locally or a bare HTTPS origin when hosted.');
-}
-const origin = parsedOrigin?.origin || '';
-const key = process.env.TURNSTILE_SITE_KEY ?? process.env.BAGGED_TURNSTILE_SITE_KEY ?? '';
-const sitekey = /^[A-Za-z0-9_-]{1,120}$/.test(key) ? key : '';
-const secret = (process.env.TURNSTILE_SECRET_KEY ?? process.env.BAGGED_TURNSTILE_SECRET)?.trim();
-const fixture = local && (process.argv.includes('--turnstile-fixture') || process.env.FAKE_MODE === 'true');
 const secureAdmission = parsedOrigin?.protocol === 'https:';
 const admissionCookie = secureAdmission ? '__Secure-bagged-admission' : 'bagged-admission';
 const startPath = demoPath + '/start';
@@ -77,7 +59,7 @@ const productCsp = baseCsp + "; img-src 'self'; style-src 'self'; script-src 'se
 const fileGroups = { bakery, 'portfolio-demo': editor, product };
 const guideHtml = (await readFile(join(editor, 'index.html'), 'utf8'))
   .replace('__BAGGED_TURNSTILE_FIXTURE__', fixture ? 'yes' : 'no')
-  .replace('__BAGGED_SITEKEY__', fixture ? '' : sitekey);
+  .replace('__BAGGED_SITEKEY__', fixture || summary.problems.length ? '' : sitekey);
 const blueprintTemplates = new Map(await Promise.all([...blueprintPaths.values()].map(async path =>
   [path, await readFile(join(editor, path.slice(demoPath.length + 1)), 'utf8')])));
 
@@ -115,17 +97,34 @@ async function bounded(readable, bound) {
   return Buffer.concat(result, length).toString('utf8');
 }
 
-async function validateToken(token) {
-  if (fixture) return token === 'bagged-local-test';
-  const result = await fetch(verification + '/turnstile/v0/siteverify', {
-    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(4500),
-    body: new URLSearchParams({ secret, response: token }),
-  });
-  if (!result.ok || !result.body) throw new Error('Verification service unavailable');
-  const raw = await bounded(Readable.fromWeb(result.body), 8192);
-  if (raw === null) throw new Error('Verification response exceeded its bound');
-  const data = JSON.parse(raw);
-  return data.success === true && data.hostname === parsedOrigin.hostname && data.action === 'editor_start';
+async function validateToken(token, disconnected) {
+  if (fixture) return token === 'bagged-local-test' ? 'verified' : 'rejected_proof';
+  const timeout = AbortSignal.timeout(4500);
+  const signal = AbortSignal.any([timeout, disconnected]);
+  try {
+    const result = await fetch(verification + '/turnstile/v0/siteverify', {
+      method: 'POST', redirect: 'error', signal, body: new URLSearchParams({ secret, response: token }),
+    });
+    if (!result.ok || !result.body) return 'provider_unavailable';
+    const raw = await bounded(Readable.fromWeb(result.body), 8192);
+    if (raw === null) return 'provider_unavailable';
+    const data = JSON.parse(raw);
+    if (typeof data?.success !== 'boolean') return 'provider_unavailable';
+    if (!data.success) {
+      const codes = Array.isArray(data['error-codes']) ? data['error-codes'] : [];
+      if (codes.includes('invalid-input-secret') || codes.includes('missing-input-secret')) return 'provider_configuration';
+      if (codes.includes('internal-error')) return 'provider_unavailable';
+      return codes.includes('timeout-or-duplicate') ? 'expired_or_duplicate' : 'rejected_proof';
+    }
+    if (data.hostname !== parsedOrigin.hostname) return 'hostname_mismatch';
+    return data.action === turnstileAction ? 'verified' : 'action_mismatch';
+  } catch {
+    return timeout.aborted ? 'provider_timeout' : 'provider_unavailable';
+  }
+}
+
+function recordLocalVerification(outcome) {
+  if (local && !fixture) console.info(`[bagged] Turnstile ${outcome} (${parsedOrigin?.hostname ?? 'unconfigured'}, ${turnstileAction})`);
 }
 
 async function verifyStart(request, response) {
@@ -135,7 +134,10 @@ async function verifyStart(request, response) {
     return json(response, 405, { error: 'method' });
   }
   if (!origin) return json(response, 503, { error: 'verification_config' });
-  if (request.headers.origin !== origin) return json(response, 403, { error: 'origin' });
+  if (request.headers.origin !== origin) {
+    recordLocalVerification('wrong_origin');
+    return json(response, 403, { error: 'origin' });
+  }
   const type = request.headers['content-type']?.split(';', 1)[0].trim();
   if (type !== 'application/json') return json(response, 415, { error: 'content_type' });
   if (Number(request.headers['content-length']) > 3072) return json(response, 413, { error: 'size' });
@@ -150,7 +152,10 @@ async function verifyStart(request, response) {
   const starter = data.starter === undefined ? 'bakery' : data.starter;
   const blueprint = blueprintPaths.get(starter);
   if (!blueprint) return json(response, 400, { error: 'starter' });
-  if (!fixture && !(sitekey && secret)) return json(response, 503, { error: 'verification_config' });
+  if (summary.problems.length) {
+    recordLocalVerification('configuration_incomplete');
+    return json(response, 503, { error: 'verification_config' });
+  }
   const cookiePrefix = admissionCookie + '=';
   const cookie = request.headers.cookie?.split(';').map(value => value.trim()).find(value => value.startsWith(cookiePrefix));
   const admission = cookie?.slice(cookiePrefix.length);
@@ -161,14 +166,21 @@ async function verifyStart(request, response) {
       return json(response, 503, { error: 'unavailable' });
     }
     if (!fixture) ++liveChecks;
+    const disconnected = new AbortController();
+    const abortVerification = () => disconnected.abort();
+    response.once('close', abortVerification);
+    let outcome;
     try {
-      if (!(await validateToken(data.token))) return json(response, 403, { error: 'verification' });
-    } catch {
-      return json(response, 503, { error: 'unavailable' });
+      outcome = await validateToken(data.token, disconnected.signal);
     } finally {
+      response.off('close', abortVerification);
       if (!fixture) --liveChecks;
     }
     if (response.destroyed) return;
+    recordLocalVerification(outcome);
+    if (outcome === 'provider_configuration') return json(response, 503, { error: 'verification_config' });
+    if (outcome === 'provider_unavailable' || outcome === 'provider_timeout') return json(response, 503, { error: 'unavailable' });
+    if (outcome !== 'verified') return json(response, 403, { error: 'verification' });
     access = assistant.resume(admission);
     if (!access) {
       const grant = assistant.grant();
@@ -178,6 +190,7 @@ async function verifyStart(request, response) {
     }
   }
   if (!access) return json(response, 428, { error: 'proof_required' });
+  if (!data.token) recordLocalVerification('reused');
   const fallback = new URL(officialPlayground);
   fallback.searchParams.set('storage', 'temp');
   fallback.searchParams.set('can-save', 'no');
@@ -307,6 +320,11 @@ const server = createServer(async (request, response) => {
       response.setHeader('Allow', 'GET, HEAD');
       return respond(response, 405, 'Method not allowed');
     }
+    if (alternateHost && request.headers.host?.toLowerCase() === alternateHost &&
+        [demoPath, demoPath + '/', legacyDemoPath, legacyDemoPath + '/'].includes(path)) {
+      response.setHeader('Cache-Control', 'no-store');
+      return response.writeHead(307, { Location: origin + demoPath + '/' + request.url.slice(path.length) }).end();
+    }
     if (legacyDemo) {
       const canonical = demoPath + (path.slice(legacyDemoPath.length) || '/');
       if (canonical.startsWith(resourcePrefix)) resourceCors(request, response);
@@ -362,4 +380,5 @@ server.requestTimeout = 10_000;
 server.headersTimeout = 8000;
 server.listen(port, local || !container ? '127.0.0.1' : '0.0.0.0', () => {
   console.log(`Bagged release ${receipt.release} is listening on port ${port}.`);
+  if (local) console.log(`Bagged demo ${summary.demoUrl}. Turnstile ${summary.turnstile}. See npm run check:local for setup details.`);
 });

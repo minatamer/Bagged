@@ -184,6 +184,7 @@ const sources = [
   ['restore-sqlite.php', 'tools/workspace-restore-sqlite.php'],
   ['pinned-archive.mjs', 'tools/pinned-archive.mjs'],
   ['release-server.mjs', 'tools/serve.mjs'],
+  ['runtime-config.mjs', 'tools/runtime-config.mjs'],
   ['assistant-server.mjs', 'tools/assistant.mjs'],
   ['assistant-provider.mjs', 'tools/assistant-provider.mjs'],
   ['public-capture.mjs', 'tools/public-capture.mjs'],

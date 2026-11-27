@@ -3,6 +3,7 @@
 !package-lock.json
 !tools/
 !tools/serve.mjs
+!tools/runtime-config.mjs
 !tools/assistant.mjs
 !tools/assistant-provider.mjs
 !tools/release-inputs.mjs

@@ -6,13 +6,11 @@ import { join, relative, sep } from 'node:path';
 import { Uint8ArrayReader, ZipReader } from '@zip.js/zip.js';
 import { assetReferences, migrateSamplePaths, sampleUrlPath } from './public-assets.mjs';
 import { archiveInputs, guideFiles, landingInputs } from './release-inputs.mjs';
+import { runtimeConfig } from './runtime-config.mjs';
 
-try {
-  process.loadEnvFile(fileURLToPath(new URL('../.env', import.meta.url)));
-} catch (error) {
-  if (error.code !== 'ENOENT') throw error;
-}
-const origin = (process.env.FRONTEND_ORIGIN ?? process.env.BAGGED_GUIDE_ORIGIN) || `http://localhost:${process.env.PORT || 46235}`;
+const config = runtimeConfig({ args: [...process.argv, '--local'] });
+assert(config.parsedOrigin && !config.fatal.length, config.fatal.join('. ') || 'Configure FRONTEND_ORIGIN for verification.');
+const origin = config.parsedOrigin.origin;
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const fixtures = JSON.parse(await readFile(new URL('../fixtures/bakery.json', import.meta.url)));
 const release = JSON.parse(await readFile(join(root, 'release.json')));
@@ -226,6 +224,19 @@ for (const path of ['/landing/index.html', '/landing/missing.js', '/landing/samp
 }
 
 const guide = await get('/demo/');
+const configuredOrigin = new URL(origin);
+if (['127.0.0.1', 'localhost'].includes(configuredOrigin.hostname)) {
+  const alternate = new URL(origin);
+  alternate.hostname = configuredOrigin.hostname === 'localhost' ? '127.0.0.1' : 'localhost';
+  const alias = new URL('/demo/?starter=scratch', alternate);
+  for (const method of ['GET', 'HEAD']) {
+    const redirect = await get(alias, { method });
+    assert.equal(redirect.status, 307);
+    assert.equal(redirect.headers.get('location'), origin + '/demo/?starter=scratch');
+    assert.equal(redirect.headers.get('cache-control'), 'no-store');
+  }
+  assert.equal((await start({ headers: { Origin: alternate.origin, 'Content-Type': 'application/json' } })).status, 403);
+}
 assert.equal(guide.status, 200);
 assert.match(guide.headers.get('x-robots-tag'), /noindex/);
 assert.match(guide.headers.get('content-security-policy'), /https:\/\/playground\.wordpress\.net/);

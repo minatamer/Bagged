@@ -3,7 +3,7 @@ WORKDIR /app
 ENV NODE_ENV=production PORT=8080 BAGGED_CONTAINER=1
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
-COPY --chown=node:node tools/serve.mjs tools/serve.mjs
+COPY --chown=node:node tools/serve.mjs tools/runtime-config.mjs tools/
 COPY --chown=node:node tools/assistant.mjs tools/assistant-provider.mjs tools/release-inputs.mjs tools/
 COPY --chown=node:node tools/public-capture.mjs tools/migration-capture.mjs tools/
 COPY --chown=node:node dist/ dist/
