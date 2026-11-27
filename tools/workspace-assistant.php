@@ -197,6 +197,21 @@ function bagged_assistant_add_drafts(Bagged_Assistant_Fields $catalog): void {
                 return $result && !is_wp_error($result);
             });
     }
+    if (get_option('bagged_starter') === 'scratch' && current_user_can('edit_pages') &&
+        function_exists('food_site_starter_existing_page') && !food_site_starter_existing_page('home', 'Home')) {
+        $catalog->add('new.home-intro', 'Create a Home draft with this welcome heading', 'text', 'New draft', null,
+            'WordPress · Home template', bagged_assistant_screen('new-page', 'title'), static function (string $value): bool {
+                if (!current_user_can('edit_pages') || food_site_starter_existing_page('home', 'Home')) return false;
+                $pattern = WP_Block_Patterns_Registry::get_instance()->get_registered('food-site/home');
+                $content = str_replace('>Introduce your business</h1>', '>' . esc_html($value) . '</h1>', $pattern['content'] ?? '', $replaced);
+                if ($replaced !== 1) return false;
+                $id = wp_insert_post(wp_slash([
+                    'post_type' => 'page', 'post_title' => 'Home', 'post_status' => 'draft', 'post_content' => $content,
+                    'meta_input' => ['_bagged_starter_pattern' => 'home'],
+                ]), true);
+                return is_int($id) && $id > 0;
+            });
+    }
 }
 
 function bagged_assistant_add_navigation(Bagged_Assistant_Fields $catalog, array $pages): void {

@@ -133,7 +133,7 @@ body:has(.save-toast[data-kind]) .assistant-panel[open] { --dock-toast: var(--as
 .assistant-starters button { text-align: left; }
 .assistant-starters button:first-child { background: var(--light-blue); }
 .assistant-starters button:hover, .assistant-card button:hover, .assistant-action:hover { background: #e9edff; transform: translateY(-1px); }
-.assistant-availability { margin-top: .45rem; color: var(--muted); font-size: .72rem; }
+.assistant-availability { margin: 0 0 .45rem; color: var(--muted); font-size: .72rem; }
 .assistant-history { display: grid; gap: .55rem; }
 .assistant-launch-report {
   display: grid;

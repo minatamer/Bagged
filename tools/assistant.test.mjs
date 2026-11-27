@@ -3,6 +3,7 @@ import test from 'node:test';
 import { assistantRequest, assistantResult, createAssistant } from './assistant.mjs';
 import { interpret } from './assistant-provider.mjs';
 import { formatStorefrontObservation } from '../playground/launch-check.mjs';
+import { starterSuggestions } from '../playground/assistant.mjs';
 import { WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from '../playground/workspace.mjs';
 import { saveCopy } from '../playground/storage.mjs';
 
@@ -197,6 +198,62 @@ test('the demo prompt proposes both native edits as valid values', async () => {
     ],
   });
   assert.deepEqual(scratch.edits, [{ id: 'site.title', value: 'Juniper Kitchen' }, { id: 'new.catering', value: 'Catering' }]);
+});
+
+test('a new Scratch brief proposes a personal Home draft without publishing pages', async () => {
+  const assistant = createAssistant({ local: true, env: { AI_PROVIDER: 'fixture' } });
+  const { token } = assistant.grant().access;
+  const field = (id, type, current) => ({ id, type, label: id, options: null, current });
+  const proposal = await assistant.plan({
+    token, starter: 'scratch', message: 'I’m building a site for my Italian restaurant Pastini.',
+    choices: {}, history: [],
+    fields: [field('site.title', 'text', 'Your business'), field('new.home-intro', 'text', 'New draft'),
+      ...['home', 'menu', 'visit', 'about'].map(key => field('new.' + key, 'draft', 'New draft'))],
+  });
+  assert.deepEqual(proposal.edits, [
+    { id: 'site.title', value: 'Pastini' }, { id: 'new.home-intro', value: 'Pastini · Italian restaurant' },
+    { id: 'new.menu', value: 'Menu' }, { id: 'new.visit', value: 'Visit' }, { id: 'new.about', value: 'About' },
+  ]);
+});
+
+test('Scratch suggestions follow WordPress page, brand and menu prerequisites', () => {
+  const scratch = { starter: 'scratch', access: { token: 'fixture' }, content: {} };
+  const keys = context => starterSuggestions(context).map(action => action.key);
+  assert.deepEqual(keys(scratch), ['draft', 'logo', 'menu']);
+  scratch.content = { hasLogo: true, previewPages: [{ id: 21, type: 'food_special', label: 'Special', draft: false }] };
+  assert.deepEqual(keys(scratch), ['draft', 'menu', 'design']);
+  scratch.content.previewPages.push({ id: 22, type: 'page', label: 'Home', draft: true });
+  assert.deepEqual(keys(scratch), ['review', 'publish', 'menu']);
+  scratch.content.previewPages[1].draft = false;
+  assert.deepEqual(keys(scratch), ['homepage', 'navigation', 'menu']);
+  const [homepage, navigation] = starterSuggestions(scratch);
+  assert.equal(homepage.prompt, 'Set "Home" as my homepage.');
+  assert.equal(navigation.prompt, 'Add "Home" to my header links.');
+  const offline = starterSuggestions({ ...scratch, access: null });
+  assert.deepEqual(offline.slice(0, 2).map(action => action.shortcut), ['reading', 'navigation']);
+  const choices = { ...scratch, content: { previewPages: [
+    { id: 23, type: 'page', label: 'Visit' }, { id: 24, type: 'page', label: 'Menu' },
+  ] } };
+  assert.deepEqual(starterSuggestions(choices).slice(0, 2).map(action => action.shortcut), ['reading', 'navigation']);
+  scratch.content.previewPages[1].path = '/';
+  scratch.content.hasPrimaryMenu = true;
+  assert.deepEqual(keys(scratch), ['menu', 'design']);
+  assert.deepEqual(keys({ ...scratch, access: null }), ['design']);
+});
+
+test('the onboarding shortcuts review homepage and navigation for a published page with a custom title', async () => {
+  const page = { id: 23, type: 'page', label: 'Welcome to Pastini' };
+  const scratch = { starter: 'scratch', content: { previewPages: [page] }, access: { token: 'fixture' } };
+  const [homepage] = starterSuggestions(scratch);
+  scratch.content.previewPages = [{ ...page, label: 'Home', title: page.label, path: '/' }];
+  const [navigation] = starterSuggestions(scratch);
+  const choices = { pages: [{ label: 'Welcome to Pastini', value: '23' }] };
+  for (const [index, id] of ['site.homepage', 'nav.add'].entries()) {
+    const fields = [{ id }];
+    const message = [homepage, navigation][index].prompt;
+    const result = await interpret('fixture', { message, choices, fields, starter: 'scratch' });
+    assert.deepEqual(result.edits, [{ id, value: '23' }]);
+  }
 });
 
 test('Responses uses a closed schema and handles incomplete responses without returning an edit', async t => {

@@ -163,6 +163,53 @@ function fixture(turn) {
   const request = turn.message.toLowerCase();
   const fields = turn.fields;
   const find = pattern => fields.find(field => pattern.test(field.label))?.id;
+  const brief = turn.starter === 'scratch' &&
+    turn.message.match(/\b(?:site|website) for (?:my |an? )?((?:[a-z]+\s+){0,4}(?:restaurant|cafe|bakery))\s+(?:(?:called|named)\s+)?["“]?([^"”.!?,;\n]{1,50})/i);
+  const name = brief && brief[2].trim();
+  if (name && fields.some(field => field.id === 'site.title' && field.current === 'Your business')) {
+    const home = fields.some(field => field.id === 'new.home-intro') ? ['home-intro', `${name} · ${brief[1]}`] : ['home', 'Home'];
+    const drafts = [home, ['menu', 'Menu'], ['visit', 'Visit'], ['about', 'About']]
+      .filter(([key]) => fields.some(field => field.id === 'new.' + key))
+      .map(([key, value]) => ({ id: 'new.' + key, value }));
+    return { reply: `Let’s give ${name} a place to start. Review the site name and these editable drafts, then we can add your logo and real menu details.`,
+      edits: [{ id: 'site.title', value: name }, ...drafts], guides: [] };
+  }
+  if (request.startsWith('help me with my food menu')) {
+    const price = fields.find(field => field.type === 'usd' && /^menu page · /.test(field.label.toLowerCase()));
+    const menu = price?.id ?? find(/menu.*(?:heading|page title|menu section)/i);
+    if (menu) return { reply: price ? `Here’s ${price.label.split(' · ')[1]} in the editor. Tell me the dish and price you want to add or change.`
+      : 'Here’s a menu control you can open in the editor. What dish would you like to start with?', edits: [], guides: [menu] };
+    if (fields.some(field => field.id === 'new.menu')) {
+      return { reply: 'Let’s start with a Menu page. What dishes and prices should I add once the draft is ready?',
+        edits: [{ id: 'new.menu', value: 'Menu' }], guides: [] };
+    }
+  }
+  if (request.startsWith('help me plan a seasonal page')) {
+    return { reply: 'What are you planning for? Tell me the occasion or season and I’ll help you pick a starting template.', edits: [], guides: [] };
+  }
+  const publication = request.match(/^publish the (home|menu|visit|about) page[.!]?$/);
+  if (publication) {
+    const field = fields.find(({ label, current }) => current === 'draft' && label.toLowerCase() === `${publication[1]} page · publication status`);
+    if (field) return { reply: 'Review the status change to make this page visible in your private site preview.',
+      edits: [{ id: field.id, value: 'publish' }], guides: [] };
+  }
+  const homepage = request.match(/^set (.+) as my homepage[.!]?$/);
+  const navigation = request.match(/^add (.+) to my header links[.!]?$/);
+  if (homepage || navigation) {
+    const name = (homepage || navigation)[1];
+    const pages = (turn.choices.pages || []).filter(({ label }) =>
+      label.toLowerCase() === name || JSON.stringify(label).toLowerCase() === name);
+    if (pages.length > 1) {
+      return { reply: 'More than one published page has that name. Open the native settings to choose the exact page.', edits: [], guides: [] };
+    }
+    const [page] = pages;
+    const id = homepage ? 'site.homepage' : 'nav.add';
+    if (page && fields.some(field => field.id === id)) {
+      return { reply: homepage ? 'Review which page opens at your site’s main address.' : 'Review the new link in your storefront header.',
+        edits: [{ id, value: page.value }], guides: [] };
+    }
+    return { reply: 'Publish that page first, then I can use it for your homepage or header links.', edits: [], guides: [] };
+  }
   const edits = [];
   for (const [pattern, id, fallback] of [
     [/\b(?:name|rename|call) (?:my |the )?(?:business|site|bakery)(?: to| as)?\s+["“]?([^"”.\n;,]+?)(?=["”.\n;,]|\s+and\s+(?:draft|create|set|change|use)\b|$)/i, 'site.title', null],

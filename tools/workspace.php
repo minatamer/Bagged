@@ -205,9 +205,11 @@ function bagged_workspace_preview_url(WP_Post $post): ?string {
 function bagged_workspace_state(): array {
     $starter = get_option('bagged_starter') === 'scratch' ? 'scratch' : 'bakery';
     $front_id = get_option('show_on_front') === 'page' ? (int) get_option('page_on_front') : 0;
-    $home = ['label' => __('Home', 'food-site'), 'path' => '/', 'draft' => false];
-    if ($front_id && get_post_status($front_id) === 'publish') {
+    $front = $front_id ? get_post($front_id) : null;
+    $home = ['label' => __('Home', 'food-site'), 'path' => '/', 'draft' => false, 'type' => 'page'];
+    if ($front && $front->post_status === 'publish') {
         $home['id'] = $front_id;
+        $home['title'] = wp_specialchars_decode(trim($front->post_title), ENT_QUOTES);
     }
 
     $pages = [];
@@ -228,6 +230,7 @@ function bagged_workspace_state(): array {
             'label' => $title !== '' ? $title : __('Untitled', 'food-site'),
             'path' => $path,
             'draft' => $post->post_status !== 'publish',
+            'type' => $post->post_type,
         ];
         $seen[$path] = true;
     };
@@ -273,6 +276,8 @@ function bagged_workspace_state(): array {
         'starter' => $starter,
         'siteOrigin' => trailingslashit(home_url('/')),
         'name' => wp_specialchars_decode(get_bloginfo('name', 'raw'), ENT_QUOTES),
+        'hasLogo' => has_custom_logo(),
+        'hasPrimaryMenu' => has_nav_menu('primary'),
         'pages' => (object) $pages,
         'previewPages' => $preview,
         'setupScreens' => array_map('bagged_workspace_relative_url', food_site_workspace_setup_links()),

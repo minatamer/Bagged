@@ -1,6 +1,6 @@
 # BAG-152 — Guide owners from the tour into their first site edits
 
-- **Status** Planned.
+- **Status** Implemented with browser evidence for both first-run handoffs, the Bakery mixed edit and Scratch setup through reviewed publishing, homepage assignment, and header navigation. Remaining interruption, responsive and live-provider checks are open. [Evidence](../validation/BAG-153-assistant-parity.md)
 - **Depends on** [BAG-059](BAG-059-wordpress-editing-assistant.md), [BAG-063](BAG-063-seasonal-restaurant-campaigns.md), [BAG-151](BAG-151-guide-workspace-sidebar-in-native-editors.md)
 - **Paired acceptance** [BAG-153](BAG-153-verify-assistant-editor-parity.md) proves the editing operations this flow offers.
 

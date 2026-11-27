@@ -53,7 +53,7 @@ function box(node, left, top, width, height) {
   });
 }
 
-export function createWorkspaceTour({ onPanel } = {}) {
+export function createWorkspaceTour({ onPanel, onComplete } = {}) {
   const dialog = document.createElement('dialog');
   dialog.className = 'workspace-tour';
   dialog.setAttribute('aria-labelledby', 'workspace-tour-title');
@@ -89,7 +89,7 @@ export function createWorkspaceTour({ onPanel } = {}) {
   const back = find('[data-tour="back"]');
   const skip = find('[data-tour="skip"]');
   const count = find('.workspace-tour-count');
-  let steps, index, opener, anchor;
+  let steps, index, opener, anchor, firstRun;
   let animations = [];
   let version = 0;
   let reflow = 0;
@@ -241,7 +241,7 @@ export function createWorkspaceTour({ onPanel } = {}) {
     next.focus({ preventScroll: true });
   }
 
-  function finish(restoreFocus = true) {
+  function finish(reason) {
     if (!dialog.open) return;
     version++;
     moving = false;
@@ -253,7 +253,8 @@ export function createWorkspaceTour({ onPanel } = {}) {
     observer.disconnect();
     for (const [event, target] of viewportEvents) target?.removeEventListener(event, queuePlace, true);
     dialog.close();
-    if (restoreFocus) {
+    if (reason === 'done' && firstRun && onComplete?.()) return;
+    if (reason !== 'reset') {
       const editTitle = document.querySelector('#edit-title');
       const visible = target => target && target !== document.body && target.getClientRects().length;
       const target = visible(opener) ? opener : visible(editTitle) ? editTitle : document.querySelector('#preview-title');
@@ -261,10 +262,11 @@ export function createWorkspaceTour({ onPanel } = {}) {
     }
   }
 
-  function open(selected) {
+  function open(selected, initialVisit) {
     if (dialog.open) return;
     const starter = selected === 'scratch' ? 'scratch' : 'bakery';
     steps = stepsByStarter[starter];
+    firstRun = initialVisit;
     index = -1;
     opener = document.activeElement;
     dialog.dataset.tourView = 'welcome';
@@ -283,13 +285,13 @@ export function createWorkspaceTour({ onPanel } = {}) {
     next.focus({ preventScroll: true });
   }
 
-  next.addEventListener('click', () => index + 1 === steps.length ? finish() : stepTo(index + 1));
+  next.addEventListener('click', () => index + 1 === steps.length ? finish('done') : stepTo(index + 1));
   back.addEventListener('click', () => { if (index > 0) stepTo(index - 1); });
-  skip.addEventListener('click', () => finish());
-  dialog.addEventListener('cancel', event => { event.preventDefault(); finish(); });
+  skip.addEventListener('click', () => finish('skip'));
+  dialog.addEventListener('cancel', event => { event.preventDefault(); finish('escape'); });
   return {
-    welcome: open,
-    replay: open,
-    reset() { finish(false); },
+    welcome: selected => open(selected, true),
+    replay: selected => open(selected, false),
+    reset() { finish('reset'); },
   };
 }

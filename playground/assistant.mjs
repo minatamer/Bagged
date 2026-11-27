@@ -22,24 +22,68 @@ const errors = {
 
 const introduction = 'What can you do for me?';
 const launchPrompt = 'Run a launch check.';
+const introductionPattern = /^what can you do(?: for me)?[.?]*$/i;
 const capabilities = [
   'Update menu items, prices, opening hours and page copy. Swap in photos from your Media Library.',
   'Change your layout, colors, fonts and navigation.',
   'Draft pages from restaurant templates or show you where to make an edit.',
   'Review published pages and suggest what to fix before launch.',
 ];
-const promptsByStarter = {
-  bakery: [
-    ['Try a price and layout edit', 'Price & layout', 'Set Country Sourdough to $9.25 and use the Editorial layout.'],
-    ['Find the opening hours', 'Find hours', 'Show me where to edit the opening hours.'],
-  ],
-  scratch: [
-    ['Name your site and draft a page', 'Draft a page', 'Rename my business to Juniper Kitchen and draft a Catering page.'],
-    ['Find the site logo', 'Find site logo', 'Where can I change the site logo?'],
-  ],
-};
+const logoStep = { key: 'logo', label: 'Add my logo', shortcut: 'branding' };
+const menuStep = { key: 'menu', label: 'Work on the food menu',
+  prompt: 'Help me with my food menu. Show me the exact editable menu field if I have one. If the menu page is missing, offer a menu draft and ask what dishes to include.' };
+const bakerySteps = [
+  { key: 'brand', label: 'Make it my brand', compose: 'Make this Bakery site my own. My business is ' },
+  menuStep,
+  { key: 'seasonal', label: 'Plan a seasonal page',
+    prompt: 'Help me plan a seasonal page. Start by asking which occasion or season I want.' },
+  logoStep,
+  { key: 'design', label: 'Explore styles', shortcut: 'design' },
+];
 
-export function createEditingAssistant({ context, read, check, apply, open, openFinding, preview, undo }) {
+export function starterSuggestions({ starter, content, access }, passed = []) {
+  const pages = content?.previewPages || [];
+  const front = pages.find(page => page.path === '/');
+  const drafts = pages.filter(page => page.draft && page.type === 'page');
+  const publishedPages = pages.filter(page => page.id && page.type === 'page' && !page.draft);
+  const published = publishedPages.length > 0;
+  const pageTitle = page => (page.title ?? page.label).trim().replace(/\s+/g, ' ');
+  const homePages = publishedPages.filter(page => pageTitle(page).toLowerCase() === 'home');
+  const namedHome = homePages.length === 1 ? homePages[0] : null;
+  const onlyPublishedPage = publishedPages.length === 1 ? publishedPages[0] : null;
+  const setupPage = front?.id ? front : namedHome ?? onlyPublishedPage;
+  const setupTitle = setupPage ? pageTitle(setupPage) : '';
+  const matchingTitles = publishedPages.filter(page => pageTitle(page).toLowerCase() === setupTitle.toLowerCase());
+  const setupPageName = setupTitle && setupTitle.length <= 120 && matchingTitles.length === 1 ? JSON.stringify(setupTitle) : null;
+  const title = content?.name?.trim();
+  const hasName = Boolean(title && title !== 'Your business');
+  const siteBrief = hasName
+    ? { prompt: 'Use my current site name and help me draft any missing Home, Menu, Visit, and About pages.' }
+    : { compose: 'I’m building a site for ' };
+  const scratchSteps = [
+    { key: 'draft', label: 'Draft my site', ...siteBrief, relevant: !drafts.length && !published },
+    { ...logoStep, relevant: !content?.hasLogo }, menuStep,
+    { key: 'review', label: 'Review draft pages', shortcut: 'pages', relevant: drafts.length > 0 },
+    { key: 'publish', label: 'Publish the Home draft', prompt: 'Publish the Home page.',
+      relevant: !front?.id && drafts.some(page => page.label.toLowerCase() === 'home') },
+    { key: 'homepage', label: 'Set my homepage', relevant: published && !front?.id,
+      ...(access?.token && setupPageName ? { prompt: `Set ${setupPageName} as my homepage.` } : { shortcut: 'reading' }) },
+    { key: 'navigation', label: 'Add header links', relevant: published && !content?.hasPrimaryMenu,
+      ...(access?.token && setupPageName ? { prompt: `Add ${setupPageName} to my header links.` } : { shortcut: 'navigation' }) },
+    { key: 'design', label: 'Choose a site style', shortcut: 'design' },
+  ];
+  const steps = starter === 'scratch' && (published || drafts.length)
+    ? [...scratchSteps.slice(3, 7), ...scratchSteps]
+    : starter === 'scratch' ? scratchSteps : bakerySteps;
+  const seen = new Set(passed);
+  return steps.filter(step => {
+    if (seen.has(step.key) || step.relevant === false || (!access?.token && !step.shortcut)) return false;
+    seen.add(step.key);
+    return true;
+  }).slice(0, 3);
+}
+
+export function createEditingAssistant({ context, read, check, apply, open, openShortcut, openFinding, preview, undo }) {
   const launcher = byId('assistant-launcher');
   const panel = byId('assistant-panel');
   const close = byId('assistant-close');
@@ -63,6 +107,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
   let review = null;
   let editing = false;
   let following = true;
+  const passed = new Set();
 
   function follow() {
     if (panel.open && following) {
@@ -87,17 +132,45 @@ export function createEditingAssistant({ context, read, check, apply, open, open
     });
   }
 
-  function prepareFollowups(current, usedPrompt, afterLaunchCheck = false) {
-    const prompts = current.access?.token ? promptsByStarter[current.starter] : [];
-    followups.replaceChildren(...prompts.filter(([, , prompt]) => prompt !== usedPrompt)
-      .map(([, label, prompt]) => promptAction(label, prompt)));
-    if (!afterLaunchCheck) followups.append(promptAction('Launch check', launchPrompt));
+  function setupAction(step) {
+    return action(step.label, () => {
+      const current = context();
+      if (!current || job || editing) return;
+      passed.add(step.key);
+      prepareFollowups(current);
+      if (step.shortcut) {
+        panel.close();
+        openShortcut(step.shortcut);
+      } else if (step.compose) {
+        if (!input.value.trim()) input.value = step.compose;
+        input.focus({ preventScroll: true });
+        updateSend();
+      } else {
+        scroll.focus({ preventScroll: true });
+        void ask(step.prompt);
+      }
+    });
+  }
+
+  function prepareFollowups(current, afterLaunchCheck = false) {
+    if (!current) return;
+    const steps = starterSuggestions(current, passed);
+    followups.replaceChildren(...steps.map(setupAction));
+    if (steps.length) {
+      followups.append(action('Skip this suggestion', () => {
+        const activeStep = steps[0];
+        passed.add(activeStep.key);
+        prepareFollowups(context());
+        followups.querySelector('button')?.focus({ preventScroll: true });
+      }));
+    } else if (!afterLaunchCheck) followups.append(promptAction('Launch check', launchPrompt));
+    updateSend();
   }
 
   function introduce(current, text) {
     welcome.hidden = true;
     input.value = '';
-    message(text, 'visitor');
+    if (text) message(text, 'visitor');
     const opening = 'I can help you build and edit your WordPress site.';
     const closing = current.access?.token
       ? 'Tell me what you want to change. You’ll review the edits before I apply them.'
@@ -107,7 +180,8 @@ export function createEditingAssistant({ context, read, check, apply, open, open
     const lead = node('p');
     setWordPressReference(lead, opening);
     message().append(lead, list, node('p', '', closing));
-    history = [...history, { role: 'visitor', text }, {
+    if (text) history.push({ role: 'visitor', text });
+    history = [...history, {
       role: 'assistant', text: [opening, ...capabilities, closing].join('\n'),
     }].slice(-8);
     prepareFollowups(current);
@@ -214,6 +288,12 @@ export function createEditingAssistant({ context, read, check, apply, open, open
           (result.preview ? ' The customer preview is up to date.' : ' Open Preview to see the updated site.'), 'assistant', 'receipt');
       }
       if (count) {
+        for (const id of result.saved) {
+          if (id.startsWith('new.') && proposal.starter === 'scratch') passed.add('draft');
+          if (id === 'site.title' && proposal.starter === 'bakery') passed.add('brand');
+          if (id === 'site.logo') passed.add('logo');
+          if (id === 'site.homepage') passed.add('homepage');
+        }
         const actions = node('div', 'assistant-review-actions');
         actions.append(action('See my site', () => {
           panel.close();
@@ -239,8 +319,11 @@ export function createEditingAssistant({ context, read, check, apply, open, open
       if (context()?.identity !== proposal.identity) return;
       errorReply(workspaceErrorMessage(error, 'I couldn’t apply this review.'), proposal.prompt);
     } finally {
-      editing = false;
-      working('', false);
+      if (context()?.identity === proposal.identity) {
+        editing = false;
+        working('', false);
+        prepareFollowups(context());
+      }
     }
   }
 
@@ -253,7 +336,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
     }
     if (result.edits.length) {
       const controls = node('div', 'assistant-review-actions');
-      const proposal = { identity: current.identity, revision: catalog.revision, edits: result.edits, lookup, prompt };
+      const proposal = { identity: current.identity, starter: current.starter, revision: catalog.revision, edits: result.edits, lookup, prompt };
       controls.append(action(result.edits.length === 1 ? 'Apply change' : `Apply ${result.edits.length} changes`,
         () => void applyReview(proposal), { primary: true }), action('Dismiss review', () => {
         if (review !== proposal) return;
@@ -304,8 +387,9 @@ export function createEditingAssistant({ context, read, check, apply, open, open
 
   async function ask(text, append = true) {
     const current = context();
-    if (!current || job || editing || !text.trim()) return;
-    if (/^what can you do(?: for me)?[.?]*$/i.test(text.trim())) {
+    text = text.trim();
+    if (!current || job || editing || !text) return;
+    if (introductionPattern.test(text)) {
       following = true;
       introduce(current, text);
       return;
@@ -317,7 +401,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
     job = controller;
     retireReview();
     welcome.hidden = true;
-    prepareFollowups(current, text, audit);
+    prepareFollowups(current, audit);
     input.value = '';
     const previous = audit ? [] : history.slice(-8);
     if (append) {
@@ -344,7 +428,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
       } else {
         catalog = await read(signal);
         const fields = catalog.fields.map(({ id, label, type, current, options }) => ({ id, label, type, current, options }));
-        payload = { fields, choices: catalog.choices, history: previous };
+        payload = { fields, choices: catalog.choices, history: previous, starter: current.starter };
       }
       signal.throwIfAborted();
       if (context()?.identity !== current.identity) return;
@@ -392,15 +476,19 @@ export function createEditingAssistant({ context, read, check, apply, open, open
   new ResizeObserver(() => {
     document.body.style.setProperty('--assistant-toast-clearance', `${Math.ceil(saveToast.getBoundingClientRect().height) + 16}px`);
   }).observe(saveToast);
-  launcher.addEventListener('click', () => {
-    if (!context() || panel.open) return;
+  function showPanel() {
+    const current = context();
+    if (!current || panel.open) return false;
+    if (welcome.hidden) prepareFollowups(current);
     panel.show();
     launcher.tabIndex = -1;
     launcher.setAttribute('aria-hidden', 'true');
     fitViewport();
     byId('assistant-title').focus({ preventScroll: true });
     follow();
-  });
+    return true;
+  }
+  launcher.addEventListener('click', showPanel);
   function minimize() {
     panel.close();
     launcher.removeAttribute('aria-hidden');
@@ -445,14 +533,29 @@ export function createEditingAssistant({ context, read, check, apply, open, open
       examples.replaceChildren();
       examples.append(promptAction(introduction, introduction));
       if (current?.access?.token) {
-        examples.append(...promptsByStarter[current.starter].map(([label, , prompt]) => promptAction(label, prompt)));
+        examples.append(...starterSuggestions(current, passed).slice(0, 2).map(setupAction));
       } else {
         examples.append(action('Open WordPress', () => { panel.close(); open('/wp-admin/'); }));
       }
-      availability.textContent = current?.access?.mode === 'fixture' ? 'Local demo responses'
+      availability.textContent = current?.access?.mode === 'fixture' ? 'Local test responses'
         : current?.access?.token ? '' : 'AI editing is offline';
       availability.hidden = !availability.textContent;
       updateSend();
+    },
+    welcome() {
+      const current = context();
+      if (!current || history.length || job || editing || panel.open) return false;
+      const greeting = !current.access?.token
+        ? 'Hey, I’m Bagged. AI editing is offline right now, but I can point you to the WordPress controls below.'
+        : current.starter === 'scratch'
+          ? 'Hey, I’m Bagged. What are you opening? Tell me the name and kind of place, and I’ll help you draft the first pages, set up your brand, and get a menu started. You’ll review each change before it goes into WordPress.'
+          : 'Hey, I’m Bagged. Let’s make this Bakery site yours. I can help with your name and logo, colors, photos, menu prices, or a seasonal page. What would you like to start with?';
+      welcome.hidden = true;
+      if (!current.access?.token) availability.hidden = true;
+      message(greeting);
+      history.push({ role: 'assistant', text: greeting });
+      prepareFollowups(current);
+      return showPanel();
     },
     close() { if (panel.open) panel.close(); },
     reset() {
@@ -461,6 +564,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
       editing = false;
       retireReview();
       history = [];
+      passed.clear();
       following = true;
       log.replaceChildren();
       followups.replaceChildren();

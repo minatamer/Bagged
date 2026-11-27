@@ -54,7 +54,7 @@ To skip future Undo confirmations, select **Don’t show this again** and confir
 
 ### Editing assistant
 
-Open **Ask Bagged** after the Bakery or Scratch workspace is ready. Use one message for a set of changes. Review the exact fields and values, then choose **Apply** or **Open in WordPress**. The assistant works on saved WordPress fields. Save any edits still open in a native form before applying a review. Applying uses the existing browser checkpoint and Undo when available.
+**Ask Bagged** opens after you finish either starter’s first walkthrough. It suggests adapting Bakery or drafting your first Scratch pages, based on the copy. You can also open it from the floating button. Use one message for a set of changes, review the fields and values, then choose **Apply** or **Open in editor**. Save any edits still open in a native form before applying a review. Applying uses the current browser checkpoint and Undo when available.
 
 With `FAKE_MODE=false` and `PAID_DEMO_ENABLED=true`, the loopback server defaults to the signed-in Codex CLI. Set the absolute `CODEX_EXECUTABLE` in `.env` if discovery needs a path. To use the API locally, set `AI_PROVIDER=openai` in `.env` and `OPENAI_API_KEY` in `.env.local`, then restart the server. `BAGGED_OPENAI_MODEL` in `.env` optionally overrides the OpenAI model. `FAKE_MODE=true` enables local fixtures. Set `AI_PROVIDER=fixture` to test the assistant independently while keeping real Turnstile. Fixture replies are labeled and still exercise real WordPress writes.
 

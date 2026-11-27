@@ -71,14 +71,21 @@ let resetting = false;
 let checkingStorage = true;
 let lastChoice;
 let saveToastTimer;
-const tour = createWorkspaceTour({ onPanel: panel => setNavigation(panel === 'navigation') });
+const tour = createWorkspaceTour({
+  onPanel: panel => setNavigation(panel === 'navigation'),
+  onComplete: () => {
+    if (!assistant.welcome()) return false;
+    setNavigation(false);
+    return true;
+  },
+});
 const viewKey = 'bagged-workspace-view';
 const skipUndoKey = 'bagged-skip-undo-confirmation';
 const guidanceKey = 'bagged-editor-guidance';
 const assistant = createEditingAssistant({
   context: () => active?.client && !workspace.hidden ? {
     identity: active.client, starter: active.starter, access: active.assistant, admin: active.mode === 'admin',
-    checkpoint: copyRevision(active.savedCopy),
+    checkpoint: copyRevision(active.savedCopy), content: active.content,
   } : null,
   read: signal => timed(askWordPress(active.client, 'assistant-fields'), signal, 12_000),
   check: async signal => {
@@ -117,6 +124,7 @@ const assistant = createEditingAssistant({
   openFinding: (target, screen) => target ? openInspectedTarget(target) : openAssistantControl(screen),
   apply: (revision, edits) => applyWorkspaceChange(revision, 'assistant-apply', { edits }),
   open: openAssistantControl,
+  openShortcut: key => openNative(key, { guidance: true, force: true }),
   preview: () => byId('view-site').click(),
   undo: () => undoButton.click(),
 });
@@ -1240,6 +1248,9 @@ async function applyWorkspaceChange(revision, action, target) {
   try {
     if (launch.snapshot) await launch.snapshot.catch(() => {});
     signal.throwIfAborted();
+    if (launch.mode === 'admin' && (await pendingNativeEditor(launch, signal) || launch.nativePending)) {
+      throw new WorkspaceMessage('Save your open WordPress edits first, then ask me to review this change again.');
+    }
     if (await wordpressChangeId(launch.client, signal) !== revision) {
       throw new WorkspaceMessage('The site has newer changes. Let me review the request again first.');
     }
