@@ -1,0 +1,89 @@
+@font-face {
+  font-family: "Bagged guide serif";
+  src: url("fonts/fraunces.woff2") format("woff2");
+  font-weight: 600 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bagged guide sans";
+  src: url("fonts/dm-sans.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+.bagged-editor-tour, .bagged-editor-tour-replay {
+  --guide-blue: #2b3fa8;
+  --guide-ink: #172244;
+  --guide-gold: #efbb51;
+  --guide-surface: #fff9e8;
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 100010;
+  color: var(--guide-ink);
+  background: var(--guide-surface);
+  font: 500 13px/1.45 "Bagged guide sans", system-ui, sans-serif;
+}
+
+.bagged-editor-tour {
+  width: min(19rem, calc(100vw - 24px));
+  padding: .85rem;
+  overflow: auto;
+  border: 1px solid #dfc88d;
+  border-block-start: 3px solid var(--guide-gold);
+  border-radius: .75rem;
+  box-shadow: 0 12px 30px #1722443d;
+  overscroll-behavior: contain;
+}
+
+.bagged-editor-tour h2 {
+  margin: 0;
+  color: var(--guide-ink);
+  font: 700 1.2rem/1.14 "Bagged guide serif", Georgia, serif;
+  letter-spacing: -.015em;
+}
+
+.bagged-editor-tour p { margin: .5rem 0 .75rem; color: var(--guide-ink); font: inherit; }
+.bagged-editor-tour-actions { display: flex; flex-wrap: wrap; gap: .375rem; align-items: center; }
+.bagged-editor-tour button, .bagged-editor-tour-replay {
+  min-height: 44px;
+  padding: .35rem .7rem;
+  color: var(--guide-blue);
+  background: var(--guide-surface);
+  border: 1px solid #aeb9e8;
+  border-radius: .55rem;
+  font: 700 13px/1.15 "Bagged guide sans", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.bagged-editor-tour button[data-guide="next"] {
+  margin-inline-start: auto;
+  color: white;
+  background: var(--guide-blue);
+  border-color: var(--guide-blue);
+}
+
+.bagged-editor-tour button:disabled { cursor: default; opacity: .55; }
+.bagged-editor-tour button:focus-visible, .bagged-editor-tour-replay:focus-visible {
+  outline: 2px solid var(--guide-blue);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--guide-surface);
+}
+
+.bagged-editor-tour-replay {
+  inset: auto 68px 12px auto;
+  box-shadow: 0 2px 9px #17224428;
+}
+
+.bagged-editor-tour-outline {
+  box-sizing: border-box;
+  position: fixed;
+  z-index: 100009;
+  border: 2px solid #efbb51;
+  border-radius: .3rem;
+  box-shadow: 0 0 0 1px #172244a0;
+  pointer-events: none;
+}
+
+.bagged-editor-tour[hidden], .bagged-editor-tour-replay[hidden], .bagged-editor-tour-outline[hidden],
+.bagged-editor-tour button[hidden] { display: none !important; }

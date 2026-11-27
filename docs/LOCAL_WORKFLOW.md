@@ -36,7 +36,7 @@ The workspace starts a private WordPress copy in Playground. **Edit the Bakery**
 
 Use **Site name** for the native title setting and **Logo, tagline and site icon** for the WordPress Customizer’s Site Identity controls. **Style your storefront** opens the layout, palette, fonts and header appearance. **Edit header links** opens the active Primary menu or the setup screen it needs. **Set your homepage** opens the native selector when there is a published Page and explains the missing prerequisite otherwise. The demo admin hides Posts, Comments, Plugins, Users and Updates. Pages and Specials are the content types used by the Bakery.
 
-Use **Restaurant page templates** to add editable Home, Menu, About, Visit, Catering or Events pages. **Add a page** opens the block editor for an empty page or a pattern.
+Use **Restaurant page templates** to add editable Home, Menu, About, Visit, Catering or Events pages. **Add a page** opens the block editor for an empty page or a pattern. The first deliberate visit through a native sidebar shortcut shows a brief editor guide where the task happens. Later visits offer the guide again on demand.
 
 Bagged keeps one recovery copy of WordPress edits and attachments in first-party IndexedDB. It checkpoints successful native saves and autosaves. Playground sets WordPress’s native autosave interval to 10 seconds. Inside the private demo, Bagged also saves native Elementor edits to the actual WordPress document after a short pause. An existing published page updates in the private copy, and a draft stays a draft. **Save** applies pending editor changes and updates browser recovery when needed.
 

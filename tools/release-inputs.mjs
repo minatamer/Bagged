@@ -54,6 +54,7 @@ export function archiveInputs(bakery) {
     'assets/restaurant-starter.css', 'assets/campaigns.css', 'assets/favicon.png',
     'inspect-preview.php', 'inspect-admin.php', 'assets/inspect-preview.js', 'assets/inspect-preview.css',
     'assets/inspect-admin.js', 'assets/inspect-admin.css', 'assets/elementor-customer-preview.js',
+    'editor-tours.php', 'assets/editor-tours.js', 'assets/editor-tours.css',
     'settings-autosave.php', 'assets/settings-autosave.js',
     'assets/fonts/fraunces.woff2', 'assets/fonts/fraunces-OFL.txt',
     'assets/fonts/dm-sans.woff2', 'assets/fonts/dm-sans-OFL.txt',

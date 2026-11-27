@@ -7,6 +7,27 @@ import { completedTemplateAddition, currentWordPressView, nativePostEditor, nati
 const script = readFileSync(new URL('../wp-content/themes/food-site/assets/inspect-admin.js', import.meta.url), 'utf8');
 const guide = readFileSync(new URL('../playground/guide.mjs', import.meta.url), 'utf8');
 
+test('a native editor tour waits for the WordPress welcome dialog to close', () => {
+  const source = readFileSync(new URL('../wp-content/themes/food-site/assets/editor-tours.js', import.meta.url), 'utf8');
+  const findTarget = source.slice(source.indexOf('    function findTarget()'), source.indexOf('    function goTo(indexToShow)'));
+  const shown = [];
+  const target = { name: 'WordPress title field' };
+  let welcomeOpen = true;
+  let resume;
+  const scope = {
+    document: {}, nativeDialog: 'welcome modal', wait: null, deadline: 0, index: 0,
+    current: () => true, performance: { now: () => 10000 },
+    find: () => welcomeOpen, steps: [{ target: () => target }],
+    showTarget: node => shown.push(node), window: { clearTimeout() {}, setTimeout: callback => { resume = callback; } },
+  };
+  runInNewContext(findTarget + '\nfindTarget();', scope);
+  assert.deepEqual(shown, []);
+  assert.equal(scope.deadline, 18000);
+  welcomeOpen = false;
+  resume();
+  assert.deepEqual(shown, [target]);
+});
+
 test('the seasonal shortcut preserves its section when restoring the workspace', () => {
   const route = nativeScreen({}, 'seasonal-templates');
   const url = new URL(route, 'https://wpsandbox.wordpress.net');
@@ -49,7 +70,7 @@ test('a WordPress shortcut waits for the active native editor to save before nav
   const code = [
     ['const editorNavigationPrompts =', 'function hideSaveToast('],
     ['async function keepPendingEditorOpen(', 'async function goTo('],
-    ['function openNative(', "byId('dashboard').addEventListener"],
+    ['async function openNative(', "byId('dashboard').addEventListener"],
   ].map(([start, end]) => guide.slice(guide.indexOf(start), guide.indexOf(end))).join('\n');
   for (const [kind, instruction] of [
     ['elementor', 'Wait for autosave or use Bagged Save'],

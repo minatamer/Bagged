@@ -1,6 +1,6 @@
 # BAG-151 — Add contextual tours inside WordPress and Elementor
 
-- **Status** Planned.
+- **Status** Implemented. First-step guides were captured on both sidebar sweeps. The second Elementor canvas step, late Visit guidance, and responsive replay still need paired proof. [Evidence](../validation/BAG-153-assistant-parity.md)
 - **Depends on** [BAG-150](BAG-150-align-workspace-sidebar-destinations.md)
 
 ## Tour flow

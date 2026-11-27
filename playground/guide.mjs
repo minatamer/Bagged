@@ -74,6 +74,7 @@ let saveToastTimer;
 const tour = createWorkspaceTour({ onPanel: panel => setNavigation(panel === 'navigation') });
 const viewKey = 'bagged-workspace-view';
 const skipUndoKey = 'bagged-skip-undo-confirmation';
+const guidanceKey = 'bagged-editor-guidance';
 const assistant = createEditingAssistant({
   context: () => active?.client && !workspace.hidden ? {
     identity: active.client, starter: active.starter, access: active.assistant, admin: active.mode === 'admin',
@@ -179,6 +180,7 @@ function setStage(title, detail, options = {}) {
 
 function retire() {
   const previous = active;
+  closeEditorGuidance(previous);
   active = null;
   assistant.reset();
   migration.reset();
@@ -595,6 +597,51 @@ async function pendingNativeEditor(launch, signal) {
   return response?.result === true ? response.kind : null;
 }
 
+function closeEditorGuidance(launch) {
+  const visit = launch?.editorGuidance;
+  if (!visit) return;
+  launch.editorGuidance = null;
+  visit.controller.abort();
+  visit.editor?.postMessage({ type: 'bagged:editor-tour:close', visitId: visit.id }, visit.origin);
+}
+
+async function openEditorGuidance(launch, shortcut, force) {
+  if (active !== launch || launch.mode !== 'admin' || !URL.canParse(launch.content.siteOrigin)) return;
+  const origin = new URL(launch.content.siteOrigin).origin;
+  if (!playgroundOrigins.has(origin)) return;
+  closeEditorGuidance(launch);
+  const visit = { id: crypto.randomUUID(), controller: new AbortController(), origin };
+  launch.editorGuidance = visit;
+  const signal = AbortSignal.any([visit.controller.signal, launch.abort.signal]);
+  const { port1, port2 } = new MessageChannel();
+  try {
+    const current = await timed(launch.client.getCurrentURL(), signal, 2200);
+    const path = currentWordPressView(current)?.path;
+    if (!path || active !== launch || launch.editorGuidance !== visit || launch.mode !== 'admin') return;
+    visit.editor = byId('wordpress-copy')?.contentWindow?.frames[0];
+    if (!visit.editor) return;
+    const branch = new URL(path, location.origin).searchParams.get('bagged_focus') || '';
+    const key = [launch.starter, launch.createdAt, shortcut, branch].join(':');
+    let seen;
+    try { seen = JSON.parse(sessionStorage.getItem(guidanceKey)); } catch {}
+    if (seen?.createdAt !== launch.createdAt || !Array.isArray(seen.entries)) {
+      seen = { createdAt: launch.createdAt, entries: [] };
+    }
+    const result = new Promise(resolve => {
+      port1.onmessage = event => {
+        if (['shown', 'available', 'unavailable'].includes(event.data)) resolve(event.data);
+      };
+    });
+    visit.editor.postMessage({ type: 'bagged:editor-tour:open', shortcut, path,
+      visitId: visit.id, auto: force || !seen.entries.includes(key) }, origin, [port2]);
+    if (await timed(result, signal, shortcut === 'new-page' || shortcut === 'about' ? 90_000 : 15_000) === 'shown' && !seen.entries.includes(key)) {
+      seen.entries.push(key);
+      try { sessionStorage.setItem(guidanceKey, JSON.stringify(seen)); } catch {}
+    }
+  } catch { /* Native editing stays available when optional guidance cannot be reached. */ }
+  finally { port1.close(); }
+}
+
 async function applyNativeEdits(launch, signal) {
   if (launch.mode !== 'admin') return null;
   const response = await requestNativeEditor(launch, signal, 'bagged:editor:save', 22_000);
@@ -654,6 +701,7 @@ async function navigateFrame(launch, client, frame, path, mode, previewMode, sig
 }
 
 async function goTo(launch, path, mode, signal = launch.abort.signal, previewMode = launch.previewMode) {
+  closeEditorGuidance(launch);
   if (!workspace.hidden) {
     previewLoadingTitle.textContent = mode === 'admin' ? 'Opening the editor…' : 'Opening your preview…';
     previewLoading.hidden = false;
@@ -995,9 +1043,10 @@ function markNativeScreen(key = '') {
   }
 }
 
-function openNative(key = '') {
+async function openNative(key = '', { guidance = false, force = false } = {}) {
   if (!key && active?.mode === 'admin') return;
-  update('Opening the editor…', async (launch, signal) => {
+  let opened;
+  await update('Opening the editor…', async (launch, signal) => {
     setNavigation(false, workspace.dataset.navigation === 'open');
     if (launch.mode === 'admin' && nativeSaveSurface(launch.adminPath) === 'settings') {
       await applyNativeEdits(launch, signal);
@@ -1027,7 +1076,9 @@ function openNative(key = '') {
     if (!destination.includes('bagged_focus=')) byId('preview-title').focus({ preventScroll: true });
     notice.hidden = true;
     clearEditorNavigationPrompt();
+    opened = launch;
   }, 'This editor screen could not open. Try again.', { keepOpen: true });
+  if (opened && guidance) void openEditorGuidance(opened, key, force);
 }
 
 byId('dashboard').addEventListener('click', () => openNative());
@@ -1069,7 +1120,7 @@ byId('handoff-download').addEventListener('click', async event => {
   }
 });
 for (const button of nativeButtons) {
-  button.addEventListener('click', () => openNative(button.dataset.native));
+  button.addEventListener('click', () => openNative(button.dataset.native, { guidance: true }));
 }
 function openCustomerPreview() {
   const titles = { pending: 'Applying editor changes…', error: 'Couldn’t open your preview' };
