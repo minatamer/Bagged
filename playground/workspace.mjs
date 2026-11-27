@@ -182,7 +182,7 @@ export function undoEditorView(current) {
     const action = query.get('action') || 'edit';
     if (Number.isSafeInteger(post) && post > 0 && ['edit', 'elementor'].includes(action)) {
       const params = new URLSearchParams({ post, action });
-      for (const key of ['bagged_focus', 'bagged_widget', 'bagged_block']) {
+      for (const key of ['bagged_focus', 'bagged_widget', 'bagged_block', 'bagged_control']) {
         if (query.has(key)) params.set(key, query.get(key));
       }
       return { path: '/wp-admin/post.php?' + params, post };

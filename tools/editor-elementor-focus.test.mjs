@@ -1,0 +1,166 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { runInNewContext } from 'node:vm';
+
+const script = readFileSync(new URL('../wp-content/themes/food-site/assets/inspect-admin.js', import.meta.url), 'utf8');
+const source = script.slice(script.indexOf('  function elementorStyleFocus('), script.indexOf('  function elementorFocus('));
+
+function focusFixture(setting, metadata, activeTab = 'content') {
+  const calls = [];
+  const view = { activeTab, activeSection: '', getControlModel: name => {
+    const base = setting.replace(/_(?:tablet|mobile)$/, '');
+    return name === base ? new Map(Object.entries(metadata)) : undefined;
+  } };
+  const panel = new Map();
+  let device = 'desktop';
+  const application = {
+    channels: { deviceMode: { request: name => name === 'currentMode' ? device : undefined } },
+    changeDeviceMode: next => calls.push(['device', next]),
+  };
+  function find(root, ...selectors) {
+    return selectors.map(selector => root.get(selector)).find(Boolean);
+  }
+  function mark(control, field) {
+    calls.push(['focus', control, field]);
+    return true;
+  }
+  const createFocus = runInNewContext(source + '\nelementorStyleFocus;', { find, mark, CSS: { escape: String } });
+  const focus = createFocus(setting);
+  return { panel, view, calls, focus: () => focus(application, view, panel), device: next => { device = next; } };
+}
+
+test('Elementor waits for the exact device, Style tab, and responsive control before focusing', () => {
+  for (const device of ['tablet', 'mobile']) {
+    const setting = `width_${device}`;
+    const { panel, view, calls, focus, device: changeDevice } = focusFixture(setting, { tab: 'style', section: 'section_style_image' });
+    const desktopControl = new Map();
+    panel.set('.elementor-control-width', desktopControl);
+    assert.equal(focus(), false);
+    assert.equal(focus(), false);
+    assert.deepEqual(calls, [['device', device]]);
+
+    changeDevice(device);
+    assert.equal(focus(), false);
+    panel.set('.elementor-panel-navigation-tab[data-tab="style"]', { click: () => calls.push(['tab', 'style']) });
+    assert.equal(focus(), false);
+    assert.equal(focus(), false);
+    view.activeTab = 'style';
+    assert.equal(focus(), false);
+    panel.set('.elementor-control-section_style_image .elementor-panel-heading', { click: () => calls.push(['section', 'section_style_image']) });
+    assert.equal(focus(), false);
+    assert.equal(focus(), false);
+    view.activeSection = 'section_style_image';
+    assert.equal(focus(), false);
+
+    const size = {};
+    const control = new Map([['.elementor-slider-input input:not(:disabled)', size]]);
+    panel.set(`.elementor-control-${setting}`, control);
+    assert.equal(focus(), true);
+    assert.deepEqual(calls, [['device', device], ['tab', 'style'], ['section', 'section_style_image'], ['focus', control, size]]);
+  }
+});
+
+test('Elementor opens the native Normal color tab without changing device or activating the color input', () => {
+  const { panel, view, calls, focus, device } = focusFixture('title_color', {
+    tab: 'style', section: 'section_title_style', inner_tab: 'title_colors_normal',
+  }, 'style');
+  view.activeSection = 'section_title_style';
+  device('tablet');
+  panel.set('.elementor-control-title_colors_normal:not(.e-tab-active) .elementor-panel-tab-heading', {
+    click: () => calls.push(['inner', 'normal']),
+  });
+  assert.equal(focus(), false);
+  assert.equal(focus(), false);
+  const picker = { click: () => assert.fail('Guidance must never open or change the color picker') };
+  const control = new Map([['button.pcr-button, button.wp-color-result', picker]]);
+  panel.set('.elementor-control-title_color', control);
+  assert.equal(focus(), true);
+  assert.deepEqual(calls, [['inner', 'normal'], ['focus', control, picker]]);
+});
+
+test('Elementor guides to the native Advanced spacing row for widgets and containers', () => {
+  const topSelector = '.elementor-control-dimension input[data-setting="top"]:not(:disabled)';
+  for (const [key, device, section] of [['_padding', 'mobile', '_section_style'], ['margin', 'tablet', 'section_layout']]) {
+    const setting = `${key}_${device}`;
+    const fixture = focusFixture(setting, { tab: 'advanced', section });
+    const { panel, view, calls, focus } = fixture;
+    panel.set(`.elementor-control-${key}`, new Map([[topSelector, {}]]));
+    assert.equal(focus(), false);
+    assert.deepEqual(calls, [['device', device]]);
+    fixture.device(device);
+
+    panel.set('.elementor-panel-navigation-tab[data-tab="advanced"]', { click: () => calls.push(['tab', 'advanced']) });
+    assert.equal(focus(), false);
+    assert.equal(focus(), false);
+    view.activeTab = 'advanced';
+    panel.set(`.elementor-control-${section} .elementor-panel-heading`, { click: () => calls.push(['section', section]) });
+    assert.equal(focus(), false);
+    assert.equal(focus(), false);
+    view.activeSection = section;
+    assert.equal(focus(), false);
+
+    const top = { click: () => assert.fail('Guidance must not change the native spacing values') };
+    const control = new Map([[topSelector, top]]);
+    panel.set(`.elementor-control-${setting}`, control);
+    assert.equal(focus(), true);
+    assert.deepEqual(calls, [['device', device], ['tab', 'advanced'], ['section', section], ['focus', control, top]]);
+  }
+
+  for (const key of ['_padding_widescreen', '__margin']) {
+    const fixture = focusFixture(key, { tab: 'advanced' });
+    assert.equal(fixture.focus(), false);
+    assert.deepEqual(fixture.calls, []);
+  }
+});
+
+test('Elementor follows the registered panel and rejects unsupported style keys', () => {
+  const heading = focusFixture('header_size', { tab: 'content' }, 'style');
+  const select = {};
+  const control = new Map([['[data-setting="header_size"]:not([type="hidden"]):not(:disabled)', select]]);
+  heading.panel.set('.elementor-control-header_size', control);
+  assert.equal(heading.focus(), false);
+  heading.panel.set('.elementor-panel-navigation-tab[data-tab="content"]', { click: () => { heading.view.activeTab = 'content'; } });
+  assert.equal(heading.focus(), false);
+  assert.equal(heading.focus(), true);
+  assert.deepEqual(heading.calls, [['focus', control, select]]);
+
+  for (const [setting, device] of [['flex_direction', 'desktop'], ['flex_justify_content_tablet', 'tablet'], ['flex_align_items_mobile', 'mobile']]) {
+    const layout = focusFixture(setting, { tab: 'content', section: 'section_layout_container' });
+    layout.view.activeSection = 'section_layout_container';
+    layout.device(device);
+    const group = new Map();
+    layout.panel.set(`.elementor-control-${setting}`, group);
+    assert.equal(layout.focus(), true);
+    assert.deepEqual(layout.calls, [['focus', group, group]]);
+  }
+
+  const unsupported = focusFixture('title_color_mobile', { tab: 'style' }, 'style');
+  assert.equal(unsupported.focus(), false);
+  assert.deepEqual(unsupported.calls, []);
+});
+
+test('a trusted pointer action stops a pending Elementor guide without consuming the user’s input', () => {
+  const start = script.slice(script.indexOf('  function start()'), script.indexOf('  if (document.readyState'));
+  const queued = [];
+  const documentEvents = new Map();
+  const document = {
+    getElementById: () => null,
+    addEventListener: (type, listener) => documentEvents.set(type, listener),
+  };
+  let attempts = 0;
+  runInNewContext(start + '\nstart();', {
+    screen: 'post.php', isElementor: true, isPostEditor: true, newPage: false, AbortController, document,
+    editorCanvas: () => document, frameDocument: () => null,
+    window: { setTimeout: callback => queued.push(callback) },
+    elementorFocus: () => () => { attempts++; return false; },
+  });
+  assert.equal(attempts, 1);
+  documentEvents.get('pointerdown')({ isTrusted: false });
+  queued.shift()();
+  assert.equal(attempts, 2);
+  const preservePointer = () => assert.fail('A native pointer event must pass through unchanged');
+  documentEvents.get('pointerdown')({ isTrusted: true, preventDefault: preservePointer, stopPropagation: preservePointer });
+  queued.shift()();
+  assert.equal(attempts, 2);
+});

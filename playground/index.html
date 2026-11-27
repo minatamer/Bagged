@@ -370,6 +370,10 @@
       </div>
       <div id="assistant-followups" class="assistant-followups" role="group" aria-label="Suggested prompts" hidden></div>
       <form id="assistant-form" class="assistant-form">
+        <button id="assistant-attach" type="button" aria-label="Attach image" title="Attach image">
+          <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/landing/action-icons.svg#image"></use></svg>
+        </button>
+        <input id="assistant-image" type="file" aria-label="Image file" hidden>
         <label class="visually-hidden" for="assistant-input">Message Bagged</label>
         <textarea id="assistant-input" placeholder="Message Bagged…" rows="1" maxlength="1800"></textarea>
         <button id="assistant-send" type="submit" aria-label="Send message">

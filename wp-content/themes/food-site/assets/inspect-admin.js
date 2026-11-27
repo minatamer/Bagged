@@ -238,8 +238,16 @@
 
   let blockSelectionStarted;
   function postFocus() {
+    const media = { 'media-title': '#title', 'media-alt': '#attachment_alt', 'media-caption': '#attachment_caption',
+      'media-description': '#attachment_content' };
+    if (Object.hasOwn(media, target)) {
+      const richText = target === 'media-description'
+        ? find(frameDocument(document.getElementById('attachment_content_ifr')), '#tinymce[contenteditable="true"]') : null;
+      return mark(richText || find(document, media[target]));
+    }
     const legacy = {
       title: '#title', content: '#content', 'featured-image': '#set-post-thumbnail', excerpt: '#excerpt', date: '.edit-timestamp',
+      parent: '#parent_id', template: '#page_template',
     };
     const classic = find(document, legacy[target]);
     if (classic) return mark(classic);
@@ -290,6 +298,17 @@
       return mark(find(document, '.editor-post-featured-image__toggle', '.editor-post-featured-image__preview'));
     }
     if (target === 'date') return mark(find(document, '.editor-post-schedule__dialog-toggle'));
+    if (target === 'status') return mark(find(document, '.editor-post-status__toggle'));
+    if (target === 'slug') return mark(find(document, '.editor-post-url__panel-toggle', '.editor-post-url__front-page-link'));
+    if (target === 'parent' || target === 'template') {
+      const parent = target === 'parent';
+      const field = find(document, parent ? '.editor-page-attributes__parent input[role="combobox"]' : '.editor-post-template__dropdown select');
+      if (field) return mark(field);
+      const templateLabel = window.wp.i18n?.__('Template options') || 'Template options';
+      const toggle = find(document, parent ? '.editor-post-parent__panel-toggle' : `button[aria-label="${CSS.escape(templateLabel)}"]`);
+      if (toggle?.getAttribute('aria-expanded') === 'false') toggle.click();
+      return false;
+    }
     if (target === 'excerpt') {
       const excerpt = find(document, '.editor-post-excerpt__textarea');
       if (excerpt) return mark(excerpt);
@@ -306,6 +325,7 @@
   function customizerFocus() {
     const controls = {
       title: 'blogname', 'site-title': 'blogname', tagline: 'blogdescription', 'site-tagline': 'blogdescription', logo: 'custom_logo', 'site-logo': 'custom_logo',
+      'site-icon': 'site_icon',
       layout: 'bagged_storefront_design[layout]', palette: 'bagged_storefront_design[palette]',
       fonts: 'bagged_storefront_design[type]', type: 'bagged_storefront_design[type]', header: 'bagged_storefront_design[header]',
     };
@@ -333,8 +353,60 @@
     return action;
   }
 
+  function elementorStyleFocus(setting) {
+    const match = /^(?:(align|width|flex_(?:direction|justify_content|align_items)|_?(?:margin|padding))(?:_(tablet|mobile))?|title_color|header_size|text_color|button_text_color)$/.exec(setting);
+    if (!match) return () => false;
+    const [, base, breakpoint] = match;
+    const device = base ? breakpoint || 'desktop' : null;
+    let requestedDevice = false;
+    const opened = new WeakSet();
+
+    function open(node) {
+      if (node && !opened.has(node)) {
+        opened.add(node);
+        node.click();
+      }
+      return false;
+    }
+
+    return function (application, view, panel) {
+      if (device) {
+        const current = application.channels?.deviceMode?.request('currentMode');
+        if (current !== device) {
+          if (!requestedDevice && current && application.changeDeviceMode) {
+            requestedDevice = true;
+            application.changeDeviceMode(device);
+          }
+          return false;
+        }
+      }
+
+      // Elementor registers each control under its actual tab and section.
+      const definition = view.getControlModel?.(setting) || (base && view.getControlModel?.(base));
+      const tab = definition?.get('tab');
+      if (!['content', 'style', 'advanced', 'layout'].includes(tab)) return false;
+      if (view.activeTab !== tab) return open(find(panel, `.elementor-panel-navigation-tab[data-tab="${tab}"]`));
+      const section = definition.get('section');
+      if (section && view.activeSection !== section) {
+        return open(find(panel, `.elementor-control-${CSS.escape(section)} .elementor-panel-heading`));
+      }
+
+      const control = find(panel, `.elementor-control-${setting}`);
+      if (!control) {
+        const inner = definition.get('inner_tab');
+        return inner ? open(find(panel, `.elementor-control-${CSS.escape(inner)}:not(.e-tab-active) .elementor-panel-tab-heading`)) : false;
+      }
+      const field = find(control, `[data-setting="${setting}"]:not([type="hidden"]):not(:disabled)`,
+        '.elementor-control-dimension input[data-setting="top"]:not(:disabled)',
+        '.elementor-slider-input input:not(:disabled)', 'button.pcr-button, button.wp-color-result',
+        '.elementor-choices [role="radio"][tabindex]');
+      return mark(control, field || control);
+    };
+  }
+
   function elementorFocus() {
     const id = param('bagged_widget');
+    const styleFocus = target === 'elementor-style' ? elementorStyleFocus(param('bagged_control')) : null;
     const controls = {
       content: ['editor', 'title', 'text'],
       price: ['editor', 'price'],
@@ -361,9 +433,10 @@
         return false;
       }
 
-      const activeModel = application.getPanelView?.()?.getCurrentPageView?.()?.model;
-      const panel = activeModel?.id === id ? find(document, '#elementor-panel-page-editor') : null;
+      const view = application.getPanelView?.()?.getCurrentPageView?.();
+      const panel = view?.model?.id === id ? find(document, '#elementor-panel-page-editor') : null;
       if (!panel) return false;
+      if (styleFocus) return styleFocus(application, view, panel);
       for (const setting of controls[target] || []) {
         const control = find(panel, `.elementor-control-${setting}`);
         if (!control) continue;
@@ -406,7 +479,20 @@
 
   function settingsFocus() {
     if (screen === 'options-general.php') {
+      const fields = {
+        'date-format': ['input[name="date_format"]:checked:not(#date_format_custom_radio)', '#date_format_custom'],
+        'time-format': ['input[name="time_format"]:checked:not(#time_format_custom_radio)', '#time_format_custom'],
+        'week-start': ['#start_of_week'], timezone: ['#timezone_string'],
+      };
+      if (Object.hasOwn(fields, target)) return mark(find(document, ...fields[target]));
       return mark(find(document, target.endsWith('tagline') ? '#blogdescription' : '#blogname'));
+    }
+    if (screen === 'options-media.php') {
+      const fields = {
+        'thumbnail-width': '#thumbnail_size_w', 'thumbnail-height': '#thumbnail_size_h', 'thumbnail-crop': '#thumbnail_crop',
+        'medium-width': '#medium_size_w', 'medium-height': '#medium_size_h', 'large-width': '#large_size_w', 'large-height': '#large_size_h',
+      };
+      return Object.hasOwn(fields, target) && mark(find(document, fields[target]));
     }
     if (screen === 'options-reading.php') {
       return mark(find(document, '#page_on_front:not(:disabled)', 'input[name="show_on_front"][value="page"]', '#bagged-setup-guidance', '.wrap h1'));
@@ -417,6 +503,11 @@
       return mark(guidance, next || guidance);
     }
     const id = param('bagged_post');
+    if (screen === 'edit.php' && target === 'page-order' && validId(id)) {
+      const editor = window.inlineEditPost;
+      if (editor?.type === 'page' && find(document, `#post-${id}`)) editor.edit(id);
+      return mark(find(document, `#edit-${id} .inline-edit-menu-order-input`));
+    }
     return mark(validId(id) ? find(document, `#post-${id} .row-title`) : find(document, '.page-title-action', '#post-search-input', '.wrap h1'));
   }
 

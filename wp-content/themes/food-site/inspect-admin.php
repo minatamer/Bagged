@@ -6,15 +6,22 @@ function food_site_inspect_admin_query(string $key): string {
     return isset($_GET[$key]) && is_string($_GET[$key]) ? wp_unslash($_GET[$key]) : '';
 }
 
-function food_site_inspect_admin_post(): ?WP_Post {
-    $id = food_site_inspect_admin_query('post');
+function food_site_inspect_admin_post(array $types = ['page', 'post', 'food_special'], string $key = 'post'): ?WP_Post {
+    $id = food_site_inspect_admin_query($key);
     if (!preg_match('/\A[1-9][0-9]{0,9}\z/', $id)) {
         return null;
     }
     $post = get_post((int) $id);
-    return $post && in_array($post->post_type, ['page', 'post', 'food_special'], true) && current_user_can('edit_post', $post->ID)
+    return $post && in_array($post->post_type, $types, true) && current_user_can('edit_post', $post->ID)
         ? $post : null;
 }
+
+add_action('pre_get_posts', static function (WP_Query $query): void {
+    if (!is_admin() || !$query->is_main_query() || get_current_screen()?->id !== 'edit-page' ||
+        !food_site_is_demo_workspace() || food_site_inspect_admin_query('bagged_focus') !== 'page-order') return;
+    $page = food_site_inspect_admin_post(['page'], 'bagged_post');
+    if ($page) $query->set('post__in', [$page->ID]);
+});
 
 // The demo uses Bagged's assistant. Keep Elementor's Angie installer from mounting.
 add_filter('pre_option_elementor_angie_guide_auto_shown', static function ($value) {
@@ -64,10 +71,15 @@ add_action('admin_enqueue_scripts', static function (string $hook): void {
     $screen = get_current_screen();
     $block_editor = $screen?->is_block_editor();
     $workspace = $block_editor && food_site_is_demo_workspace();
-    if ($hook === 'post.php' && in_array($action, ['', 'edit'], true) && food_site_inspect_admin_post()) {
+    $edit_post = $hook === 'post.php' && in_array($action, ['', 'edit'], true);
+    if ($edit_post && in_array($target, ['media-alt', 'media-title', 'media-caption', 'media-description'], true)) {
+        $attachment = food_site_inspect_admin_post(['attachment']);
+        if ($attachment && ($target !== 'media-alt' || wp_attachment_is_image($attachment->ID))) food_site_inspect_admin_enqueue();
+    } elseif ($edit_post && ($post = food_site_inspect_admin_post())) {
         $path = food_site_inspect_admin_query('bagged_block');
         $is_block = $target === 'block' && preg_match('/\A[0-9]{1,4}(?:\.[0-9]{1,4}){0,15}\z/', $path);
-        if ($workspace || $is_block || in_array($target, ['title', 'content', 'featured-image', 'excerpt', 'date'], true)) {
+        $page_field = $post->post_type === 'page' && in_array($target, ['parent', 'template'], true);
+        if ($workspace || $is_block || $page_field || in_array($target, ['title', 'content', 'featured-image', 'excerpt', 'date', 'status', 'slug'], true)) {
             food_site_inspect_admin_enqueue($block_editor ? ['wp-data'] : []);
         }
     } elseif ($hook === 'post-new.php' && $screen) {
@@ -77,7 +89,12 @@ add_action('admin_enqueue_scripts', static function (string $hook): void {
         }
     } elseif (in_array($hook, ['options-general.php', 'options-reading.php', 'options-media.php'], true) && current_user_can('manage_options')) {
         $save = food_site_enqueue_settings_autosave($hook);
-        if ($save || in_array($target, ['title', 'tagline', 'site-title', 'site-tagline', 'homepage'], true)) {
+        $targets = match ($hook) {
+            'options-general.php' => ['title', 'tagline', 'site-title', 'site-tagline', 'date-format', 'time-format', 'week-start', 'timezone'],
+            'options-reading.php' => ['homepage'],
+            'options-media.php' => ['thumbnail-width', 'thumbnail-height', 'thumbnail-crop', 'medium-width', 'medium-height', 'large-width', 'large-height'],
+        };
+        if ($save || in_array($target, $targets, true)) {
             food_site_inspect_admin_enqueue($save);
         }
     } elseif ($hook === 'nav-menus.php' && current_user_can('edit_theme_options')) {
@@ -85,6 +102,9 @@ add_action('admin_enqueue_scripts', static function (string $hook): void {
         if ($save || in_array($target, ['navigation', 'menus', 'primary-location', 'header-links', 'header-location', 'header-create'], true)) {
             food_site_inspect_admin_enqueue($save);
         }
+    } elseif ($hook === 'edit.php' && $target === 'page-order' && $screen?->id === 'edit-page' &&
+        food_site_is_demo_workspace() && food_site_inspect_admin_post(['page'], 'bagged_post')) {
+        food_site_inspect_admin_enqueue(['inline-edit-post']);
     } elseif ($hook === 'edit.php' && (
         $target === 'specials' && $screen?->post_type === 'food_special' && current_user_can('edit_posts')
         || $target === 'homepage-setup' && $screen?->post_type === 'page' && current_user_can('manage_options')
@@ -94,7 +114,7 @@ add_action('admin_enqueue_scripts', static function (string $hook): void {
 });
 
 add_action('customize_controls_enqueue_scripts', static function (): void {
-    $targets = ['title', 'tagline', 'logo', 'site-title', 'site-tagline', 'site-logo', 'layout', 'palette', 'fonts', 'type', 'header'];
+    $targets = ['title', 'tagline', 'logo', 'site-title', 'site-tagline', 'site-logo', 'site-icon', 'layout', 'palette', 'fonts', 'type', 'header'];
     if (current_user_can('customize')) {
         $save = food_site_enqueue_settings_autosave('customize.php');
         if ($save || in_array(food_site_inspect_admin_query('bagged_focus'), $targets, true)) {
@@ -108,7 +128,10 @@ add_action('elementor/editor/after_enqueue_scripts', static function (): void {
     if (food_site_inspect_admin_query('action') !== 'elementor' || (!$workspace && !food_site_inspect_admin_post())) return;
     $targets = ['content', 'image', 'title', 'price', 'link', 'button'];
     $widget = food_site_inspect_admin_query('bagged_widget');
-    $has_target = preg_match('/\A[0-9a-f]{3,32}\z/i', $widget) && in_array(food_site_inspect_admin_query('bagged_focus'), $targets, true);
+    $focus = food_site_inspect_admin_query('bagged_focus');
+    $style = $focus === 'elementor-style' && preg_match('/\A(?:(?:align|width|flex_(?:direction|justify_content|align_items)|_?(?:margin|padding))(?:_(?:tablet|mobile))?|title_color|header_size|text_color|button_text_color)\z/',
+        food_site_inspect_admin_query('bagged_control'));
+    $has_target = preg_match('/\A[0-9a-f]{3,32}\z/i', $widget) && (in_array($focus, $targets, true) || $style);
     $dependencies = ['elementor-editor'];
     if ($workspace && defined('BAGGED_WORKSPACE_ORIGIN')) {
         $preview = '/assets/elementor-customer-preview.js';

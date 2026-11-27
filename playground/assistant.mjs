@@ -1,6 +1,7 @@
 import { isLaunchCheck } from './launch-check.mjs';
 import { workspaceErrorMessage } from './workspace.mjs';
 import { setWordPressReference } from './wordpress-reference.mjs';
+import { ASSISTANT_IMAGE_ACCEPT, validateAssistantImage } from './assistant-media.mjs';
 
 const byId = id => document.getElementById(id);
 const node = (tag, className, text) => {
@@ -23,6 +24,21 @@ const errors = {
 const introduction = 'What can you do for me?';
 const launchPrompt = 'Run a launch check.';
 const introductionPattern = /^what can you do(?: for me)?[.?]*$/i;
+const workspaceActions = [
+  [/^(?:how (?:do|can) i )?(?:import|migrate) (?:content|my (?:old|current|existing) (?:site|website))(?: from (?:a|my) (?:site|website))?[.!?]*$/i,
+    'import', 'Open import', 'Use your public site address in the import tool. You’ll review the content before it goes into WordPress.'],
+  [/^(?:how (?:do|can) i )?(?:export|download) (?:my (?:site|website|content)|a copy)[.!?]*$/i,
+    'export', 'Open export and handoff', 'The export includes your pages and uploads. The handoff also points to the main editing controls.'],
+  [/^(?:open|show)(?: me)? (?:my site|the (?:customer )?preview)[.!?]*$/i,
+    'preview', 'Open customer preview', 'Here’s the preview of your current WordPress copy.'],
+  [/^save (?:my |the )?(?:changes|copy)(?: to this browser)?[.!?]*$/i,
+    'save', 'Save to this browser', 'Use Save when your changes are pending. Bagged keeps the recovery copy in this browser.'],
+  [/^undo (?:my |the )?last (?:saved )?change[.!?]*$/i,
+    'undo', 'Open Undo', 'Open Undo to go back to the previous saved version of this copy.'],
+  [/^reset (?:my |the )?(?:copy|demo|workspace)[.!?]*$/i,
+    'reset', 'Open reset confirmation', 'Reset opens a confirmation where you can choose whether to clear this copy.'],
+];
+const workspaceAction = text => workspaceActions.find(([pattern]) => pattern.test(text));
 const capabilities = [
   'Update menu items, prices, opening hours and page copy. Swap in photos from your Media Library.',
   'Change your layout, colors, fonts and navigation.',
@@ -83,7 +99,7 @@ export function starterSuggestions({ starter, content, access }, passed = []) {
   }).slice(0, 3);
 }
 
-export function createEditingAssistant({ context, read, check, apply, open, openShortcut, openFinding, preview, undo }) {
+export function createEditingAssistant({ context, read, check, apply, revision, upload, open, openShortcut, openFinding, openWorkspaceAction, preview, undo }) {
   const launcher = byId('assistant-launcher');
   const panel = byId('assistant-panel');
   const close = byId('assistant-close');
@@ -97,11 +113,14 @@ export function createEditingAssistant({ context, read, check, apply, open, open
   const followups = byId('assistant-followups');
   const form = byId('assistant-form');
   const input = byId('assistant-input');
+  const attach = byId('assistant-attach');
+  const fileInput = byId('assistant-image');
   const send = byId('assistant-send');
   const stop = byId('assistant-stop');
   const pending = byId('assistant-pending');
   const status = byId('assistant-pending-text');
   byId('assistant-avatar').append(launcher.querySelector('.assistant-mark').cloneNode(true));
+  fileInput.accept = ASSISTANT_IMAGE_ACCEPT;
   let history = [];
   let job = null;
   let review = null;
@@ -174,7 +193,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
     const opening = 'I can help you build and edit your WordPress site.';
     const closing = current.access?.token
       ? 'Tell me what you want to change. You’ll review the edits before I apply them.'
-      : 'AI editing is offline right now. I can still check your published pages.';
+      : 'AI editing is offline right now. I can still open workspace tools and check your published pages.';
     const list = node('ul', 'assistant-capabilities');
     list.append(...capabilities.map(capability => node('li', '', capability)));
     const lead = node('p');
@@ -209,8 +228,11 @@ export function createEditingAssistant({ context, read, check, apply, open, open
 
   function updateSend() {
     const available = Boolean(context()?.access?.token);
-    send.disabled = !available || editing || Boolean(job) || !input.value.trim();
-    input.disabled = !available || editing;
+    const text = input.value.trim();
+    const local = introductionPattern.test(text) || isLaunchCheck(text) || Boolean(workspaceAction(text));
+    send.disabled = (!available && !local) || editing || Boolean(job) || !text;
+    attach.disabled = editing || Boolean(job) || Boolean(review);
+    input.disabled = editing;
     followups.hidden = Boolean(job || editing || review) || !followups.childElementCount;
   }
 
@@ -275,7 +297,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
     retireReview();
     working('Saving the reviewed changes…', false);
     try {
-      const result = await apply(proposal.revision, proposal.edits);
+      const result = proposal.file ? await upload(proposal.revision, proposal.file) : await apply(proposal.revision, proposal.edits);
       if (context()?.identity !== proposal.identity) return;
       const count = result.saved.length;
       if (result.failed) {
@@ -284,7 +306,8 @@ export function createEditingAssistant({ context, read, check, apply, open, open
           ? `Saved ${count} of ${proposal.edits.length} changes and stopped at ${field}. Check the preview or Undo the changes that were saved.`
           : `Couldn’t save ${field}. Open the field to finish the edit there.`, 'assistant', 'error');
       } else {
-        message(`Done. Saved ${count === 1 ? 'your change' : `all ${count} changes`}.` +
+        message(result.media ? `I added ${result.media.title} to your Media Library.` :
+          `Done. Saved ${count === 1 ? 'your change' : `all ${count} changes`}.` +
           (result.preview ? ' The customer preview is up to date.' : ' Open Preview to see the updated site.'), 'assistant', 'receipt');
       }
       if (count) {
@@ -295,7 +318,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
           if (id === 'site.homepage') passed.add('homepage');
         }
         const actions = node('div', 'assistant-review-actions');
-        actions.append(action('See my site', () => {
+        actions.append(result.media ? action('Use as my logo', () => void reviewUploadedLogo(result.media, proposal.identity)) : action('See my site', () => {
           panel.close();
           if (!result.preview) preview();
         }, { primary: true }));
@@ -326,6 +349,68 @@ export function createEditingAssistant({ context, read, check, apply, open, open
       }
     }
   }
+
+  async function reviewUploadedLogo(media, identity) {
+    if (job || editing || review || context()?.identity !== identity) return;
+    editing = true;
+    working('Finding your uploaded image…', false);
+    try {
+      const catalog = await read(AbortSignal.timeout(12_000), 'site logo ' + media.title);
+      const current = context();
+      if (current?.identity !== identity) return;
+      const value = String(media.id);
+      if (!catalog.fields.some(field => field.id === 'site.logo') ||
+          !catalog.choices.media?.some(option => option.value === value)) {
+        message('Open Site Identity to choose the logo from your Media Library.');
+        log.append(setupAction(logoStep));
+        return;
+      }
+      renderResult({ edits: [{ id: 'site.logo', value }], guides: [] }, catalog, current);
+    } catch (error) {
+      if (context()?.identity === identity) message(workspaceErrorMessage(error, 'I couldn’t find that image in WordPress.'), 'assistant', 'error');
+    } finally {
+      if (context()?.identity === identity) {
+        editing = false;
+        working('', false);
+      }
+    }
+  }
+
+  attach.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files[0];
+    const current = context();
+    fileInput.value = '';
+    if (!file || !current || job || editing || review) return;
+    editing = true;
+    working('Getting your image ready to review…', false);
+    try {
+      validateAssistantImage(file);
+      const currentRevision = await revision(AbortSignal.timeout(12_000));
+      if (context()?.identity !== current.identity) return;
+      welcome.hidden = true;
+      message(`Add ${file.name} to your WordPress Media Library? You can use it on the site after it uploads.`);
+      const proposal = { identity: current.identity, file, revision: currentRevision, edits: [] };
+      const controls = node('div', 'assistant-review-actions');
+      controls.append(action('Upload image', () => void applyReview(proposal), { primary: true }),
+        action('Cancel upload', () => {
+          retireReview();
+          message('Upload canceled.');
+          attach.focus({ preventScroll: true });
+        }));
+      review = proposal;
+      reviewBar.append(controls);
+      reviewBar.hidden = false;
+      controls.querySelector('button').focus({ preventScroll: true });
+    } catch (error) {
+      if (context()?.identity === current.identity) message(workspaceErrorMessage(error, 'I couldn’t prepare that image.'), 'assistant', 'error');
+    } finally {
+      if (context()?.identity === current.identity) {
+        editing = false;
+        working('', false);
+      }
+    }
+  });
 
   function renderResult(result, catalog, current, prompt) {
     const lookup = new Map(catalog.fields.map(field => [field.id, field]));
@@ -394,6 +479,22 @@ export function createEditingAssistant({ context, read, check, apply, open, open
       introduce(current, text);
       return;
     }
+    const local = workspaceAction(text);
+    if (local) {
+      const [, key, label, detail] = local;
+      retireReview();
+      welcome.hidden = true;
+      following = true;
+      input.value = '';
+      message(text, 'visitor');
+      const reply = message(detail);
+      reply.append(action(label, () => {
+        if (context()?.identity !== current.identity) return;
+        if (!openWorkspaceAction(key, () => panel.close())) message('That control is unavailable right now.');
+      }, { primary: true }));
+      prepareFollowups(current);
+      return;
+    }
     const audit = isLaunchCheck(text);
     if (!current.access?.token && !audit) return;
     following = true;
@@ -426,7 +527,7 @@ export function createEditingAssistant({ context, read, check, apply, open, open
           ...result.findings.slice(0, 9).map(item => `Finding: ${item.page} · ${item.label}. ${item.detail}`.slice(0, 450))];
         payload = { review };
       } else {
-        catalog = await read(signal);
+        catalog = await read(signal, text);
         const fields = catalog.fields.map(({ id, label, type, current, options }) => ({ id, label, type, current, options }));
         payload = { fields, choices: catalog.choices, history: previous, starter: current.starter };
       }

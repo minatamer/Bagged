@@ -2,10 +2,31 @@
 
 defined('ABSPATH') || exit;
 
+require_once __DIR__ . '/workspace-assistant-elementor.php';
+
+require_once __DIR__ . '/workspace-assistant-blocks.php';
+require_once __DIR__ . '/workspace-assistant-media.php';
+require_once __DIR__ . '/workspace-assistant-settings.php';
+
 final class Bagged_Assistant_Fields {
+    private const LIMIT = 235;
     public array $fields = [];
     public array $choices = [];
     private array $writers = [];
+    private array $validators = [];
+    private array $scores = [];
+    private array $terms;
+    private array $requested;
+
+    public function __construct(string $query = '', array $requested = []) {
+        $this->terms = array_slice(array_diff(self::words($query), ['a', 'an', 'the', 'my', 'to', 'in', 'for', 'on', 'and']), 0, 24);
+        $this->requested = array_fill_keys($requested, true);
+    }
+
+    private static function words(string $value): array {
+        $lower = function_exists('mb_strtolower') ? mb_strtolower($value, 'UTF-8') : strtolower($value);
+        return array_unique(preg_split('/[^\p{L}\p{N}]+/u', $lower, -1, PREG_SPLIT_NO_EMPTY) ?: []);
+    }
 
     public function options(string $name, array $choices): void {
         $this->choices[$name] = [];
@@ -20,14 +41,20 @@ final class Bagged_Assistant_Fields {
         return wp_html_excerpt(trim(preg_replace('/\s+/u', ' ', $plain) ?? ''), $limit, '');
     }
 
-    public function add(string $id, string $label, string $type, string $current, ?string $options, string $editor, ?string $screen, ?callable $write = null): void {
-        if (count($this->fields) >= 235 || !$screen) {
-            return;
-        }
+    public function add(string $id, string $label, string $type, string $current, ?string $options, string $editor, ?string $screen, ?callable $write = null, ?callable $validate = null): void {
+        if (!$screen || ($this->requested && !isset($this->requested[$id]))) return;
         $label = self::plain($label, 150);
+        $score = $this->terms ? count(array_intersect($this->terms, self::words($label))) : 0;
+        if (count($this->fields) >= self::LIMIT) {
+            if (!$score || $score <= ($lowest = min($this->scores))) return;
+            $remove = array_search($lowest, array_reverse($this->scores, true), true);
+            unset($this->fields[$remove], $this->writers[$remove], $this->validators[$remove], $this->scores[$remove]);
+        }
         $current = self::plain($current);
         $this->fields[$id] = compact('id', 'label', 'type', 'current', 'options', 'editor', 'screen');
         $this->writers[$id] = $write;
+        $this->scores[$id] = $score;
+        if ($validate) $this->validators[$id] = $validate;
     }
 
     public function edit(array $edits): array {
@@ -42,8 +69,13 @@ final class Bagged_Assistant_Fields {
                 throw new InvalidArgumentException('One of those fields has changed. Ask me to prepare the edits again.');
             }
             $field = $this->fields[$id];
-            $checked[$id] = $this->normalize($value, $field);
+            $value = $this->normalize($value, $field);
+            if (isset($this->validators[$id]) && !(($this->validators[$id])($value))) {
+                throw new InvalidArgumentException('One of the proposed values cannot be used for its WordPress field.');
+            }
+            $checked[$id] = $value;
         }
+        bagged_assistant_check_block_batch(array_keys($checked));
         $saved = [];
         foreach ($checked as $id => $value) {
             try {
@@ -73,11 +105,8 @@ final class Bagged_Assistant_Fields {
             return 'US$' . number_format((float) $value, 2, '.', '');
         } elseif ($type === 'position' && preg_match('/^[1-9]\d?$/D', $value)) {
             return $value;
-        } elseif ($type === 'url' && !preg_match('/[\s<>\\\\]/u', $value)) {
-            if (preg_match('~^/(?!/)~', $value) || preg_match('~^https?://[^/?#]+~i', $value)) {
-                $url = esc_url_raw($value, ['http', 'https']);
-                if ($url !== '') return $url;
-            }
+        } elseif ($type === 'url' && ($url = bagged_assistant_url($value))) {
+            return $url;
         } elseif (in_array($type, ['text', 'copy', 'draft'], true) && !preg_match('/<\/?[a-z!]/i', $value)) {
             $clean = $type === 'copy' ? sanitize_textarea_field($value) : sanitize_text_field($value);
             if ($clean !== '' || $type === 'copy') {
@@ -88,29 +117,46 @@ final class Bagged_Assistant_Fields {
     }
 }
 
+function bagged_assistant_url(string $value): ?string {
+    if (preg_match('/[\s<>\\\\]/u', $value)) return null;
+    if (!preg_match('~^/(?!/)~', $value) && !preg_match('~^https?://[^/?#]+~i', $value)) return null;
+    return esc_url_raw($value, ['http', 'https']) ?: null;
+}
+
 function bagged_assistant_screen(string $kind, string $field, int $id = 0, array $extra = []): ?string {
     return bagged_workspace_inspect(compact('kind', 'field', 'id') + $extra);
 }
 
 function bagged_assistant_update_post(int $id, array $values): bool {
-    return !is_wp_error(wp_update_post(wp_slash(['ID' => $id] + $values), true));
+    return wp_update_post(wp_slash(['ID' => $id] + $values), true) === $id;
 }
 
-function bagged_assistant_catalog(): Bagged_Assistant_Fields {
-    $catalog = new Bagged_Assistant_Fields();
+function bagged_assistant_catalog(string $query = '', array $requested = []): Bagged_Assistant_Fields {
+    $catalog = new Bagged_Assistant_Fields($query, $requested);
+    bagged_assistant_add_settings($catalog);
     $catalog->options('status', ['draft' => 'Draft', 'publish' => 'Published']);
+    $catalog->options('blockpattern', bagged_assistant_block_patterns());
+    $catalog->options('blockstructure', bagged_assistant_block_actions());
     $media = [0 => 'No image'];
+    $icons = [0 => 'No site icon'];
     foreach (get_posts(['post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => 'image', 'numberposts' => 45]) as $photo) {
         if (current_user_can('edit_post', $photo->ID)) {
             $media[$photo->ID] = $photo->post_title ?: wp_basename(get_attached_file($photo->ID) ?: 'Image');
+            $size = wp_get_attachment_metadata($photo->ID);
+            $width = (int) ($size['width'] ?? 0);
+            if ($width >= 512 && $width === (int) ($size['height'] ?? 0)) {
+                $icons[$photo->ID] = $media[$photo->ID];
+            }
         }
     }
     $catalog->options('media', $media);
+    bagged_assistant_add_media_metadata($catalog, $query, $requested);
     $catalog->options('photos', array_diff_key($media, [0 => true]));
     $page_posts = bagged_workspace_posts('page', ['publish', 'draft', 'pending']);
     // Keep existing storefront controls discoverable when optional drafts fill the catalog.
-    usort($page_posts, static fn (WP_Post $first, WP_Post $second): int =>
-        ($second->post_status === 'publish') <=> ($first->post_status === 'publish'));
+    $front = static fn (WP_Post $post): int => $post->post_status !== 'publish' ? 0
+        : (get_post_meta($post->ID, '_bagged_fixture_key', true) === 'page-visit' ? 2 : 1);
+    usort($page_posts, static fn (WP_Post $first, WP_Post $second): int => $front($second) <=> $front($first));
     $posts = array_merge($page_posts, bagged_workspace_posts('food_special', ['publish', 'draft', 'pending']));
     $pages = [];
     foreach ($posts as $post) {
@@ -141,6 +187,15 @@ function bagged_assistant_catalog(): Bagged_Assistant_Fields {
                 set_theme_mod('custom_logo', (int) $value);
                 return (int) get_theme_mod('custom_logo') === (int) $value;
             });
+        if (current_user_can('manage_options')) {
+            $icon = (int) get_option('site_icon');
+            $catalog->options('icons', $icons);
+            $catalog->add('site.icon', 'Site icon (square image, at least 512 × 512)', 'image', $icons[$icon] ?? $media[$icon] ?? 'Current icon', 'icons',
+                'WordPress · Site identity', bagged_assistant_screen('identity', 'site-icon'), static function (string $value): bool {
+                    update_option('site_icon', (int) $value);
+                    return (int) get_option('site_icon') === (int) $value;
+                });
+        }
         $design_controls = function_exists('food_site_design_controls') ? food_site_design_controls() : [];
         foreach ($design_controls as $field => [$label, $labels]) {
             $catalog->options($field, $labels);
@@ -166,28 +221,32 @@ function bagged_assistant_catalog(): Bagged_Assistant_Fields {
         }
     }
     bagged_assistant_add_drafts($catalog);
+    bagged_assistant_elementor_lifecycle($catalog, $posts);
     bagged_assistant_add_navigation($catalog, $pages);
+    bagged_assistant_add_menu_management($catalog, $pages);
+    bagged_assistant_add_lifecycle($catalog, $posts);
     foreach ($posts as $post) {
         if (current_user_can('edit_post', $post->ID)) {
             bagged_assistant_add_post($catalog, $post, $media);
         }
     }
+    bagged_assistant_elementor_catalog($catalog, $posts);
     return $catalog;
 }
 
 function bagged_assistant_add_drafts(Bagged_Assistant_Fields $catalog): void {
-    if (!current_user_can('edit_pages')) {
-        return;
-    }
     $templates = ['page' => 'Blank page', 'special' => 'Special']
         + (function_exists('food_site_starter_templates') ? food_site_starter_templates() : []);
     foreach ($templates as $key => $label) {
+        $type = $key === 'special' ? 'food_special' : 'page';
         $screen = $key === 'special' ? '/wp-admin/post-new.php?post_type=food_special' : bagged_assistant_screen('new-page', 'title');
-        $catalog->add("new.$key", "Create $label draft (value is the title)", 'draft', 'New draft', null, 'WordPress · Add New', $screen,
-            static function (string $value) use ($key): bool {
-                $type = $key === 'special' ? 'food_special' : 'page';
-                $pattern = in_array($key, ['page', 'special'], true) ? null
-                    : WP_Block_Patterns_Registry::get_instance()->get_registered("food-site/$key");
+        $post_type = get_post_type_object($type);
+        if (!$post_type || !current_user_can($post_type->cap->create_posts)) continue;
+        $catalog->add("new.$key", "Create $label draft", 'draft', 'New draft', null, 'WordPress · Add New', $screen,
+            static function (string $value) use ($key, $type): bool {
+                $plain = in_array($key, ['page', 'special'], true);
+                $pattern = $plain ? null : WP_Block_Patterns_Registry::get_instance()->get_registered("food-site/$key");
+                if (!$plain && !$pattern) return false;
                 $existing = get_posts(['post_type' => $type, 'post_status' => ['draft', 'pending', 'publish'], 'title' => $value, 'numberposts' => 1]);
                 if ($existing) {
                     return false;
@@ -220,38 +279,59 @@ function bagged_assistant_add_navigation(Bagged_Assistant_Fields $catalog, array
     }
     $primary = (int) (get_nav_menu_locations()['primary'] ?? 0);
     $editor = 'WordPress · Navigation';
-    if ($pages) {
+    if ($pages && ($primary || !wp_get_nav_menus(['number' => 1]))) {
         $catalog->add('nav.add', 'Add a published page to primary navigation', 'choice', 'New link', 'pages', $editor,
             bagged_assistant_screen('navigation', 'navigation'), static function (string $value) use ($primary): bool {
-                $menu = $primary ?: wp_create_nav_menu('Primary navigation');
-                if (!$menu || is_wp_error($menu)) {
-                    return false;
-                }
-                foreach (wp_get_nav_menu_items($menu) ?: [] as $item) {
-                    if ($item->object === 'page' && (int) $item->object_id === (int) $value) {
-                        return false;
-                    }
-                }
-                $item = wp_update_nav_menu_item($menu, 0, [
-                    'menu-item-object' => 'page', 'menu-item-object-id' => (int) $value,
-                    'menu-item-type' => 'post_type', 'menu-item-status' => 'publish',
-                ]);
-                if (is_wp_error($item)) {
-                    return false;
-                }
-                set_theme_mod('nav_menu_locations', ['primary' => (int) $menu] + get_nav_menu_locations());
-                return (bool) $item;
+                $selected = (int) (get_nav_menu_locations()['primary'] ?? 0);
+                if ($selected !== $primary) return false;
+                if ($selected) return bagged_assistant_add_menu_page($selected, (int) $value);
+                if (wp_get_nav_menus(['number' => 1])) return false;
+                $menu = wp_create_nav_menu('Primary navigation');
+                if (!$menu || is_wp_error($menu)) return false;
+                if (bagged_assistant_add_menu_page($menu, (int) $value) && bagged_assistant_assign_menu($menu)) return true;
+                wp_delete_nav_menu($menu);
+                return false;
             });
     }
-    foreach ($primary ? (wp_get_nav_menu_items($primary) ?: []) : [] as $item) {
+    if ($primary) bagged_assistant_add_menu_item_fields($catalog, $primary);
+}
+
+function bagged_assistant_menu_items(int $menu): array {
+    return wp_get_nav_menu_items($menu, ['post_status' => 'any']) ?: [];
+}
+
+function bagged_assistant_assign_menu(int $menu): bool {
+    if ($menu && !is_nav_menu($menu)) return false;
+    set_theme_mod('nav_menu_locations', ['primary' => $menu] + get_nav_menu_locations());
+    return (int) (get_nav_menu_locations()['primary'] ?? 0) === $menu;
+}
+
+function bagged_assistant_add_menu_page(int $menu, int $page): bool {
+    if (!is_nav_menu($menu) || get_post_type($page) !== 'page' || get_post_status($page) !== 'publish' || !current_user_can('edit_post', $page)) {
+        return false;
+    }
+    foreach (bagged_assistant_menu_items($menu) as $item) {
+        if ($item->type === 'post_type' && $item->object === 'page' && (int) $item->object_id === $page) return false;
+    }
+    $result = wp_update_nav_menu_item($menu, 0, [
+        'menu-item-type' => 'post_type', 'menu-item-object' => 'page', 'menu-item-object-id' => $page, 'menu-item-status' => 'publish',
+    ]);
+    return is_int($result) && $result > 0;
+}
+
+function bagged_assistant_add_menu_item_fields(Bagged_Assistant_Fields $catalog, int $menu, string $prefix = ''): void {
+    $editor = 'WordPress · Navigation';
+    foreach (bagged_assistant_menu_items($menu) as $item) {
         $id = (int) $item->ID;
         $screen = bagged_assistant_screen('navigation', 'navigation', $id);
-        $label = $item->title ?: 'Untitled link';
-        $catalog->add("nav.$id.label", "Navigation link $label label", 'text', $label, null, $editor, $screen,
+        $current = $item->title ?: 'Untitled link';
+        $label = $prefix . $current;
+        $catalog->add("nav.$id.label", "Navigation link $label label", 'text', $current, null, $editor, $screen,
             static fn (string $value): bool => bagged_assistant_update_post($id, ['post_title' => $value]));
         $catalog->add("nav.$id.position", "Navigation link $label position", 'position', (string) $item->menu_order, null, $editor, $screen,
-            static function (string $value) use ($id, $primary): bool {
-                $ordered = array_map(static fn ($entry): int => (int) $entry->ID, wp_get_nav_menu_items($primary) ?: []);
+            static function (string $value) use ($id, $menu): bool {
+                $ordered = array_map(static fn ($entry): int => (int) $entry->ID, bagged_assistant_menu_items($menu));
+                if (!in_array($id, $ordered, true) || (int) $value > count($ordered)) return false;
                 $ordered = array_values(array_diff($ordered, [$id]));
                 array_splice($ordered, (int) $value - 1, 0, $id);
                 foreach ($ordered as $index => $item_id) {
@@ -263,7 +343,189 @@ function bagged_assistant_add_navigation(Bagged_Assistant_Fields $catalog, array
             });
         if ($item->type === 'custom') {
             $catalog->add("nav.$id.url", "Navigation link $label destination", 'url', $item->url, null, $editor, $screen,
-                static fn (string $value): bool => (bool) update_post_meta($id, '_menu_item_url', $value) || get_post_meta($id, '_menu_item_url', true) === $value);
+                static function (string $value) use ($id): bool {
+                    $url = str_starts_with($value, '/') ? home_url($value) : $value;
+                    return update_post_meta($id, '_menu_item_url', $url) || get_post_meta($id, '_menu_item_url', true) === $url;
+                });
+        }
+    }
+}
+
+function bagged_assistant_link_fields(string $value): ?array {
+    $parts = preg_split('/\r?\n/', $value);
+    if (count($parts) !== 2) return null;
+    $title = sanitize_text_field(trim($parts[0]));
+    $url = bagged_assistant_url(trim($parts[1]));
+    if ($title === '' || strlen($title) > 120 || !$url) return null;
+    return [$title, str_starts_with($url, '/') ? home_url($url) : $url];
+}
+
+function bagged_assistant_add_menu_link(int $menu, string $value): bool {
+    $link = bagged_assistant_link_fields($value);
+    if (!$link || !is_nav_menu($menu)) return false;
+    [$title, $url] = $link;
+    foreach (bagged_assistant_menu_items($menu) as $item) {
+        if ($item->type === 'custom' && $item->title === $title && $item->url === $url) return false;
+    }
+    $result = wp_update_nav_menu_item($menu, 0, wp_slash([
+        'menu-item-type' => 'custom', 'menu-item-title' => $title, 'menu-item-url' => $url, 'menu-item-status' => 'publish',
+    ]));
+    return is_int($result) && $result > 0;
+}
+
+function bagged_assistant_menu_parents(array $items): array {
+    $parents = [];
+    foreach ($items as $item) $parents[(int) $item->ID] = (int) $item->menu_item_parent;
+    return $parents;
+}
+
+function bagged_assistant_can_reparent(array $parents, int $id, int $parent): bool {
+    if (!array_key_exists($id, $parents)) return false;
+    $seen = [$id => true];
+    for ($ancestor = $parent; $ancestor; $ancestor = $parents[$ancestor]) {
+        if (isset($seen[$ancestor]) || !array_key_exists($ancestor, $parents)) return false;
+        $seen[$ancestor] = true;
+    }
+    return true;
+}
+
+function bagged_assistant_set_item_parent(int $id, int $parent): bool {
+    return update_post_meta($id, '_menu_item_menu_item_parent', (string) $parent)
+        || get_post_meta($id, '_menu_item_menu_item_parent', true) === (string) $parent;
+}
+
+function bagged_assistant_remove_menu_item(int $menu, int $id): bool {
+    $parents = bagged_assistant_menu_parents(bagged_assistant_menu_items($menu));
+    if (!current_user_can('delete_post', $id) || !isset($parents[$id])) return false;
+    $updated = [];
+    foreach ($parents as $item => $parent) {
+        if ($parent !== $id) continue;
+        if (!current_user_can('edit_post', $item) || !bagged_assistant_set_item_parent($item, $parents[$id])) {
+            foreach ($updated as $previous) bagged_assistant_set_item_parent($previous, $id);
+            return false;
+        }
+        $updated[] = $item;
+    }
+    if (wp_delete_post($id, true)) return true;
+    foreach ($updated as $previous) bagged_assistant_set_item_parent($previous, $id);
+    return false;
+}
+
+function bagged_assistant_add_menu_management(Bagged_Assistant_Fields $catalog, array $pages): void {
+    if (!current_user_can('edit_theme_options')) return;
+    $editor = 'WordPress · Navigation';
+    $primary = (int) (get_nav_menu_locations()['primary'] ?? 0);
+    $menus = wp_get_nav_menus(['number' => 59]);
+    $labels = [0 => 'No header menu'];
+    $parents = [0 => 'Top level'];
+    $menu_items = [];
+    foreach ($menus as $menu) {
+        $menu_id = (int) $menu->term_id;
+        $labels[$menu_id] = $menu->name;
+        $items = bagged_assistant_menu_items($menu_id);
+        $menu_items[$menu_id] = $items;
+        foreach ($items as $item) $parents[$item->ID] = $menu->name . ' · ' . ($item->title ?: 'Untitled link');
+    }
+    $catalog->options('menus', $labels);
+    $catalog->options('menuparents', $parents);
+    $catalog->options('removelink', ['remove' => 'Remove link from menu']);
+    $catalog->add('nav.create', 'Create a navigation menu (value is the menu name)', 'text', 'New menu', null, $editor,
+        '/wp-admin/nav-menus.php?action=edit&menu=0', static function (string $name): bool {
+            $menu = wp_create_nav_menu($name);
+            return is_int($menu) && $menu > 0;
+        }, static fn (string $name): bool => strlen($name) <= 120 && !get_term_by('name', $name, 'nav_menu'));
+    $catalog->add('nav.assign', 'Assign the Primary navigation header menu', 'choice', $labels[$primary] ?? 'Current header menu', 'menus',
+        $editor, '/wp-admin/nav-menus.php?action=locations&bagged_focus=primary-location',
+        static fn (string $id): bool => bagged_assistant_assign_menu((int) $id));
+    foreach ($menus as $menu) {
+        $menu_id = (int) $menu->term_id;
+        $screen = '/wp-admin/nav-menus.php?menu=' . $menu_id . '&bagged_focus=navigation';
+        if ($pages) {
+            $catalog->add("navmenu.$menu_id.add-page", "Add a published page to the {$menu->name} menu", 'choice', 'New page link', 'pages',
+                $editor, $screen, static fn (string $value): bool => bagged_assistant_add_menu_page($menu_id, (int) $value));
+        }
+        $catalog->add("navmenu.$menu_id.add-link", "Add a custom link to the {$menu->name} menu (label, then URL on its own line)",
+            'copy', 'New custom link', null, $editor, $screen, static fn (string $value): bool => bagged_assistant_add_menu_link($menu_id, $value),
+            static fn (string $value): bool => bagged_assistant_link_fields($value) !== null);
+        if ($menu_id !== $primary) bagged_assistant_add_menu_item_fields($catalog, $menu_id, $menu->name . ' · ');
+        $menu_parents = bagged_assistant_menu_parents($menu_items[$menu_id]);
+        foreach ($menu_items[$menu_id] as $item) {
+            $id = (int) $item->ID;
+            $label = $parents[$id];
+            $item_screen = bagged_assistant_screen('navigation', 'navigation', $id);
+            $catalog->add("nav.$id.parent", "Navigation link $label parent", 'choice', $parents[$menu_parents[$id]] ?? 'Top level', 'menuparents',
+                $editor, $item_screen, static function (string $value) use ($menu_id, $id): bool {
+                    $current = bagged_assistant_menu_parents(bagged_assistant_menu_items($menu_id));
+                    return current_user_can('edit_post', $id) && bagged_assistant_can_reparent($current, $id, (int) $value)
+                        && bagged_assistant_set_item_parent($id, (int) $value);
+                }, static fn (string $value): bool => bagged_assistant_can_reparent($menu_parents, $id, (int) $value));
+            if (current_user_can('delete_post', $id)) {
+                $catalog->add("nav.$id.remove", "Remove navigation link $label", 'choice', 'In menu', 'removelink', $editor, $item_screen,
+                    static fn (): bool => bagged_assistant_remove_menu_item($menu_id, $id));
+            }
+        }
+    }
+}
+
+function bagged_assistant_can_set_slug(WP_Post $post, string $slug): bool {
+    return strlen($slug) <= 200 && sanitize_title($slug) === $slug &&
+        wp_unique_post_slug($slug, $post->ID, $post->post_status, $post->post_type, $post->post_parent) === $slug;
+}
+
+function bagged_assistant_duplicate(WP_Post $post, string $title): bool {
+    $post_type = get_post_type_object($post->post_type);
+    if (!$post_type || !current_user_can($post_type->cap->create_posts) || !current_user_can('edit_post', $post->ID) ||
+        get_post_meta($post->ID, '_elementor_edit_mode', true)) return false;
+    $existing = get_posts(['post_type' => $post->post_type, 'post_status' => 'any', 'title' => $title, 'numberposts' => 1]);
+    if ($existing) return false;
+    $meta = [];
+    foreach (['_thumbnail_id', '_wp_page_template'] as $key) {
+        if (metadata_exists('post', $post->ID, $key)) $meta[$key] = get_post_meta($post->ID, $key, true);
+    }
+    $copy = wp_insert_post(wp_slash([
+        'post_type' => $post->post_type, 'post_title' => $title, 'post_status' => 'draft',
+        'post_parent' => $post->post_parent, 'post_content' => $post->post_content, 'post_excerpt' => $post->post_excerpt,
+        'meta_input' => $meta,
+    ]), true);
+    return is_int($copy) && $copy > 0;
+}
+
+function bagged_assistant_add_lifecycle(Bagged_Assistant_Fields $catalog, array $active_posts): void {
+    $catalog->options('trash', ['trash' => 'Move to Trash']);
+    $catalog->options('restore', ['restore' => 'Restore from Trash']);
+    foreach (['page', 'food_special'] as $type) {
+        $list = '/wp-admin/edit.php?post_type=' . $type . '&post_status=trash';
+        foreach (bagged_workspace_posts($type, ['trash']) as $post) {
+            $id = (int) $post->ID;
+            if (!current_user_can('delete_post', $id)) continue;
+            $label = ($post->post_title ?: 'Untitled') . ($type === 'page' ? ' page' : ' Special');
+            $catalog->add("post.$id.restore", "Restore $label from Trash", 'choice', 'In Trash', 'restore', 'WordPress · Trash', $list,
+                static fn (): bool => current_user_can('delete_post', $id) && (bool) wp_untrash_post($id));
+        }
+    }
+    foreach ($active_posts as $post) {
+        $id = (int) $post->ID;
+        if (!current_user_can('edit_post', $id)) continue;
+        $label = ($post->post_title ?: 'Untitled') . ($post->post_type === 'page' ? ' page' : ' Special');
+        $screen = bagged_assistant_screen('post', 'content', $id);
+        $editor = 'WordPress · Page settings';
+        $catalog->add("post.$id.slug", "$label · URL slug", 'text', $post->post_name, null, $editor, bagged_assistant_screen('post', 'slug', $id),
+            static function (string $value) use ($id): bool {
+                $current = get_post($id);
+                return $current && $current->post_status !== 'trash' && bagged_assistant_can_set_slug($current, $value)
+                    && bagged_assistant_update_post($id, ['post_name' => $value]) && get_post_field('post_name', $id) === $value;
+            }, static fn (string $value): bool => bagged_assistant_can_set_slug($post, $value));
+        if (EMPTY_TRASH_DAYS && current_user_can('delete_post', $id)) {
+            $catalog->add("post.$id.trash", "Move $label to Trash", 'choice', $post->post_status, 'trash', $editor, $screen,
+                static fn (): bool => current_user_can('delete_post', $id) && (bool) wp_trash_post($id));
+        }
+        $type = get_post_type_object($post->post_type);
+        if ($type && current_user_can($type->cap->create_posts) && !get_post_meta($id, '_elementor_edit_mode', true)) {
+            $catalog->add("post.$id.duplicate", "Duplicate $label as a new draft (value is the new title)", 'draft', 'New draft', null,
+                $editor, $screen, static function (string $value) use ($id): bool {
+                    $current = get_post($id);
+                    return $current && $current->post_status !== 'trash' && bagged_assistant_duplicate($current, $value);
+                });
         }
     }
 }
@@ -277,9 +539,10 @@ function bagged_assistant_add_post(Bagged_Assistant_Fields $catalog, WP_Post $po
         $catalog->add("post.$id.$field", "$title · $label", $type, $post->$key, null, $editor, bagged_assistant_screen('post', $field, $id),
             static fn (string $value): bool => bagged_assistant_update_post($id, [$key => $value]));
     }
-    if (current_user_can($post->post_type === 'page' ? 'publish_pages' : 'publish_posts')) {
+    $post_type = get_post_type_object($post->post_type);
+    if ($post_type && current_user_can($post_type->cap->publish_posts)) {
         $catalog->add("post.$id.status", "$title · publication status", 'choice', $post->post_status, 'status', $editor,
-            bagged_assistant_screen('post', 'content', $id), static fn (string $value): bool => bagged_assistant_update_post($id, ['post_status' => $value]));
+            bagged_assistant_screen('post', 'status', $id), static fn (string $value): bool => bagged_assistant_update_post($id, ['post_status' => $value]));
     }
     $featured = get_post_thumbnail_id($id);
     $catalog->add("post.$id.featured", "$title · featured image", 'image', $media[(int) $featured] ?? 'Current image', 'media', $editor,
@@ -294,8 +557,11 @@ function bagged_assistant_add_post(Bagged_Assistant_Fields $catalog, WP_Post $po
     $document = did_action('elementor/loaded') ? \Elementor\Plugin::$instance->documents->get($id) : null;
     if ($document?->is_built_with_elementor()) {
         bagged_assistant_widgets($catalog, $id, $title, $document->get_elements_data(), $media);
-    } elseif (has_blocks($post->post_content)) {
-        bagged_assistant_blocks($catalog, $id, $title, parse_blocks($post->post_content), $media);
+        return;
+    }
+    $blocks = parse_blocks($post->post_content);
+    if (has_blocks($post->post_content)) {
+        bagged_assistant_blocks($catalog, $id, $title, $blocks, $media);
     } elseif (!preg_match('~<(?!/?(?:p|br)\b)|\[[a-z][\w-]*~i', $post->post_content)) {
         $catalog->add("post.$id.body", "$title · body text", 'copy', $post->post_content, null, $editor,
             bagged_assistant_screen('post', 'content', $id), static function (string $value) use ($id): bool {
@@ -306,6 +572,7 @@ function bagged_assistant_add_post(Bagged_Assistant_Fields $catalog, WP_Post $po
                 return bagged_assistant_update_post($id, ['post_content' => implode("\n\n", $blocks)]);
             });
     }
+    bagged_assistant_add_block_structure($catalog, $post, $title, $blocks);
 }
 
 function bagged_assistant_widgets(Bagged_Assistant_Fields $catalog, int $post, string $title, array $elements, array $media, string $section = ''): void {
@@ -392,37 +659,81 @@ function bagged_assistant_widget_edit(array &$elements, string $widget, string $
     return false;
 }
 
-function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, string $title, array $blocks, array $media, array $ancestry = []): void {
+function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, string $title, array $blocks, array $media,
+    array $ancestry = [], string $section = '', array $editor_ancestry = []): void {
+    $editor_index = -1;
     foreach ($blocks as $index => $block) {
+        if (bagged_assistant_is_block_space($block)) continue;
         $path = [...$ancestry, $index];
+        $editor_path = [...$editor_ancestry, ++$editor_index];
         $name = $block['blockName'];
         $content = $block['innerHTML'];
+        $style = preg_split('/\s+/', (string) ($block['attrs']['className'] ?? ''), -1, PREG_SPLIT_NO_EMPTY);
         $fields = match ($name) {
             'core/heading' => ['heading' => ['heading', 'text', $content]],
-            'core/paragraph' => ['text' => ['paragraph', 'copy', $content]],
+            'core/paragraph' => in_array('bagged-price', $style, true) ? ['text' => ['price', 'usd', $content]]
+                : ['text' => ['paragraph', 'copy', $content]],
             'core/list-item' => $block['innerBlocks'] ? [] : ['text' => ['list item', 'copy', $content]],
             'core/button' => [
                 'label' => ['button label', 'text', $content],
                 'url' => ['button link', 'url', bagged_assistant_html_attribute($content, 'A', 'href')],
             ],
-            'core/image' => ['image' => ['photo', 'image', $media[(int) ($block['attrs']['id'] ?? 0)] ?? 'Current image']],
+            'core/image' => [
+                'image' => ['photo', 'image', $media[(int) ($block['attrs']['id'] ?? 0)] ?? 'Current image'],
+                'alt' => ['photo alt text', 'copy', bagged_assistant_html_attribute($content, 'IMG', 'alt')],
+            ],
             default => [],
         };
+        $primary = match ($name) {
+            'core/heading' => 'heading', 'core/paragraph', 'core/list-item' => 'text', 'core/button' => 'label', default => null,
+        };
+        $inline = null;
+        if ($primary && isset($fields[$primary])) {
+            $inline = empty($block['attrs']['metadata']['bindings']) ? bagged_assistant_block_inline($content, $name) : null;
+            if (!$inline || $inline['rich'] && count($inline['runs']) !== 1) {
+                $label = $fields[$primary][0];
+                unset($fields[$primary]);
+                foreach ($inline['runs'] ?? [] as $key => $text) {
+                    $run = substr($key, strlen('inline-text-'));
+                    $fields[$key] = ["$label text $run · " . Bagged_Assistant_Fields::plain($text, 34), 'text', $text];
+                }
+            } else {
+                $fields[$primary][2] = implode('', $inline['runs']);
+            }
+            foreach ($inline['links'] ?? [] as $key => $link) {
+                $number = substr($key, strlen('inline-url-'));
+                $label = "inline link $number URL" . ($link['text'] === '' ? '' : ' · ' . Bagged_Assistant_Fields::plain($link['text'], 34));
+                $fields[$key] = [$label, 'url', $link['href']];
+            }
+        }
         foreach ($fields as $field => [$label, $type, $value]) {
             $target = implode('.', $path);
-            $catalog->add("block.$post.$target.$field", "$title · $label " . ($index + 1), $type, $value, $type === 'image' ? 'photos' : null,
-                'WordPress · Block editor', bagged_assistant_screen('post', 'block', $post, ['block' => $target]),
+            $control = $section ? "$section · $label" : "$label " . ($editor_index + 1);
+            $single_run = $field === $primary && !empty($inline['rich']);
+            $catalog->add("block.$post.$target.$field", "$title · $control", $type, $value, $type === 'image' ? 'photos' : null,
+                'WordPress · Block editor', bagged_assistant_screen('post', 'block', $post, ['block' => implode('.', $editor_path)]),
                 static function (string $value) use ($post, $path, $field, $name): bool {
                     $current = get_post($post);
+                    if (!$current || !current_user_can('edit_post', $post) || !in_array($current->post_status, ['publish', 'draft', 'pending'], true) ||
+                        get_post_meta($post, '_elementor_edit_mode', true) === 'builder') return false;
                     $blocks = parse_blocks($current->post_content);
                     if (!bagged_assistant_block_edit($blocks, $path, $field, $name, $value)) {
                         return false;
                     }
                     return bagged_assistant_update_post($post, ['post_content' => serialize_blocks($blocks)]);
-                });
+                }, $single_run ? static fn (string $value): bool => $value !== '' && !str_contains($value, "\n") : null);
         }
         if ($block['innerBlocks']) {
-            bagged_assistant_blocks($catalog, $post, $title, $block['innerBlocks'], $media, $path);
+            $named = $section;
+            if (in_array('bagged-menu-item', $style, true)) {
+                foreach ($block['innerBlocks'] as $child) {
+                    if ($child['blockName'] === 'core/heading') {
+                        $named = Bagged_Assistant_Fields::plain($child['innerHTML'], 42);
+                        break;
+                    }
+                }
+            }
+            bagged_assistant_blocks($catalog, $post, $title, $block['innerBlocks'], $media, $path, $named, $editor_path);
         }
     }
 }
@@ -445,13 +756,15 @@ function bagged_assistant_block_edit(array &$blocks, array $path, string $field,
         return false;
     }
     $html = $block['innerHTML'];
-    if (in_array($field, ['image', 'url'], true)) {
+    if (in_array($field, ['image', 'url', 'alt'], true)) {
         $processor = new WP_HTML_Tag_Processor($html);
-        if (!$processor->next_tag($field === 'image' ? 'IMG' : 'A')) {
+        if (!$processor->next_tag($field === 'url' ? 'A' : 'IMG')) {
             return false;
         }
         if ($field === 'url') {
             $processor->set_attribute('href', $value);
+        } elseif ($field === 'alt') {
+            $processor->set_attribute('alt', sanitize_text_field($value));
         } else {
             $id = (int) $value;
             $image = bagged_assistant_image($id);
@@ -468,11 +781,21 @@ function bagged_assistant_block_edit(array &$blocks, array $path, string $field,
         }
         $html = $processor->get_updated_html();
     } else {
-        $text = str_replace("\n", '<br>', esc_html($value));
-        $html = preg_replace_callback('~(<(p|li|h[1-6]|a)\b[^>]*>).*?(</\2>)~is',
-            static fn (array $match): string => $match[1] . $text . $match[3], $html, 1, $replacements);
-        if (!$replacements || !is_string($html)) {
-            return false;
+        if (!empty($block['attrs']['metadata']['bindings'])) return false;
+        $inline = bagged_assistant_block_inline($html, $name);
+        if (!$inline) return false;
+        if (str_starts_with($field, 'inline-') || $inline['rich']) {
+            if (!str_starts_with($field, 'inline-')) {
+                if (count($inline['runs']) !== 1) return false;
+                $field = array_key_first($inline['runs']);
+            }
+            $html = bagged_assistant_block_inline($html, $name, $field, $value)['html'] ?? null;
+            if ($html === null) return false;
+        } else {
+            $text = str_replace("\n", '<br>', esc_html($value));
+            $html = preg_replace_callback('~(<(p|li|h[1-6]|a)\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>).*?(</\2>)~is',
+                static fn (array $match): string => $match[1] . $text . $match[3], $html, 1, $replacements);
+            if (!$replacements || !is_string($html)) return false;
         }
     }
     $block['innerHTML'] = $html;
@@ -483,7 +806,12 @@ function bagged_assistant_block_edit(array &$blocks, array $path, string $field,
 function bagged_workspace_assistant(string $action, mixed $target): void {
     if ($action === 'assistant-fields') {
         $revision = bagged_workspace_change_id();
-        $catalog = bagged_assistant_catalog();
+        $query = $target['query'] ?? '';
+        if (!is_string($query) || strlen($query) > 7200 || str_contains($query, "\0")) {
+            echo wp_json_encode(['error' => 'The request is too long to find its WordPress fields.']);
+            return;
+        }
+        $catalog = bagged_assistant_catalog($query);
         if (!hash_equals($revision, bagged_workspace_change_id())) {
             echo wp_json_encode(['error' => 'WordPress is still saving. Give it a moment and try again.']);
             return;
@@ -499,11 +827,21 @@ function bagged_workspace_assistant(string $action, mixed $target): void {
             !hash_equals(bagged_workspace_change_id(), $target['revision']) || !is_array($target['edits'] ?? null)) {
             throw new InvalidArgumentException('WordPress has newer changes. Ask me to review your request again.');
         }
-        $catalog = bagged_assistant_catalog();
+        $edits = $target['edits'];
+        if (!$edits || count($edits) > 6) throw new InvalidArgumentException('Choose between one and six changes to apply.');
+        $requested = [];
+        foreach ($edits as $edit) {
+            $id = $edit['id'] ?? null;
+            if (!is_string($id) || !preg_match('/^[a-z0-9][a-z0-9.:-]{0,89}$/D', $id)) {
+                throw new InvalidArgumentException('One of those fields has changed. Ask me to prepare the edits again.');
+            }
+            $requested[] = $id;
+        }
+        $catalog = bagged_assistant_catalog('', $requested);
         if (!hash_equals(bagged_workspace_change_id(), $target['revision'])) {
             throw new InvalidArgumentException('WordPress changed while checking the review. Ask me to prepare it again.');
         }
-        echo wp_json_encode(['data' => $catalog->edit($target['edits'])]);
+        echo wp_json_encode(['data' => $catalog->edit($edits)]);
     } catch (InvalidArgumentException $error) {
         echo wp_json_encode(['error' => $error->getMessage()]);
     }

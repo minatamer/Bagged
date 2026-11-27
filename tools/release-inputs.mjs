@@ -1,4 +1,4 @@
-export const guideFiles = ['index.html', 'guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs', 'session-changes.mjs', 'workspace-tour.mjs', 'wordpress-reference.mjs', 'onboarding.css', 'assistant.css', 'assistant.mjs', 'launch-check.mjs', 'migration.mjs', 'migration.css', 'html2canvas.mjs', 'html2canvas-LICENSE.txt'];
+export const guideFiles = ['index.html', 'guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs', 'session-changes.mjs', 'workspace-tour.mjs', 'wordpress-reference.mjs', 'onboarding.css', 'assistant.css', 'assistant.mjs', 'assistant-media.mjs', 'launch-check.mjs', 'migration.mjs', 'migration.css', 'html2canvas.mjs', 'html2canvas-LICENSE.txt'];
 export const guideSource = file => file === 'html2canvas.mjs' ? 'node_modules/html2canvas/dist/html2canvas.esm.js'
   : file === 'html2canvas-LICENSE.txt' ? 'node_modules/html2canvas/LICENSE' : 'playground/' + file;
 
@@ -75,7 +75,11 @@ export function archiveInputs(bakery) {
       ['bagged-layouts/workspace-restore-config.php', 'tools/workspace-restore-config.php'],
       ['bagged-layouts/workspace-undo.php', 'tools/workspace-undo.php'],
       ['bagged-layouts/workspace-assistant.php', 'tools/workspace-assistant.php'],
+      ['bagged-layouts/workspace-assistant-media.php', 'tools/workspace-assistant-media.php'],
+      ['bagged-layouts/workspace-assistant-settings.php', 'tools/workspace-assistant-settings.php'],
+      ['bagged-layouts/workspace-assistant-elementor.php', 'tools/workspace-assistant-elementor.php'],
       ['bagged-layouts/workspace-handoff.php', 'tools/workspace-handoff.php'],
+      ['bagged-layouts/workspace-assistant-blocks.php', 'tools/workspace-assistant-blocks.php'],
       ['bagged-layouts/workspace-migration.php', 'tools/workspace-migration.php'],
       ...media,
     ]],

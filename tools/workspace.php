@@ -301,13 +301,22 @@ function bagged_workspace_inspect(array $target): ?string {
             && \Elementor\Plugin::$instance->documents->get($id)?->is_built_with_elementor()) {
             $query['action'] = 'elementor';
             $query['bagged_widget'] = $widget;
-            $query['bagged_focus'] = in_array($field, ['title', 'content', 'image', 'price', 'link', 'button'], true)
-                ? $field : 'content';
+            if ($field === 'elementor-style') {
+                $control = $target['control'] ?? null;
+                if (!is_string($control) || !preg_match('/\A(?:(?:align|width|flex_(?:direction|justify_content|align_items)|_?(?:margin|padding))(?:_(?:tablet|mobile))?|title_color|header_size|text_color|button_text_color)\z/', $control)) {
+                    return null;
+                }
+                $query['bagged_focus'] = $field;
+                $query['bagged_control'] = $control;
+            } else {
+                $query['bagged_focus'] = in_array($field, ['title', 'content', 'image', 'price', 'link', 'button'], true)
+                    ? $field : 'content';
+            }
         } elseif (is_string($block) && preg_match('/^\d{1,4}(?:\.\d{1,4}){0,15}$/D', $block)) {
             $query['bagged_focus'] = 'block';
             $query['bagged_block'] = $block;
         } else {
-            $query['bagged_focus'] = in_array($field, ['title', 'content', 'featured-image', 'excerpt', 'date'], true)
+            $query['bagged_focus'] = in_array($field, ['title', 'content', 'featured-image', 'excerpt', 'date', 'status', 'slug'], true)
                 ? $field : 'content';
         }
         return '/wp-admin/post.php?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
@@ -324,8 +333,8 @@ function bagged_workspace_inspect(array $target): ?string {
         return '/wp-admin/nav-menus.php?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
     }
 
-    if ($kind === 'identity' && current_user_can('customize') && in_array($field, ['title', 'tagline', 'logo'], true)) {
-        $control = ['title' => 'blogname', 'tagline' => 'blogdescription', 'logo' => 'custom_logo'][$field];
+    if ($kind === 'identity' && current_user_can('customize') && in_array($field, ['title', 'tagline', 'logo', 'site-icon'], true)) {
+        $control = ['title' => 'blogname', 'tagline' => 'blogdescription', 'logo' => 'custom_logo', 'site-icon' => 'site_icon'][$field];
         return '/wp-admin/customize.php?autofocus%5Bcontrol%5D=' . rawurlencode($control) . '&bagged_focus=' . $field;
     }
     if ($kind === 'design' && current_user_can('customize') && in_array($field, ['layout', 'palette', 'fonts', 'header'], true)) {
@@ -374,6 +383,15 @@ try {
     if (in_array($input['action'] ?? null, ['assistant-fields', 'assistant-apply'], true)) {
         require_once __DIR__ . '/workspace-assistant.php';
         bagged_workspace_assistant($input['action'], $input['target'] ?? null);
+        return;
+    }
+    if (($input['action'] ?? null) === 'assistant-upload') {
+        require_once __DIR__ . '/workspace-assistant-media.php';
+        try {
+            echo wp_json_encode(['data' => bagged_assistant_upload_image($input['target'] ?? null)]);
+        } catch (InvalidArgumentException $error) {
+            echo wp_json_encode(['error' => $error->getMessage()]);
+        }
         return;
     }
     if (($input['action'] ?? null) === 'change-id') {

@@ -11,6 +11,12 @@
   <symbol id="compact" viewBox="0 0 24 24">
     <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="11" y="11" width="6" height="6" rx="1"/>
   </symbol>
+  <symbol id="image" viewBox="0 0 24 24">
+    <g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/>
+      <path d="m4 16 4.6-4 3.4 3 3.5-3.5L20 16"/><circle cx="14.8" cy="8.8" r=".9"/>
+    </g>
+  </symbol>
   <symbol id="send" viewBox="0 0 24 24">
     <path d="m21 3-6.8 18-3.9-7.3L3 9.8 21 3ZM10.3 13.7 21 3"/>
   </symbol>

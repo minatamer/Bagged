@@ -4,6 +4,7 @@ import { createWorkspaceTour } from './workspace-tour.mjs';
 import { setWordPressReference } from './wordpress-reference.mjs';
 import { observeSessionChanges } from './session-changes.mjs';
 import { createEditingAssistant } from './assistant.mjs';
+import { uploadAssistantImage } from './assistant-media.mjs';
 import { checkStorefront } from './launch-check.mjs';
 import { createSiteMigration } from './migration.mjs';
 
@@ -87,7 +88,7 @@ const assistant = createEditingAssistant({
     identity: active.client, starter: active.starter, access: active.assistant, admin: active.mode === 'admin',
     checkpoint: copyRevision(active.savedCopy), content: active.content,
   } : null,
-  read: signal => timed(askWordPress(active.client, 'assistant-fields'), signal, 12_000),
+  read: (signal, query) => timed(askWordPress(active.client, 'assistant-fields', { query }), signal, 12_000),
   check: async signal => {
     const launch = active;
     const { previewPages, siteOrigin, starter } = await timed(askWordPress(launch.client, 'state'), signal, 12_000);
@@ -123,8 +124,19 @@ const assistant = createEditingAssistant({
   },
   openFinding: (target, screen) => target ? openInspectedTarget(target) : openAssistantControl(screen),
   apply: (revision, edits) => applyWorkspaceChange(revision, 'assistant-apply', { edits }),
+  revision: signal => wordpressChangeId(active.client, signal),
+  upload: (revision, file) => applyWorkspaceChange(revision, 'assistant-upload', { file }),
   open: openAssistantControl,
   openShortcut: key => openNative(key, { guidance: true, force: true }),
+  openWorkspaceAction(key, beforeOpen) {
+    const id = { import: 'public-migration', export: 'owner-handoff', preview: 'view-site', save: 'save-copy', undo: 'undo-copy', reset: 'reset' }[key];
+    const button = id && byId(id);
+    if (!button || !active?.content || active.busy || button.disabled) return false;
+    beforeOpen();
+    setNavigation(false);
+    button.click();
+    return true;
+  },
   preview: () => byId('view-site').click(),
   undo: () => undoButton.click(),
 });
@@ -1259,7 +1271,10 @@ async function applyWorkspaceChange(revision, action, target) {
     signal.throwIfAborted();
     let result;
     try {
-      result = await timed(askWordPress(launch.client, action, { revision, ...target }), signal, 55_000);
+      const operation = action === 'assistant-upload'
+        ? uploadAssistantImage(launch.client, { revision, file: target.file }, signal)
+        : askWordPress(launch.client, action, { revision, ...target });
+      result = await timed(operation, signal, 55_000);
     } catch (error) {
       if (error.name !== 'TimeoutError') throw error;
       launch.dirty = true;

@@ -234,7 +234,7 @@ body:has(.save-toast[data-kind]) .assistant-panel[open] { --dock-toast: var(--as
   min-height: 36px; padding: .2rem .52rem; border-radius: 999px; font-size: .71rem;
 }
 .assistant-form {
-  display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: end; gap: .4rem;
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: end; gap: .4rem;
   padding: .32rem; border: 1px solid #a9b5e2; border-radius: .72rem; background: #fffdf8;
 }
 .assistant-form:focus-within { border-color: var(--blue); box-shadow: 0 0 0 2px #263dad22; }
@@ -242,6 +242,8 @@ body:has(.save-toast[data-kind]) .assistant-panel[open] { --dock-toast: var(--as
 .assistant-form textarea:focus { outline: none; }
 .assistant-form button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #172443; border-radius: .53rem; background: #ffcf68; color: #172443; cursor: pointer; }
 .assistant-form button:hover { background: #ffdf9a; }
+.assistant-form #assistant-attach { border-color: transparent; background: transparent; color: var(--blue); }
+.assistant-form #assistant-attach:hover:not(:disabled) { background: var(--light-blue); }
 .assistant-form button:disabled { opacity: .45; cursor: default; }
 .assistant-panel [hidden] { display: none; }
 
