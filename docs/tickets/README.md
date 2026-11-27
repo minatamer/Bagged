@@ -169,6 +169,6 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-145](BAG-145-restore-last-wordpress-screen.md) | Return to the last WordPress screen | BAG-128, BAG-142 | [Owner verified](BAG-145-restore-last-wordpress-screen.md#verification) |
 | [BAG-146](BAG-146-hosted-turnstile-admission.md) | Finish Turnstile admission on localhost and the hosted demo | BAG-005, BAG-128, BAG-137 | [Implemented and fixture-verified](BAG-146-hosted-turnstile-admission.md#verification). Live proof tracked in BAG-148. |
 | [BAG-147](BAG-147-deploy-bagged-to-cloud-run.md) | Deploy Bagged to Cloud Run | BAG-005, BAG-137, BAG-138, BAG-145, BAG-146, BAG-148 | Planned, hosted authorization pending |
-| [BAG-148](BAG-148-verify-turnstile-env-setup.md) | Align Turnstile setup and prove live local admission | BAG-146 | [Implemented and live-verified](BAG-148-verify-turnstile-env-setup.md#double-audit-against-retailor) |
+| [BAG-148](BAG-148-verify-turnstile-env-setup.md) | Align Turnstile setup and prove live local admission | BAG-146 | [Owner verified on the local demo](BAG-148-verify-turnstile-env-setup.md#owner-verification) |
 
 [Bagged manual QA checklist](../validation/BAG-134-135-manual-checklist.md)

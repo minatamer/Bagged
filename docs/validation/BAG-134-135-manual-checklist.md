@@ -4,6 +4,10 @@ Use release `1e47eee0aa6d395c` in the Codex in-app browser. It includes the Bake
 
 The owner confirmed the Bakery template redesign, seasonal page creation and autosave, the Scratch starter kit, and return to the last WordPress screen on November 26, 2026.
 
+## Local Turnstile
+
+- [x] **Live Turnstile on the normal local demo.** The owner confirmed it works well on 27 November 2026. [Local demo](http://127.0.0.1:46235/demo/) · [BAG-148 owner verification](../tickets/BAG-148-verify-turnstile-env-setup.md#owner-verification)
+
 ## Verify the fixes in the UI
 
 - [x] **Undo in the open Bakery workspace.** Open **Menu in Elementor**, change the main heading, then click **Preview my site**. Confirm the edit is visible and the sidebar says **Saved to this browser**. Click **Undo → Undo change**. The Menu should remain visible as Undo runs, the original heading should return, and **Change undone** should appear. The measured confirmation-to-completion time was 3.9 seconds.

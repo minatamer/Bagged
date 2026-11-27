@@ -1,6 +1,6 @@
 # BAG-148 — Align Turnstile setup and prove live local admission
 
-- **Status** Implemented and validated 27 November 2026. Genuine verification and refresh reuse passed on the normal local server.
+- **Status** Implemented and owner-verified on 27 November 2026. Genuine verification and refresh reuse passed on the normal local server.
 - **Depends on** [BAG-146](BAG-146-hosted-turnstile-admission.md)
 - **Blocks** [BAG-147](BAG-147-deploy-bagged-to-cloud-run.md)
 - [Bagged ticket queue](README.md)
@@ -75,6 +75,10 @@ The local `FAKE_MODE` and `PAID_DEMO_ENABLED` switches control independent conce
 - Compared exact-origin enforcement, Siteverify hostname and action checks, abort handling, and the interaction-only browser widget. The packaged verifier passed, including both starter Blueprints, alternate-host GET and HEAD redirects, alternate-origin POST rejection and 130 packaged files. A separate local test with simulated Siteverify passed missing proof, invalid proof, expiry, bad hostname, bad action, provider rejection and timeout, request cancellation, and receipt reuse across Bakery and Scratch. Diagnostics contained no key, token or receipt values. All 64 Node tests passed. [Retailor verifier](../../../Retailor/apps/backend/src/security/turnstile.ts) · [Bagged verifier](../../tools/serve.mjs) · [Package checks](../../tools/verify.mjs)
 - Codex browser testing with the real pair found Cloudflare code `110200` on `localhost`. Bagged now shows the specific hostname recovery message. The same pair verified on `127.0.0.1`, opened the live Bakery preview, and reused admission on refresh with no visible challenge. The server recorded `Turnstile verified (127.0.0.1, editor_start)` and `Turnstile reused (127.0.0.1, editor_start)`. This is why the local default now uses IPv4 loopback, matching Retailor. [Cloudflare error codes](https://developers.cloudflare.com/turnstile/troubleshooting/client-side-errors/error-codes/)
 - Final release `e5172171139a31da` was rebuilt and restarted on port `46235`. The Codex browser opened `http://localhost:46235/demo/?starter=scratch`, observed the redirect preserving the starter, and loaded the Scratch WordPress dashboard at `http://127.0.0.1:46235`. Refresh reopened the workspace without showing the check. The normal listener recorded one real `verified` and one `reused`. The live Bakery preview and the verified Scratch dashboard were captured during browser testing. Temporary test listeners were stopped.
+
+## Owner verification
+
+On 27 November 2026, the owner confirmed that Turnstile was working well in the local demo. Hosted origin verification is tracked in [BAG-147](BAG-147-deploy-bagged-to-cloud-run.md).
 
 ## File-level plan
 
