@@ -347,3 +347,13 @@ The planning commit `BAG-149 Plan the sidebar audit and editor guidance` groups 
 | [BAG-149](BAG-149-audit-workspace-sidebar.md) | `BAG-149 Audit workspace sidebar controls in both starters`. Stage the observed matrix in `docs/validation/BAG-149-sidebar-audit.md` and its ticket and queue updates. |
 | [BAG-150](BAG-150-align-workspace-sidebar-destinations.md) | `BAG-150 Align sidebar labels and native editor destinations`. Stage the workspace label, route and native setup files, associated tests, and before-and-after verification as listed in the ticket. |
 | [BAG-151](BAG-151-guide-workspace-sidebar-in-native-editors.md) | `BAG-151 Guide sidebar tasks inside WordPress and Elementor`. Stage the editor tour, scoped bridge, package inputs, focused checks and browser verification as listed in the ticket. |
+
+## Assistant onboarding and editor parity
+
+Use `BAG-152 Plan assistant onboarding and editor parity` for the two planning tickets, the assistant handoff hunk in BAG-151, their queue rows and this section. Keep the sidebar planning hunks in their own allocation.
+
+| Ticket | Execution commit and file allocation |
+| --- | --- |
+| [BAG-152](BAG-152-assistant-starter-onboarding.md) | `BAG-152 Guide both starters from the tour into Ask Bagged`. Stage the overview handoff, assistant greeting and suggestions, shared model instructions, tests, workflow and browser evidence by file as listed in the ticket. |
+| [BAG-153](BAG-153-verify-assistant-editor-parity.md) | `BAG-153 Expand and verify WordPress assistant editing coverage`. Stage integrated typed operations, chat and editor bridge changes, real editor checks, and the paired manual-versus-chat evidence matrix. Use separate tickets for larger independent capability gaps. |
+| [BAG-153](BAG-153-verify-assistant-editor-parity.md#file-level-plan) | `BAG-153 Keep assistant Undo and retry at the saved edit`. Stage `tools/workspace.php` fingerprint, `playground/guide.mjs` recovery, the corresponding `tools/verify-editor.mjs` and `tools/refresh.test.mjs` hunks, `settings-autosave.js`, `tools/settings-autosave.test.mjs`, and recorded evidence. |

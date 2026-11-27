@@ -173,5 +173,7 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-149](BAG-149-audit-workspace-sidebar.md) | Audit every sidebar control in the Codex browser across Bakery and Scratch | BAG-142, BAG-145 | [Sidebar destinations captured](../validation/BAG-149-sidebar-audit.md). Nested input checks pending. |
 | [BAG-150](BAG-150-align-workspace-sidebar-destinations.md) | Match sidebar names, setup states, and native editor destinations | BAG-149 | Implemented, browser matrix in progress |
 | [BAG-151](BAG-151-guide-workspace-sidebar-in-native-editors.md) | Guide each sidebar editing task inside WordPress or Elementor | BAG-150 | Implemented, browser matrix in progress |
+| [BAG-152](BAG-152-assistant-starter-onboarding.md) | Introduce Ask Bagged after both tours and guide owners through site setup | BAG-059, BAG-063, BAG-151 | Planned |
+| [BAG-153](BAG-153-verify-assistant-editor-parity.md) | Close assistant editing gaps and prove parity with native WordPress and Elementor | BAG-149, BAG-150, BAG-151, BAG-152 | Planned |
 
 [Bagged manual QA checklist](../validation/BAG-134-135-manual-checklist.md)
