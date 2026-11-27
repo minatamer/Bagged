@@ -352,6 +352,10 @@ async function verifyStarter(starter) {
   const session = await boot(starter);
   try {
     const initial = await session.state();
+    const initialVersion = await session.state('change-id', { includeUndo: true });
+    await session.preview('/', null, true);
+    assert.deepEqual(await session.state('change-id', { includeUndo: true }), initialVersion,
+      `${starter}: opening the customer site must not create an Undo checkpoint`);
     const nav = descendants(parse(guide), node => attr(node, 'id') === 'workspace-nav')[0];
     const bakery = descendants(nav, node => attr(node, 'data-bakery-only') !== undefined);
     const bakeryKeys = bakery.flatMap(item => descendants(item, node => attr(node, 'data-native')).map(node => attr(node, 'data-native')));

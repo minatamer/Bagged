@@ -69,6 +69,15 @@ function bagged_workspace_fingerprint_options(array $rows): array {
     $placeholder = serialize([1 => [], '_multiwidget' => 1]);
     $sidebars = array_column($rows, 1, 0)['sidebars_widgets'] ?? '';
     foreach ($rows as &$row) {
+        if (str_starts_with($row[0], 'theme_mods_')) {
+            $mods = maybe_unserialize($row[1]);
+            if (is_array($mods) && array_key_exists('custom_css_post_id', $mods)) {
+                // Rendering calls wp_get_custom_css_post() and caches the lookup here.
+                // The edited CSS itself is already tracked as a custom_css post.
+                unset($mods['custom_css_post_id']);
+                $row[1] = serialize($mods);
+            }
+        }
         if ($row[1] === $placeholder && isset($core_widgets[$row[0]]) &&
             !str_contains($sidebars, serialize($core_widgets[$row[0]]))) {
             $row[1] = serialize([]);

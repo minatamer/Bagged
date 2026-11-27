@@ -7,12 +7,15 @@ const script = readFileSync(new URL('../wp-content/themes/food-site/assets/setti
 
 function settingsForm(data, allowed, screen = 'options-general.php', id = '') {
   let now = 100;
+  const events = new Map();
   const requests = [];
   const form = { id, method: 'post', entries: data, getAttribute: () => screen === 'nav-menus.php' ? '' : 'options.php',
-    checkValidity: () => true, addEventListener() {} };
+    checkValidity: () => true, addEventListener(name, handler) { events.set(name, handler); } };
   const window = {
     location: new URL(`https://wpsandbox.wordpress.net/scope:demo/wp-admin/${screen}`),
     baggedAutosaveFields: allowed,
+    wpNavMenu: { menusChanged: false },
+    jQuery: () => ({ one: (name, handler) => events.set(name, handler) }),
   };
   let respond = async () => ({ ok: true, json: async () => ({ success: true }), text: async () => '<div id="message" class="updated"></div>' });
   runInNewContext(script, {
@@ -29,6 +32,16 @@ function settingsForm(data, allowed, screen = 'options-general.php', id = '') {
     api: window.createBaggedSettingsAutosave(screen), requests,
     advance(milliseconds) { now += milliseconds; },
     respondWith(handler) { respond = handler; },
+    menuItemAdded() {
+      const handler = events.get('menu-item-added');
+      events.delete('menu-item-added');
+      handler?.();
+    },
+    submit() {
+      let intercepted = false;
+      events.get('submit')({ preventDefault() { intercepted = true; } });
+      return intercepted;
+    },
   };
 }
 
@@ -100,6 +113,58 @@ test('existing menu edits send the native serialized item fields and first-menu 
   empty['menu-name'] = 'Primary';
   assert.equal((await first.api.flush()).outcome, 'manual');
   assert.equal(first.requests.length, 0);
+});
+
+test('opening a menu does not autosave when WordPress initializes its parent and order dropdowns', async () => {
+  const fields = { action: 'update', menu: '4', 'menu-item-title[7]': 'Home',
+    'menu-item-parent-id[7]': '0', 'menu-item-position[7]': '1', 'update-nav-menu-nonce': 'native' };
+  const { api, advance, requests } = settingsForm(fields, [], 'nav-menus.php', 'update-nav-menu');
+  api.autosave();
+  fields['menu-item-parent[7]'] = '0';
+  fields['menu-item-order[7]'] = '1';
+  api.autosave();
+  assert.equal(api.read().dirty, false);
+  advance(2500);
+  api.autosave();
+  assert.equal((await api.flush()).outcome, 'clean');
+  assert.equal(requests.length, 0);
+});
+
+test('WordPress suggestions stay clean until someone edits or explicitly creates the first menu', async () => {
+  const fields = { 'zero-menu-state': 'true', action: 'update', menu: '0', 'menu-name': 'Menu 1' };
+  const { api, menuItemAdded, requests, submit } = settingsForm(fields, [], 'nav-menus.php', 'update-nav-menu');
+  fields['menu-name'] = 'Header';
+  fields['menu-item-title[7]'] = 'Home';
+  fields['menu-item-parent-id[7]'] = '0';
+  menuItemAdded();
+  assert.equal((await api.flush()).outcome, 'manual');
+  fields['menu-name'] = 'Menu 1';
+  assert.equal((await api.flush()).outcome, 'clean');
+  fields['menu-item-title[7]'] = 'Welcome';
+  assert.equal((await api.flush()).outcome, 'manual');
+  assert.equal(submit(), false);
+  assert.equal(requests.length, 0);
+});
+
+test('native menu parent changes and DOM reordering save the actual item parents and positions', async () => {
+  const fields = { action: 'update', menu: '4', 'menu-item-title[7]': 'Home', 'menu-item-parent-id[7]': '0',
+    'menu-item-position[7]': '1', 'menu-item-title[8]': 'Visit', 'menu-item-parent-id[8]': '0',
+    'menu-item-position[8]': '2' };
+  const { api, requests } = settingsForm(fields, [], 'nav-menus.php', 'update-nav-menu');
+  // Core moves the item in the DOM before preparing the position inputs on manual submit.
+  for (const field of ['menu-item-title[7]', 'menu-item-parent-id[7]', 'menu-item-position[7]']) {
+    const value = fields[field];
+    delete fields[field];
+    fields[field] = value;
+  }
+  assert.equal((await api.flush()).outcome, 'saved');
+  assert.equal(requests[0].body['menu-item-position[8]'], '1');
+  assert.equal(requests[0].body['menu-item-position[7]'], '2');
+  fields['menu-item-parent-id[7]'] = '8';
+  assert.equal((await api.flush()).outcome, 'saved');
+  assert.equal(requests[1].body['menu-item-parent-id[7]'], '8');
+  assert.equal(requests[1].body['menu-item-position[7]'], '2');
+  assert.equal(api.read().dirty, false);
 });
 
 test('media sizes and menu locations use their own native form actions', async () => {

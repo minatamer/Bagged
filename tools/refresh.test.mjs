@@ -96,3 +96,29 @@ test('a legacy archive uses the standard runtime and cancel does not launch a re
   assert.equal(canceled.attempts.length, 1);
   assert.equal(canceled.frames[0].isConnected, false);
 });
+
+test('retrying a temporarily failed resume keeps the same saved archive', async () => {
+  const source = guide.slice(guide.indexOf('async function start(choice'), guide.indexOf('async function update('));
+  const saved = { createdAt: 500, starter: 'scratch' };
+  const restored = [];
+  const errors = [];
+  const scope = {
+    saved, offeredSaved: true, active: null, resetting: false, checkingStorage: false, lastChoice: null, AbortController,
+    requestedStarter: () => 'scratch', byId: () => ({}), setStage() {}, cancelButton: { focus() {} },
+    loadCopy: async () => saved, admittedStart: async () => ({ blueprint: '/demo/releases/aaaaaaaaaaaaaaaa/scratch-blueprint.json' }),
+    timed: promise => promise,
+    async mount(launch, _configuration, archive) {
+      launch.restoring = true;
+      restored.push(archive);
+      throw new Error('Temporary restoration error');
+    },
+    launchError(title) { errors.push(title); scope.active = null; },
+  };
+  const start = runInNewContext(source + '\nstart;', scope);
+  await start('resume');
+  assert.equal(scope.lastChoice, 'resume');
+  assert.equal(scope.offeredSaved, true);
+  await start(scope.lastChoice);
+  assert.deepEqual(restored, [saved, saved]);
+  assert.deepEqual(errors, ['Could not restore your copy', 'Could not restore your copy']);
+});

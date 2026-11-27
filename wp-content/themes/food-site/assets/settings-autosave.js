@@ -18,6 +18,12 @@
     const snapshot = () => {
       const data = new URLSearchParams(new FormData(form));
       for (const field of ignored) data.delete(field);
+      if (menu && !locations) {
+        // WordPress fills these UI-only selects after the form has already rendered.
+        for (const field of [...data.keys()]) {
+          if (/^menu-item-(?:parent|order)\[\d+\]$/.test(field)) data.delete(field);
+        }
+      }
       // Core ignores the custom textbox until its corresponding radio is selected.
       for (const field of ['date_format', 'time_format']) {
         if (data.get(field) !== '\\c\\u\\s\\t\\o\\m') data.delete(`${field}_custom`);
@@ -25,14 +31,27 @@
       return data;
     };
     let baseline = snapshot();
+    const suggestedFirstMenu = baseline.get('zero-menu-state') === 'true';
+    const menuItem = ([field]) => field.startsWith('menu-item-');
+    const signatureOf = data => suggestedFirstMenu
+      ? new URLSearchParams([...data].filter(entry => !menuItem(entry)).concat([...data].filter(menuItem))).toString()
+      : data.toString();
+    if (suggestedFirstMenu) {
+      window.jQuery?.(document).one('menu-item-added', () => {
+        // Core seeds this menu asynchronously. Keep any changes to its name or settings pending.
+        if (window.wpNavMenu?.menusChanged !== false) return;
+        const settings = [...baseline].filter(entry => !menuItem(entry));
+        baseline = new URLSearchParams(settings.concat([...snapshot()].filter(menuItem)));
+      });
+    }
 
     function read() {
       const data = snapshot();
-      const signature = data.toString();
+      const signature = signatureOf(data);
       const fields = menu ? [] : [...new Set([...data.keys(), ...baseline.keys()])]
         .filter(key => data.get(key) !== baseline.get(key))
         .map(key => key === 'date_format_custom' || key === 'time_format_custom' ? key.slice(0, -7) : key);
-      const dirty = menu ? signature !== baseline.toString() : fields.length > 0;
+      const dirty = menu ? signature !== signatureOf(baseline) : fields.length > 0;
       const manual = menu
         ? !locations && Number(data.get('menu')) <= 0
         : fields.some(key => !allowed.has(key));
@@ -45,6 +64,10 @@
       let data = new URLSearchParams(new FormData(form));
       if (menu && !locations) {
         // Match the native Menu editor's submit handler and its input-limit workaround.
+        let position = 0;
+        for (const field of [...data.keys()]) {
+          if (/^menu-item-position\[\d+\]$/.test(field)) data.set(field, String(++position));
+        }
         data.delete('nav-menu-data');
         data.set('nav-menu-data', JSON.stringify([...data].map(([name, value]) => ({ name, value }))));
       } else if (!menu) {

@@ -969,9 +969,7 @@ async function start(choice, freshCopy = null) {
   } catch {
     if (active !== launch) return;
     if (launch.restoring) {
-      offeredSaved = false;
-      lastChoice = starter;
-      launchError('Could not restore your copy', 'Your saved copy is still here. Choose a starting point to open a new copy.', launch.fallback);
+      launchError('Could not restore your copy', 'Your saved copy is still here. Try opening it again or choose a new starting point.', launch.fallback);
       return;
     }
     launchError(launch.fallback ? 'The editor could not open' : 'Could not start your copy',

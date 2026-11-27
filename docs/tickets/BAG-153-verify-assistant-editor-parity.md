@@ -1,6 +1,6 @@
 # BAG-153 — Prove assistant parity for the manual site editor
 
-- **Status** In progress. New native writers and targeted guidance are implemented. Full editing parity and several paired browser checks remain open. [Evidence and gaps](../validation/BAG-153-assistant-parity.md)
+- **Status** In progress. New native writers and targeted guidance are implemented, and Scratch header Undo after visiting WordPress is browser-verified. Full editing parity and several paired browser checks remain open. [Evidence and gaps](../validation/BAG-153-assistant-parity.md)
 - **Depends on** [BAG-149](BAG-149-audit-workspace-sidebar.md), [BAG-150](BAG-150-align-workspace-sidebar-destinations.md), [BAG-151](BAG-151-guide-workspace-sidebar-in-native-editors.md), [BAG-152](BAG-152-assistant-starter-onboarding.md)
 
 ## What parity means
