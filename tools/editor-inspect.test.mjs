@@ -28,6 +28,23 @@ test('WordPress toggle reopens the last screen without treating storefront or fo
   assert.equal(currentWordPressView('/wp-admin/media-new.php').path, '/wp-admin/media-new.php');
 });
 
+test('sidebar setup routes preserve their task and selected menu when reopening WordPress', () => {
+  for (const [key, destination] of [
+    ['reading', '/wp-admin/edit.php?post_type=page&bagged_focus=homepage-setup'],
+    ['reading', '/wp-admin/options-reading.php?bagged_focus=homepage'],
+    ['navigation', '/wp-admin/nav-menus.php?menu=0&bagged_focus=header-create'],
+    ['navigation', '/wp-admin/nav-menus.php?action=locations&bagged_focus=header-location'],
+    ['navigation', '/wp-admin/nav-menus.php?menu=17&bagged_focus=header-links'],
+  ]) {
+    const route = nativeScreen({ setupScreens: { [key]: destination } }, key);
+    assert.equal(route, destination);
+    assert.equal(currentWordPressView(`${route}&message=1`).path, route);
+  }
+  const siteName = nativeScreen({}, 'settings');
+  assert.equal(currentWordPressView(siteName).path, siteName);
+  assert.equal(undoEditorView('/wp-admin/nav-menus.php?menu=17&action=delete&_wpnonce=untrusted').path, '/wp-admin/nav-menus.php?menu=17');
+});
+
 test('a WordPress shortcut waits for the active native editor to save before navigating', async () => {
   const code = [
     ['const editorNavigationPrompts =', 'function hideSaveToast('],
@@ -39,7 +56,9 @@ test('a WordPress shortcut waits for the active native editor to save before nav
     ['block', 'Wait for autosave or use Bagged Save'],
   ]) {
     const calls = [];
-    const launch = { mode: 'admin', content: {} };
+    const previousContent = { setupScreens: { reading: '/wp-admin/edit.php?post_type=page&bagged_focus=homepage-setup' } };
+    const liveContent = { setupScreens: { reading: '/wp-admin/options-reading.php?bagged_focus=homepage' } };
+    const launch = { mode: 'admin', content: previousContent };
     const workspace = { dataset: { navigation: 'open' } };
     const saveToastTitle = { textContent: '' };
     let pending = kind;
@@ -52,19 +71,23 @@ test('a WordPress shortcut waits for the active native editor to save before nav
       nativeSaveSurface,
       showSaveToast(detail, _kind, title) { calls.push(detail); saveToastTitle.textContent = title.error; },
       hideSaveToast() { calls.push('clear prompt'); },
-      nativeScreen: (_content, key) => key,
+      askWordPress: async (_client, action) => { calls.push(action); return liveContent; },
+      refreshControls: () => calls.push('refresh controls'),
+      nativeScreen,
       goTo: async (_launch, path) => { calls.push(path); },
       markNativeScreen() {}, saveView() {}, byId: () => ({ focus() {} }),
     };
     runInNewContext(code, scope);
-    scope.openNative('design');
+    scope.openNative('reading');
     await navigation;
     assert.equal(workspace.dataset.navigation, 'closed');
     assert.deepEqual(calls, [`${instruction}, then try the shortcut again.`]);
+    assert.equal(launch.content, previousContent);
     pending = null;
-    scope.openNative('design');
+    scope.openNative('reading');
     await navigation;
-    assert.deepEqual(calls.slice(1), ['design', 'clear prompt']);
+    assert.equal(launch.content, liveContent);
+    assert.deepEqual(calls.slice(1), ['state', 'refresh controls', liveContent.setupScreens.reading, 'clear prompt']);
   }
 });
 

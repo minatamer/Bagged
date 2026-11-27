@@ -1,6 +1,6 @@
 # BAG-150 — Match sidebar labels, setup states, and destinations
 
-- **Status** Planned.
+- **Status** Implemented. Both starter sidebars were swept in the in-app browser and native homepage and menu branches were exercised. Paired editing and recovery checks remain open where noted. [Evidence](../validation/BAG-153-assistant-parity.md)
 - **Depends on** [BAG-149](BAG-149-audit-workspace-sidebar.md)
 - **Precedes** [BAG-151](BAG-151-guide-workspace-sidebar-in-native-editors.md)
 

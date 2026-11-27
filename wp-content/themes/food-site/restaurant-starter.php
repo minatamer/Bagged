@@ -109,8 +109,8 @@ function food_site_starter_url(bool $seasonal = false): string {
 
 add_action('admin_menu', static function (): void {
     $screen = add_theme_page(
-        __('Restaurant starter kit', 'food-site'),
-        __('Restaurant starter kit', 'food-site'),
+        __('Restaurant page templates', 'food-site'),
+        __('Restaurant page templates', 'food-site'),
         'edit_theme_options',
         'bagged-restaurant-starter',
         'food_site_starter_screen'
@@ -163,6 +163,61 @@ function food_site_starter_notices(bool $seasonal): void {
     }
 }
 
+function food_site_has_published_pages(): bool {
+    return (bool) get_pages(['post_status' => 'publish', 'hierarchical' => false, 'number' => 1]);
+}
+
+function food_site_workspace_setup_links(): array {
+    $reading = food_site_has_published_pages()
+        ? admin_url('options-reading.php?bagged_focus=homepage')
+        : admin_url('edit.php?post_type=page&bagged_focus=homepage-setup');
+
+    $primary_id = (int) (get_nav_menu_locations()['primary'] ?? 0);
+    if ($primary_id && wp_get_nav_menu_object($primary_id)) {
+        $navigation = add_query_arg(['menu' => $primary_id, 'bagged_focus' => 'header-links'], admin_url('nav-menus.php'));
+    } elseif (wp_get_nav_menus(['number' => 1])) {
+        $navigation = admin_url('nav-menus.php?action=locations&bagged_focus=header-location');
+    } else {
+        $navigation = admin_url('nav-menus.php?menu=0&bagged_focus=header-create');
+    }
+
+    return ['reading' => $reading, 'navigation' => $navigation];
+}
+
+add_action('admin_notices', static function (): void {
+    if (!food_site_is_demo_workspace()) return;
+
+    $screen = get_current_screen();
+    $task = food_site_inspect_admin_query('bagged_focus');
+    $message = '';
+    $link = '';
+    if ($task === 'homepage-setup' && $screen?->id === 'edit-page' && current_user_can('manage_options')) {
+        $drafts = get_posts(['post_type' => 'page', 'post_status' => ['draft', 'pending'], 'numberposts' => 1, 'fields' => 'ids']);
+        $message = $drafts
+            ? __('Your homepage must be a published page. Open a draft below and publish it, then return to Set your homepage.', 'food-site')
+            : __('Your homepage must be a published page. Create and publish a page first, then return to Set your homepage.', 'food-site');
+        if (!$drafts) $link = admin_url('post-new.php?post_type=page');
+    } elseif ($task === 'homepage' && $screen?->id === 'options-reading' && current_user_can('manage_options')) {
+        $message = __('Choose A static page, then select the published page you want visitors to see first.', 'food-site');
+    } elseif ($screen?->id === 'nav-menus' && current_user_can('edit_theme_options')) {
+        $message = match ($task) {
+            'header-links' => __('This menu supplies the links in your website header. Add published pages, edit their labels, or drag them into the order you want.', 'food-site'),
+            'header-location' => __('Choose the menu that should appear in your website header under Primary navigation. You can then edit its links.', 'food-site'),
+            'header-create' => __('Name and create a menu for your header. Assign it to Primary navigation, then add and arrange links.', 'food-site'),
+            default => '',
+        };
+        if ($message && !food_site_has_published_pages()) {
+            $message .= ' ' . __('Publish a page to add it as a link. You can also add Custom Links after creating a menu.', 'food-site');
+            $link = admin_url('post-new.php?post_type=page');
+        }
+    }
+    if (!$message) return;
+
+    printf('<div class="notice notice-info" id="bagged-setup-guidance"><p>%s</p>', esc_html($message));
+    if ($link) printf('<p><a href="%s">%s</a></p>', esc_url($link), esc_html__('Create a page', 'food-site'));
+    echo '</div>';
+});
+
 function food_site_starter_screen(): void {
     if (!current_user_can('edit_theme_options') || !current_user_can('edit_pages')) {
         wp_die(esc_html__('You do not have permission to prepare restaurant drafts.', 'food-site'), '', ['response' => 403]);
@@ -180,18 +235,19 @@ function food_site_starter_screen(): void {
         [__('Restaurant pages', 'food-site'), array_diff_key($templates, $campaigns)],
         [__('Seasonal campaigns', 'food-site'), $campaigns],
     ];
+    $setup = food_site_workspace_setup_links();
     $steps = [
-        [__('Set your name and tagline', 'food-site'), admin_url('options-general.php'), __('Update how your business is identified across the site.', 'food-site')],
-        [__('Choose a layout and logo', 'food-site'), admin_url('customize.php'), __('Use Storefront design for layout, colour and type, and Site Identity for your logo.', 'food-site')],
+        [__('Set your site name', 'food-site'), admin_url('options-general.php?bagged_focus=site-title'), __('Update the name shown across your site.', 'food-site')],
+        [__('Style your storefront', 'food-site'), admin_url('customize.php?autofocus%5Bsection%5D=bagged_storefront'), __('Choose the layout, palette, type and header appearance.', 'food-site')],
         [__('Edit and publish your pages', 'food-site'), admin_url('edit.php?post_type=page'), __('Open a draft in the block editor and replace its starter content.', 'food-site')],
         [__('Add your photos', 'food-site'), admin_url('upload.php'), __('Upload images to your Media Library or select them from an Image block.', 'food-site')],
-        [__('Set your homepage', 'food-site'), admin_url('options-reading.php'), __('Choose a static page, then select your published Home page.', 'food-site')],
-        [__('Set up navigation', 'food-site'), admin_url('nav-menus.php'), __('Add published pages to a menu and assign it to Primary navigation.', 'food-site')],
+        [__('Set your homepage', 'food-site'), $setup['reading'], __('Choose a published page to show at the front of your site.', 'food-site')],
+        [__('Edit header links', 'food-site'), $setup['navigation'], __('Add published pages to a menu and assign it to Primary navigation.', 'food-site')],
         [__('View your site', 'food-site'), home_url('/'), __('Use the site link to check published pages. Preview unpublished drafts from the editor.', 'food-site')],
     ];
     ?>
     <div class="wrap food-site-starter">
-        <h1><?php echo $seasonal ? esc_html__('Seasonal templates', 'food-site') : esc_html__('Restaurant starter kit', 'food-site'); ?></h1>
+        <h1><?php echo $seasonal ? esc_html__('Seasonal templates', 'food-site') : esc_html__('Restaurant page templates', 'food-site'); ?></h1>
         <p class="food-site-starter-intro"><?php echo $publish
             ? esc_html__('Choose templates to add to your private demo. Edit them in WordPress or see them under Published pages in Preview.', 'food-site')
             : esc_html__('Choose templates to save as drafts. Edit them in WordPress before publishing.', 'food-site'); ?></p>

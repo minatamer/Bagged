@@ -235,7 +235,7 @@ function bagged_workspace_state(): array {
     foreach ($published as $page) {
         $fixture = get_post_meta($page->ID, '_bagged_fixture_key', true);
         $key = is_string($fixture) ? ($fixtures[$fixture] ?? null) : null;
-        if ($key && ($key !== 'home' || (int) $page->ID === $front_id)) {
+        if ($key) {
             $pages[$key] = ['id' => (int) $page->ID, 'path' => bagged_workspace_preview_url($page) ?? '/'];
         }
         if ((int) $page->ID === 2 && $page->post_name === __('sample-page') &&
@@ -275,6 +275,7 @@ function bagged_workspace_state(): array {
         'name' => wp_specialchars_decode(get_bloginfo('name', 'raw'), ENT_QUOTES),
         'pages' => (object) $pages,
         'previewPages' => $preview,
+        'setupScreens' => array_map('bagged_workspace_relative_url', food_site_workspace_setup_links()),
     ];
 }
 

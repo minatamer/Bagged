@@ -147,27 +147,29 @@ const standardScreens = {
   'new-page': '/wp-admin/post-new.php?post_type=page',
   'restaurant-kit': '/wp-admin/themes.php?page=bagged-restaurant-starter',
   'seasonal-templates': '/wp-admin/themes.php?page=bagged-restaurant-starter&section=seasonal',
-  navigation: '/wp-admin/nav-menus.php',
-  reading: '/wp-admin/options-reading.php',
+  navigation: '/wp-admin/nav-menus.php?bagged_focus=header-links',
+  reading: '/wp-admin/options-reading.php?bagged_focus=homepage',
   specials: '/wp-admin/edit.php?post_type=food_special',
   media: '/wp-admin/upload.php',
   branding: '/wp-admin/customize.php?autofocus%5Bsection%5D=title_tagline',
   design: '/wp-admin/customize.php?autofocus%5Bsection%5D=bagged_storefront',
-  settings: '/wp-admin/options-general.php',
+  settings: '/wp-admin/options-general.php?bagged_focus=site-title',
 };
 
 const undoAdminQueries = {
-  'edit.php': ['post_type', 'post_status', 'paged', 's', 'orderby', 'order'],
+  'edit.php': ['post_type', 'post_status', 'paged', 's', 'orderby', 'order', 'bagged_focus'],
   'post-new.php': ['post_type'],
   'upload.php': ['mode', 'm', 'paged', 's'],
-  'nav-menus.php': ['menu'],
+  'nav-menus.php': ['menu', 'action', 'bagged_focus'],
   'customize.php': ['autofocus[panel]', 'autofocus[section]', 'autofocus[control]', 'bagged_focus'],
   'themes.php': ['page'],
+  'options-general.php': ['bagged_focus'],
   'options-reading.php': ['bagged_focus'],
+  'options-media.php': ['bagged_focus'],
 };
 const undoAdminScreens = new Set([
-  'index.php', 'media-new.php', 'widgets.php', 'options-general.php', 'options-writing.php', 'options-discussion.php',
-  'options-media.php', 'options-permalink.php', 'options-privacy.php', 'plugins.php', 'users.php', 'profile.php',
+  'index.php', 'media-new.php', 'widgets.php', 'options-writing.php', 'options-discussion.php',
+  'options-permalink.php', 'options-privacy.php', 'plugins.php', 'users.php', 'profile.php',
 ]);
 
 export function undoEditorView(current) {
@@ -190,9 +192,10 @@ export function undoEditorView(current) {
   if (!Object.hasOwn(undoAdminQueries, name) && !undoAdminScreens.has(name)) return { path: standardScreens.pages };
   const params = new URLSearchParams();
   for (const key of undoAdminQueries[name] ?? []) {
-    if (query.has(key) && (key !== 'page' || query.get(key) === 'bagged-restaurant-starter')) {
-      params.set(key, query.get(key));
-    }
+    const value = query.get(key);
+    if (value === null || key === 'page' && value !== 'bagged-restaurant-starter' ||
+        key === 'action' && value !== 'locations') continue;
+    params.set(key, value);
   }
   if (name === 'themes.php' && params.get('page') === 'bagged-restaurant-starter' && query.get('section') === 'seasonal') {
     params.set('section', 'seasonal');
@@ -201,6 +204,10 @@ export function undoEditorView(current) {
 }
 
 export function nativeScreen(content, key) {
+  if (key === 'reading' || key === 'navigation') {
+    const destination = content.setupScreens?.[key];
+    if (destination) return destination;
+  }
   if (Object.hasOwn(standardScreens, key)) return standardScreens[key];
   const page = content.pages[key];
   if (!page) throw new WorkspaceMessage('This starter page is missing. Open Manage pages to restore it.');

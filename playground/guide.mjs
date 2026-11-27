@@ -1003,6 +1003,12 @@ function openNative(key = '') {
       await applyNativeEdits(launch, signal);
     } else if (await keepPendingEditorOpen(launch, signal, 'try the shortcut again')) return;
     const remembered = !key && currentWordPressView(launch.adminPath);
+    if (key === 'reading' || key === 'navigation') {
+      const content = await askWordPress(launch.client, 'state');
+      signal.throwIfAborted();
+      launch.content = content;
+      refreshControls(launch);
+    }
     let destination = remembered ? remembered.path : nativeScreen(launch.content, key || 'dashboard');
     let shortcut = key || launch.adminShortcut;
     if (remembered?.post) {
@@ -1018,7 +1024,7 @@ function openNative(key = '') {
     launch.adminShortcut = shortcut;
     saveView(launch);
     markNativeScreen(shortcut);
-    byId('preview-title').focus({ preventScroll: true });
+    if (!destination.includes('bagged_focus=')) byId('preview-title').focus({ preventScroll: true });
     notice.hidden = true;
     clearEditorNavigationPrompt();
   }, 'This editor screen could not open. Try again.', { keepOpen: true });

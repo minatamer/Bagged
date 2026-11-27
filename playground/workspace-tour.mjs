@@ -5,11 +5,11 @@ const designStep = { panel: 'navigation', target: '[data-native="design"]', titl
   detail: 'Choose a layout, colors and type in the Customizer. Publish there to keep your design.' };
 
 const pageStep = { panel: 'navigation', target: '[data-native="new-page"]', title: 'Create a page',
-  detail: 'Add a page in the block editor, or use Restaurant starter kit for ready-made pages. Seasonal templates has holiday menus, offers and seasonal collections.' };
+  detail: 'Add a page in the block editor, or use Restaurant page templates for ready-made pages. Seasonal templates has holiday menus, offers and seasonal collections.' };
 
 const bakeryElementorStep = { panel: 'navigation', target: '[data-native="home"]', fallback: '[data-native="pages"]',
   title: 'Edit a Bakery heading in Elementor',
-  detail: 'Open Home in Elementor, switch to Editing canvas and select the large heading. Change its Title under Content. Bagged autosaves the edit and shows it in Site preview.' };
+  detail: 'Open Edit Home page, switch to Editing canvas and select the large heading. Change its Title under Content. Bagged autosaves the edit and shows it in Site preview.' };
 
 const scratchElementorStep = { panel: 'navigation', target: '[data-native="pages"]',
   title: 'Build a page in Elementor',
@@ -31,7 +31,7 @@ const stepsByStarter = {
       detail: 'Change the Site Title in Settings.' },
     pageStep, scratchElementorStep,
     { panel: 'navigation', target: '[data-native="reading"]', title: 'Set your homepage',
-      detail: 'Publish your Home page, then select it in Reading. Use Menus to add pages to the site navigation.' },
+      detail: 'Publish your Home page, then select it with Set your homepage. Use Edit header links to add pages to your navigation.' },
     designStep, assistantStep, saveStep,
   ],
 };

@@ -82,10 +82,13 @@ add_action('admin_enqueue_scripts', static function (string $hook): void {
         }
     } elseif ($hook === 'nav-menus.php' && current_user_can('edit_theme_options')) {
         $save = food_site_enqueue_settings_autosave($hook);
-        if ($save || in_array($target, ['navigation', 'menus', 'primary-location'], true)) {
+        if ($save || in_array($target, ['navigation', 'menus', 'primary-location', 'header-links', 'header-location', 'header-create'], true)) {
             food_site_inspect_admin_enqueue($save);
         }
-    } elseif ($hook === 'edit.php' && $target === 'specials' && $screen?->post_type === 'food_special' && current_user_can('edit_posts')) {
+    } elseif ($hook === 'edit.php' && (
+        $target === 'specials' && $screen?->post_type === 'food_special' && current_user_can('edit_posts')
+        || $target === 'homepage-setup' && $screen?->post_type === 'page' && current_user_can('manage_options')
+    )) {
         food_site_inspect_admin_enqueue();
     }
 });

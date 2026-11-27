@@ -381,6 +381,12 @@
 
   let menuOpenedAt;
   function menusFocus() {
+    const headerTargets = {
+      'header-links': ['#menu-to-edit .menu-item .item-edit', '#add-post-type-page .accordion-section-title', '#menu-name'],
+      'header-location': ['#locations-primary', '#menu-locations-wrap'],
+      'header-create': ['#menu-name'],
+    };
+    if (Object.hasOwn(headerTargets, target)) return mark(find(document, ...headerTargets[target], '#bagged-setup-guidance'));
     const id = param('bagged_menu_item');
     if (validId(id)) {
       const item = document.getElementById(`menu-item-${id}`);
@@ -403,7 +409,12 @@
       return mark(find(document, target.endsWith('tagline') ? '#blogdescription' : '#blogname'));
     }
     if (screen === 'options-reading.php') {
-      return mark(find(document, '#page_on_front:not(:disabled)', 'input[name="show_on_front"][value="page"]', '.wrap h1'));
+      return mark(find(document, '#page_on_front:not(:disabled)', 'input[name="show_on_front"][value="page"]', '#bagged-setup-guidance', '.wrap h1'));
+    }
+    if (target === 'homepage-setup') {
+      const guidance = find(document, '#bagged-setup-guidance');
+      const next = find(guidance, 'a[href]') || find(document, '#the-list .status-draft .row-title', '#the-list .status-pending .row-title');
+      return mark(guidance, next || guidance);
     }
     const id = param('bagged_post');
     return mark(validId(id) ? find(document, `#post-${id} .row-title`) : find(document, '.page-title-action', '#post-search-input', '.wrap h1'));
