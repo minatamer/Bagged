@@ -1,6 +1,6 @@
 # BAG-149 — Audit every workspace sidebar control in both demos
 
-- **Status** Planned.
+- **Status** Sidebar destinations captured on 27 November 2026. [Browser baseline and input limitations](../validation/BAG-149-sidebar-audit.md).
 - **Depends on** [BAG-142](BAG-142-seasonal-templates-and-workspace-navigation.md), [BAG-145](BAG-145-restore-last-wordpress-screen.md)
 - **Precedes** [BAG-150](BAG-150-align-workspace-sidebar-destinations.md)
 
