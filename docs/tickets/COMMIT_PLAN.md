@@ -337,3 +337,13 @@ Stage each ticket document and its matching `docs/tickets/README.md` row with th
 | [BAG-146](BAG-146-hosted-turnstile-admission.md) | Stage the ticket, index entry, this row, and the Turnstile and env setup hunks with the implementation. The shared `$build` skill is outside this repository. | `BAG-146 Reuse verified Turnstile admission across workspace starts`. Stage `.env.example`, `README.md`, `playground/{guide.css,guide.mjs,index.html}`, and `tools/{serve.mjs,assistant.mjs,assistant.test.mjs,verify.mjs,verify-editor.mjs}`. |
 | [BAG-147](BAG-147-deploy-bagged-to-cloud-run.md) | `BAG-147 Plan the Bagged Cloud Run rollout` with the ticket, index entry, this row and the local workflow's rollout note. | `BAG-147 Record the verified Bagged Cloud Run release`. Stage the release receipt, workflow and ticket statuses with any verified, necessary deployment changes. |
 | [BAG-148](BAG-148-verify-turnstile-env-setup.md) | `BAG-148 Document Turnstile setup parity gaps`. Stage the ticket and index planning hunks, this row and the BAG-147 prerequisite. | `BAG-148 Align local Turnstile setup and verify admission`. Stage `.env.example`, `.env.local.example`, `.gitignore`, `.dockerignore`, `Dockerfile`, `package.json`, `README.md`, `docs/LOCAL_WORKFLOW.md`, `playground/guide.mjs`, `tools/check-local-config.mjs`, `tools/package.mjs`, `tools/runtime-config.mjs`, `tools/runtime-config.test.mjs`, `tools/serve.mjs`, `tools/verify.mjs`, and the ticket and index validation hunks. |
+
+## Workspace sidebar usability
+
+The planning commit `BAG-149 Plan the sidebar audit and editor guidance` groups the three new Markdown tickets, their queue rows and this section.
+
+| Ticket | Execution commit and file allocation |
+| --- | --- |
+| [BAG-149](BAG-149-audit-workspace-sidebar.md) | `BAG-149 Audit workspace sidebar controls in both starters`. Stage the observed matrix in `docs/validation/BAG-149-sidebar-audit.md` and its ticket and queue updates. |
+| [BAG-150](BAG-150-align-workspace-sidebar-destinations.md) | `BAG-150 Align sidebar labels and native editor destinations`. Stage the workspace label, route and native setup files, associated tests, and before-and-after verification as listed in the ticket. |
+| [BAG-151](BAG-151-guide-workspace-sidebar-in-native-editors.md) | `BAG-151 Guide sidebar tasks inside WordPress and Elementor`. Stage the editor tour, scoped bridge, package inputs, focused checks and browser verification as listed in the ticket. |

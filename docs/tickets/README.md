@@ -170,5 +170,8 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-146](BAG-146-hosted-turnstile-admission.md) | Finish Turnstile admission on localhost and the hosted demo | BAG-005, BAG-128, BAG-137 | [Implemented and fixture-verified](BAG-146-hosted-turnstile-admission.md#verification). Live proof tracked in BAG-148. |
 | [BAG-147](BAG-147-deploy-bagged-to-cloud-run.md) | Deploy Bagged to Cloud Run | BAG-005, BAG-137, BAG-138, BAG-145, BAG-146, BAG-148 | Planned, hosted authorization pending |
 | [BAG-148](BAG-148-verify-turnstile-env-setup.md) | Align Turnstile setup and prove live local admission | BAG-146 | [Owner verified on the local demo](BAG-148-verify-turnstile-env-setup.md#owner-verification) |
+| [BAG-149](BAG-149-audit-workspace-sidebar.md) | Audit every sidebar control in the Codex browser across Bakery and Scratch | BAG-142, BAG-145 | Planned |
+| [BAG-150](BAG-150-align-workspace-sidebar-destinations.md) | Match sidebar names, setup states, and native editor destinations | BAG-149 | Planned |
+| [BAG-151](BAG-151-guide-workspace-sidebar-in-native-editors.md) | Guide each sidebar editing task inside WordPress or Elementor | BAG-150 | Planned |
 
 [Bagged manual QA checklist](../validation/BAG-134-135-manual-checklist.md)
