@@ -72,6 +72,42 @@ function bagged_assistant_heading_levels(array $block): array {
         static fn (int $level): bool => in_array($level, $attrs['levelOptions'], true))) : [];
 }
 
+function bagged_assistant_button_link(array $block): ?WP_HTML_Tag_Processor {
+    $attrs = $block['attrs'];
+    $bindings = $attrs['metadata']['bindings'] ?? [];
+    if (($attrs['tagName'] ?? 'a') !== 'a' || isset($bindings['url']) ||
+        isset($bindings['rel']) || isset($bindings['linkTarget'])) return null;
+    $link = new WP_HTML_Tag_Processor($block['innerHTML']);
+    if (!$link->next_tag(['tag_name' => 'A', 'class_name' => 'wp-block-button__link'])) return null;
+    $href = $link->get_attribute('href');
+    return is_string($href) && trim($href) !== '' ? $link : null;
+}
+
+function bagged_assistant_button_relation(WP_HTML_Tag_Processor $link): array {
+    return preg_split('/[ \t\n\f\r]+/', (string) $link->get_attribute('rel'), -1, PREG_SPLIT_NO_EMPTY);
+}
+
+function bagged_assistant_button_link_edit(array $block, string $field, string $value): ?string {
+    $link = bagged_assistant_button_link($block);
+    if (!$link || !in_array($value = strtolower($value), ['yes', 'no'], true)) return null;
+    $relation = bagged_assistant_button_relation($link);
+    $token = 'nofollow';
+    if ($field === 'link-new-tab') {
+        $token = 'noopener';
+        if ($value === 'yes') {
+            $link->set_attribute('target', '_blank');
+            $relation = array_filter($relation, static fn (string $part): bool => strtolower($part) !== 'opener');
+        } else {
+            $link->remove_attribute('target');
+        }
+    }
+    if ($value === 'yes' && !in_array($token, array_map('strtolower', $relation), true)) $relation[] = $token;
+    if ($value === 'no') $relation = array_filter($relation, static fn (string $part): bool => strtolower($part) !== $token);
+    if ($relation) $link->set_attribute('rel', implode(' ', $relation));
+    else $link->remove_attribute('rel');
+    return $link->get_updated_html();
+}
+
 function bagged_assistant_block_actions(): array {
     return ['move-up' => 'Move one block earlier', 'move-down' => 'Move one block later',
         'duplicate' => 'Duplicate block', 'remove' => 'Remove block'];

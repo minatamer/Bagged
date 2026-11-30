@@ -232,6 +232,45 @@ test('Inspect selects the exact Gutenberg heading and waits for its native level
   assert.deepEqual(actions, ['brunch-heading', 'data-bagged-focus-highlight', 'focus']);
 });
 
+test('Inspect opens Gutenberg Button link settings and focuses the requested option without changing it', () => {
+  for (const [control, label] of [['button-link-new-tab', 'Open in new tab'], ['button-link-nofollow', 'Mark as nofollow']]) {
+    const pending = [];
+    const actions = [];
+    let phase = 'preview';
+    let selected;
+    const visible = () => [{}];
+    const document = {
+      readyState: 'complete', getElementById: () => null, addEventListener() {}, querySelector: () => null,
+      querySelectorAll: selector => selector === '.block-editor-link-control' && selected === 'menu-button' ? [popover] : [],
+    };
+    const checkbox = { getClientRects: visible, matches: () => true, focus: () => actions.push('focus'),
+      click: () => assert.fail('The guide must not edit the setting.') };
+    const option = { textContent: label, ownerDocument: document, control: checkbox,
+      setAttribute: name => actions.push(name), scrollIntoView() {} };
+    const pencil = { getClientRects: visible, click() { actions.push('edit'); phase = 'editor'; } };
+    const drawer = { getClientRects: visible, click() { actions.push('advanced'); phase = 'advanced'; } };
+    const popover = { getClientRects: visible, querySelectorAll(selector) {
+      if (phase === 'preview' && selector === '.block-editor-link-control__preview button[aria-label="Edit link"]') return [pencil];
+      if (phase === 'editor' && selector === '.block-editor-link-control__drawer-toggle[aria-expanded="false"]') return [drawer];
+      if (phase === 'advanced' && selector === '.block-editor-link-control__setting label') return [option];
+      return [];
+    } };
+    const blocks = { getBlocks: () => [{ innerBlocks: [{ clientId: 'menu-button', name: 'core/button' }] }],
+      getSelectedBlockClientId: () => selected };
+    const editor = { getCurrentPostId: () => 8, getEditorMode: () => 'visual' };
+    const data = { select: store => store === 'core/editor' ? editor : blocks,
+      dispatch: () => ({ selectBlock(id) { selected = id; actions.push(id); } }) };
+    const location = { pathname: '/wp-admin/post.php', search: `?bagged_focus=block&bagged_block=0.0&bagged_control=${control}` };
+    const window = { location, wp: { data }, setTimeout: callback => pending.push(callback) };
+    runInNewContext(script, { window, document, CSS: { escape: value => value }, URLSearchParams, AbortController });
+    assert.deepEqual(actions, ['menu-button', 'edit']);
+    pending.shift()();
+    assert.deepEqual(actions, ['menu-button', 'edit', 'advanced']);
+    pending.shift()();
+    assert.deepEqual(actions, ['menu-button', 'edit', 'advanced', 'data-bagged-focus-highlight', 'focus']);
+  }
+});
+
 test('only trusted Playground native post editors need the Preview status probe', () => {
   const elementor = '/wp-admin/post.php?post=5&action=elementor';
   assert.equal(nativePostEditor(elementor), 'elementor');

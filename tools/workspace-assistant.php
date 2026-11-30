@@ -770,6 +770,18 @@ function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, st
             $heading = Bagged_Assistant_Fields::plain($content, 42);
             $fields['level'] = ["heading level ($levels) · $heading", 'text', 'H' . ($block['attrs']['level'] ?? 2)];
         }
+        $link = $name === 'core/button' ? bagged_assistant_button_link($block) : null;
+        $link_options = [];
+        if ($link) {
+            $label = Bagged_Assistant_Fields::plain($content, 42);
+            $link_options = [
+                'link-new-tab' => ['Open button link in a new tab', $link->get_attribute('target') === '_blank'],
+                'link-nofollow' => ['Mark button link as nofollow', in_array('nofollow', array_map('strtolower', bagged_assistant_button_relation($link)), true)],
+            ];
+            foreach ($link_options as $key => [$description, $enabled]) {
+                $fields[$key] = ["$description (yes or no) · $label", 'text', $enabled ? 'Yes' : 'No'];
+            }
+        }
         if ($primary && isset($fields[$primary])) {
             $inline = empty($block['attrs']['metadata']['bindings']) ? bagged_assistant_block_inline($content, $name) : null;
             if (!$inline || $inline['rich'] && count($inline['runs']) !== 1) {
@@ -794,6 +806,13 @@ function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, st
             $single_run = $field === $primary && !empty($inline['rich']);
             $screen = bagged_assistant_screen('post', 'block', $post, ['block' => implode('.', $editor_path)]);
             if ($screen && $field === 'level') $screen .= '&bagged_control=heading-level';
+            if ($screen && isset($link_options[$field])) $screen .= '&bagged_control=button-' . $field;
+            $validate = match (true) {
+                $field === 'level' => static fn (string $value): bool => preg_match('/^H?([1-6])$/iD', $value, $match) && in_array((int) $match[1], $heading_levels, true),
+                isset($link_options[$field]) => static fn (string $value): bool => in_array(strtolower($value), ['yes', 'no'], true),
+                $single_run => static fn (string $value): bool => $value !== '' && !str_contains($value, "\n"),
+                default => null,
+            };
             $catalog->add("block.$post.$target.$field", "$title · $control", $type, $value, $type === 'image' ? 'photos' : null,
                 'WordPress · Block editor', $screen,
                 static function (string $value) use ($post, $path, $field, $name): bool {
@@ -805,9 +824,7 @@ function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, st
                         return false;
                     }
                     return bagged_assistant_update_post($post, ['post_content' => serialize_blocks($blocks)]);
-                }, $field === 'level'
-                    ? static fn (string $value): bool => preg_match('/^H?([1-6])$/iD', $value, $match) && in_array((int) $match[1], $heading_levels, true)
-                    : ($single_run ? static fn (string $value): bool => $value !== '' && !str_contains($value, "\n") : null));
+                }, $validate);
         }
         if ($block['innerBlocks']) {
             $named = $section;
@@ -852,6 +869,9 @@ function bagged_assistant_block_edit(array &$blocks, array $path, string $field,
         if ($replacements !== 2 || $html === null) return false;
         if ($level === 2) unset($block['attrs']['level']);
         else $block['attrs']['level'] = $level;
+    } elseif ($name === 'core/button' && in_array($field, ['link-new-tab', 'link-nofollow'], true)) {
+        $html = bagged_assistant_button_link_edit($block, $field, $value);
+        if ($html === null) return false;
     } elseif (in_array($field, ['image', 'url', 'alt'], true)) {
         $processor = new WP_HTML_Tag_Processor($html);
         if (!$processor->next_tag($field === 'url' ? 'A' : 'IMG')) {

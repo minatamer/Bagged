@@ -236,6 +236,31 @@
     return selected;
   }
 
+  let linkEditorOpened;
+  let linkSettingsOpened;
+  function buttonLinkFocus(canvas, control) {
+    const popover = find(document, '.block-editor-link-control') || find(canvas, '.block-editor-link-control');
+    if (!popover) return false;
+    const label = control === 'button-link-new-tab' ? 'Open in new tab' : 'Mark as nofollow';
+    const translated = window.wp.i18n?.__(label) || label;
+    const setting = [...popover.querySelectorAll('.block-editor-link-control__setting label')]
+      .find(option => option.textContent.trim() === translated && option.control?.getClientRects().length);
+    if (setting) return mark(setting, setting.control);
+    const drawer = find(popover, '.block-editor-link-control__drawer-toggle[aria-expanded="false"]');
+    if (drawer && !linkSettingsOpened) {
+      linkSettingsOpened = true;
+      drawer.click();
+    } else if (!linkEditorOpened) {
+      const edit = window.wp.i18n?.__('Edit link') || 'Edit link';
+      const pencil = find(popover, `.block-editor-link-control__preview button[aria-label="${CSS.escape(edit)}"]`);
+      if (pencil) {
+        linkEditorOpened = true;
+        pencil.click();
+      }
+    }
+    return false;
+  }
+
   let blockSelectionStarted;
   function postFocus() {
     const media = { 'media-title': '#title', 'media-alt': '#attachment_alt', 'media-caption': '#attachment_caption',
@@ -282,11 +307,15 @@
         blockSelectionStarted = Date.now();
       }
       const canvas = editorCanvas();
-      if (target === 'block' && param('bagged_control') === 'heading-level') {
+      const control = target === 'block' ? param('bagged_control') : '';
+      if (control === 'heading-level') {
         if (block.name !== 'core/heading' || blocks.getSelectedBlockClientId?.() !== block.clientId) return false;
         const label = window.wp.i18n?.__('Change level') || 'Change level';
         const selector = `.block-editor-block-toolbar button[aria-label="${CSS.escape(label)}"]`;
         return mark(find(document, selector) || find(canvas, selector));
+      }
+      if (control === 'button-link-new-tab' || control === 'button-link-nofollow') {
+        return block.name === 'core/button' && blocks.getSelectedBlockClientId?.() === block.clientId && buttonLinkFocus(canvas, control);
       }
       const node = find(canvas, `[data-block="${CSS.escape(block.clientId)}"]`);
       if (node) return mark(node, find(node, '[contenteditable="true"]', focusable) || node);

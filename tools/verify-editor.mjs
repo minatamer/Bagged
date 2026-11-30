@@ -465,6 +465,7 @@ async function verifyAssistantCatalog(starter) {
     assert.deepEqual(await readLayout(), [parentId, -7, url]);
     assert.match(await session.preview('/', 'homepage-after-page-hierarchy-undo'), /Updated late storefront copy/);
     await verifyAssistantHeadingLevel(session, native);
+    await verifyAssistantButtonLinks(session, native);
     await verifyAssistantElementorCaptions(session, native);
     console.log(starter + ': late media, homepage, page/Elementor content, Trash, page hierarchy, Gutenberg Heading levels and Elementor captions passed');
   } finally {
@@ -516,6 +517,50 @@ async function verifyAssistantHeadingLevel(session, native) {
   const revert = await apply(headings[0], 'H2', (await review()).revision);
   assert.deepEqual(revert.data?.saved, [headings[0].id], revert.error);
   assert.equal(await content(), initial);
+}
+
+async function verifyAssistantButtonLinks(session, native) {
+  const [post, url] = await native(String.raw`
+    $content = '<!-- wp:buttons --><div class="wp-block-buttons">
+      <!-- wp:button --><div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="/menu/" rel="external sponsored nofollowed"><strong>See the cafe menu</strong></a></div><!-- /wp:button -->
+      <!-- wp:button --><div class="wp-block-button"><a class="wp-block-button__link wp-element-button">Unlinked button</a></div><!-- /wp:button -->
+      <!-- wp:button {"tagName":"button"} --><div class="wp-block-button"><button type="button" class="wp-block-button__link wp-element-button">HTML button</button></div><!-- /wp:button -->
+    </div><!-- /wp:buttons -->';
+    $post = wp_insert_post(wp_slash(['post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Button Link Canary', 'post_content' => $content]));
+    echo wp_json_encode([$post, get_permalink($post)]);
+  `);
+  const review = () => session.state('assistant-fields', { query: 'On Button Link Canary, open the See the cafe menu button in a new tab and mark it nofollow' });
+  const initial = await review();
+  const links = initial.fields.filter(field => field.id.startsWith(`block.${post}.`) && /\.link-(new-tab|nofollow)$/.test(field.id));
+  assert.deepEqual(links.map(field => field.current), ['No', 'No']);
+  const [newTab, nofollow] = links;
+  assert.match(newTab.screen, /bagged_block=0\.0&bagged_control=button-link-new-tab$/);
+  assert.match(nofollow.screen, /bagged_block=0\.0&bagged_control=button-link-nofollow$/);
+  const edit = async (review, updates) => (await session.bridge('assistant-apply', {
+    revision: review.revision, edits: updates.map(([field, value]) => ({ id: field.id, value })),
+  })).json;
+  assert((await edit(initial, [[newTab, 'open']])).error);
+  assert.equal(await session.fingerprint(), initial.revision);
+  const saved = await edit(initial, [[newTab, 'Yes'], [nofollow, 'yes']]);
+  assert.deepEqual(saved.data?.saved, [newTab.id, nofollow.id], saved.error);
+  assert.match((await edit(initial, [[newTab, 'no']])).error, /newer changes/);
+  const output = async (key) => {
+    const html = parse(await session.preview(url, key));
+    return descendants(html, node => node.tagName === 'a' && text(node).trim() === 'See the cafe menu')[0];
+  };
+  const enabled = await output('gutenberg-button-link-enabled');
+  assert.equal(attr(enabled, 'target'), '_blank');
+  assert.equal(attr(enabled, 'rel'), 'external sponsored nofollowed noopener nofollow');
+  assert.equal(attr(enabled, 'href'), '/menu/');
+  assert(descendants(enabled, element => element.tagName === 'strong').length);
+  assert.deepEqual((await edit(await review(), [[nofollow, 'no']])).data?.saved, [nofollow.id]);
+  const independent = await output('gutenberg-button-existing-tab');
+  assert.equal(attr(independent, 'target'), '_blank');
+  assert.equal(attr(independent, 'rel'), 'external sponsored nofollowed noopener');
+  assert.deepEqual((await edit(await review(), [[newTab, 'no']])).data?.saved, [newTab.id]);
+  const disabled = await output('gutenberg-button-link-disabled');
+  assert(!attr(disabled, 'target'));
+  assert.equal(attr(disabled, 'rel'), 'external sponsored nofollowed');
 }
 
 async function verifyAssistantElementorCaptions(session, native) {
