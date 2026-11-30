@@ -2,9 +2,13 @@
 
 ![Bagged restaurant builder with the interactive menu demo and sample Bakery](docs/assets/bagged-readme-cover.png)
 
-Build a restaurant website with WordPress. Start with the fictional Bakery or an empty site. Use the sidebar to open native WordPress and Elementor for design, pages, media, navigation, menus and Specials. Preview published pages and private drafts at Full, Tablet and Phone widths. Save your work to this browser to resume later.
+Bagged is a restaurant website customization demo built with WordPress and Elementor Free. Start with the fictional Bakery or an empty site, then make it yours in the native editors.
 
-The sample site is a static WordPress export. Each visitor gets an isolated Playground copy for editing.
+- **Elementor Free** opens the Bakery Home, Menu and Visit layouts. Change a headline, swap a photo, update a price, or revise the opening hours.
+- **WordPress** lets you edit the About page with blocks, add a page from a restaurant pattern, set up navigation, or publish a Special with a featured photo.
+- **Bagged Preview** shows your changes at Full, Tablet and Phone widths. Save your private Playground copy to resume in the same browser.
+
+Browse the static [sample Bakery](http://127.0.0.1:46235/demo/sample/) or open the [local editing demo](http://127.0.0.1:46235/demo/) after starting the server below.
 
 ## Local workflow
 

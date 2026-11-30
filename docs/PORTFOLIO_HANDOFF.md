@@ -1,6 +1,10 @@
 # Bagged portfolio handoff
 
-Bagged is a WordPress restaurant-site builder demo. The landing film shows a menu change before a visitor opens the guided workspace. Each visitor can edit the fictional Bakery in a private WordPress copy, try a photo, preview the result, and save the copy in their browser. Home, Menu and Visit use native Elementor Free widgets. About, additional pages, site navigation and Specials use native WordPress.
+Bagged is a restaurant website customization demo with native WordPress and Elementor Free. The landing film shows a Bakery menu edit and the resulting customer page. Visitors can try the same workflow in a private browser copy or start with a blank site, then preview their changes at desktop, tablet and phone widths.
+
+- **Elementor Free** handles the Bakery Home headline and photo, Menu dishes and prices, and Visit details.
+- **WordPress** handles the About story, page patterns, homepage assignment, navigation, and Specials.
+- **Bagged** brings those editors together with a customer preview and a same-browser save.
 
 ## Local preview
 
