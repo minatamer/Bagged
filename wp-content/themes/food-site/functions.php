@@ -138,6 +138,55 @@ foreach (['added_post_meta', 'updated_post_meta', 'deleted_post_meta'] as $hook)
     add_action($hook, $refresh_elementor_alt_text, 10, 3);
 }
 
+function food_site_elementor_identity_image(int $id): array {
+    return ['id' => $id, 'url' => $id ? (wp_get_attachment_image_url($id, 'full') ?: '') : ''];
+}
+
+function food_site_sync_elementor_identity(string $option, $before, $after): void {
+    if ($option === 'site_icon') {
+        $control = 'site_favicon';
+        $id = (int) $after;
+        $previous_id = (int) $before;
+    } elseif (str_starts_with($option, 'theme_mods_') && $option === 'theme_mods_' . get_stylesheet()) {
+        $control = 'site_logo';
+        $id = (int) ($after['custom_logo'] ?? 0);
+        $previous_id = (int) ($before['custom_logo'] ?? 0);
+    } else {
+        return;
+    }
+    if (($before !== null && $id === $previous_id) || !did_action('elementor/loaded')) {
+        return;
+    }
+    $kits = \Elementor\Plugin::$instance->kits_manager ?? null;
+    if (!$kits || !($kit_id = $kits->get_active_id()) || !$kits->is_kit($kit_id)) {
+        return;
+    }
+    // Use Elementor's own reverse sync, including its guard while the kit is publishing.
+    $kits->update_kit_settings_based_on_option($control, food_site_elementor_identity_image($id));
+}
+add_action('updated_option', 'food_site_sync_elementor_identity', 10, 3);
+add_action('added_option', static function (string $option, $value): void {
+    food_site_sync_elementor_identity($option, false, $value);
+}, 10, 2);
+add_action('deleted_option', static function (string $option): void {
+    food_site_sync_elementor_identity($option, null, false);
+});
+add_filter('elementor/document/config', static function (array $config, int $post_id): array {
+    $elementor = \Elementor\Plugin::$instance;
+    $document = $elementor->documents->get_current();
+    if ($post_id !== (int) $elementor->kits_manager->get_active_id() || $document?->is_revision()) {
+        return $config;
+    }
+    // Existing copies can have stale media in the published kit. Keep opening the editor read-only.
+    $identity = ['site_logo' => (int) get_theme_mod('custom_logo'), 'site_favicon' => (int) get_option('site_icon')];
+    foreach ($identity as $control => $id) {
+        $image = food_site_elementor_identity_image($id);
+        $config['settings']['controls'][$control]['default'] = $image;
+        $config['settings']['settings'][$control] = $image;
+    }
+    return $config;
+}, 10, 2);
+
 add_action('after_setup_theme', static function (): void {
     add_theme_support('title-tag');
     add_theme_support('post-thumbnails');

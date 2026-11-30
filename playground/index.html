@@ -196,12 +196,16 @@
           <div id="inspect-hint" class="inspect-hint" hidden>
             <p id="inspect-status" class="inspect-status" role="status">Select text, a photo, or another editable area to open its editor.</p>
             <details id="inspect-design" class="inspect-design">
-              <summary>Site design <svg class="action-icon action-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/landing/action-icons.svg#chevron-down"></use></svg></summary>
-              <div class="inspect-design-options" role="group" aria-label="Site design choices">
-                <button type="button" data-inspect-design="layout">Layout</button>
-                <button type="button" data-inspect-design="palette">Palette</button>
-                <button type="button" data-inspect-design="fonts">Fonts</button>
-                <button type="button" data-inspect-design="header">Header</button>
+              <summary>Site controls <svg class="action-icon action-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="/landing/action-icons.svg#chevron-down"></use></svg></summary>
+              <div class="inspect-design-options" role="group" aria-label="Storefront controls">
+                <button type="button" data-inspect-kind="identity" data-inspect-field="logo">Site logo</button>
+                <button type="button" data-inspect-kind="identity" data-inspect-field="site-icon">Site icon</button>
+                <button type="button" data-inspect-kind="identity" data-inspect-field="tagline">Tagline</button>
+                <button type="button" data-inspect-kind="navigation">Header links</button>
+                <button type="button" data-inspect-kind="design" data-inspect-field="layout">Layout</button>
+                <button type="button" data-inspect-kind="design" data-inspect-field="palette">Palette</button>
+                <button type="button" data-inspect-kind="design" data-inspect-field="fonts">Fonts</button>
+                <button type="button" data-inspect-kind="design" data-inspect-field="header">Header layout</button>
               </div>
             </details>
           </div>

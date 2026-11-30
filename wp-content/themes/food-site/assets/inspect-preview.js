@@ -29,14 +29,16 @@
       const target = JSON.parse(element.getAttribute('data-bagged-target'));
       const { kind, field, id, block, widget } = target;
       const label = ownValue(editorLabels, kind);
-      if (label && (kind !== 'navigation' || id === undefined || validId(id))) return { target, label };
+      if (label && (kind !== 'navigation' || id === undefined || validId(id))) {
+        return { target, label: kind === 'navigation' && id ? 'Edit menu link' : label };
+      }
       const fields = ownValue(editorKinds, kind);
       const fieldLabel = fields && ownValue(fields, field);
       if (!fieldLabel) return null;
       if (kind === 'post' && (!validId(id)
         || (block !== undefined && (typeof block !== 'string' || block.length > 160 || !/^\d+(?:\.\d+){0,15}$/.test(block)))
         || (widget !== undefined && (typeof widget !== 'string' || !widgetIdPattern.test(widget))))) return null;
-      return { target, label: `Edit ${fieldLabel}` };
+      return { target, label: `Edit ${kind === 'post' && field === 'title' && widget ? 'heading' : fieldLabel}` };
     } catch {
       return null;
     }
@@ -118,6 +120,7 @@
   const dishDialog = 'dialog.bagged-dish[open]';
   const dishTrigger = '.bagged-menu-open';
   const dishControls = `${dishTrigger}, .bagged-dish-close`;
+  const previewControls = `${dishControls}, .site-nav-disclosure > summary`;
 
   document.addEventListener('click', event => {
     const trigger = event.target instanceof Element && event.target.closest(dishTrigger);
@@ -148,7 +151,7 @@
   });
 
   function inspectAt(node) {
-    if (node instanceof Element && node.closest(dishControls)) return null;
+    if (node instanceof Element && node.closest(previewControls)) return null;
     const element = node instanceof Element && node.closest(targetSelector);
     if (!element || element.closest('[hidden], [inert], [aria-hidden="true"]')) return null;
     const entry = getTarget(element);

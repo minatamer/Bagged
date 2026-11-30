@@ -3,6 +3,7 @@
 - **Status** Implemented. The technical audit and full manual checklist are recorded. Owner acceptance is pending for both starters, including the native browser interactions called out in the audit. [Audit and owner checklist](../validation/BAG-150-sidebar-acceptance.md)
 - **Depends on** [BAG-149](BAG-149-audit-workspace-sidebar.md)
 - **Precedes** [BAG-151](BAG-151-guide-workspace-sidebar-in-native-editors.md)
+- **Owner finding** The Scratch screenshot shows Site Icon set in General Settings. Retest the separate Logo picker in Site Identity. The cross-editor sync defect and the wider sidebar and Inspect audit are tracked in [BAG-155](BAG-155-align-sidebar-and-inspect-editing-paths.md).
 
 ## Intended behavior
 

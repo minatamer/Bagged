@@ -343,14 +343,14 @@ function bagged_workspace_inspect(array $target): ?string {
     }
 
     if ($kind === 'navigation' && current_user_can('edit_theme_options')) {
-        $query = ['bagged_focus' => 'navigation'];
         if (is_int($id) && $id > 0 && get_post_type($id) === 'nav_menu_item') {
             $menus = wp_get_object_terms($id, 'nav_menu', ['fields' => 'ids']);
             if (is_array($menus) && $menus) {
-                $query += ['menu' => $menus[0], 'bagged_menu_item' => $id];
+                $query = ['bagged_focus' => 'navigation', 'menu' => $menus[0], 'bagged_menu_item' => $id];
+                return '/wp-admin/nav-menus.php?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
             }
         }
-        return '/wp-admin/nav-menus.php?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+        return bagged_workspace_relative_url(food_site_workspace_setup_links()['navigation']);
     }
 
     if ($kind === 'identity' && current_user_can('customize') && in_array($field, ['title', 'tagline', 'logo', 'site-icon'], true)) {
@@ -362,7 +362,7 @@ function bagged_workspace_inspect(array $target): ?string {
         return '/wp-admin/customize.php?autofocus%5Bcontrol%5D=' . rawurlencode($control) . '&bagged_focus=' . $field;
     }
     if ($kind === 'settings' && $field === 'homepage' && current_user_can('manage_options')) {
-        return '/wp-admin/options-reading.php?bagged_focus=homepage';
+        return bagged_workspace_relative_url(food_site_workspace_setup_links()['reading']);
     }
     if ($kind === 'new-page' && current_user_can('edit_pages')) {
         return '/wp-admin/post-new.php?post_type=page&bagged_focus=title';

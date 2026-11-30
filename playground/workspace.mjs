@@ -158,9 +158,9 @@ const standardScreens = {
 
 const undoAdminQueries = {
   'edit.php': ['post_type', 'post_status', 'paged', 's', 'orderby', 'order', 'bagged_focus'],
-  'post-new.php': ['post_type'],
+  'post-new.php': ['post_type', 'bagged_focus'],
   'upload.php': ['mode', 'm', 'paged', 's'],
-  'nav-menus.php': ['menu', 'action', 'bagged_focus'],
+  'nav-menus.php': ['menu', 'action', 'bagged_focus', 'bagged_menu_item'],
   'customize.php': ['autofocus[panel]', 'autofocus[section]', 'autofocus[control]', 'bagged_focus'],
   'themes.php': ['page'],
   'options-general.php': ['bagged_focus'],

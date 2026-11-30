@@ -1333,6 +1333,8 @@ function openWordPressControl(resolveScreen) {
     }
     await goTo(launch, screen, 'admin', signal);
     if (active !== launch) return;
+    launch.adminShortcut = '';
+    saveView(launch);
     markNativeScreen();
     notice.hidden = true;
   }, 'This editor control could not open. Try the area again.', { keepOpen: true });
@@ -1414,11 +1416,11 @@ async function applyWorkspaceChange(revision, action, target) {
 for (const button of previewModeButtons) {
   button.addEventListener('click', () => changePreviewMode(button.dataset.previewMode));
 }
-for (const button of inspectDesign.querySelectorAll('button[data-inspect-design]')) {
+for (const button of inspectDesign.querySelectorAll('button[data-inspect-kind]')) {
   button.addEventListener('click', () => {
     inspectDesign.open = false;
     inspectDesign.querySelector('summary').focus();
-    openInspectedTarget({ kind: 'design', field: button.dataset.inspectDesign });
+    openInspectedTarget({ kind: button.dataset.inspectKind, field: button.dataset.inspectField });
   });
 }
 

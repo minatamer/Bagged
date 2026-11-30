@@ -120,6 +120,21 @@ test('sidebar setup routes preserve their task and selected menu when reopening 
   assert.equal(undoEditorView('/wp-admin/nav-menus.php?menu=17&action=delete&_wpnonce=untrusted').path, '/wp-admin/nav-menus.php?menu=17');
 });
 
+test('returning to WordPress or undoing preserves the control selected through Inspect', () => {
+  for (const destination of [
+    '/wp-admin/nav-menus.php?menu=17&bagged_focus=navigation&bagged_menu_item=61',
+    '/wp-admin/post-new.php?post_type=page&bagged_focus=title',
+    '/wp-admin/customize.php?autofocus%5Bcontrol%5D=custom_logo&bagged_focus=logo',
+  ]) {
+    const expected = new URL(destination, 'https://wpsandbox.wordpress.net');
+    for (const reopen of [currentWordPressView, undoEditorView]) {
+      const actual = new URL(reopen(`${destination}&_wpnonce=expired`).path, expected.origin);
+      assert.equal(actual.pathname, expected.pathname);
+      assert.deepEqual(Object.fromEntries(actual.searchParams), Object.fromEntries(expected.searchParams));
+    }
+  }
+});
+
 test('a WordPress shortcut waits for the active native editor to save before navigating', async () => {
   const code = [
     ['const editorNavigationPrompts =', 'function hideSaveToast('],

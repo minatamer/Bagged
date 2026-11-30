@@ -39,6 +39,11 @@ Record the release, URL, date and viewport. Mark each cell **Pass**, **Fail**, o
 
 ## Setup states and edits to verify
 
+### Logo and site icon
+
+- [ ] In Scratch, open **Logo, tagline and site icon → Logo**, choose the header logo, and click **Publish**. Return to **Preview my site** and check the header and footer. The image chosen under **General Settings → Site Icon** is the website favicon. Check the favicon in the WordPress site itself. The enclosing Bagged demo tab has its own icon.
+- [ ] Use different images for the favicon and logo. Replace the logo, wait for Bagged to finish saving, return to Preview, and Undo once. The previous logo should return and the favicon should keep its own image. Cross-editor verification is recorded in [BAG-155](BAG-155-editor-path-audit.md).
+
 ### Homepage
 
 - [ ] **Scratch with no published page.** Open **Set your homepage** from a fresh copy. In Pages, confirm the prerequisite is explained and use the create action or **Add Page**. Save `BAG-150 Test Home` with a distinctive heading as a draft. Reopen **Set your homepage**. It should return to Pages and tell you to publish the draft. Check customer Preview shows the draft only when selected as a draft.
