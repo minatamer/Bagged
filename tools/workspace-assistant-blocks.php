@@ -13,7 +13,7 @@ function bagged_assistant_block_patterns(): array {
 function bagged_assistant_block_inline(string $html, string $name, string $field = '', string $value = ''): ?array {
     $processor = new WP_HTML_Tag_Processor($html);
     $tag = match ($name) {
-        'core/paragraph' => 'P', 'core/list-item' => 'LI', 'core/button' => 'A', 'core/heading' => null,
+        'core/paragraph' => 'P', 'core/list-item' => 'LI', 'core/button' => 'A', 'core/heading' => null, 'core/image' => 'FIGCAPTION',
         default => '',
     };
     if ($tag === '' || !$processor->next_tag($tag)) return null;
@@ -45,6 +45,7 @@ function bagged_assistant_block_inline(string $html, string $name, string $field
             return ['rich' => $rich, 'runs' => $runs, 'links' => $links, 'html' => $changed ? $processor->get_updated_html() : null];
         }
         if (!in_array($tag, $inline_tags, true)) return null;
+        if ($name === 'core/image' && $tag === 'BR') continue;
         $rich = true;
         if ($tag !== 'A') continue;
         if ($closing) {
@@ -70,6 +71,32 @@ function bagged_assistant_heading_levels(array $block): array {
     if (!array_key_exists('levelOptions', $attrs)) return $levels;
     return is_array($attrs['levelOptions']) ? array_values(array_filter($levels,
         static fn (int $level): bool => in_array($level, $attrs['levelOptions'], true))) : [];
+}
+
+function bagged_assistant_image_caption(array $block): ?array {
+    $attrs = $block['attrs'];
+    $bindings = $attrs['metadata']['bindings'] ?? [];
+    if (!empty($attrs['isDecorative']) || isset($bindings['caption']) || isset($bindings['__default'])) return null;
+    $html = $block['innerHTML'];
+    $figure = new WP_HTML_Tag_Processor($html);
+    if (!$figure->next_tag() || $figure->get_tag() !== 'FIGURE' || !$figure->has_class('wp-block-image') ||
+        !preg_match('~</figure>\s*\z~i', $html) || !$figure->next_tag('IMG') ||
+        !(string) $figure->get_attribute('src') || $figure->get_attribute('role') === 'none') return null;
+    if (!$figure->next_tag('FIGCAPTION')) return ['rich' => false, 'runs' => [], 'links' => [], 'exists' => false];
+    $caption = bagged_assistant_block_inline($html, 'core/image');
+    return $caption ? $caption + ['exists' => true] : null;
+}
+
+function bagged_assistant_save_image_caption(string $html, array $caption, string $value): ?string {
+    if (!$caption['exists'] && $value === '') return $html;
+    $pattern = $caption['exists']
+        ? '~(<figcaption\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>)[\s\S]*?</figcaption>(?=\s*</figure>\s*\z)~i'
+        : '~(?=</figure>\s*\z)~i';
+    $updated = preg_replace_callback($pattern, static function (array $match) use ($value): string {
+        if ($value === '') return '';
+        return ($match[1] ?? '<figcaption class="wp-element-caption">') . str_replace("\n", '<br>', esc_html($value)) . '</figcaption>';
+    }, $html, 1, $replacements);
+    return $replacements ? $updated : null;
 }
 
 function bagged_assistant_button_link(array $block): ?WP_HTML_Tag_Processor {
@@ -116,6 +143,7 @@ function bagged_assistant_block_actions(): array {
 function bagged_assistant_check_block_batch(array $ids): void {
     $post_edits = [];
     $structure = [];
+    $captions = [];
     foreach ($ids as $id) {
         if (!preg_match('/^(post|block|widget)\.(\d+)\.(.+)$/D', $id, $match)) continue;
         [, $kind, $post, $field] = $match;
@@ -124,10 +152,18 @@ function bagged_assistant_check_block_batch(array $ids): void {
             $kind === 'block' && str_ends_with($field, '.structure')) {
             $structure[$post] = true;
         }
+        if ($kind === 'block' && preg_match('/^([0-9.]+)\.(caption(?:-remove)?|inline-(?:text|url)-[0-9]+)$/D', $field, $caption)) {
+            $captions["$post.$caption[1]"][] = $caption[2];
+        }
     }
     foreach (array_keys($structure) as $post) {
         if ($post_edits[$post] > 1) {
             throw new InvalidArgumentException('Apply the block structure change on its own, then review the other edits for that page.');
+        }
+    }
+    foreach ($captions as $changes) {
+        if (count($changes) > 1 && in_array('caption-remove', $changes, true)) {
+            throw new InvalidArgumentException('Choose whether to remove or edit this image caption.');
         }
     }
 }

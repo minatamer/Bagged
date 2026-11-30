@@ -271,6 +271,44 @@ test('Inspect opens Gutenberg Button link settings and focuses the requested opt
   }
 });
 
+test('Inspect reveals the native Image caption or focuses Remove caption without deleting it', () => {
+  for (const removing of [false, true]) {
+    const pending = [];
+    const actions = [];
+    let revealed = removing;
+    let selected;
+    const label = removing ? 'Remove caption' : 'Add caption';
+    const buttonSelector = `.block-editor-block-toolbar button[aria-label="${label}"]`;
+    const document = {
+      readyState: 'complete', getElementById: () => null, addEventListener() {}, querySelector: () => null,
+      querySelectorAll(selector) {
+        if (selector === '[data-block="menu-photo"]') return [figure];
+        if (selector === buttonSelector && (!revealed || removing)) return [toolbar];
+        return [];
+      },
+    };
+    const element = name => ({ ownerDocument: document, getClientRects: () => [{}], matches: () => true,
+      setAttribute: () => actions.push(`highlight ${name}`), scrollIntoView() {}, focus: () => actions.push(`focus ${name}`) });
+    const toolbar = { ...element(label), click() {
+      assert.equal(removing, false);
+      revealed = true;
+      actions.push('add');
+    } };
+    const caption = element('caption');
+    const figure = { ...element('figure'), querySelectorAll: selector => revealed && selector === 'figcaption[contenteditable="true"]' ? [caption] : [] };
+    const blocks = { getBlocks: () => [{ clientId: 'menu-photo', name: 'core/image' }], getSelectedBlockClientId: () => selected };
+    const editor = { getCurrentPostId: () => 8, getEditorMode: () => 'visual' };
+    const data = { select: store => store === 'core/editor' ? editor : blocks,
+      dispatch: () => ({ selectBlock(id) { selected = id; actions.push(id); } }) };
+    const location = { pathname: '/wp-admin/post.php', search: `?bagged_focus=block&bagged_block=0&bagged_control=image-caption${removing ? '-remove' : ''}` };
+    const window = { location, wp: { data }, setTimeout: callback => pending.push(callback) };
+    runInNewContext(script, { window, document, CSS: { escape: value => value }, URLSearchParams, AbortController });
+    if (!removing) pending.shift()();
+    const name = removing ? label : 'caption';
+    assert.deepEqual(actions, ['menu-photo', ...(removing ? [] : ['add']), `highlight ${name}`, `focus ${name}`]);
+  }
+});
+
 test('only trusted Playground native post editors need the Preview status probe', () => {
   const elementor = '/wp-admin/post.php?post=5&action=elementor';
   assert.equal(nativePostEditor(elementor), 'elementor');

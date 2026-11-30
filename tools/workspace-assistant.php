@@ -760,8 +760,17 @@ function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, st
             ],
             default => [],
         };
+        $image_caption = $name === 'core/image' ? bagged_assistant_image_caption($block) : null;
+        if ($image_caption) {
+            $photo = bagged_assistant_html_attribute($content, 'IMG', 'alt') ?: $fields['image'][2];
+            $photo = Bagged_Assistant_Fields::plain($photo, 38);
+            $fields['caption'] = ["image caption · $photo", 'copy', ''];
+            if ($image_caption['rich']) {
+                $fields['caption-remove'] = ["remove image caption · $photo (leave blank)", 'copy', implode(' ', $image_caption['runs'])];
+            }
+        }
         $primary = match ($name) {
-            'core/heading' => 'heading', 'core/paragraph', 'core/list-item' => 'text', 'core/button' => 'label', default => null,
+            'core/heading' => 'heading', 'core/paragraph', 'core/list-item' => 'text', 'core/button' => 'label', 'core/image' => 'caption', default => null,
         };
         $inline = null;
         $heading_levels = $name === 'core/heading' ? bagged_assistant_heading_levels($block) : [];
@@ -783,7 +792,7 @@ function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, st
             }
         }
         if ($primary && isset($fields[$primary])) {
-            $inline = empty($block['attrs']['metadata']['bindings']) ? bagged_assistant_block_inline($content, $name) : null;
+            $inline = $image_caption ?? (empty($block['attrs']['metadata']['bindings']) ? bagged_assistant_block_inline($content, $name) : null);
             if (!$inline || $inline['rich'] && count($inline['runs']) !== 1) {
                 $label = $fields[$primary][0];
                 unset($fields[$primary]);
@@ -792,7 +801,7 @@ function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, st
                     $fields[$key] = ["$label text $run · " . Bagged_Assistant_Fields::plain($text, 34), 'text', $text];
                 }
             } else {
-                $fields[$primary][2] = implode('', $inline['runs']);
+                $fields[$primary][2] = implode($name === 'core/image' ? ' ' : '', $inline['runs']);
             }
             foreach ($inline['links'] ?? [] as $key => $link) {
                 $number = substr($key, strlen('inline-url-'));
@@ -807,9 +816,13 @@ function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, st
             $screen = bagged_assistant_screen('post', 'block', $post, ['block' => implode('.', $editor_path)]);
             if ($screen && $field === 'level') $screen .= '&bagged_control=heading-level';
             if ($screen && isset($link_options[$field])) $screen .= '&bagged_control=button-' . $field;
+            if ($screen && $image_caption && ($field === 'caption' || $field === 'caption-remove' || str_starts_with($field, 'inline-'))) {
+                $screen .= $field === 'caption-remove' ? '&bagged_control=image-caption-remove' : '&bagged_control=image-caption';
+            }
             $validate = match (true) {
                 $field === 'level' => static fn (string $value): bool => preg_match('/^H?([1-6])$/iD', $value, $match) && in_array((int) $match[1], $heading_levels, true),
                 isset($link_options[$field]) => static fn (string $value): bool => in_array(strtolower($value), ['yes', 'no'], true),
+                $field === 'caption-remove' => static fn (string $value): bool => $value === '',
                 $single_run => static fn (string $value): bool => $value !== '' && !str_contains($value, "\n"),
                 default => null,
             };
@@ -897,10 +910,14 @@ function bagged_assistant_block_edit(array &$blocks, array $path, string $field,
         }
         $html = $processor->get_updated_html();
     } else {
-        if (!empty($block['attrs']['metadata']['bindings'])) return false;
-        $inline = bagged_assistant_block_inline($html, $name);
+        $caption = $name === 'core/image' ? bagged_assistant_image_caption($block) : null;
+        if (!$caption && ($name === 'core/image' || !empty($block['attrs']['metadata']['bindings']))) return false;
+        $inline = $caption ?? bagged_assistant_block_inline($html, $name);
         if (!$inline) return false;
-        if (str_starts_with($field, 'inline-') || $inline['rich']) {
+        if ($caption && ($field === 'caption-remove' && $value === '' || $field === 'caption' && !$caption['rich'])) {
+            $html = bagged_assistant_save_image_caption($html, $caption, $value);
+            if ($html === null) return false;
+        } elseif (str_starts_with($field, 'inline-') || $inline['rich']) {
             if (!str_starts_with($field, 'inline-')) {
                 if (count($inline['runs']) !== 1) return false;
                 $field = array_key_first($inline['runs']);

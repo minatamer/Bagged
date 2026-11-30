@@ -466,6 +466,7 @@ async function verifyAssistantCatalog(starter) {
     assert.match(await session.preview('/', 'homepage-after-page-hierarchy-undo'), /Updated late storefront copy/);
     await verifyAssistantHeadingLevel(session, native);
     await verifyAssistantButtonLinks(session, native);
+    await verifyAssistantImageCaptions(session, native);
     await verifyAssistantElementorCaptions(session, native);
     console.log(starter + ': late media, homepage, page/Elementor content, Trash, page hierarchy, Gutenberg Heading levels and Elementor captions passed');
   } finally {
@@ -561,6 +562,56 @@ async function verifyAssistantButtonLinks(session, native) {
   const disabled = await output('gutenberg-button-link-disabled');
   assert(!attr(disabled, 'target'));
   assert.equal(attr(disabled, 'rel'), 'external sponsored nofollowed');
+}
+
+async function verifyAssistantImageCaptions(session, native) {
+  const [page, url] = await native(String.raw`
+    $content = '<!-- wp:image --><figure class="wp-block-image"><a href="/visit/"><img src="/counter.jpg" alt="Counter bread"/></a></figure><!-- /wp:image -->'
+      . '<!-- wp:image --><figure class="wp-block-image"><img src="/oven.jpg" alt="Oven bread"/><figcaption class="wp-element-caption">Fresh <em>loaves</em> from <a href="/menu/">our menu</a></figcaption></figure><!-- /wp:image -->'
+      . '<!-- wp:image {"isDecorative":true} --><figure class="wp-block-image"><img src="/flour.jpg" alt="" role="none"/></figure><!-- /wp:image -->'
+      . '<!-- wp:image {"metadata":{"bindings":{"caption":{"source":"core/post-meta","args":{"key":"picture_caption"}}}}} --><figure class="wp-block-image"><img src="/window.jpg" alt="Window"/><figcaption class="wp-element-caption"></figcaption></figure><!-- /wp:image -->';
+    $page = wp_insert_post(wp_slash(['post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Caption Garden Test', 'post_content' => $content]));
+    echo wp_json_encode([$page, get_permalink($page)]);
+  `);
+  const review = () => session.state('assistant-fields', { query: 'Add or edit the image captions for Counter bread and Oven bread on Caption Garden Test' });
+  const initial = await review();
+  const row = suffix => initial.fields.find(field => field.id === `block.${page}.${suffix}`);
+  const plain = row('0.caption');
+  const rich = row('1.inline-text-2');
+  const captionLink = row('1.inline-url-1');
+  const remove = row('1.caption-remove');
+  assert.equal(plain.current, '');
+  assert.match(plain.screen, /bagged_block=0&bagged_control=image-caption$/);
+  assert.equal(rich.current, 'loaves');
+  assert.match(remove.screen, /bagged_block=1&bagged_control=image-caption-remove$/);
+  assert(!row('2.caption') && !row('3.caption'));
+  const apply = async (revision, changes) => (await session.bridge('assistant-apply', {
+    revision, edits: changes.map(([field, value]) => ({ id: field.id, value })),
+  })).json;
+  assert((await apply(initial.revision, [[plain, '<b>markup</b>']])).error);
+  assert.match((await apply(initial.revision, [[remove, ''], [rich, 'rolls']])).error, /whether to remove or edit/);
+  assert.equal(await session.fingerprint(), initial.revision);
+  const changes = [[plain, 'Baked at dawn & served warm.\nAsk at the counter.'], [rich, 'rolls'], [captionLink, '/visit/#bread']];
+  const edited = await apply(initial.revision, changes);
+  assert.deepEqual(edited.data?.saved, changes.map(([field]) => field.id), edited.error);
+  assert.match((await apply(initial.revision, [[plain, 'Stale']])).error, /newer changes/);
+  const caption = (article, alt) => {
+    const image = descendants(article, node => node.tagName === 'img' && attr(node, 'alt') === alt)[0];
+    const figure = image.parentNode.tagName === 'a' ? image.parentNode.parentNode : image.parentNode;
+    return [image, descendants(figure, node => node.tagName === 'figcaption')[0]];
+  };
+  const previewed = parse(await session.preview(url, 'image-captions-added'));
+  const [counter, counterCaption] = caption(previewed, 'Counter bread');
+  const [, ovenCaption] = caption(previewed, 'Oven bread');
+  assert.equal(attr(counter.parentNode, 'href'), '/visit/');
+  assert.match(text(counterCaption), /Baked at dawn & served warm\./);
+  assert(descendants(counterCaption, node => node.tagName === 'br').length);
+  assert.equal(text(descendants(ovenCaption, node => node.tagName === 'em')[0]), 'rolls');
+  assert.equal(attr(descendants(ovenCaption, node => node.tagName === 'a')[0], 'href'), '/visit/#bread');
+  const result = await apply((await review()).revision, [[plain, ''], [remove, '']]);
+  assert.deepEqual(result.data?.saved, [plain.id, remove.id], result.error);
+  const cleared = parse(await session.preview(url, 'image-captions-removed'));
+  assert(!caption(cleared, 'Counter bread')[1] && !caption(cleared, 'Oven bread')[1]);
 }
 
 async function verifyAssistantElementorCaptions(session, native) {

@@ -262,6 +262,7 @@
   }
 
   let blockSelectionStarted;
+  let captionOpened;
   function postFocus() {
     const media = { 'media-title': '#title', 'media-alt': '#attachment_alt', 'media-caption': '#attachment_caption',
       'media-description': '#attachment_content' };
@@ -318,6 +319,21 @@
         return block.name === 'core/button' && blocks.getSelectedBlockClientId?.() === block.clientId && buttonLinkFocus(canvas, control);
       }
       const node = find(canvas, `[data-block="${CSS.escape(block.clientId)}"]`);
+      if (control === 'image-caption' || control === 'image-caption-remove') {
+        if (block.name !== 'core/image' || blocks.getSelectedBlockClientId?.() !== block.clientId) return false;
+        const removing = control === 'image-caption-remove';
+        const caption = find(node, 'figcaption[contenteditable="true"]');
+        if (caption && !removing) return mark(caption);
+        const label = removing ? window.wp.i18n?.__('Remove caption') || 'Remove caption' : window.wp.i18n?.__('Add caption') || 'Add caption';
+        const selector = `.block-editor-block-toolbar button[aria-label="${CSS.escape(label)}"]`;
+        const button = find(document, selector) || find(canvas, selector);
+        if (removing) return mark(button);
+        if (button && !captionOpened) {
+          captionOpened = true;
+          button.click();
+        }
+        return false;
+      }
       if (node) return mark(node, find(node, '[contenteditable="true"]', focusable) || node);
       if (Date.now() - blockSelectionStarted < 1500) return false;
       const overview = find(document, '.editor-document-tools__document-overview-toggle');
