@@ -314,6 +314,70 @@ async function verifyAssistant(session, starter) {
   assert.deepEqual([launch.edits, launch.guides], [[], []]);
 }
 
+async function verifyAssistantCatalog(starter) {
+  const session = await boot(starter);
+  const native = async code => {
+    const result = await session.php.run({ code: cms + code });
+    assert.equal(result.exitCode, 0, result.errors);
+    return result.json;
+  };
+  try {
+    const seed = await native(`
+      $older = ['post_date' => '2024-02-01 12:00:00', 'post_date_gmt' => '2024-02-01 12:00:00'];
+      $image = static function ($name, $width, $height) use ($older) {
+        ob_start();
+        imagepng(imagecreatetruecolor($width, $height));
+        $upload = wp_upload_bits(sanitize_title($name) . '.png', null, ob_get_clean());
+        if ($upload['error']) throw new RuntimeException($upload['error']);
+        $id = wp_insert_attachment($older + ['post_title' => $name, 'post_mime_type' => 'image/png', 'post_status' => 'inherit'], $upload['file']);
+        wp_update_attachment_metadata($id, compact('width', 'height'));
+        return $id;
+      };
+      $icon = $image('Lemon mosaic canary', 512, 512);
+      $rectangle = $image('Long bakery sign', 640, 350);
+      $page = wp_insert_post($older + ['post_title' => 'Lemon launch canary', 'post_content' => 'The older storefront page',
+        'post_type' => 'page', 'post_status' => 'publish']);
+      $draft = wp_insert_post($older + ['post_title' => 'Unpublished canary', 'post_type' => 'page', 'post_status' => 'draft']);
+      for ($index = 0; $index < 125; $index++) {
+        wp_insert_post(['post_title' => "Later storefront $index", 'post_type' => 'page', 'post_status' => 'publish']);
+        if ($index < 49) wp_insert_attachment(['post_title' => "Later photo $index", 'post_mime_type' => 'image/png', 'post_status' => 'inherit']);
+      }
+      echo wp_json_encode(compact('icon', 'rectangle', 'page', 'draft'));
+    `);
+    const contains = (catalog, group, id) => catalog.choices[group].some(choice => choice.value === String(id));
+    const before = await session.state('assistant-fields');
+    assert(!contains(before, 'media', seed.icon));
+    assert(!contains(before, 'pages', seed.page));
+    const image = await session.state('assistant-fields', { query: 'Set the site icon to "Lemon mosaic canary".' });
+    assert(contains(image, 'icons', seed.icon));
+    const other = await session.state('assistant-fields', { query: 'Use Long bakery sign as my site icon.' });
+    assert(contains(other, 'media', seed.rectangle));
+    assert(!contains(other, 'icons', seed.rectangle));
+    const query = 'Set "Lemon launch canary" as my homepage.';
+    const page = await session.state('assistant-fields', { query });
+    assert(contains(page, 'pages', seed.page));
+    assert(!contains(page, 'pages', seed.draft));
+    assert(page.choices.pages.length <= 60 && page.fields.length <= 235);
+    const apply = async (id, value, revision) => (await session.bridge('assistant-apply', {
+      revision, edits: [{ id, value: String(value) }],
+    })).json;
+    assert((await apply('site.icon', seed.rectangle, other.revision)).error);
+    assert((await apply('site.homepage', seed.draft, page.revision)).error);
+    assert.equal(await session.fingerprint(), before.revision);
+    const iconApplied = await apply('site.icon', seed.icon, image.revision);
+    assert.deepEqual(iconApplied.data?.saved, ['site.icon'], iconApplied.error);
+    assert.match((await apply('site.homepage', seed.page, page.revision)).error, /newer changes/);
+    const reviewedAgain = await session.state('assistant-fields', { query });
+    const pageApplied = await apply('site.homepage', seed.page, reviewedAgain.revision);
+    assert.deepEqual(pageApplied.data?.saved, ['site.homepage'], pageApplied.error);
+    assert.deepEqual(await native("echo wp_json_encode([(int) get_option('site_icon'), (int) get_option('page_on_front')]);"), [seed.icon, seed.page]);
+    assert.match(await session.preview('/', 'older-homepage'), /The older storefront page/);
+    console.log(starter + ': late image and homepage discovery, apply, validation and storefront readback passed');
+  } finally {
+    session.php.exit();
+  }
+}
+
 async function verifyWidgetCheckpoints(session) {
   const options = "['widget_categories', 'widget_rss', 'widget_text']";
   const execute = async source => {
@@ -453,7 +517,8 @@ async function verifyStarter(starter) {
   }
 }
 
-const selected = process.argv[2];
+const [selected] = process.argv.slice(2).filter(argument => argument !== '--assistant-catalog');
 assert(selected === undefined || Object.hasOwn(cases, selected), 'Select bakery or scratch.');
-for (const starter of selected ? [selected] : Object.keys(cases)) await verifyStarter(starter);
+const verify = process.argv.includes('--assistant-catalog') ? verifyAssistantCatalog : verifyStarter;
+for (const starter of selected ? [selected] : Object.keys(cases)) await verify(starter);
 console.log(`Editor regression previews saved in ${results}`);

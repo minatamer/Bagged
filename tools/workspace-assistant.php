@@ -131,24 +131,15 @@ function bagged_assistant_update_post(int $id, array $values): bool {
     return wp_update_post(wp_slash(['ID' => $id] + $values), true) === $id;
 }
 
-function bagged_assistant_catalog(string $query = '', array $requested = []): Bagged_Assistant_Fields {
+function bagged_assistant_catalog(string $query = '', array $requested = [], array $selections = []): Bagged_Assistant_Fields {
     $catalog = new Bagged_Assistant_Fields($query, $requested);
     bagged_assistant_add_settings($catalog);
     $catalog->options('status', ['draft' => 'Draft', 'publish' => 'Published']);
     $catalog->options('blockpattern', bagged_assistant_block_patterns());
     $catalog->options('blockstructure', bagged_assistant_block_actions());
-    $media = [0 => 'No image'];
-    $icons = [0 => 'No site icon'];
-    foreach (get_posts(['post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => 'image', 'numberposts' => 45]) as $photo) {
-        if (current_user_can('edit_post', $photo->ID)) {
-            $media[$photo->ID] = $photo->post_title ?: wp_basename(get_attached_file($photo->ID) ?: 'Image');
-            $size = wp_get_attachment_metadata($photo->ID);
-            $width = (int) ($size['width'] ?? 0);
-            if ($width >= 512 && $width === (int) ($size['height'] ?? 0)) {
-                $icons[$photo->ID] = $media[$photo->ID];
-            }
-        }
-    }
+    [$media, $icons] = bagged_assistant_image_choices($query, array_unique(array_filter([
+        ...$selections, (int) get_theme_mod('custom_logo'), (int) get_option('site_icon'),
+    ])));
     $catalog->options('media', $media);
     bagged_assistant_add_media_metadata($catalog, $query, $requested);
     $catalog->options('photos', array_diff_key($media, [0 => true]));
@@ -158,8 +149,17 @@ function bagged_assistant_catalog(string $query = '', array $requested = []): Ba
         : (get_post_meta($post->ID, '_bagged_fixture_key', true) === 'page-visit' ? 2 : 1);
     usort($page_posts, static fn (WP_Post $first, WP_Post $second): int => $front($second) <=> $front($first));
     $posts = array_merge($page_posts, bagged_workspace_posts('food_special', ['publish', 'draft', 'pending']));
+    $page_choices = [];
+    foreach ($selections as $id) {
+        $post = get_post($id);
+        if ($post) $page_choices[$id] = $post;
+    }
+    if (preg_match('/\b(?:page|homepage|home page|navigation|header|menu)\b/i', $query)) {
+        $page_choices += bagged_assistant_find_titled_posts($query, ['post_type' => 'page', 'post_status' => 'publish']);
+    }
+    $page_choices += array_column($page_posts, null, 'ID');
     $pages = [];
-    foreach ($posts as $post) {
+    foreach ($page_choices as $post) {
         if ($post->post_type === 'page' && $post->post_status === 'publish' && current_user_can('edit_post', $post->ID)) {
             $pages[$post->ID] = $post->post_title ?: 'Untitled page';
         }
@@ -830,14 +830,17 @@ function bagged_workspace_assistant(string $action, mixed $target): void {
         $edits = $target['edits'];
         if (!$edits || count($edits) > 6) throw new InvalidArgumentException('Choose between one and six changes to apply.');
         $requested = [];
+        $selections = [];
         foreach ($edits as $edit) {
             $id = $edit['id'] ?? null;
             if (!is_string($id) || !preg_match('/^[a-z0-9][a-z0-9.:-]{0,89}$/D', $id)) {
                 throw new InvalidArgumentException('One of those fields has changed. Ask me to prepare the edits again.');
             }
             $requested[] = $id;
+            $value = $edit['value'] ?? null;
+            if (is_string($value) && preg_match('/^[1-9][0-9]{0,9}$/D', $value)) $selections[] = (int) $value;
         }
-        $catalog = bagged_assistant_catalog('', $requested);
+        $catalog = bagged_assistant_catalog('', $requested, array_unique($selections));
         if (!hash_equals(bagged_workspace_change_id(), $target['revision'])) {
             throw new InvalidArgumentException('WordPress changed while checking the review. Ask me to prepare it again.');
         }

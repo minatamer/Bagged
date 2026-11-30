@@ -17,8 +17,13 @@ function bagged_assistant_media_candidates(string $query, array $requested): arr
         !(preg_match('/\b(?:title|rename|description|describe)\b/i', $query) && preg_match('/\b(?:photo|image|media)\b/i', $query))) {
         return [];
     }
-    $arguments = ['post_type' => 'attachment', 'post_status' => 'inherit', 'numberposts' => 8,
-        'orderby' => ['date' => 'DESC', 'ID' => 'DESC']];
+    $arguments = ['post_type' => 'attachment', 'post_status' => 'inherit'];
+    $recent = get_posts($arguments + ['numberposts' => 8, 'orderby' => ['date' => 'DESC', 'ID' => 'DESC']]);
+    return array_slice(bagged_assistant_find_titled_posts($query, $arguments) + array_column($recent, null, 'ID'), 0, 28, true);
+}
+
+function bagged_assistant_find_titled_posts(string $query, array $arguments): array {
+    $arguments += ['numberposts' => 8, 'orderby' => ['date' => 'DESC', 'ID' => 'DESC']];
     $posts = [];
     $collect = static function (array $options) use ($arguments, &$posts): void {
         foreach (get_posts($options + $arguments) as $post) $posts[$post->ID] = $post;
@@ -31,11 +36,38 @@ function bagged_assistant_media_candidates(string $query, array $requested): arr
     $terms = array_unique(array_diff($words[0] ?? [], [
         'for', 'the', 'from', 'with', 'this', 'change', 'update', 'give', 'make', 'set', 'edit', 'rename', 'clear',
         'media', 'library', 'details', 'attachment', 'image', 'photo', 'alt', 'alternative', 'text', 'title', 'caption',
-        'description', 'describe', 'called', 'named',
+        'description', 'describe', 'called', 'named', 'choose', 'assign', 'replace', 'use', 'logo', 'icon',
+        'add', 'page', 'homepage', 'navigation', 'link', 'featured',
     ]));
     foreach (array_slice($terms, 0, 6) as $term) $collect(['s' => $term, 'search_columns' => ['post_title']]);
-    $collect([]);
     return array_slice($posts, 0, 28, true);
+}
+
+function bagged_assistant_image_choices(string $query, array $selections): array {
+    $arguments = ['post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => 'image'];
+    $photos = [];
+    foreach ($selections as $id) {
+        $photo = get_post($id);
+        if ($photo && $photo->post_type === 'attachment' && $photo->post_status === 'inherit' && wp_attachment_is_image($id)) {
+            $photos[$id] = $photo;
+        }
+    }
+    if (preg_match('/\b(?:media|attachment|logo|icon|photo(?:graph)?|image|picture|featured)\b/i', $query)) {
+        $photos += bagged_assistant_find_titled_posts($query, $arguments);
+    }
+    $photos += array_column(get_posts($arguments + ['numberposts' => 45]), null, 'ID');
+    $media = [0 => 'No image'];
+    $icons = [0 => 'No site icon'];
+    foreach ($photos as $id => $photo) {
+        if (!current_user_can('edit_post', $id)) continue;
+        $media[$id] = $photo->post_title ?: wp_basename(get_attached_file($id) ?: 'Image');
+        $size = wp_get_attachment_metadata($id);
+        $width = (int) ($size['width'] ?? 0);
+        if ($width >= 512 && $width === (int) ($size['height'] ?? 0)) {
+            $icons[$id] = $media[$id];
+        }
+    }
+    return [$media, $icons];
 }
 
 function bagged_assistant_add_media_metadata(Bagged_Assistant_Fields $catalog, string $query, array $requested): void {
