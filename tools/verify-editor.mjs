@@ -558,6 +558,7 @@ async function verifyAssistantCatalog(starter) {
     await verifyAssistantButtonLinks(session, native);
     await verifyAssistantImageCaptions(session, native);
     await verifyAssistantImageLinks(session, native);
+    await verifyAssistantImageReplacement(session, native);
     await verifyAssistantElementorCaptions(session, native);
     await verifyAssistantElementorTypography(session, native);
     console.log(starter + ': late media, homepage, page/Elementor content, Trash, page hierarchy, Gutenberg Heading levels and Elementor captions passed');
@@ -800,6 +801,224 @@ async function verifyAssistantImageLinks(session, native) {
   assert.deepEqual(restored[1], linked[1]);
   assert.equal(restored[4].innerHTML, cleared[4].innerHTML, 'Undo must preserve the unrelated native paragraph edit');
   assert.equal(attr(picture(parse(await session.preview(url, 'gutenberg-image-link-undo')), 'Bakery oven').link, 'href'), '/visit/#new-oven');
+}
+
+async function verifyImageReplacementStarter(starter) {
+  const session = await boot(starter);
+  const native = async source => {
+    const result = await session.php.run({ code: cms + source });
+    assert.equal(result.exitCode, 0, result.errors);
+    return result.json;
+  };
+  try {
+    await verifyAssistantImageReplacement(session, native);
+  } finally {
+    session.php.exit();
+  }
+}
+
+async function verifyAssistantImageReplacement(session, native) {
+  const title = 'Orchard Image Replacement Canary';
+  const { page, url, old, next, small, adjacent } = await native(String.raw`
+    require_once ABSPATH . 'wp-admin/includes/image.php';
+    update_option('image_default_size', 'medium');
+    update_option('image_default_link_type', 'file');
+    update_option('medium_size_w', 300);
+    update_option('medium_size_h', 300);
+    update_option('large_size_w', 1024);
+    update_option('large_size_h', 1024);
+    $image = static function (string $name, int $width, int $height, string $alt, string $caption = ''): array {
+      ob_start();
+      imagepng(imagecreatetruecolor($width, $height));
+      $upload = wp_upload_bits(sanitize_title($name) . '.png', null, ob_get_clean());
+      if ($upload['error']) throw new RuntimeException($upload['error']);
+      $id = wp_insert_attachment(wp_slash(['post_title' => $name, 'post_mime_type' => 'image/png',
+        'post_status' => 'inherit', 'post_excerpt' => $caption]), $upload['file'], 0, true);
+      if (is_wp_error($id)) throw new RuntimeException($id->get_error_message());
+      wp_update_attachment_metadata($id, wp_generate_attachment_metadata($id, $upload['file']));
+      update_post_meta($id, '_wp_attachment_image_alt', $alt);
+      $media = wp_prepare_attachment_for_js($id);
+      return array_intersect_key($media, array_flip(['id', 'url', 'link', 'alt', 'caption', 'sizes']));
+    };
+    $old = $image('Original Orchard Photo', 1400, 900, 'Original orchard image');
+    $next = $image('Replacement Orchard Photo', 800, 520, 'Fresh orchard fruit', 'The new orchard in spring.');
+    $small = $image('Small Orchard Photo', 110, 80, 'A small orchard sign');
+    $figure = static function (string $key, string $size, string $destination, ?string $href, array $extra = [],
+        string $alt = 'Original orchard image', bool $stale = false) use ($old): string {
+      $attributes = array_replace([
+        'id' => $old['id'], 'sizeSlug' => $size, 'linkDestination' => $destination,
+        'anchor' => $key, 'width' => '210px', 'className' => 'orchard-photo-canary',
+      ], $extra);
+      $alt = esc_attr($alt);
+      $source = esc_url($old['sizes'][$size]['url'] ?? $old['url']);
+      $stale = $stale ? ' srcset="' . esc_attr($source . ' 300w, ' . $old['url'] . ' 1400w') . '" sizes="100vw"' : '';
+      $img = '<img src="' . $source . '" alt="' . $alt . '" class="wp-image-' . $old['id'] . '" '
+        . 'style="width:210px;height:auto" title="Keep this title"' . (($attributes['isDecorative'] ?? false) ? ' role="none"' : '') . $stale . '/>';
+      $caption = ($attributes['isDecorative'] ?? false) ? '' :
+        '<figcaption class="wp-element-caption">Keep <em>this caption</em> and <a href="/visit/#farm">its link</a>.</figcaption>';
+      $body = $href === null ? $img : '<a class="orchard-photo-link" href="' . esc_url($href) . '" target="_blank" rel="noopener">' . $img . '</a>';
+      return '<!-- wp:image ' . serialize_block_attributes($attributes) . ' --><figure id="' . esc_attr($key)
+        . '" class="wp-block-image size-' . $size . ' is-resized orchard-photo-canary">' . $body . $caption . '</figure><!-- /wp:image -->';
+    };
+    $content = $figure('replace-media', 'medium', 'media', $old['url'], [], 'Original orchard image', true)
+      . $figure('replace-attachment', 'large', 'attachment', $old['link'])
+      . $figure('replace-custom', 'medium', 'custom', '/visit/#orchard')
+      . $figure('replace-decorative', 'medium', 'none', null, ['isDecorative' => true], '')
+      . $figure('replace-bound-url', 'medium', 'none', null, ['metadata' => ['bindings' => ['url' => [
+        'source' => 'core/post-meta', 'args' => ['key' => 'orchard_photo_url'],
+      ]]]])
+      . $figure('replace-bound-alt', 'medium', 'none', null, ['metadata' => ['bindings' => ['alt' => [
+        'source' => 'core/post-meta', 'args' => ['key' => 'orchard_photo_alt'],
+      ]]]]);
+    $adjacent = 'An unrelated orchard paragraph saved in WordPress.';
+    $pattern = WP_Block_Patterns_Registry::get_instance()->get_registered('food-site/section-photo-story');
+    if (empty($pattern['content'])) throw new RuntimeException('The shipped photo and story section was not found');
+    $content .= '<!-- wp:paragraph --><p>' . $adjacent . '</p><!-- /wp:paragraph -->' . $pattern['content'];
+    $page = wp_insert_post(wp_slash(['post_type' => 'page', 'post_status' => 'publish',
+      'post_title' => '${title}', 'post_content' => $content]), true);
+    if (is_wp_error($page)) throw new RuntimeException($page->get_error_message());
+    $url = get_permalink($page);
+    echo wp_json_encode(compact('page', 'url', 'old', 'next', 'small', 'adjacent'));
+  `);
+  assert(old.sizes.large?.url && next.sizes.medium?.url, 'Require real registered renditions');
+  assert(!next.sizes.large && !small.sizes.medium, 'Require distinct fallback paths');
+  assert.notEqual(next.url, next.sizes.medium.url);
+  assert.notEqual(next.link, old.link);
+  const blocks = () => native(`echo wp_json_encode(parse_blocks(get_post_field('post_content', ${page}, 'raw')));`);
+  const lookup = (tree, predicate, raw = [], editor = []) => {
+    let index = -1;
+    for (const [position, block] of tree.entries()) {
+      if (block.blockName === null && !block.innerHTML.trim()) continue;
+      const entry = { block, raw: [...raw, position], editor: [...editor, ++index] };
+      if (predicate(block)) return entry;
+      const child = lookup(block.innerBlocks, predicate, entry.raw, entry.editor);
+      if (child) return child;
+    }
+    return null;
+  };
+  const find = (tree, key) => lookup(tree, block => block.blockName === 'core/image' && block.attrs.anchor === key);
+  const initial = await blocks();
+  const placeholder = lookup(initial, block => block.blockName === 'core/image' && !block.innerHTML.trim());
+  assert(placeholder, 'The shipped section should include a real empty Image block');
+  const id = (entry, control) => ['block', page, ...entry.raw, control].join('.');
+  const query = () => session.state('assistant-fields', {
+    query: 'Replace photo image and image alternative alt text in "' + title + '", including its photo and story placeholder',
+  });
+  const review = await query();
+  const guide = (entry, field, control, catalog = review) => {
+    const target = catalog.fields.find(candidate => candidate.id === id(entry, field));
+    assert(target, 'Missing Image control ' + id(entry, field));
+    const screen = new URL(target.screen, url);
+    assert.equal(screen.searchParams.get('bagged_focus'), 'block');
+    assert.equal(screen.searchParams.get('bagged_block'), entry.editor.join('.'));
+    assert.equal(screen.searchParams.get('bagged_control'), control);
+  };
+  const selected = [
+    ['replace-media', next, 'medium', next.sizes.medium.url, next.url],
+    ['replace-attachment', next, 'medium', next.sizes.medium.url, next.link],
+    ['replace-custom', small, 'full', small.url, '/visit/#orchard'],
+    ['replace-decorative', next, 'medium', next.sizes.medium.url, null],
+  ];
+  const apply = async (revision, edits) => (await session.bridge('assistant-apply', { revision, edits })).json;
+  for (const [key, control, value] of [['replace-bound-url', 'image', String(next.id)],
+    ['replace-bound-alt', 'alt', 'Do not change a binding'], ['replace-decorative', 'alt', 'Do not describe decorative image']]) {
+    const denied = id(find(initial, key), control);
+    assert(!review.fields.some(candidate => candidate.id === denied));
+    assert.equal(typeof (await apply(review.revision, [{ id: denied, value }])).error, 'string');
+  }
+  assert.equal(await session.fingerprint(), review.revision);
+  const mixed = find(initial, 'replace-media');
+  const alt = 'Fresh orchard fruit alongside an old farm sign';
+  guide(mixed, 'alt', 'image-alt');
+  guide(placeholder, 'image', 'image-replace');
+  assert(!review.fields.some(candidate => candidate.id === id(placeholder, 'alt')), 'Offer alt editing only after the placeholder has an image');
+  const changes = selected.map(([key, media]) => {
+    const entry = find(initial, key);
+    guide(entry, 'image', 'image-replace');
+    return { id: id(entry, 'image'), value: String(media.id) };
+  });
+  // Explicit per-block alt should win over attachment alt regardless of the review order.
+  changes.unshift({ id: id(mixed, 'alt'), value: alt });
+  changes.push({ id: id(placeholder, 'image'), value: String(next.id) });
+  const archive = new Blob([await session.archive()]);
+  const update = await apply(review.revision, changes);
+  assert.equal(update.data?.failed, null, update.error);
+  assert.deepEqual([...update.data.saved].sort(), changes.map(edit => edit.id).sort());
+  assert.match((await apply(review.revision, [changes[0]])).error, /newer changes/);
+
+  const after = await blocks();
+  const customer = parse(await session.preview(url, 'assistant-image-replacement'));
+  const photo = (tree, key) => {
+    const figure = descendants(tree, node => node.tagName === 'figure' && attr(node, 'id') === key)[0];
+    assert(figure, 'Missing saved photo ' + key);
+    const image = descendants(figure, node => node.tagName === 'img')[0];
+    assert(image, 'Missing photo source in ' + key);
+    const link = image.parentNode.tagName === 'a' ? image.parentNode : null;
+    const caption = descendants(figure, node => node.tagName === 'figcaption')[0];
+    return { figure, image, link, caption };
+  };
+  for (const [key, media, size, source, href] of selected) {
+    const original = find(initial, key).block;
+    const stored = find(after, key).block;
+    assert.deepEqual(stored.attrs, { ...original.attrs, id: media.id, sizeSlug: size });
+    assert(!stored.innerHTML.includes(old.url));
+    const dom = photo(parse(stored.innerHTML), key);
+    assert(hasClass(dom.figure, 'size-' + size) && hasClass(dom.figure, 'orchard-photo-canary'));
+    assert(hasClass(dom.image, 'wp-image-' + media.id) && !hasClass(dom.image, 'wp-image-' + old.id));
+    assert.equal(attr(dom.image, 'src'), source);
+    assert.equal(attr(dom.image, 'style'), 'width:210px;height:auto');
+    assert.equal(attr(dom.image, 'title'), 'Keep this title');
+    const expectedAlt = stored.attrs.isDecorative ? '' : key === 'replace-media' ? alt : media.alt;
+    assert.equal(attr(dom.image, 'alt'), expectedAlt);
+    assert.equal(attr(dom.image, 'role'), stored.attrs.isDecorative ? 'none' : undefined);
+    assert.equal(attr(dom.image, 'srcset'), undefined);
+    assert.equal(attr(dom.image, 'sizes'), undefined);
+    if (href) {
+      assert.equal(attr(dom.link, 'href'), href);
+      assert.equal(attr(dom.link, 'class'), 'orchard-photo-link');
+      assert.equal(attr(dom.link, 'target'), '_blank');
+      assert.equal(attr(dom.link, 'rel'), 'noopener');
+      assert.equal(text(dom.caption), 'Keep this caption and its link.');
+      assert.equal(text(descendants(dom.caption, node => node.tagName === 'em')[0]), 'this caption');
+      assert.equal(attr(descendants(dom.caption, node => node.tagName === 'a')[0], 'href'), '/visit/#farm');
+    } else {
+      assert.equal(dom.link, null);
+      assert.equal(dom.caption, undefined);
+    }
+    const rendered = photo(customer, key);
+    assert.equal(attr(rendered.image, 'src'), source);
+    assert.equal(attr(rendered.image, 'alt'), expectedAlt);
+    assert.equal(rendered.link ? attr(rendered.link, 'href') : null, href);
+    assert(!(attr(rendered.image, 'srcset') ?? '').includes('original-orchard-photo'));
+  }
+  assert.equal(await native(`echo wp_json_encode(get_post_meta(${next.id}, '_wp_attachment_image_alt', true));`), next.alt);
+  for (const key of ['replace-bound-url', 'replace-bound-alt']) assert.deepEqual(find(after, key).block, find(initial, key).block);
+  const inserted = placeholder.raw.slice(0, -1).reduce((tree, index) => tree[index].innerBlocks, after)[placeholder.raw.at(-1)];
+  assert.equal(inserted.attrs.id, next.id);
+  assert.equal(inserted.attrs.sizeSlug, 'medium');
+  assert.equal(inserted.attrs.linkDestination, 'media');
+  guide(placeholder, 'alt', 'image-alt', await query());
+  const section = descendants(customer, node => hasClass(node, 'bagged-photo'))[0];
+  const sectionPhoto = descendants(section, node => node.tagName === 'img')[0];
+  assert.equal(attr(sectionPhoto, 'src'), next.sizes.medium.url);
+  assert.equal(attr(sectionPhoto.parentNode, 'href'), next.url);
+  assert.equal(text(descendants(section, node => node.tagName === 'figcaption')[0]), next.caption);
+  assert(descendants(customer, node => node.tagName === 'p' && text(node) === adjacent).length);
+  assert(descendants(customer, node => node.tagName === 'h2' && text(node) === 'Our story').length);
+
+  const undone = await restoreInOpenRuntime(session, await session.fingerprint(), { archive, changeId: review.revision }, { reopenPost: page });
+  if (!undone.restored) {
+    assert(!undone.changed, 'Undo must still see the reviewed revision');
+    await importWordPressFiles(session.php, { step: 'importWordPressFiles', wordPressFilesZip: new File([archive], 'bagged.zip') });
+    await session.unpack(packages.slice(0, 3));
+  }
+  assert.equal(await session.fingerprint(), review.revision);
+  assert.deepEqual(await blocks(), initial);
+  const restored = parse(await session.preview(url, 'assistant-image-replacement-undo'));
+  assert.equal(attr(photo(restored, 'replace-media').link, 'href'), old.url);
+  assert(descendants(restored, node => node.tagName === 'p' && text(node) === adjacent).length);
+  console.log('Gutenberg Image selection and replacement matched the reviewed media, links, accessibility and '
+    + (undone.restored ? 'in-place Undo' : 'full checkpoint restore'));
 }
 
 async function verifyAssistantElementorCaptions(session, native) {
@@ -1501,9 +1720,10 @@ async function verifyStarter(starter) {
   }
 }
 
-const [selected] = process.argv.slice(2).filter(argument => !['--assistant-catalog', '--assistant-publication'].includes(argument));
+const [selected] = process.argv.slice(2).filter(argument => !['--assistant-catalog', '--assistant-publication', '--assistant-image-replacement'].includes(argument));
 assert(selected === undefined || Object.hasOwn(cases, selected), 'Select bakery or scratch.');
 const verify = process.argv.includes('--assistant-publication') ? verifyAssistantPublication
+  : process.argv.includes('--assistant-image-replacement') ? verifyImageReplacementStarter
   : process.argv.includes('--assistant-catalog') ? verifyAssistantCatalog : verifyStarter;
 for (const starter of selected ? [selected] : Object.keys(cases)) await verify(starter);
 console.log(`Editor regression previews saved in ${results}`);

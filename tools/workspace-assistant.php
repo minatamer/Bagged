@@ -80,7 +80,7 @@ final class Bagged_Assistant_Fields {
         bagged_assistant_check_page_parent_batch($checked);
         bagged_assistant_check_publication_batch(array_keys($checked));
         $saved = [];
-        foreach ($checked as $id => $value) {
+        foreach (bagged_assistant_order_image_edits($checked) as $id => $value) {
             try {
                 if (!(($this->writers[$id])($value))) {
                     throw new RuntimeException('WordPress did not save the value.');
@@ -830,18 +830,22 @@ function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, st
                 'label' => ['button label', 'text', $content],
                 'url' => ['button link', 'url', bagged_assistant_html_attribute($content, 'A', 'href')],
             ],
-            'core/image' => [
-                'image' => ['photo', 'image', $media[(int) ($block['attrs']['id'] ?? 0)] ?? 'Current image'],
-                'alt' => ['photo alt text', 'copy', bagged_assistant_html_attribute($content, 'IMG', 'alt')],
-            ],
             default => [],
         };
+        if ($name === 'core/image') {
+            $markup = bagged_assistant_image_markup($block);
+            $current = $media[(int) ($block['attrs']['id'] ?? 0)] ?? 'Current image';
+            $alt = bagged_assistant_html_attribute($content, 'IMG', 'alt');
+            $photo = Bagged_Assistant_Fields::plain($alt ?: $current, 38);
+            if (bagged_assistant_image_can_replace($block, $markup)) {
+                $fields['image'] = [$markup ? "replace photo · $photo" : 'add an image from the Media Library', 'image', $markup ? $current : 'No image'];
+            }
+            if (bagged_assistant_image_can_edit_alt($block, $markup)) {
+                $fields['alt'] = ["image alternative text (alt text) · $photo", 'copy', $alt];
+            }
+        }
         $image_caption = $name === 'core/image' ? bagged_assistant_image_caption($block) : null;
         $image_link = $name === 'core/image' ? bagged_assistant_image_link($block) : null;
-        if ($image_caption || $image_link) {
-            $photo = bagged_assistant_html_attribute($content, 'IMG', 'alt') ?: $fields['image'][2];
-            $photo = Bagged_Assistant_Fields::plain($photo, 38);
-        }
         if ($image_link) {
             $href = $image_link['href'];
             $fields['image-link'] = ["image click link URL · $photo", 'url', $href];
@@ -900,6 +904,8 @@ function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, st
             $screen = bagged_assistant_screen('post', 'block', $post, ['block' => implode('.', $editor_path)]);
             if ($screen && $field === 'level') $screen .= '&bagged_control=heading-level';
             if ($screen && isset($link_options[$field])) $screen .= '&bagged_control=button-' . $field;
+            if ($screen && $field === 'image') $screen .= '&bagged_control=image-replace';
+            if ($screen && $field === 'alt') $screen .= '&bagged_control=image-alt';
             if ($screen && ($field === 'image-link' || $field === 'image-link-remove')) $screen .= '&bagged_control=' . $field;
             if ($screen && $image_caption && ($field === 'caption' || $field === 'caption-remove' || str_starts_with($field, 'inline-'))) {
                 $screen .= $field === 'caption-remove' ? '&bagged_control=image-caption-remove' : '&bagged_control=image-caption';
@@ -907,6 +913,7 @@ function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, st
             $validate = match (true) {
                 $field === 'level' => static fn (string $value): bool => preg_match('/^H?([1-6])$/iD', $value, $match) && in_array((int) $match[1], $heading_levels, true),
                 isset($link_options[$field]) => static fn (string $value): bool => in_array(strtolower($value), ['yes', 'no'], true),
+                $field === 'alt' => static fn (string $value): bool => strlen($value) <= 500 && !preg_match('/[\r\n]/', $value),
                 $field === 'caption-remove' || $field === 'image-link-remove' => static fn (string $value): bool => $value === '',
                 $single_run => static fn (string $value): bool => $value !== '' && !str_contains($value, "\n"),
                 default => null,
@@ -973,29 +980,19 @@ function bagged_assistant_block_edit(array &$blocks, array $path, string $field,
     } elseif ($name === 'core/image' && ($field === 'image-link' || $field === 'image-link-remove')) {
         $html = bagged_assistant_write_image_link($block, $value);
         if ($html === null) return false;
-    } elseif (in_array($field, ['image', 'url', 'alt'], true)) {
+    } elseif ($name === 'core/image' && $field === 'image') {
+        $html = bagged_assistant_replace_image($block, (int) $value);
+        if ($html === null) return false;
+    } elseif ($name === 'core/image' && $field === 'alt') {
+        if (!bagged_assistant_image_can_edit_alt($block, bagged_assistant_image_markup($block))) return false;
         $processor = new WP_HTML_Tag_Processor($html);
-        if (!$processor->next_tag($field === 'url' ? 'A' : 'IMG')) {
-            return false;
-        }
-        if ($field === 'url') {
-            $processor->set_attribute('href', $value);
-        } elseif ($field === 'alt') {
-            $processor->set_attribute('alt', sanitize_text_field($value));
-        } else {
-            $id = (int) $value;
-            $image = bagged_assistant_image($id);
-            if (!$image['url']) {
-                return false;
-            }
-            if (!empty($block['attrs']['id'])) {
-                $processor->remove_class('wp-image-' . $block['attrs']['id']);
-            }
-            $block['attrs']['id'] = $id;
-            $processor->set_attribute('src', $image['url']);
-            $processor->set_attribute('alt', (string) get_post_meta($id, '_wp_attachment_image_alt', true));
-            $processor->add_class('wp-image-' . $id);
-        }
+        if (!$processor->next_tag('IMG')) return false;
+        $processor->set_attribute('alt', sanitize_text_field($value));
+        $html = $processor->get_updated_html();
+    } elseif ($field === 'url') {
+        $processor = new WP_HTML_Tag_Processor($html);
+        if (!$processor->next_tag('A')) return false;
+        $processor->set_attribute('href', $value);
         $html = $processor->get_updated_html();
     } else {
         $caption = $name === 'core/image' ? bagged_assistant_image_caption($block) : null;

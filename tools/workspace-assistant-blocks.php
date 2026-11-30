@@ -99,11 +99,8 @@ function bagged_assistant_save_image_caption(string $html, array $caption, strin
     return $replacements ? $updated : null;
 }
 
-function bagged_assistant_image_link(array $block): ?array {
-    $attrs = $block['attrs'];
-    $bindings = $attrs['metadata']['bindings'] ?? [];
-    if ($block['innerBlocks'] || !empty($attrs['isDecorative']) || isset($bindings['url']) ||
-        isset($bindings['href']) || isset($bindings['__default'])) return null;
+function bagged_assistant_image_markup(array $block): ?array {
+    if ($block['innerBlocks']) return null;
 
     // Match the image and its optional direct link, leaving any caption links outside the edit.
     $attributes = '[\s/](?:[^<>"\']|"[^"]*"|\'[^\']*\')*';
@@ -117,9 +114,106 @@ function bagged_assistant_image_link(array $block): ?array {
     if ($parts['anchor'] !== null) {
         if (!$processor->next_tag('A') || !is_string($href = $processor->get_attribute('href')) || $href === '') return null;
     }
-    if (!$processor->next_tag('IMG') || !$processor->get_attribute('src') || $processor->get_attribute('role') === 'none') return null;
+    if (!$processor->next_tag('IMG') || !$processor->get_attribute('src')) return null;
     return ['prefix_length' => strlen($parts[0]), 'figure' => $parts['figure'],
-        'image' => $parts['image'], 'src' => (string) $processor->get_attribute('src'), 'href' => $href];
+        'image' => $parts['image'], 'src' => (string) $processor->get_attribute('src'), 'href' => $href,
+        'decorative' => !empty($block['attrs']['isDecorative']) || $processor->get_attribute('role') === 'none'];
+}
+
+function bagged_assistant_image_link(array $block): ?array {
+    $bindings = $block['attrs']['metadata']['bindings'] ?? [];
+    if (isset($bindings['url']) || isset($bindings['href']) || isset($bindings['__default'])) return null;
+    $markup = bagged_assistant_image_markup($block);
+    return $markup && !$markup['decorative'] ? $markup : null;
+}
+
+function bagged_assistant_image_placeholder(array $block): bool {
+    $attrs = $block['attrs'];
+    return !$block['innerBlocks'] && trim($block['innerHTML']) === '' &&
+        !array_diff(array_keys($attrs), ['align', 'anchor', 'className', 'linkDestination', 'sizeSlug', 'isDecorative', 'lightbox']) &&
+        is_string($attrs['anchor'] ?? '') && is_string($attrs['className'] ?? '');
+}
+
+function bagged_assistant_image_can_replace(array $block, ?array $markup): bool {
+    $bindings = (array) ($block['attrs']['metadata']['bindings'] ?? []);
+    if (array_intersect(['url', 'id', 'alt', 'href', '__default'], array_keys($bindings))) return false;
+    return $markup ? !$markup['decorative'] || $markup['href'] === '' : bagged_assistant_image_placeholder($block);
+}
+
+function bagged_assistant_image_can_edit_alt(array $block, ?array $markup): bool {
+    $bindings = $block['attrs']['metadata']['bindings'] ?? [];
+    return $markup && !$markup['decorative'] && !isset($bindings['alt']) && !isset($bindings['__default']);
+}
+
+function bagged_assistant_image_rendition(int $id, string $size, string $full): array {
+    $names = apply_filters('image_size_names_choose', ['thumbnail' => 'Thumbnail', 'medium' => 'Medium', 'large' => 'Large', 'full' => 'Full size']);
+    $default = get_option('image_default_size', 'large');
+    if (!isset($names[$default])) $default = 'large';
+    foreach (array_unique([$size, $default]) as $name) {
+        if ($name === 'full') return ['full', $full];
+        $image = $name !== '' ? wp_get_attachment_image_src($id, $name) : false;
+        if ($image && $image[3]) return [$name, $image[0]];
+    }
+    return ['full', $full];
+}
+
+function bagged_assistant_replace_image(array &$block, int $id): ?string {
+    $markup = bagged_assistant_image_markup($block);
+    if (!bagged_assistant_image_can_replace($block, $markup) || get_post_type($id) !== 'attachment' ||
+        get_post_status($id) === 'trash' || !wp_attachment_is_image($id) || !current_user_can('edit_post', $id)) return null;
+    $full = wp_get_attachment_url($id);
+    if (!$full) return null;
+
+    $attrs = &$block['attrs'];
+    $old_size = is_string($attrs['sizeSlug'] ?? null) ? $attrs['sizeSlug'] : '';
+    [$size, $url] = bagged_assistant_image_rendition($id, $old_size, $full);
+    $decorative = $markup['decorative'] ?? !empty($attrs['isDecorative']);
+    $alt = $decorative ? '' : (string) get_post_meta($id, '_wp_attachment_image_alt', true);
+    $destination = $decorative ? 'none' : ($attrs['linkDestination'] ?? match (true) {
+        !empty($markup['href']) => 'custom',
+        default => match (get_option('image_default_link_type')) {
+            'file', 'media' => 'media', 'post', 'attachment' => 'attachment', default => 'none',
+        },
+    });
+    $href = match ($destination) {
+        'media' => $full, 'attachment' => get_attachment_link($id), default => '',
+    };
+    $attrs['id'] = $id;
+    $attrs['sizeSlug'] = $size;
+    $attrs['linkDestination'] = $destination;
+    if ($decorative) $attrs['isDecorative'] = true;
+
+    if (!$markup) {
+        $align = $attrs['align'] ?? '';
+        $alignment = in_array($align, ['none', 'left', 'center', 'right', 'wide', 'full'], true) ? " align$align" : '';
+        $class = 'wp-block-image' . $alignment . " size-$size" . (empty($attrs['className']) ? '' : ' ' . $attrs['className']);
+        $anchor = empty($attrs['anchor']) ? '' : ' id="' . esc_attr($attrs['anchor']) . '"';
+        $image = '<img src="' . esc_url($url) . '" alt="' . esc_attr($alt) . '" class="wp-image-' . $id . '"' . ($decorative ? ' role="none"' : '') . '/>';
+        if ($href) $image = '<a href="' . esc_url($href) . '">' . $image . '</a>';
+        $caption = $decorative ? '' : wp_kses_post((string) get_post_field('post_excerpt', $id, 'raw'));
+        if (trim($caption) !== '') $image .= '<figcaption class="wp-element-caption">' . str_replace("\n", '<br>', $caption) . '</figcaption>';
+        return '<figure' . $anchor . ' class="' . esc_attr($class) . '">' . $image . '</figure>';
+    }
+
+    $html = $block['innerHTML'];
+    if ($href && $markup['href'] === '') {
+        $html = $markup['figure'] . '<a href="' . esc_url($href) . '">' . $markup['image'] . '</a>' . substr($html, $markup['prefix_length']);
+    }
+    $processor = new WP_HTML_Tag_Processor($html);
+    $processor->next_tag('FIGURE');
+    if ($old_size !== '') $processor->remove_class('size-' . $old_size);
+    $processor->add_class('size-' . $size);
+    if ($href && $processor->next_tag('A')) $processor->set_attribute('href', $href);
+    if (!$processor->next_tag('IMG')) return null;
+    foreach ($processor->class_list() as $class) {
+        if (preg_match('/^wp-image-\d+$/D', $class)) $processor->remove_class($class);
+    }
+    $processor->add_class('wp-image-' . $id);
+    foreach (['srcset', 'sizes', 'width', 'height'] as $attribute) $processor->remove_attribute($attribute);
+    $processor->set_attribute('src', $url);
+    $processor->set_attribute('alt', $alt);
+    if ($decorative) $processor->set_attribute('role', 'none');
+    return $processor->get_updated_html();
 }
 
 function bagged_assistant_write_image_link(array &$block, string $value): ?string {
@@ -225,6 +319,18 @@ function bagged_assistant_check_block_batch(array $ids): void {
             throw new InvalidArgumentException('Choose whether to remove or edit this image caption.');
         }
     }
+}
+
+function bagged_assistant_order_image_edits(array $edits): array {
+    $ordered = [];
+    foreach ($edits as $field => $value) {
+        if (preg_match('/^(block\.\d+\.[0-9.]+)\.(?:alt|image-link(?:-remove)?)$/D', $field, $match)) {
+            $photo = $match[1] . '.image';
+            if (isset($edits[$photo])) $ordered[$photo] = $edits[$photo];
+        }
+        $ordered[$field] = $value;
+    }
+    return $ordered;
 }
 
 function bagged_assistant_is_block_space(array $block): bool {

@@ -281,6 +281,37 @@
     return false;
   }
 
+  function findNamedControl(root, selector, name) {
+    const label = window.wp.i18n?.__(name) || name;
+    return Array.from(root?.querySelectorAll(selector) || []).find(control => control.getClientRects().length &&
+      (control.getAttribute('aria-label') || control.textContent.trim()) === label);
+  }
+
+  function imageReplaceFocus(canvas, node) {
+    const toolbar = '.block-editor-block-toolbar button[aria-haspopup="true"]:not(:disabled)';
+    const replace = findNamedControl(document, toolbar, 'Replace') || findNamedControl(canvas, toolbar, 'Replace');
+    const placeholder = find(node, '.block-editor-media-placeholder');
+    return mark(replace || findNamedControl(placeholder, 'button:not(:disabled)', 'Media Library'));
+  }
+
+  let imageAltTabOpened;
+  function imageAltFocus(data) {
+    const settings = data.select('core/interface');
+    if (settings?.getActiveComplementaryArea?.('core') !== 'edit-post/block') {
+      data.dispatch('core/interface')?.enableComplementaryArea?.('core', 'edit-post/block');
+      return false;
+    }
+    const inspector = find(document, '.block-editor-block-inspector');
+    const field = findNamedControl(inspector, '.components-textarea-control label', 'Alternative text')?.control;
+    if (field?.getClientRects().length) return !field.readOnly && !field.disabled && mark(field);
+    const tab = findNamedControl(inspector, '.block-editor-block-inspector__tabs [role="tab"][aria-selected="false"]', 'Content');
+    if (tab && !imageAltTabOpened) {
+      imageAltTabOpened = true;
+      tab.click();
+    }
+    return false;
+  }
+
   let publicationDisclosureOpened;
   function publicationFocus() {
     const date = target === 'date';
@@ -361,6 +392,10 @@
           imageLinkFocus(canvas, control === 'image-link-remove');
       }
       const node = find(canvas, `[data-block="${CSS.escape(block.clientId)}"]`);
+      if (control === 'image-replace' || control === 'image-alt') {
+        if (block.name !== 'core/image' || blocks.getSelectedBlockClientId?.() !== block.clientId) return false;
+        return control === 'image-replace' ? imageReplaceFocus(canvas, node) : imageAltFocus(data);
+      }
       if (control === 'image-caption' || control === 'image-caption-remove') {
         if (block.name !== 'core/image' || blocks.getSelectedBlockClientId?.() !== block.clientId) return false;
         const removing = control === 'image-caption-remove';

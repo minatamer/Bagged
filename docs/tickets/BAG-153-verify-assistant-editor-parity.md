@@ -1,6 +1,6 @@
 # BAG-153 — Prove assistant parity for the manual site editor
 
-- **Status** In progress. Native checks cover Page and Special publication, page hierarchy and order, additional Reading and Media settings, Gutenberg Heading levels, Button link options, Image captions and Image click links, and Elementor link, image-caption and Typography controls. The Bakery palette passed paired chat, WordPress, Preview and Undo checks. Full in-app and live provider parity remains open. [Evidence and gaps](../validation/BAG-153-assistant-parity.md)
+- **Status** In progress. Native checks cover Page and Special publication, page hierarchy and order, additional Reading and Media settings, Gutenberg Heading levels, Button link options, Image selection, replacement, alt, captions and links, and Elementor link, image-caption and Typography controls. The Bakery palette passed paired chat, WordPress, Preview and Undo checks. Full in-app and live provider parity remains open. [Evidence and gaps](../validation/BAG-153-assistant-parity.md)
 - **Depends on** [BAG-149](BAG-149-audit-workspace-sidebar.md), [BAG-150](BAG-150-align-workspace-sidebar-destinations.md), [BAG-151](BAG-151-guide-workspace-sidebar-in-native-editors.md), [BAG-152](BAG-152-assistant-starter-onboarding.md)
 
 ## What parity means

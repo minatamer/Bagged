@@ -414,6 +414,90 @@ test('Inspect guides the exact Gutenberg Image link and opens Remove link withou
   }
 });
 
+test('Inspect focuses the selected Image replacement or the empty block’s local Media Library button', () => {
+  for (const empty of [false, true]) {
+    const pending = [];
+    const actions = [];
+    const show = () => [{}];
+    const toolbar = '.block-editor-block-toolbar button[aria-haspopup="true"]:not(:disabled)';
+    let selected;
+    let controlsReady = false;
+    const canvas = { addEventListener() {}, querySelectorAll: selector =>
+      controlsReady && selector === '[data-block="hero-image"]' ? [figure] : [] };
+    const document = {
+      readyState: 'complete', getElementById: () => null, addEventListener() {},
+      querySelector: selector => selector === 'iframe[name="editor-canvas"]' ? { contentDocument: canvas } : null,
+      querySelectorAll: selector => controlsReady && selector === toolbar && !empty && selected === 'hero-image' ? [replace] : [],
+    };
+    const button = (textContent, ownerDocument) => ({ textContent, ownerDocument, getClientRects: show, getAttribute: () => null,
+      matches: () => true, scrollIntoView() {}, setAttribute: () => actions.push(`highlight ${textContent}`),
+      focus: () => actions.push(`focus ${textContent}`), click: () => assert.fail('The guide must not activate a media picker.') });
+    const replace = button('Remplacer', document);
+    const library = button('Médiathèque', canvas);
+    const placeholder = { getClientRects: show, querySelectorAll: selector => selector === 'button:not(:disabled)' ? [library] : [] };
+    const figure = { getClientRects: show, querySelectorAll: selector => empty && selector === '.block-editor-media-placeholder' ? [placeholder] : [] };
+    const nested = { innerBlocks: [{ clientId: 'other-image', name: 'core/image' }, { clientId: 'hero-image', name: 'core/image' }] };
+    const blocks = { getBlocks: () => [nested], getSelectedBlockClientId: () => selected };
+    const data = { select: store => store === 'core/editor' ? { getCurrentPostId: () => 8 } : blocks,
+      dispatch: () => ({ selectBlock(id) { selected = id; actions.push(id); } }) };
+    const location = { pathname: '/wp-admin/post.php', search: '?bagged_focus=block&bagged_block=0.1&bagged_control=image-replace' };
+    const window = { location, wp: { data, i18n: { __: label => ({ 'Media Library': 'Médiathèque', Replace: 'Remplacer' })[label] } },
+      setTimeout: callback => pending.push(callback) };
+    runInNewContext(script, { window, document, CSS: { escape: value => value }, URLSearchParams, AbortController });
+    assert.deepEqual(actions, ['hero-image']);
+    controlsReady = true;
+    pending.shift()();
+    const label = empty ? 'Médiathèque' : 'Remplacer';
+    assert.deepEqual(actions, ['hero-image', `highlight ${label}`, `focus ${label}`]);
+  }
+});
+
+test('Inspect opens the Image Content inspector and focuses its editable Alternative text field', () => {
+  for (const readOnly of [false, true]) {
+    const pending = [];
+    const actions = [];
+    const show = () => [{}];
+    let selected;
+    let area = 'edit-post/document';
+    let contentOpen = false;
+    const document = {
+      readyState: 'complete', getElementById: () => null, addEventListener() {}, querySelector: () => null,
+      querySelectorAll: selector => area === 'edit-post/block' && selector === '.block-editor-block-inspector' ? [inspector] : [],
+    };
+    const field = { ownerDocument: document, readOnly, getClientRects: show, matches: () => true, scrollIntoView() {},
+      setAttribute: () => actions.push('highlight alt'), focus: () => actions.push('focus alt'),
+      click: () => assert.fail('The guide must not edit alt text.') };
+    const label = { textContent: 'Alternative text', control: field, getClientRects: show, getAttribute: () => null };
+    const content = { textContent: '', getClientRects: show, getAttribute: name => name === 'aria-label' ? 'Content' : null,
+      click: () => actions.push('open Content tab') };
+    const inspector = { getClientRects: show, querySelectorAll(selector) {
+      if (!contentOpen && selector === '.block-editor-block-inspector__tabs [role="tab"][aria-selected="false"]') return [content];
+      if (contentOpen && selector === '.components-textarea-control label') return [label];
+      return [];
+    } };
+    const blocks = { getBlocks: () => [{ clientId: 'hero-image', name: 'core/image' }], getSelectedBlockClientId: () => selected };
+    const data = {
+      select: store => store === 'core/editor' ? { getCurrentPostId: () => 8 } : store === 'core/block-editor' ? blocks
+        : { getActiveComplementaryArea: () => area },
+      dispatch(store) {
+        if (store === 'core/block-editor') return { selectBlock(id) { selected = id; actions.push(id); } };
+        assert.equal(store, 'core/interface');
+        return { enableComplementaryArea(owner, panel) { assert.equal(owner, 'core'); area = panel; actions.push(panel); } };
+      },
+    };
+    const location = { pathname: '/wp-admin/post.php', search: '?bagged_focus=block&bagged_block=0&bagged_control=image-alt' };
+    const window = { location, wp: { data }, setTimeout: callback => pending.push(callback) };
+    runInNewContext(script, { window, document, CSS: { escape: value => value }, URLSearchParams, AbortController });
+    assert.deepEqual(actions, ['hero-image', 'edit-post/block']);
+    pending.shift()();
+    pending.shift()();
+    assert.deepEqual(actions, ['hero-image', 'edit-post/block', 'open Content tab']);
+    contentOpen = true;
+    pending.shift()();
+    assert.deepEqual(actions, ['hero-image', 'edit-post/block', 'open Content tab', ...(readOnly ? [] : ['highlight alt', 'focus alt'])]);
+  }
+});
+
 test('only trusted Playground native post editors need the Preview status probe', () => {
   const elementor = '/wp-admin/post.php?post=5&action=elementor';
   assert.equal(nativePostEditor(elementor), 'elementor');
