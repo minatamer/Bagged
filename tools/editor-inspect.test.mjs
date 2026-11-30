@@ -498,6 +498,90 @@ test('Inspect opens the Image Content inspector and focuses its editable Alterna
   }
 });
 
+test('Inspect guides the selected List mode and focuses Ordered when numbering requires it', () => {
+  for (const [control, ordered, expected] of [
+    ['list-mode', false, 'À puces'], ['list-mode', true, 'Numérotée'], ['list-start', false, 'Numérotée'],
+  ]) {
+    const pending = [];
+    const actions = [];
+    let selected;
+    let toolbarReady = false;
+    const toolbar = '.block-editor-block-toolbar button[aria-label]:not(:disabled):not([aria-disabled="true"])';
+    const document = {
+      readyState: 'complete', getElementById: () => null, addEventListener() {}, querySelector: () => null,
+      querySelectorAll: selector => selector === toolbar && toolbarReady && selected === 'offers-list' ? buttons : [],
+    };
+    const buttons = ['À puces', 'Numérotée'].map(label => ({ ownerDocument: document, getClientRects: () => [{}],
+      getAttribute: name => name === 'aria-label' ? label : null, matches: () => true, scrollIntoView() {},
+      setAttribute: () => actions.push(`highlight ${label}`), focus: () => actions.push(`focus ${label}`),
+      click: () => assert.fail('The guide must not change the List mode.') }));
+    const list = { clientId: 'offers-list', name: 'core/list', attributes: { ordered } };
+    const group = { clientId: 'campaign', name: 'core/group', innerBlocks: [{ clientId: 'other-list', name: 'core/list' }, list] };
+    const blocks = { getBlocks: () => [group], getSelectedBlockClientId: () => selected };
+    const data = { select: store => store === 'core/editor' ? { getCurrentPostId: () => 8 } : blocks,
+      dispatch(store) { assert.equal(store, 'core/block-editor'); return { selectBlock(id) { selected = id; actions.push(id); } }; } };
+    const location = { pathname: '/wp-admin/post.php', search: `?bagged_focus=block&bagged_block=0.1&bagged_control=${control}` };
+    const window = { location, wp: { data, i18n: { __: label => ({ Ordered: 'Numérotée', Unordered: 'À puces' })[label] } },
+      setTimeout: callback => pending.push(callback) };
+    runInNewContext(script, { window, document, CSS: { escape: value => value }, URLSearchParams, AbortController });
+    assert.deepEqual(actions, ['offers-list']);
+    toolbarReady = true;
+    pending.shift()();
+    assert.deepEqual(actions, ['offers-list', `highlight ${expected}`, `focus ${expected}`]);
+  }
+});
+
+test('Inspect opens List Settings and focuses the exact native numbering control', () => {
+  for (const [control, selector, label] of [
+    ['list-style', '.components-select-control label', 'List style'],
+    ['list-start', '.components-text-control label', 'Start value'],
+    ['list-reversed', '.components-toggle-control label', 'Reverse order'],
+  ]) {
+    const pending = [];
+    const actions = [];
+    const show = () => [{}];
+    let selected;
+    let area = 'edit-post/document';
+    let settingsOpen = false;
+    const document = {
+      readyState: 'complete', getElementById: () => null, addEventListener() {}, querySelector: () => null,
+      querySelectorAll: query => area === 'edit-post/block' && query === '.block-editor-block-inspector' ? [inspector] : [],
+    };
+    const field = { ownerDocument: document, getClientRects: show, matches: () => true, scrollIntoView() {},
+      setAttribute: () => actions.push(`highlight ${label}`), focus: () => actions.push(`focus ${label}`),
+      click: () => assert.fail('The guide must not change the numbering control.') };
+    const fieldLabel = { textContent: label, control: field, getClientRects: show, getAttribute: () => null };
+    const tabs = ['Content', 'Settings'].map(name => ({ textContent: name, getClientRects: show, getAttribute: () => null,
+      click: () => { assert.equal(name, 'Settings'); actions.push('open Settings tab'); } }));
+    const inspector = { getClientRects: show, querySelectorAll(query) {
+      if (!settingsOpen && query === '.block-editor-block-inspector__tabs [role="tab"][aria-selected="false"]') return tabs;
+      if (settingsOpen && query === selector) return [fieldLabel];
+      return [];
+    } };
+    const blocks = { getBlocks: () => [{ clientId: 'offers-list', name: 'core/list', attributes: { ordered: true } }],
+      getSelectedBlockClientId: () => selected };
+    const data = {
+      select: store => store === 'core/editor' ? { getCurrentPostId: () => 8 } : store === 'core/block-editor' ? blocks
+        : { getActiveComplementaryArea: () => area },
+      dispatch(store) {
+        if (store === 'core/block-editor') return { selectBlock(id) { selected = id; actions.push(id); } };
+        assert.equal(store, 'core/interface');
+        return { enableComplementaryArea(owner, panel) { assert.equal(owner, 'core'); area = panel; actions.push(panel); } };
+      },
+    };
+    const location = { pathname: '/wp-admin/post.php', search: `?bagged_focus=block&bagged_block=0&bagged_control=${control}` };
+    const window = { location, wp: { data }, setTimeout: callback => pending.push(callback) };
+    runInNewContext(script, { window, document, CSS: { escape: value => value }, URLSearchParams, AbortController });
+    assert.deepEqual(actions, ['offers-list', 'edit-post/block']);
+    pending.shift()();
+    pending.shift()();
+    assert.deepEqual(actions, ['offers-list', 'edit-post/block', 'open Settings tab']);
+    settingsOpen = true;
+    pending.shift()();
+    assert.deepEqual(actions, ['offers-list', 'edit-post/block', 'open Settings tab', `highlight ${label}`, `focus ${label}`]);
+  }
+});
+
 test('only trusted Playground native post editors need the Preview status probe', () => {
   const elementor = '/wp-admin/post.php?post=5&action=elementor';
   assert.equal(nativePostEditor(elementor), 'elementor');

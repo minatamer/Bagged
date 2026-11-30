@@ -294,22 +294,35 @@
     return mark(replace || findNamedControl(placeholder, 'button:not(:disabled)', 'Media Library'));
   }
 
-  let imageAltTabOpened;
-  function imageAltFocus(data) {
+  let blockInspectorTabOpened;
+  function blockInspectorFieldFocus(data, tabName, selector, label) {
     const settings = data.select('core/interface');
     if (settings?.getActiveComplementaryArea?.('core') !== 'edit-post/block') {
       data.dispatch('core/interface')?.enableComplementaryArea?.('core', 'edit-post/block');
       return false;
     }
     const inspector = find(document, '.block-editor-block-inspector');
-    const field = findNamedControl(inspector, '.components-textarea-control label', 'Alternative text')?.control;
+    const field = findNamedControl(inspector, selector, label)?.control;
     if (field?.getClientRects().length) return !field.readOnly && !field.disabled && mark(field);
-    const tab = findNamedControl(inspector, '.block-editor-block-inspector__tabs [role="tab"][aria-selected="false"]', 'Content');
-    if (tab && !imageAltTabOpened) {
-      imageAltTabOpened = true;
+    const tab = findNamedControl(inspector, '.block-editor-block-inspector__tabs [role="tab"][aria-selected="false"]', tabName);
+    if (tab && !blockInspectorTabOpened) {
+      blockInspectorTabOpened = true;
       tab.click();
     }
     return false;
+  }
+
+  const listSettings = {
+    'list-style': ['.components-select-control label', 'List style'],
+    'list-start': ['.components-text-control label', 'Start value'],
+    'list-reversed': ['.components-toggle-control label', 'Reverse order'],
+  };
+
+  function listFocus(data, canvas, control, ordered) {
+    if (control !== 'list-mode' && ordered) return blockInspectorFieldFocus(data, 'Settings', ...listSettings[control]);
+    const selector = '.block-editor-block-toolbar button[aria-label]:not(:disabled):not([aria-disabled="true"])';
+    const label = control === 'list-mode' && !ordered ? 'Unordered' : 'Ordered';
+    return mark(findNamedControl(document, selector, label) || findNamedControl(canvas, selector, label));
   }
 
   let publicationDisclosureOpened;
@@ -391,10 +404,15 @@
         return block.name === 'core/image' && blocks.getSelectedBlockClientId?.() === block.clientId &&
           imageLinkFocus(canvas, control === 'image-link-remove');
       }
+      if (control === 'list-mode' || Object.hasOwn(listSettings, control)) {
+        return block.name === 'core/list' && blocks.getSelectedBlockClientId?.() === block.clientId &&
+          listFocus(data, canvas, control, block.attributes?.ordered === true);
+      }
       const node = find(canvas, `[data-block="${CSS.escape(block.clientId)}"]`);
       if (control === 'image-replace' || control === 'image-alt') {
         if (block.name !== 'core/image' || blocks.getSelectedBlockClientId?.() !== block.clientId) return false;
-        return control === 'image-replace' ? imageReplaceFocus(canvas, node) : imageAltFocus(data);
+        if (control === 'image-replace') return imageReplaceFocus(canvas, node);
+        return blockInspectorFieldFocus(data, 'Content', '.components-textarea-control label', 'Alternative text');
       }
       if (control === 'image-caption' || control === 'image-caption-remove') {
         if (block.name !== 'core/image' || blocks.getSelectedBlockClientId?.() !== block.clientId) return false;

@@ -559,6 +559,7 @@ async function verifyAssistantCatalog(starter) {
     await verifyAssistantImageCaptions(session, native);
     await verifyAssistantImageLinks(session, native);
     await verifyAssistantImageReplacement(session, native);
+    await verifyAssistantList(session, native);
     await verifyAssistantElementorCaptions(session, native);
     await verifyAssistantElementorTypography(session, native);
     console.log(starter + ': late media, homepage, page/Elementor content, Trash, page hierarchy, Gutenberg Heading levels and Elementor captions passed');
@@ -1019,6 +1020,184 @@ async function verifyAssistantImageReplacement(session, native) {
   assert(descendants(restored, node => node.tagName === 'p' && text(node) === adjacent).length);
   console.log('Gutenberg Image selection and replacement matched the reviewed media, links, accessibility and '
     + (undone.restored ? 'in-place Undo' : 'full checkpoint restore'));
+}
+
+async function verifyListStarter(starter) {
+  const session = await boot(starter);
+  const native = async source => {
+    const result = await session.php.run({ code: cms + source });
+    assert.equal(result.exitCode, 0, result.errors);
+    return result.json;
+  };
+  try {
+    await verifyAssistantList(session, native);
+  } finally {
+    session.php.exit();
+  }
+}
+
+async function verifyAssistantList(session, native) {
+  const title = 'Orchard List Settings Canary';
+  const { page, url } = await native(String.raw`
+    $content = "\n" . '<!-- wp:list {"ordered":true,"type":"upper-alpha","start":7,"reversed":true,"anchor":"orchard-root-list","className":"orchard-list-accent","style":{"spacing":{"margin":{"top":"12px"}}}} -->'
+      . '<ol start="7" reversed="" id="orchard-root-list" class="wp-block-list orchard-list-accent" style="list-style-type:upper-alpha;margin-top:12px">'
+      . '<!-- wp:list-item {"anchor":"orchard-first-item"} --><li id="orchard-first-item"><strong>Orchard opening</strong> and <a href="/visit/#orchard">visit times</a>'
+      . '<!-- wp:list {"anchor":"orchard-nested-list"} --><ul id="orchard-nested-list" class="wp-block-list">'
+      . '<!-- wp:list-item --><li>Nested preserves</li><!-- /wp:list-item -->'
+      . '<!-- wp:list-item --><li>Nested pears</li><!-- /wp:list-item --></ul><!-- /wp:list -->'
+      . '</li><!-- /wp:list-item -->' . "\n"
+      . '<!-- wp:list-item --><li>Orchard closing</li><!-- /wp:list-item --></ol><!-- /wp:list -->'
+      . '<!-- wp:list {"ordered":true,"type":"i","start":2} --><ol class="wp-block-list" type="i" start="2"><li>Legacy olive crates</li></ol><!-- /wp:list -->'
+      . '<!-- wp:list {"ordered":true} --><ul class="wp-block-list"><!-- wp:list-item --><li>Mismatched wrapper</li><!-- /wp:list-item --></ul><!-- /wp:list -->'
+      . '<!-- wp:paragraph --><p>Original staff note.</p><!-- /wp:paragraph -->';
+    $page = wp_insert_post(wp_slash(['post_type' => 'page', 'post_status' => 'publish', 'post_title' => '${title}',
+      'post_content' => $content]), true);
+    if (is_wp_error($page)) throw new RuntimeException($page->get_error_message());
+    $url = get_permalink($page);
+    echo wp_json_encode(compact('page', 'url'));
+  `);
+  const read = () => native(`echo wp_json_encode(parse_blocks(get_post_field('post_content', ${page}, 'raw')));`);
+  const before = await read();
+  const rootIndex = before.findIndex(block => block.attrs?.anchor === 'orchard-root-list');
+  const root = before[rootIndex];
+  const firstItem = root.innerBlocks[0];
+  const nestedIndex = firstItem.innerBlocks.findIndex(block => block.attrs.anchor === 'orchard-nested-list');
+  const nested = firstItem.innerBlocks[nestedIndex];
+  assert(rootIndex > 0 && nestedIndex === 0, 'Exercise raw and visible editor paths with leading whitespace');
+  const legacyIndex = before.findIndex(block => block.innerHTML.includes('Legacy olive crates'));
+  const malformedIndex = before.findIndex(block => block.blockName === 'core/list' && block.innerBlocks[0]?.innerHTML.includes('Mismatched wrapper'));
+  const adjacentIndex = before.findIndex(block => block.innerHTML.includes('Original staff note.'));
+  assert(legacyIndex >= 0 && malformedIndex >= 0 && adjacentIndex >= 0);
+  const rootId = suffix => 'block.' + page + '.' + rootIndex + '.list-' + suffix;
+  const nestedId = suffix => 'block.' + page + '.' + rootIndex + '.0.' + nestedIndex + '.list-' + suffix;
+  const review = () => session.state('assistant-fields', {
+    query: 'Ordered unordered List mode style start value reverse numbered markers on "' + title + '"',
+  });
+  const apply = async (revision, edits) => (await session.bridge('assistant-apply', {
+    revision, edits: edits.map(([id, value]) => ({ id, value })),
+  })).json;
+  const save = async (catalog, edits) => {
+    const result = await apply(catalog.revision, edits);
+    assert.equal(result.data?.failed, null, result.error);
+    assert.deepEqual([...result.data.saved].sort(), edits.map(([id]) => id).sort());
+  };
+  const guide = (catalog, id, path, control, type) => {
+    const field = catalog.fields.find(item => item.id === id);
+    assert.equal(field?.type, type, 'Missing exact List field ' + id);
+    const destination = new URL(field.screen, url);
+    assert.equal(destination.searchParams.get('bagged_focus'), 'block');
+    assert.equal(destination.searchParams.get('bagged_block'), path);
+    assert.equal(destination.searchParams.get('bagged_control'), control);
+  };
+  const catalog = await review();
+  const types = { mode: 'text', style: 'text', start: 'copy', reversed: 'text' };
+  for (const [key, type] of Object.entries(types)) guide(catalog, rootId(key), '0', 'list-' + key, type);
+  guide(catalog, nestedId('mode'), '0.0.0', 'list-mode', 'text');
+  for (const key of ['style', 'start', 'reversed']) assert(!catalog.fields.some(item => item.id === nestedId(key)));
+  for (const index of [legacyIndex, malformedIndex]) {
+    const id = 'block.' + page + '.' + index + '.list-mode';
+    assert(!catalog.fields.some(item => item.id === id));
+    assert.equal(typeof (await apply(catalog.revision, [[id, 'unordered']])).error, 'string');
+  }
+  for (const [key, value] of [['mode', 'numbered'], ['style', 'armenian'], ['start', '1.5'], ['start', '2147483648'],
+    ['start', '-2147483649'], ['reversed', 'maybe']]) {
+    assert.equal(typeof (await apply(catalog.revision, [[rootId(key), value]])).error, 'string');
+  }
+  for (const [key, value] of [['style', 'decimal'], ['start', '0'], ['reversed', 'no']]) {
+    const conflict = await apply(catalog.revision, [[rootId('mode'), 'unordered'], [rootId(key), value]]);
+    assert.equal(typeof conflict.error, 'string');
+    assert.equal(await session.fingerprint(), catalog.revision);
+  }
+  assert.equal(await session.fingerprint(), catalog.revision);
+
+  const element = (dom, id) => {
+    const found = descendants(dom, node => attr(node, 'id') === id)[0];
+    assert(found, 'Missing rendered list element ' + id);
+    return found;
+  };
+  const markers = node => Object.fromEntries((attr(node, 'style') ?? '').split(';').filter(part => part.includes(':'))
+    .map(part => part.split(':', 2).map(value => value.trim())));
+  const render = async evidence => {
+    const dom = parse(await session.preview(url, evidence));
+    const outer = element(dom, 'orchard-root-list'), inner = element(dom, 'orchard-nested-list');
+    const item = element(dom, 'orchard-first-item');
+    assert.equal(item.parentNode, outer);
+    assert.equal(inner.parentNode, item);
+    assert.equal(text(descendants(item, node => node.tagName === 'strong')[0]), 'Orchard opening');
+    assert.equal(attr(descendants(item, node => node.tagName === 'a')[0], 'href'), '/visit/#orchard');
+    assert.deepEqual(inner.childNodes.filter(node => node.tagName === 'li').map(text), ['Nested preserves', 'Nested pears']);
+    assert(hasClass(outer, 'wp-block-list') && hasClass(outer, 'orchard-list-accent'));
+    assert.equal(markers(outer)['margin-top'], '12px');
+    return { dom, outer, inner };
+  };
+  await save(catalog, [[rootId('style'), 'lower-roman'], [rootId('start'), '-2'], [rootId('reversed'), 'no'],
+    [nestedId('mode'), 'ordered']]);
+  assert.match((await apply(catalog.revision, [[rootId('start'), '0']])).error, /newer changes/i);
+  const changed = await read();
+  const changedRoot = changed[rootIndex], changedItem = changedRoot.innerBlocks[0];
+  const expectedAttributes = { ...root.attrs, type: 'lower-roman', start: -2 };
+  delete expectedAttributes.reversed;
+  assert.deepEqual(changedRoot.attrs, expectedAttributes);
+  assert.deepEqual(changedItem.innerContent, firstItem.innerContent);
+  assert.deepEqual(changedItem.innerBlocks[nestedIndex].innerBlocks, nested.innerBlocks);
+  assert.deepEqual(changedRoot.innerBlocks[1], root.innerBlocks[1]);
+  for (const index of [legacyIndex, malformedIndex, adjacentIndex]) assert.deepEqual(changed[index], before[index]);
+  const ordered = await render('assistant-list-ordered-options');
+  assert.equal(ordered.outer.tagName, 'ol');
+  assert.equal(ordered.inner.tagName, 'ol');
+  assert.equal(attr(ordered.outer, 'start'), '-2');
+  assert.equal(attr(ordered.outer, 'reversed'), undefined);
+  assert.equal(attr(ordered.outer, 'type'), undefined);
+  assert.equal(markers(ordered.outer)['list-style-type'], 'lower-roman');
+  const orderedReview = await review();
+  for (const [key, type] of Object.entries(types)) guide(orderedReview, nestedId(key), '0.0.0', 'list-' + key, type);
+
+  await save(orderedReview, [[rootId('start'), '0'], [rootId('reversed'), 'yes']]);
+  const note = 'Staff note saved separately in WordPress.';
+  assert.equal(await native(`
+    $content = str_replace('Original staff note.', '${note}', get_post_field('post_content', ${page}, 'raw'));
+    echo wp_json_encode(wp_update_post(wp_slash(['ID' => ${page}, 'post_content' => $content]), true));
+  `), page);
+  const checkpoint = await review();
+  const archive = new Blob([await session.archive()]);
+  const checkpointBlocks = await read();
+  await save(checkpoint, [[rootId('mode'), 'unordered']]);
+  const bulleted = await read();
+  const latent = { ...checkpointBlocks[rootIndex].attrs };
+  delete latent.ordered;
+  assert.deepEqual(bulleted[rootIndex].attrs, latent);
+  assert.deepEqual(bulleted[rootIndex].innerBlocks, checkpointBlocks[rootIndex].innerBlocks);
+  const unordered = await render('assistant-list-unordered');
+  assert.equal(unordered.outer.tagName, 'ul');
+  assert.equal(unordered.inner.tagName, 'ol');
+  assert.equal(attr(unordered.outer, 'start'), '0');
+  assert.notEqual(attr(unordered.outer, 'reversed'), undefined);
+  assert.equal(markers(unordered.outer)['list-style-type'], undefined);
+  const unorderedReview = await review();
+  guide(unorderedReview, rootId('mode'), '0', 'list-mode', 'text');
+  for (const key of ['style', 'start', 'reversed']) assert(!unorderedReview.fields.some(item => item.id === rootId(key)));
+
+  const undo = await restoreInOpenRuntime(session, await session.fingerprint(),
+    { archive, changeId: checkpoint.revision }, { reopenPost: page });
+  assert.equal(undo.restored, true);
+  assert.deepEqual(await read(), checkpointBlocks);
+  const restored = await render('assistant-list-undo');
+  assert.equal(restored.outer.tagName, 'ol');
+  assert.equal(attr(restored.outer, 'start'), '0');
+  assert.notEqual(attr(restored.outer, 'reversed'), undefined);
+  assert.equal(markers(restored.outer)['list-style-type'], 'lower-roman');
+  assert(descendants(restored.dom, node => node.tagName === 'p' && text(node) === note).length);
+  await save(await review(), [[rootId('start'), ''], [rootId('reversed'), 'no'], [rootId('style'), 'decimal']]);
+  const reset = await read();
+  assert.equal(reset[rootIndex].attrs.start, undefined);
+  assert.equal(reset[rootIndex].attrs.reversed, undefined);
+  assert.equal(reset[rootIndex].attrs.type ?? 'decimal', 'decimal');
+  const defaults = await render('assistant-list-ordered-defaults');
+  assert.equal(defaults.outer.tagName, 'ol');
+  for (const key of ['start', 'reversed', 'type']) assert.equal(attr(defaults.outer, key), undefined);
+  assert.equal(markers(defaults.outer)['list-style-type'], undefined);
+  assert.deepEqual(reset[rootIndex].innerBlocks, checkpointBlocks[rootIndex].innerBlocks);
+  console.log('WordPress Lists matched native wrapper, nested blocks, ordered settings and Undo');
 }
 
 async function verifyAssistantElementorCaptions(session, native) {
@@ -1720,10 +1899,11 @@ async function verifyStarter(starter) {
   }
 }
 
-const [selected] = process.argv.slice(2).filter(argument => !['--assistant-catalog', '--assistant-publication', '--assistant-image-replacement'].includes(argument));
+const [selected] = process.argv.slice(2).filter(argument => !['--assistant-catalog', '--assistant-publication', '--assistant-image-replacement', '--assistant-list'].includes(argument));
 assert(selected === undefined || Object.hasOwn(cases, selected), 'Select bakery or scratch.');
 const verify = process.argv.includes('--assistant-publication') ? verifyAssistantPublication
   : process.argv.includes('--assistant-image-replacement') ? verifyImageReplacementStarter
+  : process.argv.includes('--assistant-list') ? verifyListStarter
   : process.argv.includes('--assistant-catalog') ? verifyAssistantCatalog : verifyStarter;
 for (const starter of selected ? [selected] : Object.keys(cases)) await verify(starter);
 console.log(`Editor regression previews saved in ${results}`);

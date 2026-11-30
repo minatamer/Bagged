@@ -287,6 +287,103 @@ function bagged_assistant_block_actions(): array {
         'duplicate' => 'Duplicate block', 'remove' => 'Remove block'];
 }
 
+function bagged_assistant_list_wrapper(array $block): ?WP_HTML_Tag_Processor {
+    $attrs = $block['attrs'];
+    $chunks = $block['innerContent'];
+    if (!$block['innerBlocks'] || !is_bool($attrs['ordered'] ?? false) || !empty($attrs['metadata']['bindings']) || !empty($attrs['values']) ||
+        array_filter($block['innerBlocks'], static fn (array $child): bool => $child['blockName'] !== 'core/list-item')) return null;
+    $tag = !empty($attrs['ordered']) ? 'ol' : 'ul';
+    $opening = $chunks[0] ?? '';
+    $closing = $chunks[count($chunks) - 1] ?? '';
+    $attributes = '(?:[^<>"\']|"[^"]*"|\'[^\']*\')*';
+    if (!preg_match("~\\A\\s*<$tag(?:\\s+$attributes)?>\\s*\\z~i", $opening) ||
+        !preg_match("~\\A\\s*</$tag>\\s*\\z~i", $closing)) return null;
+    $inside = array_slice($chunks, 1, -1);
+    if (count(array_keys($inside, null, true)) !== count($block['innerBlocks']) ||
+        array_filter($inside, static fn ($chunk): bool => is_string($chunk) && trim($chunk) !== '')) return null;
+    $wrapper = new WP_HTML_Tag_Processor($opening);
+    return $wrapper->next_tag() && $wrapper->has_class('wp-block-list') && $wrapper->get_attribute('type') === null ? $wrapper : null;
+}
+
+function bagged_assistant_list_value(string $field, string $value): string|int|bool|null {
+    $value = strtolower($value);
+    return match ($field) {
+        'list-mode' => match ($value) { 'ordered' => true, 'unordered' => false, default => null },
+        'list-style' => in_array($value, ['decimal', 'upper-alpha', 'lower-alpha', 'upper-roman', 'lower-roman'], true) ? $value : null,
+        'list-start' => $value === '' ? '' : filter_var($value, FILTER_VALIDATE_INT, [
+            'flags' => FILTER_NULL_ON_FAILURE, 'options' => ['min_range' => -2147483648, 'max_range' => 2147483647],
+        ]),
+        'list-reversed' => match ($value) { 'yes' => true, 'no' => false, default => null },
+        default => null,
+    };
+}
+
+function bagged_assistant_list_marker(WP_HTML_Tag_Processor $wrapper, string $type): void {
+    $style = (string) $wrapper->get_attribute('style');
+    // Split declarations while leaving quoted semicolons and comments intact.
+    $parts = preg_split('~"(?:[^"\\\\]|\\\\.)*"(*SKIP)(*F)|\'(?:[^\'\\\\]|\\\\.)*\'(*SKIP)(*F)|/\*.*?\*/(*SKIP)(*F)|;~s', $style);
+    $rest = array_filter($parts, static fn (string $declaration): bool => !preg_match('/^\s*list-style-type\s*:/i', $declaration));
+    if ($type !== 'decimal') $rest[] = 'list-style-type:' . $type;
+    $updated = trim(implode(';', $rest), ';');
+    if ($updated !== '') $wrapper->set_attribute('style', $updated);
+    else $wrapper->remove_attribute('style');
+}
+
+function bagged_assistant_edit_list(array &$block, string $field, string $value): bool {
+    $wrapper = bagged_assistant_list_wrapper($block);
+    $value = bagged_assistant_list_value($field, $value);
+    $attrs = &$block['attrs'];
+    if (!$wrapper || $value === null || ($field !== 'list-mode' && empty($attrs['ordered']))) return false;
+    $old_tag = !empty($attrs['ordered']) ? 'ol' : 'ul';
+    if ($field === 'list-mode') {
+        if ($value) $attrs['ordered'] = true;
+        else unset($attrs['ordered']);
+    } elseif ($field === 'list-style') {
+        $attrs['type'] = $value;
+    } elseif ($field === 'list-start') {
+        if ($value === '') {
+            unset($attrs['start']);
+            $wrapper->remove_attribute('start');
+        } else {
+            $attrs['start'] = $value;
+            $wrapper->set_attribute('start', (string) $value);
+        }
+    } elseif ($field === 'list-reversed') {
+        if ($value) {
+            $attrs['reversed'] = true;
+            $wrapper->set_attribute('reversed', '');
+        } else {
+            unset($attrs['reversed']);
+            $wrapper->remove_attribute('reversed');
+        }
+    }
+    if ($field === 'list-mode' || $field === 'list-style') {
+        $type = $attrs['type'] ?? 'decimal';
+        $type = !empty($attrs['ordered']) && is_string($type) && bagged_assistant_list_value('list-style', $type) ? $type : 'decimal';
+        bagged_assistant_list_marker($wrapper, $type);
+    }
+    $open = $wrapper->get_updated_html();
+    $chunks = &$block['innerContent'];
+    $last = count($chunks) - 1;
+    $new_tag = !empty($attrs['ordered']) ? 'ol' : 'ul';
+    if ($old_tag !== $new_tag) {
+        $open = preg_replace("~(\\A\\s*<)$old_tag(?=[\\s>])~i", '${1}' . $new_tag, $open);
+        $chunks[$last] = preg_replace("~(\\A\\s*</)$old_tag(?=>)~i", '${1}' . $new_tag, $chunks[$last]);
+    }
+    $chunks[0] = $open;
+    $block['innerHTML'] = implode('', array_filter($chunks, 'is_string'));
+    return true;
+}
+
+function bagged_assistant_check_list_batch(array $edits): void {
+    foreach (array_keys($edits) as $id) {
+        if (preg_match('/^(block\.\d+\.[0-9.]+)\.list-(?:style|start|reversed)$/D', $id, $match) &&
+            strtolower($edits[$match[1] . '.list-mode'] ?? '') === 'unordered') {
+            throw new InvalidArgumentException('Choose either a bulleted list or settings for an ordered list.');
+        }
+    }
+}
+
 function bagged_assistant_check_block_batch(array $ids): void {
     $post_edits = [];
     $structure = [];

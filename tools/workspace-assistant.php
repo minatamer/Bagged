@@ -76,6 +76,7 @@ final class Bagged_Assistant_Fields {
             $checked[$id] = $value;
         }
         bagged_assistant_check_block_batch(array_keys($checked));
+        bagged_assistant_check_list_batch($checked);
         bagged_assistant_check_elementor_caption_batch($checked);
         bagged_assistant_check_page_parent_batch($checked);
         bagged_assistant_check_publication_batch(array_keys($checked));
@@ -844,6 +845,17 @@ function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, st
                 $fields['alt'] = ["image alternative text (alt text) · $photo", 'copy', $alt];
             }
         }
+        if ($name === 'core/list' && bagged_assistant_list_wrapper($block)) {
+            $attrs = $block['attrs'];
+            $ordered = !empty($attrs['ordered']);
+            $first = Bagged_Assistant_Fields::plain($block['innerBlocks'][0]['innerHTML'], 42);
+            $fields['list-mode'] = ["list format (ordered or unordered) · $first", 'text', $ordered ? 'Ordered' : 'Unordered'];
+            if ($ordered) {
+                $fields['list-style'] = ["ordered list style (decimal, upper-alpha, lower-alpha, upper-roman, lower-roman) · $first", 'text', (string) ($attrs['type'] ?? 'decimal')];
+                $fields['list-start'] = ["ordered list start value (whole number or blank for automatic) · $first", 'copy', isset($attrs['start']) ? (string) $attrs['start'] : 'Automatic'];
+                $fields['list-reversed'] = ["reverse order of list numbering (yes or no) · $first", 'text', !empty($attrs['reversed']) ? 'Yes' : 'No'];
+            }
+        }
         $image_caption = $name === 'core/image' ? bagged_assistant_image_caption($block) : null;
         $image_link = $name === 'core/image' ? bagged_assistant_image_link($block) : null;
         if ($image_link) {
@@ -906,6 +918,7 @@ function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, st
             if ($screen && isset($link_options[$field])) $screen .= '&bagged_control=button-' . $field;
             if ($screen && $field === 'image') $screen .= '&bagged_control=image-replace';
             if ($screen && $field === 'alt') $screen .= '&bagged_control=image-alt';
+            if ($screen && str_starts_with($field, 'list-')) $screen .= '&bagged_control=' . $field;
             if ($screen && ($field === 'image-link' || $field === 'image-link-remove')) $screen .= '&bagged_control=' . $field;
             if ($screen && $image_caption && ($field === 'caption' || $field === 'caption-remove' || str_starts_with($field, 'inline-'))) {
                 $screen .= $field === 'caption-remove' ? '&bagged_control=image-caption-remove' : '&bagged_control=image-caption';
@@ -914,6 +927,7 @@ function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, st
                 $field === 'level' => static fn (string $value): bool => preg_match('/^H?([1-6])$/iD', $value, $match) && in_array((int) $match[1], $heading_levels, true),
                 isset($link_options[$field]) => static fn (string $value): bool => in_array(strtolower($value), ['yes', 'no'], true),
                 $field === 'alt' => static fn (string $value): bool => strlen($value) <= 500 && !preg_match('/[\r\n]/', $value),
+                str_starts_with($field, 'list-') => static fn (string $value): bool => bagged_assistant_list_value($field, $value) !== null,
                 $field === 'caption-remove' || $field === 'image-link-remove' => static fn (string $value): bool => $value === '',
                 $single_run => static fn (string $value): bool => $value !== '' && !str_contains($value, "\n"),
                 default => null,
@@ -960,7 +974,11 @@ function bagged_assistant_block_edit(array &$blocks, array $path, string $field,
     if ($path) {
         return bagged_assistant_block_edit($block['innerBlocks'], $path, $field, $name, $value);
     }
-    if ($block['blockName'] !== $name || $block['innerBlocks']) {
+    if ($block['blockName'] !== $name) return false;
+    if ($name === 'core/list' && str_starts_with($field, 'list-')) {
+        return bagged_assistant_edit_list($block, $field, $value);
+    }
+    if ($block['innerBlocks']) {
         return false;
     }
     $html = $block['innerHTML'];
