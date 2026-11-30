@@ -99,6 +99,59 @@ function bagged_assistant_save_image_caption(string $html, array $caption, strin
     return $replacements ? $updated : null;
 }
 
+function bagged_assistant_image_link(array $block): ?array {
+    $attrs = $block['attrs'];
+    $bindings = $attrs['metadata']['bindings'] ?? [];
+    if ($block['innerBlocks'] || !empty($attrs['isDecorative']) || isset($bindings['url']) ||
+        isset($bindings['href']) || isset($bindings['__default'])) return null;
+
+    // Match the image and its optional direct link, leaving any caption links outside the edit.
+    $attributes = '[\s/](?:[^<>"\']|"[^"]*"|\'[^\']*\')*';
+    $pattern = "~\\A(?<figure>\\s*<figure(?:$attributes)?>\\s*)(?<anchor><a(?:$attributes)?>\\s*)?"
+        . "(?<image><img$attributes>)(?(anchor)\\s*</a>)(?=\\s*(?:<figcaption\\b|</figure>))~i";
+    $html = $block['innerHTML'];
+    if (!preg_match('~</figure>\\s*\\z~i', $html) || !preg_match($pattern, $html, $parts, PREG_UNMATCHED_AS_NULL)) return null;
+    $processor = new WP_HTML_Tag_Processor($parts[0]);
+    if (!$processor->next_tag('FIGURE') || !$processor->has_class('wp-block-image')) return null;
+    $href = '';
+    if ($parts['anchor'] !== null) {
+        if (!$processor->next_tag('A') || !is_string($href = $processor->get_attribute('href')) || $href === '') return null;
+    }
+    if (!$processor->next_tag('IMG') || !$processor->get_attribute('src') || $processor->get_attribute('role') === 'none') return null;
+    return ['prefix_length' => strlen($parts[0]), 'figure' => $parts['figure'],
+        'image' => $parts['image'], 'src' => (string) $processor->get_attribute('src'), 'href' => $href];
+}
+
+function bagged_assistant_write_image_link(array &$block, string $value): ?string {
+    $image = bagged_assistant_image_link($block);
+    if (!$image || $value === '' && $image['href'] === '') return null;
+    $attrs = &$block['attrs'];
+    $html = $block['innerHTML'];
+    if ($value === '') {
+        $attrs['linkDestination'] = 'none';
+        $settings = wp_get_global_settings(['lightbox'], ['block_name' => 'core/image']);
+        if (!empty($settings['enabled']) && !empty($settings['allowEditing'])) $attrs['lightbox'] = ['enabled' => false];
+        else unset($attrs['lightbox']);
+        return $image['figure'] . $image['image'] . substr($html, $image['prefix_length']);
+    }
+
+    $id = (int) ($attrs['id'] ?? 0);
+    $media = ($id ? wp_get_attachment_url($id) : false) ?: $image['src'];
+    $attachment = $id ? get_attachment_link($id) : false;
+    $attrs['linkDestination'] = match ($value) {
+        $media => 'media', $attachment => 'attachment', default => 'custom',
+    };
+    $attrs['lightbox'] = ['enabled' => false];
+    if ($image['href'] !== '') {
+        $processor = new WP_HTML_Tag_Processor($html);
+        $processor->next_tag('A');
+        $processor->set_attribute('href', $value);
+        return $processor->get_updated_html();
+    }
+    return $image['figure'] . '<a href="' . esc_attr($value) . '">' . $image['image'] . '</a>'
+        . substr($html, $image['prefix_length']);
+}
+
 function bagged_assistant_button_link(array $block): ?WP_HTML_Tag_Processor {
     $attrs = $block['attrs'];
     $bindings = $attrs['metadata']['bindings'] ?? [];
@@ -144,6 +197,7 @@ function bagged_assistant_check_block_batch(array $ids): void {
     $post_edits = [];
     $structure = [];
     $captions = [];
+    $image_links = [];
     foreach ($ids as $id) {
         if (!preg_match('/^(post|block|widget)\.(\d+)\.(.+)$/D', $id, $match)) continue;
         [, $kind, $post, $field] = $match;
@@ -154,6 +208,11 @@ function bagged_assistant_check_block_batch(array $ids): void {
         }
         if ($kind === 'block' && preg_match('/^([0-9.]+)\.(caption(?:-remove)?|inline-(?:text|url)-[0-9]+)$/D', $field, $caption)) {
             $captions["$post.$caption[1]"][] = $caption[2];
+        }
+        if ($kind === 'block' && preg_match('/^([0-9.]+)\.image-link(?:-remove)?$/D', $field, $image)) {
+            $key = "$post.$image[1]";
+            if (isset($image_links[$key])) throw new InvalidArgumentException('Choose whether to change or remove this image link.');
+            $image_links[$key] = true;
         }
     }
     foreach (array_keys($structure) as $post) {

@@ -261,6 +261,24 @@
     return false;
   }
 
+  let imageLinkOpened;
+  function imageLinkFocus(canvas, removing) {
+    const label = window.wp.i18n?.__('Link') || 'Link';
+    const selector = `.block-editor-block-toolbar button[aria-label="${CSS.escape(label)}"][aria-expanded]`;
+    const toolbar = find(document, selector) || find(canvas, selector);
+    if (!toolbar || !removing) return mark(toolbar);
+    if (toolbar.getAttribute('aria-expanded') === 'true') {
+      const remove = window.wp.i18n?.__('Remove link') || 'Remove link';
+      const button = `.block-editor-url-popover button[aria-label="${CSS.escape(remove)}"]`;
+      return mark(find(document, button) || find(canvas, button));
+    }
+    if (!imageLinkOpened) {
+      imageLinkOpened = true;
+      toolbar.click();
+    }
+    return false;
+  }
+
   let blockSelectionStarted;
   let captionOpened;
   function postFocus() {
@@ -317,6 +335,10 @@
       }
       if (control === 'button-link-new-tab' || control === 'button-link-nofollow') {
         return block.name === 'core/button' && blocks.getSelectedBlockClientId?.() === block.clientId && buttonLinkFocus(canvas, control);
+      }
+      if (control === 'image-link' || control === 'image-link-remove') {
+        return block.name === 'core/image' && blocks.getSelectedBlockClientId?.() === block.clientId &&
+          imageLinkFocus(canvas, control === 'image-link-remove');
       }
       const node = find(canvas, `[data-block="${CSS.escape(block.clientId)}"]`);
       if (control === 'image-caption' || control === 'image-caption-remove') {

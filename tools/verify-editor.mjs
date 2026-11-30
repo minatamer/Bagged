@@ -467,6 +467,7 @@ async function verifyAssistantCatalog(starter) {
     await verifyAssistantHeadingLevel(session, native);
     await verifyAssistantButtonLinks(session, native);
     await verifyAssistantImageCaptions(session, native);
+    await verifyAssistantImageLinks(session, native);
     await verifyAssistantElementorCaptions(session, native);
     console.log(starter + ': late media, homepage, page/Elementor content, Trash, page hierarchy, Gutenberg Heading levels and Elementor captions passed');
   } finally {
@@ -612,6 +613,102 @@ async function verifyAssistantImageCaptions(session, native) {
   assert.deepEqual(result.data?.saved, [plain.id, remove.id], result.error);
   const cleared = parse(await session.preview(url, 'image-captions-removed'));
   assert(!caption(cleared, 'Counter bread')[1] && !caption(cleared, 'Oven bread')[1]);
+}
+
+async function verifyAssistantImageLinks(session, native) {
+  const [page, url] = await native(String.raw`
+    $content = '<!-- wp:image --><figure class="wp-block-image"><img src="/bread-shelf.jpg" alt="Bakery shelves"/><figcaption class="wp-element-caption">See <a href="/menu/#bread">today’s bread</a>.</figcaption></figure><!-- /wp:image -->'
+      . '<!-- wp:image {"linkDestination":"custom","lightbox":{"enabled":true}} --><figure class="wp-block-image"><a class="photo-link" href="/visit/#oven" target="_blank" rel="external nofollow" title="Visit the oven"><img src="/oven-light.jpg" alt="Bakery oven"/></a><figcaption class="wp-element-caption"><em>Open</em> for <a href="/visit/#hours">visits</a>.</figcaption></figure><!-- /wp:image -->'
+      . '<!-- wp:image {"isDecorative":true} --><figure class="wp-block-image"><img src="/flour-line.jpg" alt="" role="none"/></figure><!-- /wp:image -->'
+      . '<!-- wp:image {"metadata":{"bindings":{"url":{"source":"core/post-meta","args":{"key":"bakery_photo"}}}}} --><figure class="wp-block-image"><img src="/flour-bag.jpg" alt="Bound photo"/></figure><!-- /wp:image -->'
+      . '<!-- wp:paragraph --><p>Original opening note.</p><!-- /wp:paragraph -->';
+    $page = wp_insert_post(wp_slash(['post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Image Link Canary', 'post_content' => $content]), true);
+    if (is_wp_error($page)) throw new RuntimeException($page->get_error_message());
+    echo wp_json_encode([$page, get_permalink($page)]);
+  `);
+  const review = () => session.state('assistant-fields', { query: 'Edit the image click-through links for Bakery shelves and Bakery oven on Image Link Canary' });
+  const id = (path, field = 'image-link') => `block.${page}.${path}.${field}`;
+  const initial = await review();
+  const field = (suffix) => initial.fields.find(item => item.id === suffix);
+  const add = field(id(0));
+  const change = field(id(1));
+  const remove = field(id(1, 'image-link-remove'));
+  assert.equal(add?.type, 'url');
+  assert.equal(add.current, '');
+  assert.equal(change?.current, '/visit/#oven');
+  assert.equal(remove?.type, 'copy');
+  assert(!field(id(0, 'image-link-remove')));
+  for (const [target, path, control] of [[add, 0, 'image-link'], [change, 1, 'image-link'], [remove, 1, 'image-link-remove']]) {
+    const screen = new URL(target.screen, url);
+    assert.equal(screen.searchParams.get('bagged_focus'), 'block');
+    assert.equal(screen.searchParams.get('bagged_block'), String(path));
+    assert.equal(screen.searchParams.get('bagged_control'), control);
+  }
+
+  const apply = async (revision, changes) => (await session.bridge('assistant-apply', {
+    revision, edits: changes.map(([id, value]) => ({ id, value })),
+  })).json;
+  for (const path of [2, 3]) {
+    assert(!field(id(path)) && !field(id(path, 'image-link-remove')));
+    assert((await apply(initial.revision, [[id(path), '/visit/']])).error);
+  }
+  for (const unsafe of ['javascript:void(0)', 'data:text/plain,photo']) assert((await apply(initial.revision, [[add.id, unsafe]])).error);
+  assert((await apply(initial.revision, [[remove.id, '/menu/']])).error);
+  assert.match((await apply(initial.revision, [[change.id, '/menu/'], [remove.id, '']])).error, /whether to change or remove/);
+  assert.equal(await session.fingerprint(), initial.revision);
+
+  const readBlocks = () => native(`$blocks = array_values(array_filter(parse_blocks(get_post_field('post_content', ${page})), static fn ($block) => $block['blockName'] !== null));
+    echo wp_json_encode($blocks);`);
+  const picture = (dom, alt) => {
+    const image = descendants(dom, node => node.tagName === 'img' && attr(node, 'alt') === alt)[0];
+    assert(image, `Missing picture with alternative text “${alt}”`);
+    const link = image.parentNode.tagName === 'a' ? image.parentNode : null;
+    const figure = (link ?? image).parentNode;
+    const caption = descendants(figure, node => node.tagName === 'figcaption')[0];
+    assert(caption, `Missing caption for “${alt}”`);
+    return { link, caption, captionLink: descendants(caption, node => node.tagName === 'a')[0] };
+  };
+  const edits = [[add.id, '/menu/#shelves'], [change.id, '/visit/#new-oven']];
+  const saved = await apply(initial.revision, edits);
+  assert.deepEqual(saved.data?.saved, edits.map(([id]) => id), saved.error);
+  assert.match((await apply(initial.revision, [[change.id, '/visit/#stale']])).error, /newer changes/);
+  const linked = await readBlocks();
+  assert.equal(linked[0].attrs.linkDestination, 'custom');
+  assert.equal(linked[1].attrs.linkDestination, 'custom');
+  assert.equal(linked[1].attrs.lightbox.enabled, false);
+  const editedAnchor = picture(parse(linked[1].innerHTML), 'Bakery oven').link;
+  for (const [name, value] of Object.entries({ class: 'photo-link', target: '_blank', rel: 'external nofollow', title: 'Visit the oven' })) {
+    assert.equal(attr(editedAnchor, name), value);
+  }
+  const edited = parse(await session.preview(url, 'gutenberg-image-links-added'));
+  const shelves = picture(edited, 'Bakery shelves');
+  const oven = picture(edited, 'Bakery oven');
+  assert.equal(attr(shelves.link, 'href'), '/menu/#shelves');
+  assert.equal(attr(shelves.captionLink, 'href'), '/menu/#bread');
+  assert.equal(attr(oven.link, 'href'), '/visit/#new-oven');
+  assert.equal(attr(oven.captionLink, 'href'), '/visit/#hours');
+
+  const savedNote = 'An unrelated opening note saved natively.';
+  assert.equal(await native(`$content = str_replace('Original opening note.', '${savedNote}', get_post_field('post_content', ${page}));
+    echo wp_json_encode(wp_update_post(wp_slash(['ID' => ${page}, 'post_content' => $content]), true));`), page);
+  const beforeRemoval = await review();
+  const archive = new Blob([await session.archive()]);
+  const removed = await apply(beforeRemoval.revision, [[remove.id, '']]);
+  assert.deepEqual(removed.data?.saved, [remove.id], removed.error);
+  const cleared = await readBlocks();
+  assert.equal(cleared[1].attrs.linkDestination, 'none');
+  const noLink = picture(parse(await session.preview(url, 'gutenberg-image-link-removed')), 'Bakery oven');
+  assert.equal(noLink.link, null);
+  assert.equal(attr(noLink.captionLink, 'href'), '/visit/#hours');
+  assert.equal(text(descendants(noLink.caption, node => node.tagName === 'em')[0]), 'Open');
+  assert(cleared[4].innerHTML.includes(savedNote));
+
+  const undo = await restoreInOpenRuntime(session, await session.fingerprint(), { archive, changeId: beforeRemoval.revision }, { reopenPost: page });
+  assert.equal(undo.restored, true);
+  const restored = await readBlocks();
+  assert.deepEqual(restored[1], linked[1]);
+  assert.equal(restored[4].innerHTML, cleared[4].innerHTML, 'Undo must preserve the unrelated native paragraph edit');
+  assert.equal(attr(picture(parse(await session.preview(url, 'gutenberg-image-link-undo')), 'Bakery oven').link, 'href'), '/visit/#new-oven');
 }
 
 async function verifyAssistantElementorCaptions(session, native) {

@@ -309,6 +309,57 @@ test('Inspect reveals the native Image caption or focuses Remove caption without
   }
 });
 
+test('Inspect guides the exact Gutenberg Image link and opens Remove link without changing it', () => {
+  for (const [control, alreadyOpen] of [['image-link', false], ['image-link-remove', false], ['image-link-remove', true]]) {
+    const pending = [];
+    const actions = [];
+    const removing = control === 'image-link-remove';
+    const linkSelector = '.block-editor-block-toolbar button[aria-label="Link"][aria-expanded]';
+    const removeSelector = '.block-editor-url-popover button[aria-label="Remove link"]';
+    let selected;
+    let toolbarReady = false;
+    let opened = alreadyOpen;
+    let popoverReady = alreadyOpen;
+    const canvas = { addEventListener() {}, querySelectorAll: selector => selector === removeSelector && popoverReady ? [remove] : [] };
+    const document = {
+      readyState: 'complete', getElementById: () => null, addEventListener() {},
+      querySelector: selector => selector === 'iframe[name="editor-canvas"]' ? { contentDocument: canvas } : null,
+      querySelectorAll: selector => selector === linkSelector && toolbarReady && selected === 'bread-photo' ? [toolbar] : [],
+    };
+    const element = (name, ownerDocument = document) => ({
+      ownerDocument, getClientRects: () => [{}], matches: () => true, scrollIntoView() {},
+      setAttribute: () => actions.push(`highlight ${name}`), focus: () => actions.push(`focus ${name}`),
+    });
+    const toolbar = { ...element('Link'), getAttribute: () => String(opened), click() {
+      assert(removing && !opened, 'The guide may only open the image’s link popover once for Remove link.');
+      actions.push('open link');
+      opened = true;
+    } };
+    const remove = { ...element('Remove link', canvas), click: () => assert.fail('The guide must never remove the image link.') };
+    const photo = { clientId: 'bread-photo', name: 'core/image' };
+    const blocks = { getBlocks: () => [{ innerBlocks: [{ clientId: 'spare-photo', name: 'core/image' }, photo] }],
+      getSelectedBlockClientId: () => selected };
+    const editor = { getCurrentPostId: () => 8, getEditorMode: () => 'visual' };
+    const data = { select: store => store === 'core/editor' ? editor : blocks,
+      dispatch: () => ({ selectBlock(id) { selected = id; actions.push(id); } }) };
+    const location = { pathname: '/wp-admin/post.php', search: `?bagged_focus=block&bagged_block=0.1&bagged_control=${control}` };
+    const window = { location, wp: { data }, setTimeout: callback => pending.push(callback) };
+    runInNewContext(script, { window, document, CSS: { escape: value => value }, URLSearchParams, AbortController });
+    assert.deepEqual(actions, ['bread-photo']);
+    toolbarReady = true;
+    pending.shift()();
+    if (removing && !alreadyOpen) {
+      assert.deepEqual(actions, ['bread-photo', 'open link']);
+      pending.shift()();
+      assert.deepEqual(actions, ['bread-photo', 'open link']);
+      popoverReady = true;
+      pending.shift()();
+    }
+    const label = removing ? 'Remove link' : 'Link';
+    assert.deepEqual(actions, ['bread-photo', ...(removing && !alreadyOpen ? ['open link'] : []), `highlight ${label}`, `focus ${label}`]);
+  }
+});
+
 test('only trusted Playground native post editors need the Preview status probe', () => {
   const elementor = '/wp-admin/post.php?post=5&action=elementor';
   assert.equal(nativePostEditor(elementor), 'elementor');
