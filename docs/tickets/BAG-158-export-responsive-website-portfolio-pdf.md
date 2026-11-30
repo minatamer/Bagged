@@ -1,6 +1,6 @@
 # BAG-158 — Export a responsive restaurant website as a portfolio PDF
 
-- **Status** Implemented. The Codex browser fixture generated and offered a verified 19-sheet PDF for six responsive views. Native WordPress checks passed. Live Bakery and Scratch acceptance remains open. See [the validation record](../validation/BAG-158-portfolio-pdf.md).
+- **Status** Implemented. The Codex browser fixture verified a six-view PDF, recovery of a single failed view without recapturing successful views, and a five-view PDF that names the omitted view. Native WordPress checks passed. Live Bakery and Scratch acceptance and opening a saved file through the browser download manager remain open. See [the validation record](../validation/BAG-158-portfolio-pdf.md).
 - **Depends on** Use the current customer Preview behavior in [BAG-150](BAG-150-align-workspace-sidebar-destinations.md) and [BAG-155](BAG-155-align-sidebar-and-inspect-editing-paths.md) for local work. Use the [hosted editor parity plan](BAG-157-verify-cloud-run-wordpress-editor-parity.md) for hosted acceptance.
 - **Related** [BAG-159](BAG-159-verify-portable-wordpress-project-export.md) covers the portable WordPress project and import fidelity. This PDF is the shareable presentation of the design.
 
