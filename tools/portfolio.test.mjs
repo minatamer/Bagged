@@ -130,6 +130,43 @@ test('PDF includes ordered bookmarks, landscape sheets, continuation and omissio
   assert.equal(markedText.match(/\(Built with Bagged\)/g)?.length, sheets);
 });
 
+test('PDF index wraps wide titles within their column and keeps complete rows above the footer', async () => {
+  const jpg = await readFile(new URL('../fixtures/media/preview/country-sourdough.jpg', import.meta.url));
+  const bytes = jpg.buffer.slice(jpg.byteOffset, jpg.byteOffset + jpg.byteLength);
+  const [full, tablet] = portfolioDevices;
+  const route = marker => ({ key: marker, label: `${'W'.repeat(36)} ${'W'.repeat(36)} ${marker}` });
+  const captures = Array.from({ length: 13 }, (_, i) => ({ page: route(`Route${i}`), device: full, width: full.width,
+    tiles: [{ bytes, pixelWidth: 720, pixelHeight: 540, top: 0, height: 120 }] }));
+  const options = { name: 'Index proof', captures, omitted: [{ page: route('OnlyOmission'), device: tablet }] };
+  const indexSheets = pdf => pdf.split('\nstream\n').filter(stream => stream.includes('(Pages in this portfolio) Tj'));
+  const verify = async typography => {
+    const pdf = Buffer.from(await (await composePortfolio({ ...options, typography })).arrayBuffer()).toString('latin1');
+    const sheets = indexSheets(pdf);
+    assert(sheets.length > 1);
+    for (const stream of sheets) {
+      const lines = [...stream.matchAll(/1 0 0 1 43 (\d+(?:\.\d+)?) Tm \((W+[^)]*)\) Tj/g)];
+      assert(lines.length);
+      for (const [, y, line] of lines) {
+        assert((line.match(/W/g) || []).length * .944 * 12 <= 510);
+        assert(Number(y) >= 80, 'All index text stays above the footer');
+      }
+    }
+    const index = sheets.join('\n');
+    for (const page of [...captures.map(capture => capture.page), options.omitted[0].page]) {
+      assert.match(index, new RegExp(String.raw`(?:\(| )${page.key}\) Tj`));
+    }
+    assert.match(index, /\(Tablet omitted\) Tj/);
+  };
+  await verify(null);
+  const widths = [];
+  await verify({ title: () => null, measureLabel: (label, size) => label.length * size * .93,
+    label(text, size, fill, maxWidth) { widths.push({ text, size, maxWidth }); return null; } });
+  const labels = widths.filter(({ text, size }) => size === 12 && text.startsWith('W'));
+  assert(labels.length);
+  assert(labels.every(({ text, maxWidth }) => maxWidth === 510 && text.length * 12 * .93 <= maxWidth));
+  assert.equal(widths.find(({ text }) => text === 'Tablet omitted')?.maxWidth, 226);
+});
+
 test('phone sheets keep matched segments paired and pack the longer remainder in order', async () => {
   const jpg = await readFile(new URL('../fixtures/media/preview/country-sourdough.jpg', import.meta.url));
   const bytes = jpg.buffer.slice(jpg.byteOffset, jpg.byteOffset + jpg.byteLength);

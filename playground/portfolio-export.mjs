@@ -188,8 +188,13 @@ async function portfolioStyle(signal) {
     measurement.font = fontStyle(size);
     return measurement.measureText(text).width;
   };
+  const labelStyle = size => `550 ${size}px Inter`;
+  const measureLabel = (text, size) => {
+    measurement.font = labelStyle(size);
+    return measurement.measureText(text).width;
+  };
   return { brand, typography: {
-    measure,
+    measure, measureLabel: labelFont.status === 'fulfilled' ? measureLabel : null,
     title(text, size) {
       const width = Math.min(752, Math.ceil(measure(text, size) + 6));
       const height = Math.ceil(size * 1.14);
@@ -201,13 +206,11 @@ async function portfolioStyle(signal) {
     },
     label: labelFont.status === 'fulfilled' ? (text, size, fill, maxWidth) => {
       if (maxWidth <= 0) return null;
-      const style = `550 ${size}px Inter`;
-      measurement.font = style;
-      const width = Math.min(maxWidth, Math.ceil(measurement.measureText(text).width + 1));
+      const width = Math.min(maxWidth, Math.ceil(measureLabel(text, size) + 1));
       const height = Math.ceil(size * 1.15);
       if (!width) return null;
       const { canvas, context } = makeCanvas(width, height);
-      context.font = style;
+      context.font = labelStyle(size);
       context.fillStyle = fill;
       context.fillText(text, 0, size * .89, width);
       const jpeg = canvas.toDataURL('image/jpeg', .9).split(',')[1];

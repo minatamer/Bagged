@@ -20,6 +20,17 @@ const ascii = value => String(value).normalize('NFKD').replace(/\p{Mark}/gu, '')
   .replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[^ -~]/g, '?');
 const literal = value => '(' + ascii(value).replace(/[\\()]/g, '\\$&') + ')';
 const unicode = value => '<FEFF' + Array.from({ length: value.length }, (_, i) => value.charCodeAt(i).toString(16).padStart(4, '0')).join('') + '>';
+// Standard PDF Helvetica advances for the ASCII characters emitted by literal(), in 1/1000 em.
+const helveticaWidths = [
+  278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278,
+  556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
+  1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778,
+  667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
+  333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556,
+  556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
+];
+const helveticaWidth = (value, size) => Array.from(ascii(value), char => helveticaWidths[char.charCodeAt(0) - 32])
+  .reduce((width, advance) => width + advance, 0) * size / 1000;
 
 export function portfolioTileHeight(device) {
   return Math.floor(device.width * contentHeight / device.frameWidth);
@@ -195,8 +206,8 @@ export async function composePortfolio({ name, captures, omitted = [], brand = n
     const sheet = pdf.sheet();
     sheet.rect(0, 0, pageWidth, pageHeight, portfolioPaper);
     const nativeText = sheet.text;
-    sheet.text = (value, x, top, size, fill = ink, kind = 'sans', invisible = false) => {
-      const artwork = kind === 'sans' && !invisible && typography?.label?.(value, size, fill, Math.min(750, pageWidth - x - 32));
+    sheet.text = (value, x, top, size, fill = ink, kind = 'sans', invisible = false, maxWidth = 750) => {
+      const artwork = kind === 'sans' && !invisible && typography?.label?.(value, size, fill, Math.min(maxWidth, pageWidth - x - 32));
       if (artwork) sheet.picture(artwork, x, top, artwork.width, artwork.height);
       nativeText(value, x, top, size, fill, kind, invisible || Boolean(artwork));
     };
@@ -254,18 +265,32 @@ export async function composePortfolio({ name, captures, omitted = [], brand = n
     ...omitted.map(entry => [safeText(entry.page.label), `${entry.device.name} omitted`])];
   if (sourcePages.length >= 4 || omitted.length) {
     pdf.bookmark('Pages in this portfolio');
-    for (let offset = 0; offset < rows.length; offset += 20) {
+    const titleWidth = 510;
+    const detailWidth = 226;
+    const labelWidth = (value, size) => Math.max(helveticaWidth(value, size), typography?.measureLabel?.(value, size) ?? 0);
+    const newIndexSheet = async () => {
+      const next = sheetWithFooter();
+      await drawTitle(next, 'Pages in this portfolio', 40, 34, 31);
+      return next;
+    };
+    let sheet = await newIndexSheet();
+    let top = 95;
+    for (const [label, views] of rows) {
       signal?.throwIfAborted();
-      const sheet = sheetWithFooter();
-      await drawTitle(sheet, 'Pages in this portfolio', 40, 34, 31);
-      rows.slice(offset, offset + 20).forEach(([label, views], i) => {
-        const top = 95 + i * 21;
-        sheet.rect(42, top - 3, 758, 0.5, edge);
-        sheet.text(label.slice(0, 98), 43, top, 12);
-        sheet.text(views, 574, top + 1, 10, muted);
-      });
-      sheet.finish();
+      const titles = lines(label, titleWidth - 2, 12, labelWidth);
+      const details = lines(views, detailWidth - 2, 10, labelWidth);
+      const height = Math.max(titles.length, details.length, 1) * 15 + 6;
+      if (top + height > 515) {
+        sheet.finish();
+        sheet = await newIndexSheet();
+        top = 95;
+      }
+      sheet.rect(42, top - 3, 758, 0.5, edge);
+      titles.forEach((line, i) => sheet.text(line, 43, top + i * 15, 12, ink, 'sans', false, titleWidth));
+      details.forEach((line, i) => sheet.text(line, 574, top + 1 + i * 15, 10, muted, 'sans', false, detailWidth));
+      top += height;
     }
+    sheet.finish();
   }
 
   const phones = [];
