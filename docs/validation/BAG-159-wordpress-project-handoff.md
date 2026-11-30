@@ -40,6 +40,21 @@ The committed release `ee37401adedef7e1` supplied the handoff dialog, button han
 
 The editable ZIP excluded seeded private and password-protected items and comments in both modes. The separate content ZIP retained seeded drafts, private records and comments with the existing redactions. The fixture used the copy that shipped before adding the explicit scope beside each download. A full session from a live Playground editor and saving the file through the browser’s download manager still require direct verification.
 
+## Responsive conventional restores
+
+The Codex in-app browser compared the original conventional WordPress sources with fresh restores of their ZIPs. Four separate loopback origins served the native documents and assets with identical viewport sizes at 1440, 768, and 394 CSS pixels. The relays mapped the isolated hostnames to loopback. WordPress generated the pages and Elementor CSS.
+
+The Bakery Home and Menu comparisons preserved the headings, title, assigned navigation, theme colors and typography, main text, and responsive container geometry. Screenshots of Home showed the same customized hero, logo and compact menu at all three widths. The compact menu opened with the same six items on the source and restored Tablet pages. At 394 px, Visit preserved the location, hours and `/visit/#proof` link, and the Specials archive showed the same three published offers with their images.
+
+Scratch Home and its Elementor Menu retained their titles, main text, type, colors, page height and expected local images. At some smaller widths WordPress selected a different responsive size of the same restored Unicode-named image. Screenshots also exposed a header difference missing from the earlier data checks. The restored site inserted the theme's decorative bread mark even though the original Scratch site showed only its site name.
+
+The project now carries the decorative mark preference separately from the demo starter setting. Fresh MariaDB restores of the updated Bakery and Scratch archives passed. Across all three widths, the Scratch header and footer kept text-only branding, and the Bakery restore retained its real custom logo and separate favicon. The restored Scratch phone screenshot matched the source header and artwork. Both destinations stayed in standard WordPress mode. The updated restore accepted the original archives with the optional field absent, rejected string, integer and null values, and reported each original and updated restore as already completed when rerun.
+
+| Corrected artifact | SHA-256 |
+| --- | --- |
+| Bakery editable project | `2af0b08a2fc20fa6f6812cfa969bd01742aa5bbd44debed32e7db69f1753f5eb` |
+| Scratch editable project | `bb490edb5ea49af6a12ef52bea9594211c3b098c8c31166be3bfa4aa48332d0c` |
+
 ## Reproduce the restore
 
 The proof ZIPs and fixture scripts are under `.local/bag159-project-proof-1130/` in the validation workspace. Choose `bakery.zip`, `bakery-drafts.zip`, or `scratch.zip` and prepare a separate fresh staging install for each. Extract the included theme, core plugin and restore script to a private directory. With the pinned Elementor and Importer plugins installed, run these commands from the destination WordPress directory as its normal shell user. Replace `admin` with the destination administrator login.
@@ -55,6 +70,6 @@ The original local Docker harness invokes the same route with `docker exec bag15
 
 ## Scope of this proof
 
-The checks above establish native editor data and save/render behavior through their APIs. Matched in-app desktop, tablet, and phone comparisons of the restored storefront, clicking through hosted admin editors, and compatibility with WordPress.com or other managed hosting plans remain separate validation checks. The format currently covers the Bagged theme, Food Site Core, standard Elementor Free documents and kit settings, and JPEG, PNG, GIF, WebP or AVIF attachments. Third-party plugin data and services remain outside its scope.
+The checks above cover the native editing APIs and selected storefront routes on conventional local WordPress. Full hosted admin interaction and compatibility with WordPress.com or other managed hosting plans remain separate validation checks. The format covers the Bagged theme, Food Site Core, standard Elementor Free documents and kit settings, and JPEG, PNG, GIF, WebP or AVIF attachments. Third-party plugin data and services remain outside its scope.
 
 The earlier integrated local release `ccdf4fb1046f3c25` served the page and connected to the remote Playground in Codex’s in-app browser. Bakery then returned “The editor could not open” during starter loading, before the workspace showed the export button. An instrumented chooser attempt reached the SDK’s 130-second timeout before the client connected or any Blueprint steps ran.

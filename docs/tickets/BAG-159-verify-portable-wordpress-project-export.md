@@ -1,6 +1,6 @@
 # BAG-159 — Verify an editable WordPress project handoff
 
-- **Status** Editable project download implemented as the secondary export. Scratch and Bakery restored on conventional WordPress with MariaDB. The shipped in-app browser buttons offered byte-identical native project and content ZIPs for both starters using recorded runtime responses. [Restore instructions and validation](../validation/BAG-159-wordpress-project-handoff.md)
+- **Status** Editable project download implemented as the secondary export. Scratch and Bakery restored on conventional WordPress with MariaDB, with matched responsive storefront comparisons and a verified Scratch branding correction. The shipped in-app browser buttons offered byte-identical native project and content ZIPs for both starters using recorded runtime responses. Direct export from a live Playground session remains open. [Restore instructions and validation](../validation/BAG-159-wordpress-project-handoff.md)
 - **References** [BAG-064 content handoff](BAG-064-wordpress-owner-handoff.md), [BAG-158 responsive portfolio PDF](BAG-158-export-responsive-website-portfolio-pdf.md), [local export workflow](../LOCAL_WORKFLOW.md#release)
 
 ## Goal and priority

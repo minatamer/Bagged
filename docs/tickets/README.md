@@ -184,7 +184,7 @@ PDF is the primary export. The linked records show the evidence for each ticket 
 | --- | --- | --- |
 | [BAG-156](BAG-156-position-bagged-around-wordpress-customization.md) | WordPress and Elementor positioning in the landing page, site metadata, README and portfolio is complete. | Verified locally |
 | [BAG-158](BAG-158-export-responsive-website-portfolio-pdf.md) | Compare the generated PDFs with live edited Bakery and Scratch previews and confirm download-manager saving and opening. | Implemented. Fixture capture, retry and partial PDF verified |
-| [BAG-159](BAG-159-verify-portable-wordpress-project-export.md) | Confirm export and download-manager saving from a live Playground session, and compare restored responsive layouts. | Implemented. Native restore and fixture browser ZIP bytes verified |
+| [BAG-159](BAG-159-verify-portable-wordpress-project-export.md) | Confirm export and download-manager saving from a live Playground session. | Implemented. Native restore, responsive comparison and fixture browser ZIP bytes verified |
 | [BAG-157](BAG-157-verify-cloud-run-wordpress-editor-parity.md) | Verify the canonical origin, revision asset continuity and rollback on the approved Cloud Run candidate. | Local rehearsal verified. Hosted acceptance awaits deployment approval |
 | [BAG-153](BAG-153-verify-assistant-editor-parity.md) | Continue paired browser and native assistant checks. Confirm real provider behavior when the authorized configuration is available. | In progress. Native evidence and browser coverage are recorded by task |
 

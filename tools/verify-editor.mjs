@@ -796,6 +796,7 @@ async function verifyStarter(starter) {
         const manifest = JSON.parse(await readText('project.json'));
         assert.equal(manifest.format, 'bagged-wordpress-project');
         assert.equal(manifest.includeDrafts, includeDrafts === true);
+        assert.equal(manifest.settings.showSiteMark, starter === 'bakery');
         assert.equal(manifest.posts[draft], includeDrafts ? 'page' : undefined);
         assert.match(await readText('content.xml'), /Regression page published/);
         for (const required of ['food-site.zip', 'food-site-core.zip', 'restore.php']) {

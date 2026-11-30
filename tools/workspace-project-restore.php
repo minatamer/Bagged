@@ -31,6 +31,9 @@ function bagged_project_open(ZipArchive $zip): array {
         !preg_match('~^https?://[^/?#]+(?:/[^?#]*)?/$~D', $manifest['source'])) {
         throw new RuntimeException('This project format is unsupported.');
     }
+    if (array_key_exists('showSiteMark', $manifest['settings']) && !is_bool($manifest['settings']['showSiteMark'])) {
+        throw new RuntimeException('The default brand mark setting must be a Boolean.');
+    }
     $required = array_merge(['content.xml', 'restore.php', 'food-site.zip', 'food-site-core.zip'], array_keys($manifest['media']));
     if (array_diff_key($names, ['project.json' => true, 'README.txt' => true], $manifest['files']) ||
         array_diff($required, array_keys($manifest['files'])) ||
@@ -217,6 +220,7 @@ function bagged_project_reconnect(array $manifest, array $records, array $posts,
     $kit = $posts[(int) ($settings['kit'] ?? 0)] ?? 0;
     if ($kit) update_option('elementor_active_kit', $kit);
     set_theme_mod('custom_logo', $media[(int) ($settings['logo'] ?? 0)] ?? 0);
+    if (isset($settings['showSiteMark'])) set_theme_mod('bagged_show_site_mark', $settings['showSiteMark']);
     update_option('site_icon', $media[(int) ($settings['icon'] ?? 0)] ?? 0);
     $design = [];
     foreach (food_site_design_controls() as $key => $control) {

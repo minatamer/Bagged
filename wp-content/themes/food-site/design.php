@@ -37,6 +37,10 @@ function food_site_design(): array {
     return $design;
 }
 
+function food_site_show_site_mark(): bool {
+    return (bool) get_theme_mod('bagged_show_site_mark', !food_site_is_scratch());
+}
+
 add_filter('body_class', static function (array $classes): array {
     foreach (food_site_design() as $control => $choice) {
         $classes[] = 'bagged-' . $control . '-' . $choice;

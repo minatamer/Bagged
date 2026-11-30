@@ -61,6 +61,7 @@ function bagged_project_source_settings(): array {
         'postsPage' => (int) get_option('page_for_posts'),
         'logo' => (int) get_theme_mod('custom_logo'),
         'icon' => (int) get_option('site_icon'),
+        'showSiteMark' => food_site_show_site_mark(),
         'kit' => (int) get_option('elementor_active_kit'),
         'primaryMenu' => $menu ? $menu->slug : '',
         'design' => food_site_design(),
