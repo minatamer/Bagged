@@ -50,6 +50,21 @@ test('the proposal contract accepts exact IDs and rejects invented, duplicate or
   assert.equal(assistantResult(reply, assistantRequest({ ...request, review: ['Check the menu link.'] })), null);
 });
 
+test('the complete choice catalog can review a WordPress parent page and keep choice validation bounded', () => {
+  const catalog = {
+    ...Object.fromEntries(Array.from({ length: 15 }, (_, index) => [`group${index}`, []])),
+    ...choices,
+    pageparents: [{ value: '0', label: 'No parent' }, { value: '27', label: 'Visit' }],
+  };
+  const parent = { id: 'post.42.parent', label: 'Hours page · Parent page', type: 'choice', options: 'pageparents', current: 'No parent' };
+  const context = assistantRequest({ ...request, fields: [...fields, parent], choices: catalog });
+  assert(context);
+  const proposal = { reply: 'Review the new parent.', edits: [{ id: parent.id, value: '27' }], guides: [] };
+  assert.deepEqual(assistantResult(proposal, context), proposal);
+  assert.equal(assistantResult({ ...proposal, edits: [{ id: parent.id, value: '28' }] }, context), null);
+  assert.equal(assistantRequest({ ...request, choices: { ...catalog, extra: [] } }), null);
+});
+
 test('launch review passes the literal page title and keeps long observations parseable', async () => {
   const title = 'Bakery – A fictional bakery business for demo purposes.';
   const observation = formatStorefrontObservation({

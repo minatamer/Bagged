@@ -76,6 +76,7 @@ final class Bagged_Assistant_Fields {
             $checked[$id] = $value;
         }
         bagged_assistant_check_block_batch(array_keys($checked));
+        bagged_assistant_check_page_parent_batch($checked);
         $saved = [];
         foreach ($checked as $id => $value) {
             try {
@@ -175,7 +176,7 @@ function bagged_assistant_catalog(string $query = '', array $requested = [], arr
         $post = get_post($id);
         if ($post) $page_choices[$id] = $post;
     }
-    if (preg_match('/\b(?:page|homepage|home page|navigation|header|menu)\b/i', $query)) {
+    if (preg_match('/\b(?:page|homepage|home page|navigation|header|menu|parent|child|nest|beneath|under)\b/i', $query)) {
         $page_choices += bagged_assistant_find_titled_posts($query, ['post_type' => 'page', 'post_status' => 'publish']);
     }
     $page_choices += array_column($page_posts, null, 'ID');
@@ -186,6 +187,7 @@ function bagged_assistant_catalog(string $query = '', array $requested = [], arr
         }
     }
     $catalog->options('pages', $pages);
+    $catalog->options('pageparents', [0 => 'No parent (top level)'] + $pages);
     if (current_user_can('manage_options')) {
         foreach (['title' => ['Site name', 'blogname'], 'tagline' => ['Site tagline', 'blogdescription']] as $field => [$label, $option]) {
             $catalog->add("site.$field", $label, $field === 'tagline' ? 'copy' : 'text', (string) get_option($option), null,
@@ -252,6 +254,11 @@ function bagged_assistant_catalog(string $query = '', array $requested = [], arr
         }
     }
     bagged_assistant_elementor_catalog($catalog, $posts);
+    foreach ($posts as $post) {
+        if ($post->post_type === 'page' && current_user_can('edit_post', $post->ID)) {
+            bagged_assistant_add_page_attributes($catalog, $post, $pages);
+        }
+    }
     return $catalog;
 }
 
@@ -550,6 +557,52 @@ function bagged_assistant_add_lifecycle(Bagged_Assistant_Fields $catalog, array 
                 });
         }
     }
+}
+
+function bagged_assistant_can_edit_page_attributes(int $id): bool {
+    $page = get_post($id);
+    return $page && $page->post_type === 'page' && in_array($page->post_status, ['publish', 'draft', 'pending'], true)
+        && current_user_can('edit_post', $id);
+}
+
+function bagged_assistant_page_parent_candidate(int $id, int $parent): bool {
+    if (!$parent) return true;
+    return $parent !== $id && get_post_type($parent) === 'page' && get_post_status($parent) === 'publish'
+        && current_user_can('edit_post', $parent);
+}
+
+function bagged_assistant_check_page_parent_batch(array $checked): void {
+    $parents = [];
+    foreach ($checked as $field => $value) {
+        if (preg_match('/^post\.([1-9][0-9]*)\.parent$/D', $field, $parts)) $parents[(int) $parts[1]] = (int) $value;
+    }
+    $lookup = static fn (int $id): int => $parents[$id] ?? (int) wp_get_post_parent_id($id);
+    foreach ($parents as $id => $parent) {
+        if ($parent && wp_find_hierarchy_loop($lookup, $id, $parent)) {
+            throw new InvalidArgumentException('That page hierarchy would create a cycle. Choose a different parent.');
+        }
+    }
+}
+
+function bagged_assistant_add_page_attributes(Bagged_Assistant_Fields $catalog, WP_Post $post, array $pages): void {
+    $id = $post->ID;
+    $title = ($post->post_title ?: 'Untitled') . ' page';
+    $current = $post->post_parent ? ($pages[$post->post_parent] ?? 'Current parent page') : 'No parent (top level)';
+    $catalog->add("post.$id.parent", "$title · Parent page", 'choice', $current, 'pageparents', 'WordPress · Page settings',
+        "/wp-admin/post.php?post=$id&action=edit&bagged_focus=parent", static function (string $value) use ($id): bool {
+            $parent = (int) $value;
+            return bagged_assistant_can_edit_page_attributes($id) && bagged_assistant_page_parent_candidate($id, $parent)
+                && (!$parent || !wp_find_hierarchy_loop('wp_get_post_parent_id', $id, $parent))
+                && bagged_assistant_update_post($id, ['post_parent' => $parent]) && (int) wp_get_post_parent_id($id) === $parent;
+        }, static fn (string $value): bool => bagged_assistant_page_parent_candidate($id, (int) $value));
+    $catalog->add("post.$id.order", "$title · Page order (whole number, lower appears first)", 'text', (string) $post->menu_order,
+        null, 'WordPress · Pages Quick Edit', "/wp-admin/edit.php?post_type=page&bagged_focus=page-order&bagged_post=$id",
+        static fn (string $value): bool => bagged_assistant_can_edit_page_attributes($id)
+            && bagged_assistant_update_post($id, ['menu_order' => (int) $value]) && (int) get_post_field('menu_order', $id) === (int) $value,
+        static fn (string $value): bool => filter_var($value, FILTER_VALIDATE_INT, ['options' => [
+            'min_range' => -2147483648,
+            'max_range' => 2147483647,
+        ]]) !== false);
 }
 
 function bagged_assistant_add_post(Bagged_Assistant_Fields $catalog, WP_Post $post, array $media): void {

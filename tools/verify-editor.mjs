@@ -408,7 +408,63 @@ async function verifyAssistantCatalog(starter) {
     assert.deepEqual(restored.data?.saved, [restoreField], restored.error);
     assert.equal(await native(`echo wp_json_encode(get_post_status(${seed.trashed}));`), 'draft');
     assert.match(await session.preview('/', 'older-homepage-after-restore'), /Updated late storefront copy/);
-    console.log(starter + ': late media, homepage choices, page content, Elementor widget and Trash recovery passed');
+
+    const hierarchy = await native(`
+      $insert = static function ($title, $content = '') {
+        return wp_insert_post(['post_type' => 'page', 'post_title' => $title, 'post_content' => $content, 'post_status' => 'publish']);
+      };
+      $parent = $insert('Zulu group parent');
+      $child = $insert('Zulu group child', 'A published child page');
+      $manual = $insert('Manual child');
+      $draft = wp_insert_post(['post_type' => 'page', 'post_title' => 'Zulu draft candidate', 'post_status' => 'draft']);
+      $request = new WP_REST_Request('POST', '/wp/v2/pages/' . $manual);
+      $request->set_param('parent', $parent);
+      $request->set_param('menu_order', -7);
+      $response = rest_do_request($request);
+      echo wp_json_encode([$parent, $child, $draft, $response->get_status(), get_post_field('post_parent', $manual),
+        get_post_field('menu_order', $manual)]);
+    `);
+    const [parentId, childId, draftId, manualStatus, manualParent, manualOrder] = hierarchy;
+    assert.deepEqual([manualStatus, Number(manualParent), Number(manualOrder)], [200, parentId, -7]);
+    const parentField = `post.${childId}.parent`;
+    const orderField = `post.${childId}.order`;
+    const pageLayout = () => session.state('assistant-fields', { query: 'Put “Zulu group child” under the “Zulu group parent” page and set the page order.' });
+    const layout = await pageLayout();
+    assert(layout.choices.pageparents?.some(choice => choice.value === String(parentId)));
+    assert.match(findField(layout, parentField)?.screen ?? '', /post\.php.*bagged_focus=parent/);
+    const orderScreen = findField(layout, orderField)?.screen ?? '';
+    assert.match(orderScreen, new RegExp(`edit\\.php.*bagged_focus=page-order.*bagged_post=${childId}`));
+    const orderUi = await session.preview(orderScreen, 'page-order-native', true);
+    assert.match(orderUi, /inline-edit-menu-order-input/);
+    const layoutApply = async (items, revision = layout.revision) => (await session.bridge('assistant-apply', {
+      revision, edits: items.map(([id, value]) => ({ id, value: String(value) })),
+    })).json;
+    assert((await layoutApply([[parentField, draftId]])).error);
+    assert((await layoutApply([[parentField, childId]])).error);
+    assert((await layoutApply([[orderField, '2147483648']])).error);
+    assert.match((await layoutApply([[parentField, parentId], [`post.${parentId}.parent`, childId]])).error, /cycle/i);
+    assert.equal(await session.fingerprint(), layout.revision);
+    const laidOut = await layoutApply([[parentField, parentId], [orderField, -7]]);
+    assert.deepEqual(laidOut.data?.saved, [parentField, orderField], laidOut.error);
+    const readLayout = async () => native(`echo wp_json_encode([(int) get_post_field('post_parent', ${childId}),
+      (int) get_post_field('menu_order', ${childId}), get_permalink(${childId})]);`);
+    const [savedParent, savedOrder, url] = await readLayout();
+    assert.deepEqual([savedParent, savedOrder], [parentId, -7]);
+    assert.match(url, /zulu-group-parent\/zulu-group-child/);
+    assert.match(await session.preview(url, 'nested-page'), /A published child page/);
+    const nestedRevision = await session.fingerprint();
+    const nestedArchive = new Blob([await session.archive()]);
+    assert.match((await layoutApply([[parentField, 0]])).error, /newer changes/);
+    assert.deepEqual((await layoutApply([[parentField, 0]], (await pageLayout()).revision)).data?.saved, [parentField]);
+    assert.equal((await readLayout())[0], 0);
+    assert.equal((await readLayout())[1], -7);
+    const undo = await restoreInOpenRuntime(session, await session.fingerprint(), {
+      archive: nestedArchive, changeId: nestedRevision,
+    }, { reopenPost: childId });
+    assert.equal(undo.restored, true);
+    assert.deepEqual(await readLayout(), [parentId, -7, url]);
+    assert.match(await session.preview('/', 'homepage-after-page-hierarchy-undo'), /Updated late storefront copy/);
+    console.log(starter + ': late media, homepage, page/Elementor content, Trash, hierarchy and page order with Undo passed');
   } finally {
     session.php.exit();
   }

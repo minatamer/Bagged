@@ -6,7 +6,7 @@ import { runInNewContext } from 'node:vm';
 const script = readFileSync(new URL('../wp-content/themes/food-site/assets/inspect-admin.js', import.meta.url), 'utf8');
 const source = script.slice(script.indexOf('  function elementorStyleFocus('), script.indexOf('  function elementorFocus('));
 
-function focusFixture(setting, metadata, activeTab = 'content') {
+function focusFixture(setting, metadata, activeTab = 'content', option) {
   const calls = [];
   const view = { activeTab, activeSection: '', getControlModel: name => {
     const base = setting.replace(/_(?:tablet|mobile)$/, '');
@@ -26,7 +26,7 @@ function focusFixture(setting, metadata, activeTab = 'content') {
     return true;
   }
   const createFocus = runInNewContext(source + '\nelementorStyleFocus;', { find, mark, CSS: { escape: String } });
-  const focus = createFocus(setting);
+  const focus = createFocus(setting, option);
   return { panel, view, calls, focus: () => focus(application, view, panel), device: next => { device = next; } };
 }
 
@@ -136,6 +136,27 @@ test('Elementor follows the registered panel and rejects unsupported style keys'
   }
 
   const unsupported = focusFixture('title_color_mobile', { tab: 'style' }, 'style');
+  assert.equal(unsupported.focus(), false);
+  assert.deepEqual(unsupported.calls, []);
+});
+
+test('Elementor opens native Link Options and focuses the exact checkbox without toggling it', () => {
+  for (const option of ['is_external', 'nofollow']) {
+    const { panel, calls, focus } = focusFixture('link', { tab: 'content' }, 'content', option);
+    const disclosure = { click: () => calls.push(['disclosure']) };
+    const control = new Map([['.elementor-control-url-more', disclosure]]);
+    panel.set('.elementor-control-link', control);
+    assert.equal(focus(), false);
+    assert.equal(focus(), false);
+    assert.deepEqual(calls, [['disclosure']]);
+
+    const field = { click: () => assert.fail('Guidance must leave the link option unchanged') };
+    control.set(`input[data-setting="${option}"]:not(:disabled)`, field);
+    assert.equal(focus(), true);
+    assert.deepEqual(calls, [['disclosure'], ['focus', control, field]]);
+  }
+
+  const unsupported = focusFixture('link', { tab: 'content' }, 'content', 'custom_attributes');
   assert.equal(unsupported.focus(), false);
   assert.deepEqual(unsupported.calls, []);
 });

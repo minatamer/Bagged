@@ -91,8 +91,9 @@ add_action('admin_enqueue_scripts', static function (string $hook): void {
         $save = food_site_enqueue_settings_autosave($hook);
         $targets = match ($hook) {
             'options-general.php' => ['title', 'tagline', 'site-title', 'site-tagline', 'date-format', 'time-format', 'week-start', 'timezone'],
-            'options-reading.php' => ['homepage'],
-            'options-media.php' => ['thumbnail-width', 'thumbnail-height', 'thumbnail-crop', 'medium-width', 'medium-height', 'large-width', 'large-height'],
+            'options-reading.php' => ['homepage', 'posts-per-page', 'feed-items', 'feed-content'],
+            'options-media.php' => ['thumbnail-width', 'thumbnail-height', 'thumbnail-crop', 'medium-width', 'medium-height',
+                'large-width', 'large-height', 'upload-folders'],
         };
         if ($save || in_array($target, $targets, true)) {
             food_site_inspect_admin_enqueue($save);

@@ -353,10 +353,11 @@
     return action;
   }
 
-  function elementorStyleFocus(setting) {
+  function elementorStyleFocus(setting, option = '') {
     const match = /^(?:(align|width|flex_(?:direction|justify_content|align_items)|_?(?:margin|padding))(?:_(tablet|mobile))?|title_color|header_size|text_color|button_text_color)$/.exec(setting);
-    if (!match) return () => false;
-    const [, base, breakpoint] = match;
+    const linkOption = setting === 'link' && /^(?:is_external|nofollow)$/.test(option);
+    if (!match && !linkOption) return () => false;
+    const [, base, breakpoint] = match || [];
     const device = base ? breakpoint || 'desktop' : null;
     let requestedDevice = false;
     const opened = new WeakSet();
@@ -396,6 +397,10 @@
         const inner = definition.get('inner_tab');
         return inner ? open(find(panel, `.elementor-control-${CSS.escape(inner)}:not(.e-tab-active) .elementor-panel-tab-heading`)) : false;
       }
+      if (linkOption) {
+        const field = find(control, `input[data-setting="${option}"]:not(:disabled)`);
+        return field ? mark(control, field) : open(find(control, '.elementor-control-url-more'));
+      }
       const field = find(control, `[data-setting="${setting}"]:not([type="hidden"]):not(:disabled)`,
         '.elementor-control-dimension input[data-setting="top"]:not(:disabled)',
         '.elementor-slider-input input:not(:disabled)', 'button.pcr-button, button.wp-color-result',
@@ -406,7 +411,9 @@
 
   function elementorFocus() {
     const id = param('bagged_widget');
-    const styleFocus = target === 'elementor-style' ? elementorStyleFocus(param('bagged_control')) : null;
+    const control = param('bagged_control');
+    const controlFocus = target === 'elementor-style' ? elementorStyleFocus(control)
+      : target === 'link' && control ? elementorStyleFocus('link', control) : null;
     const controls = {
       content: ['editor', 'title', 'text'],
       price: ['editor', 'price'],
@@ -436,7 +443,7 @@
       const view = application.getPanelView?.()?.getCurrentPageView?.();
       const panel = view?.model?.id === id ? find(document, '#elementor-panel-page-editor') : null;
       if (!panel) return false;
-      if (styleFocus) return styleFocus(application, view, panel);
+      if (controlFocus) return controlFocus(application, view, panel);
       for (const setting of controls[target] || []) {
         const control = find(panel, `.elementor-control-${setting}`);
         if (!control) continue;
@@ -491,10 +498,16 @@
       const fields = {
         'thumbnail-width': '#thumbnail_size_w', 'thumbnail-height': '#thumbnail_size_h', 'thumbnail-crop': '#thumbnail_crop',
         'medium-width': '#medium_size_w', 'medium-height': '#medium_size_h', 'large-width': '#large_size_w', 'large-height': '#large_size_h',
+        'upload-folders': '#uploads_use_yearmonth_folders',
       };
       return Object.hasOwn(fields, target) && mark(find(document, fields[target]));
     }
     if (screen === 'options-reading.php') {
+      const fields = {
+        'posts-per-page': ['#posts_per_page'], 'feed-items': ['#posts_per_rss'],
+        'feed-content': ['input[name="rss_use_excerpt"]:checked', 'input[name="rss_use_excerpt"]'],
+      };
+      if (Object.hasOwn(fields, target)) return mark(find(document, ...fields[target]));
       return mark(find(document, '#page_on_front:not(:disabled)', 'input[name="show_on_front"][value="page"]', '#bagged-setup-guidance', '.wrap h1'));
     }
     if (target === 'homepage-setup') {

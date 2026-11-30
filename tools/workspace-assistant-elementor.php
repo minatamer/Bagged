@@ -230,7 +230,7 @@ function bagged_assistant_elementor_style_controls(string $kind): array {
     $controls = match ($kind) {
         'heading' => [
             'align' => $align, 'title_color' => ['Text color (hex, e.g. #284731)', 'color', false],
-            'header_size' => ['Heading tag (h1–h6)', 'heading-tag', false],
+            'header_size' => ['Heading HTML tag (h1–h6, div, span, or p)', 'heading-tag', false],
         ],
         'text-editor' => ['align' => $align, 'text_color' => ['Text color (hex, e.g. #284731)', 'color', false]],
         'image' => ['align' => $align, 'width' => ['Image width (e.g. 80% or 320px)', 'width', true]],
@@ -282,7 +282,7 @@ function bagged_assistant_elementor_style_value(string $kind, string $value): mi
             default => null,
         };
         case 'color': return preg_match('/^#[0-9a-f]{6}$/iD', $value) ? strtolower($value) : null;
-        case 'heading-tag': return preg_match('/^h[1-6]$/D', $value) ? $value : null;
+        case 'heading-tag': return preg_match('/^(?:h[1-6]|div|span|p)$/D', $value) ? $value : null;
         case 'direction': return in_array($value, ['row', 'column', 'row-reverse', 'column-reverse'], true) ? $value : null;
         case 'justify-content':
         case 'align-items':
@@ -340,7 +340,7 @@ function bagged_assistant_elementor_styles(Bagged_Assistant_Fields $catalog, int
             // Elementor builds some device-specific controls in the JavaScript editor only.
             if ($suffix !== '' && !isset($breakpoints[substr($suffix, 1)])) continue;
             if ($suffix !== '' && !$native->get_controls($control) && empty($base['is_responsive'])) continue;
-            $current = $settings[$control] ?? '';
+            $current = $settings[$control] ?? ($format === 'heading-tag' ? ($base['default'] ?? 'h2') : '');
             if (in_array($format, ['margin', 'padding'], true)) {
                 $current = is_array($current) ? implode(' ', array_map(static function (string $side) use ($current): string {
                     $value = $current[$side] ?? '';
@@ -354,6 +354,41 @@ function bagged_assistant_elementor_styles(Bagged_Assistant_Fields $catalog, int
                 'Elementor', $screen, static fn (string $value): bool => bagged_assistant_elementor_style($post, $id, $kind, $control, $format, $value),
                 static fn (string $value): bool => bagged_assistant_elementor_style_value($format, $value) !== null);
         }
+    }
+}
+
+function bagged_assistant_elementor_link_settings(array $node, string $kind): ?array {
+    if (!in_array($kind, ['heading', 'button'], true) || bagged_assistant_elementor_kind($node) !== $kind) return null;
+    $settings = $node['settings'] ?? [];
+    if (!bagged_assistant_elementor_style_available($settings, 'link')) return null;
+    $control = \Elementor\Plugin::$instance->widgets_manager->get_widget_types($kind)?->get_controls('link');
+    if (($control['type'] ?? '') !== \Elementor\Controls_Manager::URL) return null;
+    $link = $settings['link'] ?? $control['default'] ?? [];
+    return is_array($link) && is_string($link['url'] ?? null) && $link['url'] !== '' ? $link : null;
+}
+
+function bagged_assistant_elementor_link_options(Bagged_Assistant_Fields $catalog, int $post, array $node, string $kind, string $label): void {
+    $link = bagged_assistant_elementor_link_settings($node, $kind);
+    if (!$link) return;
+    $id = $node['id'];
+    $screen = bagged_assistant_screen('post', 'link', $post, ['widget' => $id]);
+    if (!$screen) return;
+
+    foreach (['is_external' => ['link-new-tab', 'Open link in a new window'], 'nofollow' => ['link-nofollow', 'Add nofollow to link']]
+        as $option => [$key, $description]) {
+        $catalog->add("elementor.$post.$id.$key", "$label · $description (yes or no)", 'text', empty($link[$option]) ? 'No' : 'Yes',
+            null, 'Elementor', $screen . '&bagged_control=' . $option, static function (string $value) use ($post, $id, $kind, $option): bool {
+                return bagged_assistant_elementor_save($post, static function (array &$nodes) use ($id, $kind, $option, $value): bool {
+                    return bagged_assistant_elementor_update_node($nodes, $id, static function (array &$siblings, int $index) use ($kind, $option, $value): bool {
+                        $node = &$siblings[$index];
+                        $link = bagged_assistant_elementor_link_settings($node, $kind);
+                        if (!$link) return false;
+                        $link[$option] = strtolower($value) === 'yes' ? 'on' : '';
+                        $node['settings']['link'] = $link;
+                        return true;
+                    });
+                });
+            }, static fn (string $value): bool => in_array(strtolower($value), ['yes', 'no'], true));
     }
 }
 
@@ -411,6 +446,7 @@ function bagged_assistant_elementor_tree(Bagged_Assistant_Fields $catalog, int $
                 }
             }
             bagged_assistant_elementor_styles($catalog, $post, $node, $kind, $label);
+            bagged_assistant_elementor_link_options($catalog, $post, $node, $kind, $label);
         }
         if ($children) bagged_assistant_elementor_tree($catalog, $post, $page, $children, $move_index, $destinations, "$trail$position.");
     }
