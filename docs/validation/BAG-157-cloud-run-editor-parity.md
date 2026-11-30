@@ -51,6 +51,14 @@ The same release served the Scratch workspace over a separate fixture-only loopb
 
 Separate local release `32c83d86ccad1cb1` reached both in-app starter workspaces, opened the Bakery Elementor Menu canvas and the Scratch Site Title route, and verified responsive landing widths. It also verified a WordPress Customizer palette edit in the Bakery customer Preview and two successive Undo actions. [BAG-156 responsive and editor entry evidence](../tickets/BAG-156-position-bagged-around-wordpress-customization.md) · [BAG-153 palette and Undo evidence](BAG-153-assistant-parity.md)
 
+## Corrected export build on the local Linux runtime
+
+The committed source `70053a7049e7d101b1b8ff3004b5d3a4c526fd6e` produced release `1b2bf8cf68c5bcbb` from a clean Git export. The regular loopback verifier checked 134 files including the release receipt. A separate artifact check parsed the shipped workspace JavaScript, matched seven packaged PHP and JavaScript members to the tracked files, and confirmed that both starter Blueprints load the corrected archive. Native WordPress runs from this release generated the editable project ZIP and verified the PDF route boundary in both starters.
+
+The network-disabled repository Docker build reached `npm ci` and failed on registry DNS. The local rehearsal image instead reused the already verified production dependency layer after the committed `package.json` and `package-lock.json` matched it byte for byte. The rehearsal replaced the packaged app and server files. It used Linux x64, Node `24.22.3`, UID 1000, network mode `none`, and zero published ports. The OCI index digest was `sha256:3396846263434fbd126f7ba9cfa48e32f3929bcc50d8c0a12b07722658f41b2b`. The receipt digest was `ca13a08ad317fb48a5b3e1687f9121de7d12aaab1c010390dc1d20db0a4da62e`.
+
+Both hosted-shaped modes passed. The fixture admitted both starters, exercised seven rejection cases and matched 51,910,459 downloaded bytes to the receipt. All 133 assets matched their hashes. An uncached restore ZIP URL from the previous release `7ca16024b76f6793` still returned 404. Confirm recovery or retention on the owner-approved candidate before promotion.
+
 ## Checks requiring the approved release candidate
 
 | Surface | Status | Evidence to collect |
