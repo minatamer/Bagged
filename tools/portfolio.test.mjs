@@ -12,6 +12,39 @@ const routes = [
   { key: 'specials', label: 'Specials', url: home + '?post_type=food_special' },
 ];
 
+function outlineDestinations(pdf) {
+  const reference = (body, key) => Number(body.match(new RegExp(`/${key} (\\d+) 0 R`))?.[1]) || undefined;
+  const object = id => pdf.match(new RegExp(`\\n${id} 0 obj\\n([^\\n]+)`))[1];
+  const catalog = object(reference(pdf.slice(pdf.lastIndexOf('trailer')), 'Root'));
+  const pageIds = [...object(reference(catalog, 'Pages')).matchAll(/(\d+) 0 R/g)].map(match => Number(match[1]));
+  assert.match(catalog, /\/Lang \(en\)/);
+  assert.doesNotMatch(catalog, /\/StructTreeRoot|\/MarkInfo/);
+  const visited = new Set();
+  function walk(parent) {
+    const container = object(parent);
+    const entries = [];
+    let previous;
+    let count = 0;
+    for (let id = reference(container, 'First'); id; previous = id, id = reference(object(id), 'Next')) {
+      assert(!visited.has(id), `Outline item ${id} recurs`);
+      visited.add(id);
+      const item = object(id);
+      assert.equal(reference(item, 'Parent'), parent);
+      assert.equal(reference(item, 'Prev'), previous);
+      const title = Buffer.from(item.match(/\/Title <FEFF([\da-f]+)>/i)[1], 'hex').swap16().toString('utf16le');
+      const page = pageIds.indexOf(Number(item.match(/\/Dest \[(\d+) 0 R \/Fit\]/)[1])) + 1;
+      assert(page > 0);
+      const children = walk(id);
+      entries.push(children.count ? [title, page, children.entries] : [title, page]);
+      count += 1 + children.count;
+    }
+    assert.equal(reference(container, 'Last'), previous);
+    assert.equal(Number(container.match(/\/Count (\d+)/)?.[1] ?? 0), count);
+    return { entries, count };
+  }
+  return walk(reference(catalog, 'Outlines')).entries;
+}
+
 test('both starters receive the PDF bridge from the fixtures archive', () => {
   const archives = archiveInputs({ media: {} });
   assert.deepEqual(archives.map(([name]) => name), ['food-site.zip', 'food-site-core.zip', 'bakery-fixtures.zip']);
@@ -49,7 +82,7 @@ test('the capture accepts bounded, contiguous JPEG sections only', () => {
   assert.throws(() => acceptPortfolioTile({ ...tile, top: 27990 }, { ...options, expectedTop: 27990 }));
 });
 
-test('PDF includes landscape sheets, continuation and omission labels, and a valid xref', async () => {
+test('PDF includes ordered bookmarks, landscape sheets, continuation and omission labels, and a valid xref', async () => {
   const jpg = await readFile(new URL('../fixtures/media/preview/country-sourdough.jpg', import.meta.url));
   const bytes = jpg.buffer.slice(jpg.byteOffset, jpg.byteOffset + jpg.byteLength);
   const [full, tablet, phone] = portfolioDevices;
@@ -59,20 +92,28 @@ test('PDF includes landscape sheets, continuation and omission labels, and a val
       top: index * portfolioTileHeight(device), height: portfolioTileHeight(device) })) });
   const pdf = await composePortfolio({
     name: 'Café (Proof)', website: 'https://bagged.example/',
-    captures: [capture(routes[0], full, 2), capture(routes[0], tablet, 1), capture(routes[0], phone, 2), capture(routes[1], phone, 1)],
+    captures: [capture(routes[0], full, 2), capture(routes[0], tablet, 1), capture(routes[0], phone, 2),
+      capture(routes[1], phone, 1), capture(routes[2], tablet, 1)],
     omitted: [{ page: routes[1], device: tablet }],
   });
   assert.equal(pdf.type, 'application/pdf');
   const text = Buffer.from(await pdf.arrayBuffer()).toString('latin1');
   assert.match(text, /\/MediaBox \[0 0 842 595\]/);
-  assert.match(text, /\/Count 8\b/);
+  assert.match(text, /\/Type \/Pages \/Count 9\b/);
   assert.match(text, /Opening views/);
   assert.match(text, /Full \| 1440 px \| 2 of 2/);
   assert.match(text, /Tablet omitted/);
+  assert.deepEqual(outlineDestinations(text), [
+    ['Cover', 1], ['Pages in this portfolio', 2],
+    ['Home', 3, [['Full complete view', 4], ['Tablet complete view', 6]]],
+    ['Specials', 7, [['Tablet complete view', 7]]],
+    ['Phone views', 8, [['Home', 8], ['À propos', 8]]],
+  ]);
   const brief = await composePortfolio({ name: 'Brief', captures: [capture(routes[0], full, 1)] });
   const briefText = Buffer.from(await brief.arrayBuffer()).toString('latin1');
-  assert.match(briefText, /\/Count 2\b/);
+  assert.match(briefText, /\/Type \/Pages \/Count 2\b/);
   assert.doesNotMatch(briefText, /Pages in this portfolio/);
+  assert.deepEqual(outlineDestinations(briefText), [['Cover', 1], ['Home', 2, [['Full complete view', 2]]]]);
   assert.match(text, /\/URI \(https:\/\/bagged\.example\/\)/);
   assert.doesNotMatch(text, /\(Built with Bagged\)/);
   const start = Number(text.match(/startxref\n(\d+)\n%%EOF/)[1]);
@@ -103,6 +144,7 @@ test('phone sheets keep matched segments paired and pack the longer remainder in
     const pdf = await composePortfolio({ name: 'Phone portfolio', captures: pair });
     const text = Buffer.from(await pdf.arrayBuffer()).toString('latin1');
     assert.equal(text.match(/\/Type \/Pages \/Count (\d+)/)?.[1], '5');
+    assert.deepEqual(outlineDestinations(text), [['Cover', 1], ['Phone views', 2, pair.map(item => [item.page.label, 2])]]);
     const sheets = text.split('(Phone views) Tj').slice(1);
     const placements = sheets.map(sheet => [...sheet.matchAll(/Tm \((Short page|Long page) \| (\d+ of \d+)\) Tj/g)]
       .map(match => match[1] + ' ' + match[2]));
@@ -124,6 +166,7 @@ test('phone sheets keep matched segments paired and pack the longer remainder in
   const solo = await composePortfolio({ name: 'Single phone capture', captures: [long] });
   const soloText = Buffer.from(await solo.arrayBuffer()).toString('latin1');
   assert.equal(soloText.match(/\/Type \/Pages \/Count (\d+)/)?.[1], '4');
+  assert.deepEqual(outlineDestinations(soloText), [['Cover', 1], ['Phone views', 2, [['Long page', 2]]]]);
   const soloPlacements = soloText.split('(Phone views) Tj').slice(1)
     .map(sheet => [...sheet.matchAll(/Tm \(Long page \| (\d of 5)\) Tj/g)].map(match => match[1]));
   assert.deepEqual(soloPlacements, [['1 of 5', '2 of 5'], ['3 of 5', '4 of 5'], ['5 of 5']]);

@@ -29,6 +29,7 @@ class Pdf {
   #objects = [];
   #pageIds = [];
   #pictures = new WeakMap();
+  #bookmarks = [];
 
   constructor() {
     this.catalog = this.#object();
@@ -40,6 +41,10 @@ class Pdf {
   #object(value = '') {
     this.#objects.push([typeof value === 'string' ? enc.encode(value) : value]);
     return this.#objects.length;
+  }
+
+  #setObject(id, value) {
+    this.#objects[id - 1] = [enc.encode(value)];
   }
 
   #stream(dictionary, bytes) {
@@ -55,6 +60,25 @@ class Pdf {
       this.#pictures.set(image.bytes, id);
     }
     return id;
+  }
+
+  bookmark(title, siblings = this.#bookmarks) {
+    const children = [];
+    siblings.push({ title, page: this.#pageIds.length, children });
+    return children;
+  }
+
+  #outline(items, parent) {
+    const ids = items.map(() => this.#object());
+    let count = ids.length;
+    for (const [i, item] of items.entries()) {
+      const children = item.children.length ? this.#outline(item.children, ids[i]) : null;
+      count += children?.count ?? 0;
+      const previous = i ? ` /Prev ${ids[i - 1]} 0 R` : '';
+      const next = i + 1 < ids.length ? ` /Next ${ids[i + 1]} 0 R` : '';
+      this.#setObject(ids[i], `<< /Title ${unicode(item.title)} /Parent ${parent} 0 R /Dest [${this.#pageIds[item.page]} 0 R /Fit]${previous}${next}${children?.links ?? ''} >>`);
+    }
+    return { count, links: ` /First ${ids[0]} 0 R /Last ${ids.at(-1)} 0 R /Count ${count}` };
   }
 
   sheet() {
@@ -90,8 +114,10 @@ class Pdf {
   }
 
   complete(siteName) {
-    this.#objects[this.catalog - 1] = [enc.encode(`<< /Type /Catalog /Pages ${this.pages} 0 R >>`)];
-    this.#objects[this.pages - 1] = [enc.encode(`<< /Type /Pages /Count ${this.#pageIds.length} /Kids [${this.#pageIds.map(id => `${id} 0 R`).join(' ')}] >>`)];
+    const outlines = this.#object();
+    this.#setObject(outlines, `<< /Type /Outlines${this.#outline(this.#bookmarks, outlines).links} >>`);
+    this.#setObject(this.catalog, `<< /Type /Catalog /Pages ${this.pages} 0 R /Outlines ${outlines} 0 R /Lang (en) >>`);
+    this.#setObject(this.pages, `<< /Type /Pages /Count ${this.#pageIds.length} /Kids [${this.#pageIds.map(id => `${id} 0 R`).join(' ')}] >>`);
     const info = this.#object(`<< /Title ${unicode(siteName + ' - Website portfolio')} /Creator (Bagged) >>`);
     const chunks = [enc.encode('%PDF-1.7\n'), new Uint8Array([37, 226, 227, 207, 211, 10])];
     const starts = ['0000000000 65535 f \n'];
@@ -190,6 +216,7 @@ export async function composePortfolio({ name, captures, omitted = [], brand = n
   };
 
   signal?.throwIfAborted();
+  pdf.bookmark('Cover');
   const cover = sheetWithFooter();
   cover.rect(40, 46, 54, 4, gold);
   if (brand) cover.picture(brand, 40, 67, 33, 33);
@@ -226,6 +253,7 @@ export async function composePortfolio({ name, captures, omitted = [], brand = n
   const rows = [...sourcePages.map(row => [safeText(row[0].page.label), row.map(capture => capture.device.name).join(' / ')]),
     ...omitted.map(entry => [safeText(entry.page.label), `${entry.device.name} omitted`])];
   if (sourcePages.length >= 4 || omitted.length) {
+    pdf.bookmark('Pages in this portfolio');
     for (let offset = 0; offset < rows.length; offset += 20) {
       signal?.throwIfAborted();
       const sheet = sheetWithFooter();
@@ -242,9 +270,12 @@ export async function composePortfolio({ name, captures, omitted = [], brand = n
 
   const phones = [];
   for (const entries of sourcePages) {
-    if (entries.length === portfolioDevices.length) {
+    const label = safeText(entries[0].page.label);
+    const hasOverview = entries.length === portfolioDevices.length;
+    const route = hasOverview || entries.some(capture => capture.device.key !== 'phone') ? pdf.bookmark(label) : null;
+    if (hasOverview) {
       const sheet = sheetWithFooter();
-      await drawTitle(sheet, safeText(entries[0].page.label), 42, 29, 28);
+      await drawTitle(sheet, label, 42, 29, 28);
       sheet.text('Opening views', 44, 65, 10, blue);
       const layout = { full: [42, 399], tablet: [454, 219], phone: [686, 112] };
       for (const capture of entries) {
@@ -256,10 +287,11 @@ export async function composePortfolio({ name, captures, omitted = [], brand = n
     }
     for (const capture of entries) {
       if (capture.device.key === 'phone') { phones.push(capture); continue; }
+      pdf.bookmark(`${capture.device.name} complete view`, route);
       for (const [i, tile] of capture.tiles.entries()) {
         signal?.throwIfAborted();
         const sheet = sheetWithFooter();
-        await drawTitle(sheet, safeText(capture.page.label).slice(0, 80), 42, 29, 28);
+        await drawTitle(sheet, label.slice(0, 80), 42, 29, 28);
         sheet.text(`${capture.device.name} | ${capture.width} px | ${i + 1} of ${capture.tiles.length}`, 44, 65, 10, blue);
         const width = capture.device.frameWidth;
         frame(sheet, tile, capture, (pageWidth - width) / 2, 87, width);
@@ -267,6 +299,7 @@ export async function composePortfolio({ name, captures, omitted = [], brand = n
       }
     }
   }
+  const phoneSection = phones.length ? pdf.bookmark('Phone views') : null;
   for (let first = 0; first < phones.length; first += 2) {
     const [left, right] = phones.slice(first, first + 2);
     const pairedCount = Math.min(left.tiles.length, right?.tiles.length ?? 0);
@@ -282,7 +315,9 @@ export async function composePortfolio({ name, captures, omitted = [], brand = n
         const tile = capture.tiles[index];
         const width = capture.device.frameWidth;
         const x = slots.length === 1 ? (pageWidth - width) / 2 : column ? 481 : 74;
-        sheet.text(`${safeText(capture.page.label).slice(0, 43)} | ${index + 1} of ${capture.tiles.length}`, x, 63, 10, blue);
+        const label = safeText(capture.page.label);
+        if (index === 0) pdf.bookmark(label, phoneSection);
+        sheet.text(`${label.slice(0, 43)} | ${index + 1} of ${capture.tiles.length}`, x, 63, 10, blue);
         frame(sheet, tile, capture, x, 86, width);
       }
       sheet.finish();
