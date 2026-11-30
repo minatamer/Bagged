@@ -78,6 +78,7 @@
 .portfolio-failures li + li { margin-top: .31rem; }
 .portfolio-footer { display: flex; gap: .48rem; justify-content: flex-end; flex-wrap: wrap; padding: .78rem 1.3rem; border-top: 1px solid var(--edge); }
 .portfolio-footer .button { min-height: 44px; }
+.portfolio-save { text-decoration: none; }
 
 .portfolio-capture-frame {
   position: fixed;

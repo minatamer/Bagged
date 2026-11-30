@@ -217,18 +217,6 @@ async function portfolioStyle(signal) {
   } };
 }
 
-function offerDownload(pdf, name) {
-  const url = URL.createObjectURL(pdf);
-  const anchor = document.createElement('a');
-  const safe = name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 80);
-  anchor.download = `${safe || 'bagged'}-website-portfolio.pdf`;
-  anchor.href = url;
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30_000);
-}
-
 const jobId = ({ page, device }) => `${page.key}:${device.key}`;
 
 export function createPortfolioExport({ context, revision, publish }) {
@@ -263,6 +251,7 @@ export function createPortfolioExport({ context, revision, publish }) {
       <button class="button secondary" type="button" data-action="close">Close</button>
       <button class="button secondary" type="button" data-action="partial" hidden>Download available views</button>
       <button class="button primary" type="button" data-action="start" hidden>Download PDF</button>
+      <a class="button primary portfolio-save" target="_blank" rel="noopener" hidden>Save PDF again</a>
     </footer>`;
   document.body.append(dialog);
   const feedback = dialog.querySelector('.portfolio-feedback');
@@ -277,6 +266,7 @@ export function createPortfolioExport({ context, revision, publish }) {
   const close = dialog.querySelector('[data-action="close"]');
   const partial = dialog.querySelector('[data-action="partial"]');
   const startButton = dialog.querySelector('[data-action="start"]');
+  const saveLink = dialog.querySelector('.portfolio-save');
   let state = null;
 
   const selected = () => {
@@ -305,16 +295,27 @@ export function createPortfolioExport({ context, revision, publish }) {
       startButton.dataset.action = action;
       startButton.textContent = label;
       startButton.disabled = false;
+      startButton.classList.toggle('primary', action !== 'review');
+      startButton.classList.toggle('secondary', action === 'review');
     }
     startButton.hidden = !action;
     close.textContent = closeLabel;
     partial.hidden = !available;
   };
 
+  const clearDownload = () => {
+    const url = saveLink.getAttribute('href');
+    saveLink.hidden = true;
+    saveLink.removeAttribute('href');
+    saveLink.removeAttribute('download');
+    if (url) URL.revokeObjectURL(url);
+  };
+
   const reset = () => {
     const previous = state;
     state = null;
     previous?.work?.abort();
+    clearDownload();
     if (dialog.open) dialog.close();
   };
 
@@ -336,6 +337,7 @@ export function createPortfolioExport({ context, revision, publish }) {
   };
 
   function review(job, message = '') {
+    clearDownload();
     job.captured.clear();
     job.omitted = [];
     failures.hidden = true;
@@ -438,14 +440,19 @@ export function createPortfolioExport({ context, revision, publish }) {
         website: new URL('/', location.href).href, signal });
       signal.throwIfAborted();
       if (state !== job) return;
-      offerDownload(pdf, job.name);
+      clearDownload();
+      saveLink.href = URL.createObjectURL(pdf);
+      const safe = job.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 80);
+      saveLink.download = `${safe || 'bagged'}-website-portfolio.pdf`;
+      saveLink.hidden = false;
       const missing = job.omitted.length;
       job.captured.clear();
       job.omitted = [];
       selection.hidden = true;
-      show('Your PDF is ready', `Downloaded ${captures.length} ${captures.length === 1 ? 'view' : 'views'}${missing ? ` with ${missing} listed as omitted` : ''}.`);
+      show('Your PDF is ready', `Includes ${captures.length} ${captures.length === 1 ? 'view' : 'views'}${missing ? ` with ${missing} listed as omitted` : ''}. Use Save PDF again if your browser hasn’t saved it.`);
       controls('review', 'Export another PDF');
       heading.focus();
+      try { saveLink.click(); } catch { /* The link remains available if the browser declines the automatic download. */ }
     } catch (error) {
       if (state !== job || signal.aborted) return;
       selection.hidden = true;
