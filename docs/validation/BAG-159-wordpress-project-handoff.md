@@ -38,9 +38,11 @@ The committed release `ee37401adedef7e1` supplied the handoff dialog, button han
 | Bakery | 4,736,529 bytes, 58 entries | 4,738,235 bytes, 58 entries | 4,487,741 bytes, 55 entries |
 | Scratch | 250,698 bytes, 6 entries | 250,807 bytes, 6 entries | 2,474 bytes, 3 entries |
 
-The editable ZIP excluded seeded private and password-protected items and comments in both modes. The separate content ZIP retained seeded drafts, private records and comments with the existing redactions. The fixture used the copy that shipped before adding the explicit scope beside each download. A full session from a live Playground editor and saving the file through the browser’s download manager still require direct verification.
+The editable ZIP excluded seeded private and password-protected items and comments in both modes. The separate content ZIP retained seeded drafts, private records and comments with the existing redactions. The fixture used the copy that shipped before adding the explicit scope beside each download.
 
 If a browser skips the automatic download, use **Save ZIP again** in the handoff dialog. The Codex browser activated it with Enter for both Bakery formats. Each retry offered exactly the original recorded native bytes, 4,736,529 for the editable project and 4,487,741 for the content ZIP. There was one export request per format. Replacing or closing the dialog released the old URL. Closing and reopening during a delayed Scratch export left no stale link when the request finished.
+
+In a full Scratch session on `3a7e43c64226f89d`, a disposable harness used the official Playground client matched to the remote runtime. The normal Blueprint and editor created Market Kitchen and published Menu. **Download editable project** finished with draft inclusion unchecked. The old dialog reported that it offered the file. No matching archive appeared in the Windows Downloads folder during the check.
 
 ## Responsive conventional restores
 
