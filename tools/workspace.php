@@ -227,6 +227,10 @@ function bagged_workspace_state(): array {
     $published = bagged_workspace_posts('page', ['publish']);
     $drafts = bagged_workspace_posts('page', ['draft', 'pending']);
     $fixtures = ['page-home' => 'home', 'page-menu' => 'menu', 'page-about' => 'about', 'page-visit' => 'visit'];
+    $fixturePage = static fn (WP_Post $post): array => [
+        'id' => (int) $post->ID,
+        'path' => bagged_workspace_preview_url($post) ?? '/',
+    ];
 
     $append = static function (WP_Post $post) use (&$preview, &$seen): void {
         $path = bagged_workspace_preview_url($post);
@@ -248,7 +252,7 @@ function bagged_workspace_state(): array {
         $fixture = get_post_meta($page->ID, '_bagged_fixture_key', true);
         $key = is_string($fixture) ? ($fixtures[$fixture] ?? null) : null;
         if ($key) {
-            $pages[$key] = ['id' => (int) $page->ID, 'path' => bagged_workspace_preview_url($page) ?? '/'];
+            $pages[$key] = $fixturePage($page);
         }
         if ((int) $page->ID === 2 && $page->post_name === __('sample-page') &&
             $page->post_title === __('Sample Page') && $page->post_modified === $page->post_date) {
@@ -273,6 +277,13 @@ function bagged_workspace_state(): array {
         $drafts = array_merge($drafts, $draft_specials);
     }
     foreach ($drafts as $draft) {
+        if ($starter === 'bakery' && $draft->post_type === 'page') {
+            $fixture = get_post_meta($draft->ID, '_bagged_fixture_key', true);
+            $key = is_string($fixture) ? ($fixtures[$fixture] ?? null) : null;
+            if ($key && !isset($pages[$key])) {
+                $pages[$key] = $fixturePage($draft);
+            }
+        }
         if ((int) $draft->ID === 3 && $draft->post_type === 'page' && $draft->post_status === 'draft' &&
             $draft->post_name === __('privacy-policy') && $draft->post_title === __('Privacy Policy') &&
             $draft->post_modified === $draft->post_date) {

@@ -8,23 +8,27 @@ const guide = readFileSync(new URL('../playground/guide.mjs', import.meta.url), 
 const code = guide.slice(guide.indexOf('function restoredRecipe('), guide.indexOf('async function start(choice'))
   .replace('import(configuration.client)', 'loadSdk(configuration.client)');
 
-function workspace({ format = 'content-v1', failBundle = false, cancel = false, mode = 'admin' } = {}) {
+function workspace({ format = 'content-v1', failBundle = false, cancel = false, mode = 'admin', removedEditor = false } = {}) {
   const launch = { abort: new AbortController(), starter: 'bakery', release: 'aaaaaaaaaaaaaaaa' };
   const archive = { format, release: launch.release, archive: new Blob(['test bytes']) };
   const frames = [];
   const attempts = [];
   const messages = [];
   const budgets = [];
+  const shortcuts = [];
   const content = {
-    starter: 'bakery', changeId: 'verified', canReopenPost: true,
+    starter: 'bakery', changeId: 'verified', canReopenPost: !removedEditor,
     previewPages: [{ path: '/' }, { path: '/menu/' }],
   };
   const elements = new Map();
   const context = {
     active: launch, CONTENT_ARCHIVE_FORMAT: 'content-v1', URL, Uint8Array,
     location: new URL('https://bagged.example/demo/'),
-    restoredView: () => ({ mode, adminPath: '/wp-admin/options-general.php', adminShortcut: 'settings', size: 'phone', path: '/menu/' }),
-    nativeButtons: [{ dataset: { native: 'settings' } }], markNativeScreen() {},
+    restoredView: () => ({ mode, size: 'phone', path: '/menu/',
+      adminPath: removedEditor ? '/wp-admin/post.php?post=17&action=elementor' : '/wp-admin/options-general.php',
+      adminShortcut: removedEditor ? 'menu' : 'settings' }),
+    nativeButtons: ['settings', 'menu'].map(native => ({ dataset: { native } })),
+    markNativeScreen: shortcut => shortcuts.push(shortcut),
     loadSdk: async () => ({
       async startPlaygroundWeb(options) {
         attempts.push(options);
@@ -42,14 +46,14 @@ function workspace({ format = 'content-v1', failBundle = false, cancel = false, 
     setStage: (title, detail) => messages.push({ title, detail }),
     showMode: (copy, mode) => { copy.mode = mode; },
     goTo: async (copy, path, view) => {
-      assert.equal(mode, 'customer', 'The restored editor should already be open');
-      assert.equal(path, '/menu/');
+      assert.equal(path, removedEditor ? '/wp-admin/edit.php?post_type=page' : '/menu/');
+      assert.equal(view, mode);
       copy.mode = view;
     },
     validChangeId: value => value === 'verified', isWordPressDashboard, currentPreviewPath, currentWordPressView, nativeScreen, undoEditorView,
   };
   const mount = runInNewContext(code + '\nmount;', context);
-  return { launch, frames, attempts, messages, budgets,
+  return { launch, frames, attempts, messages, budgets, shortcuts,
     open: () => mount(launch, { client: '/demo/catalog.mjs', blueprint: '/demo/releases/aaaaaaaaaaaaaaaa/blueprint.json' }, archive) };
 }
 
@@ -84,6 +88,14 @@ test('refreshing from customer preview also retains the last WordPress path and 
   assert.equal(fixture.launch.previewPath, '/menu/');
   assert.equal(fixture.launch.adminPath, '/wp-admin/options-general.php');
   assert.equal(fixture.launch.adminShortcut, 'settings');
+});
+
+test('refreshing a removed editor opens Pages with the matching shortcut selected', async () => {
+  const fixture = workspace({ removedEditor: true });
+  await fixture.open();
+  assert.equal(fixture.launch.mode, 'admin');
+  assert.equal(fixture.launch.adminPath, '/wp-admin/edit.php?post_type=page');
+  assert.deepEqual(fixture.shortcuts, ['pages']);
 });
 
 test('a legacy archive uses the standard runtime and cancel does not launch a replacement', async () => {

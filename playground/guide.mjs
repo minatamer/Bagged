@@ -916,8 +916,9 @@ async function mount(launch, configuration, savedCopy) {
   launch.starter = content.starter;
   launch.previewPath = content.previewPages.some(page => page.path === view.path) ? view.path : '/';
   launch.size = ['full', 'tablet', 'phone'].includes(view.size) ? view.size : 'full';
-  const path = mode === 'admin' ? requestedEditor.post && !content.canReopenPost
-    ? nativeScreen(content, 'pages') : requestedEditor.path : launch.previewPath;
+  const removedEditor = requestedEditor?.post && !content.canReopenPost;
+  if (removedEditor) launch.adminShortcut = 'pages';
+  const path = mode === 'admin' ? removedEditor ? nativeScreen(content, 'pages') : requestedEditor.path : launch.previewPath;
   if (mode === 'admin') launch.adminPath = path;
   const alreadyOpen = mode === 'admin' ? current && (path === '/wp-admin/'
     ? isWordPressDashboard(current) : undoEditorView(current).path === path) : currentPreviewPath(current) === path;
@@ -1095,14 +1096,17 @@ async function openNative(key = '', { guidance = false, force = false } = {}) {
       await applyNativeEdits(launch, signal);
     } else if (await keepPendingEditorOpen(launch, signal, 'try the shortcut again')) return;
     const remembered = !key && currentWordPressView(launch.adminPath);
-    if (key === 'reading' || key === 'navigation') {
+    const bakeryPage = launch.starter === 'bakery' && ['home', 'menu', 'about', 'visit'].includes(key);
+    if (key === 'reading' || key === 'navigation' || bakeryPage) {
       const content = await askWordPress(launch.client, 'state');
       signal.throwIfAborted();
       launch.content = content;
       refreshControls(launch);
     }
-    let destination = remembered ? remembered.path : nativeScreen(launch.content, key || 'dashboard');
-    let shortcut = key || launch.adminShortcut;
+    const missingPage = bakeryPage && !launch.content.pages[key];
+    const selected = missingPage ? 'pages' : key;
+    let destination = remembered ? remembered.path : nativeScreen(launch.content, selected || 'dashboard');
+    let shortcut = selected || launch.adminShortcut;
     if (remembered?.post) {
       const state = await askWordPress(launch.client, 'state', { reopenPost: remembered.post });
       signal.throwIfAborted();
@@ -1117,11 +1121,12 @@ async function openNative(key = '', { guidance = false, force = false } = {}) {
     saveView(launch);
     markNativeScreen(shortcut);
     if (!destination.includes('bagged_focus=')) byId('preview-title').focus({ preventScroll: true });
-    notice.hidden = true;
+    if (missingPage) showEditorMessage('That Bakery page is unavailable. In Pages, check Trash or add a replacement.', 'error');
+    else notice.hidden = true;
     clearEditorNavigationPrompt();
     opened = launch;
   }, 'This editor screen could not open. Try again.', { keepOpen: true });
-  if (opened && guidance) void openEditorGuidance(opened, key, force);
+  if (opened && guidance) void openEditorGuidance(opened, opened.adminShortcut, force);
 }
 
 byId('dashboard').addEventListener('click', () => openNative());

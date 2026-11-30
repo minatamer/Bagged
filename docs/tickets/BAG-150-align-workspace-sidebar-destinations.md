@@ -1,6 +1,6 @@
 # BAG-150 — Match sidebar labels, setup states, and destinations
 
-- **Status** Implemented. Both starter sidebars were swept in the in-app browser and native homepage and menu branches were exercised. Paired editing and recovery checks remain open where noted. [Evidence](../validation/BAG-153-assistant-parity.md)
+- **Status** Implemented. The technical audit and full manual checklist are recorded. Owner acceptance is pending for both starters, including the native browser interactions called out in the audit. [Audit and owner checklist](../validation/BAG-150-sidebar-acceptance.md)
 - **Depends on** [BAG-149](BAG-149-audit-workspace-sidebar.md)
 - **Precedes** [BAG-151](BAG-151-guide-workspace-sidebar-in-native-editors.md)
 
@@ -38,3 +38,4 @@ The sidebar should name work in the owner’s terms and place them at the native
 - `BAG-150 Align sidebar labels and native editor destinations` stages labels, routing and state handling in `playground/index.html`, `playground/guide.mjs`, `playground/workspace.mjs` and overview copy in `playground/workspace-tour.mjs`.
 - Stage task-related WordPress state, setup and focus hunks in `tools/workspace.php`, `wp-content/themes/food-site/restaurant-starter.php`, `inspect-admin.php` and its `assets/inspect-admin.js` where needed. Add focused styles or enqueue wiring only if the settled native screens need them.
 - Stage route and native regression coverage in `tools/editor-inspect.test.mjs`, `tools/settings-autosave.test.mjs` and `tools/verify-editor.mjs` as applicable. Stage workflow notes, this ticket, the queue and the before-and-after verification record with the change.
+- `BAG-150 Keep Bakery shortcuts on the correct editor` covers the route and fallback changes in `playground/guide.mjs` and `tools/workspace.php`, the focused `tools/editor-inspect.test.mjs`, `tools/refresh.test.mjs` and `tools/verify-editor.mjs` regressions, and the owner checklist and ticket status.
