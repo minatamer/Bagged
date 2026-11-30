@@ -59,6 +59,14 @@ The network-disabled repository Docker build reached `npm ci` and failed on regi
 
 Both hosted-shaped modes passed. The fixture admitted both starters, exercised seven rejection cases and matched 51,910,459 downloaded bytes to the receipt. All 133 assets matched their hashes. An uncached restore ZIP URL from the previous release `7ca16024b76f6793` still returned 404. Confirm recovery or retention on the owner-approved candidate before promotion.
 
+## Local in-app startup, checkpoint and Undo
+
+A prior local editor attempt timed out before the remote Playground connection callback. Two bounded Codex in-app browser probes then used the same dedicated PHP 8.3 recipe without installing WordPress. The official client served alongside the remote runtime returned its PHP marker in 3.77 seconds. Bagged's packaged client 3.1.65 returned it in 1.27 seconds. Those runs show an available runtime on both paths. They leave the cause of the earlier timeout open.
+
+Both client paths opened the real Scratch WordPress dashboard with release `3a7e43c64226f89d` and its normal Scratch Blueprint. On the packaged client, Ask Bagged used local fixture responses to review and save the Site Title “Pinned Scratch Proof.” General Settings and the workspace's saved state confirmed the write. Reload reopened General Settings with the same value. One confirmed **Undo** restored “Your business” in the same native field, and the workspace showed **Saved to this browser**. This check used local admission, with production Cloud Run and the payment-dependent provider outside the rehearsal.
+
+The exact clean packaged release `3a9dc947f9d08c9c` subsequently started Bakery using the packaged client and standard Content Security Policy. The fixture-assisted palette and Country Sourdough price edits saved to WordPress, and live Menu Preview displayed `US$8.29`. The local release verifier passed 134 packaged files, and the exact committed test suite passed 94 tests.
+
 ## Checks requiring the approved release candidate
 
 | Surface | Status | Evidence to collect |
