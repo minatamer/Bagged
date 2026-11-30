@@ -48,13 +48,11 @@ export async function exportWordPressContent(client, { project = false, includeD
   return response.bytes;
 }
 
-export function downloadWordPressContent(bytes, project = false) {
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = project ? 'bagged-wordpress-project.zip' : 'bagged-wordpress-content.zip';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+export function prepareWordPressDownload(bytes, project = false) {
+  return {
+    url: URL.createObjectURL(new Blob([bytes], { type: 'application/zip' })),
+    filename: project ? 'bagged-wordpress-project.zip' : 'bagged-wordpress-content.zip',
+  };
 }
 
 export async function askWordPress(client, action, target) {

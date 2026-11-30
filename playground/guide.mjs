@@ -1,5 +1,5 @@
 import { clearCopy, CONTENT_ARCHIVE_FORMAT, copyRevision, ExpiredSavedCopy, InvalidSavedCopy, loadCopy, readCopyRevision, restorePreviousCopy, saveCopy, SavedCopyConflict, SESSION_LIFETIME_MS } from './storage.mjs';
-import { askWordPress, completedTemplateAddition, currentPreviewPath, currentWordPressView, downloadWordPressContent, exportWordPressContent, exportWordPressCopy, isWordPressDashboard, nativeSaveSurface, nativeScreen, playgroundOrigins, restoreWordPressDatabase, undoEditorView, WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from './workspace.mjs';
+import { askWordPress, completedTemplateAddition, currentPreviewPath, currentWordPressView, exportWordPressContent, exportWordPressCopy, isWordPressDashboard, nativeSaveSurface, nativeScreen, playgroundOrigins, prepareWordPressDownload, restoreWordPressDatabase, undoEditorView, WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from './workspace.mjs';
 import { createWorkspaceTour } from './workspace-tour.mjs';
 import { setWordPressReference } from './wordpress-reference.mjs';
 import { observeSessionChanges } from './session-changes.mjs';
@@ -231,6 +231,7 @@ function retire() {
   portfolio.reset();
   if (saveDialog.open) saveDialog.close();
   if (undoDialog.open) undoDialog.close();
+  resetHandoff();
   if (handoff.open) handoff.close();
   if (verificationDialog.open) verificationDialog.close();
   if (previous) {
@@ -1125,7 +1126,9 @@ async function openNative(key = '', { guidance = false, force = false } = {}) {
 
 byId('dashboard').addEventListener('click', () => openNative());
 byId('owner-handoff').addEventListener('click', () => {
-  if (active?.client && !handoff.open) handoff.showModal();
+  if (!active?.client || handoff.open) return;
+  resetHandoff();
+  handoff.showModal();
 });
 for (const button of handoff.querySelectorAll('[data-handoff]')) {
   button.addEventListener('click', () => {
@@ -1135,43 +1138,87 @@ for (const button of handoff.querySelectorAll('[data-handoff]')) {
   });
 }
 const handoffDownloads = [byId('handoff-download-project'), byId('handoff-download')];
+const handoffLabels = handoffDownloads.map(button => button.textContent);
 const handoffDrafts = byId('handoff-include-drafts');
+const handoffStatus = byId('handoff-status');
+const handoffRetry = byId('handoff-retry');
+let handoffRequest = null;
+
+function setHandoffPreparing(button = null) {
+  handoffDrafts.disabled = Boolean(button);
+  handoffDownloads.forEach((control, index) => {
+    control.disabled = Boolean(button);
+    control.textContent = control === button ? 'Preparing ZIP…' : handoffLabels[index];
+  });
+}
+
+function clearHandoffDownload() {
+  const url = handoffRetry.getAttribute('href');
+  if (url) URL.revokeObjectURL(url);
+  handoffRetry.hidden = true;
+  handoffRetry.removeAttribute('href');
+  handoffRetry.removeAttribute('download');
+}
+
+function resetHandoff() {
+  handoffRequest?.abort();
+  handoffRequest = null;
+  clearHandoffDownload();
+  handoffDrafts.checked = false;
+  handoffStatus.hidden = true;
+  handoffStatus.textContent = '';
+  delete handoffStatus.dataset.state;
+  setHandoffPreparing();
+}
+
+handoff.addEventListener('close', () => {
+  if (!handoff.open) resetHandoff();
+});
+
 async function downloadHandoff(event) {
   const button = event.currentTarget;
   const live = active;
-  if (!live?.client || button.disabled) return;
+  if (!live?.client || !handoff.open || handoffRequest) return;
   const project = button.id === 'handoff-download-project';
   const includeDrafts = project && handoffDrafts.checked;
-  const status = byId('handoff-status');
-  const label = button.textContent;
-  for (const control of [...handoffDownloads, handoffDrafts]) control.disabled = true;
-  status.hidden = false;
-  status.dataset.state = 'pending';
-  button.textContent = 'Preparing ZIP…';
-  status.textContent = project ? 'Saving your latest edits…' : 'Packing your pages and media…';
+  const request = new AbortController();
+  handoffRequest = request;
+  const signal = AbortSignal.any([live.abort.signal, request.signal]);
+  const isCurrent = () => active === live && handoff.open && handoffRequest === request;
+  clearHandoffDownload();
+  setHandoffPreparing(button);
+  handoffStatus.hidden = false;
+  handoffStatus.dataset.state = 'pending';
+  handoffStatus.textContent = project ? 'Saving your latest edits…' : 'Packing your pages and media…';
   try {
-    const signal = live.abort.signal;
     if (project) {
       await applyNativeEdits(live, signal);
       signal.throwIfAborted();
-      status.textContent = 'Packing your editable WordPress project…';
+      if (!isCurrent()) return;
+      handoffStatus.textContent = 'Packing your editable WordPress project…';
     }
     const bytes = await timed(exportWordPressContent(live.client, { project, includeDrafts }), signal, 40_000);
-    if (active === live) {
-      downloadWordPressContent(bytes, project);
-      status.dataset.state = 'success';
-      status.textContent = project
-        ? 'Your editable project was sent to Downloads. Open README.txt inside the ZIP for restore instructions.'
-        : 'Your content ZIP was sent to Downloads.';
+    if (isCurrent()) {
+      const download = prepareWordPressDownload(bytes, project);
+      handoffRetry.href = download.url;
+      handoffRetry.download = download.filename;
+      handoffRetry.hidden = false;
+      handoffStatus.dataset.state = 'success';
+      handoffStatus.textContent = project
+        ? 'Your editable project ZIP is ready. Open README.txt for restore instructions.'
+        : 'Your content ZIP is ready.';
+      handoffRetry.click();
     }
   } catch (error) {
-    if (active === live) {
-      status.dataset.state = 'error';
-      status.textContent = workspaceErrorMessage(error, 'The export could not finish. Try again.');
+    if (isCurrent()) {
+      handoffStatus.dataset.state = 'error';
+      handoffStatus.textContent = workspaceErrorMessage(error, 'The export could not finish. Try again.');
     }
   } finally {
-    button.textContent = label;
-    for (const control of [...handoffDownloads, handoffDrafts]) control.disabled = false;
+    if (handoffRequest === request) {
+      handoffRequest = null;
+      setHandoffPreparing();
+    }
   }
 }
 for (const button of handoffDownloads) button.addEventListener('click', downloadHandoff);

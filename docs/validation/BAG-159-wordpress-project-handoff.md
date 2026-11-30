@@ -40,6 +40,8 @@ The committed release `ee37401adedef7e1` supplied the handoff dialog, button han
 
 The editable ZIP excluded seeded private and password-protected items and comments in both modes. The separate content ZIP retained seeded drafts, private records and comments with the existing redactions. The fixture used the copy that shipped before adding the explicit scope beside each download. A full session from a live Playground editor and saving the file through the browser’s download manager still require direct verification.
 
+If a browser skips the automatic download, use **Save ZIP again** in the handoff dialog. The Codex browser activated it with Enter for both Bakery formats. Each retry offered exactly the original recorded native bytes, 4,736,529 for the editable project and 4,487,741 for the content ZIP. There was one export request per format. Replacing or closing the dialog released the old URL. Closing and reopening during a delayed Scratch export left no stale link when the request finished.
+
 ## Responsive conventional restores
 
 The Codex in-app browser compared the original conventional WordPress sources with fresh restores of their ZIPs. Four separate loopback origins served the native documents and assets with identical viewport sizes at 1440, 768, and 394 CSS pixels. The relays mapped the isolated hostnames to loopback. WordPress generated the pages and Elementor CSS.

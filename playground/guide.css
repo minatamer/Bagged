@@ -595,6 +595,7 @@ dialog::backdrop { background: #1924439e; }
 .handoff-export .handoff-status { display: flex; align-items: center; gap: .45rem; margin: .6rem 0 0; padding: .45rem .55rem; border-radius: .4rem; background: var(--light-blue); color: var(--blue); font-size: .77rem; font-weight: 700; }
 .handoff-export .handoff-status[data-state="success"] { background: #edf5e7; color: #315434; }
 .handoff-export .handoff-status[data-state="error"] { background: #f9e3db; color: #88352b; }
+.handoff-export > .handoff-retry { max-width: 100%; margin-top: .55rem; text-decoration: none; }
 @media (max-width: 525px) { .handoff-grid { grid-template-columns: 1fr; gap: .65rem; } }
 
 dialog.workspace-tour {
