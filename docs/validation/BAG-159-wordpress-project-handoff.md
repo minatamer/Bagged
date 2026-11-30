@@ -21,6 +21,10 @@ Published Bakery proof ZIP SHA-256 `be711a1e3768f2d82d889d31fef04309f5d791bdb9e2
 
 The restore refused to run without destination administrator capabilities. It also refused a ZIP with a modified `content.xml` because the file checksum differed from the manifest.
 
+### Recovery after a partial import
+
+A disposable PHP-WASM installation used WordPress 7.1.5, PHP 8.3.36, SQLite 3.51.0, Elementor 4.4.1 and WordPress Importer 0.9.7. External HTTP was blocked. The branding-corrected Scratch ZIP (`bb490edb5ea49af6a12ef52bea9594211c3b098c8c31166be3bfa4aa48332d0c`) contained the same restore code as commit `1aaef7e`. A WordPress filter forced the Menu item to fail after other content and uploads had been written. The restore reported that a staging backup was required and a repeat attempt against the partial target refused to import. Restoring the clean database and uploads recovered their original digests and the unrelated staging value. The same ZIP then imported six content and media records, including two media files, the assigned Home page, and the Elementor Menu. Running it once more reported that the project was already restored. The fixture and receipt are in `.local/bag159-restore-rollback-proof.mjs` and `.local/bag159-restore-rollback-proof.json` in the validation workspace.
+
 The existing content-only test still passed. It restored an editable block page, a Special, two campaign drafts, a menu link, image bytes, alt text, and a featured image in the pinned Playground fixtures.
 
 ## Packaged workspace bridge
