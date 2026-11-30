@@ -34,6 +34,14 @@ The final pass replaced only the capture and composition scripts in the same fix
 | Bakery Elementor Home | 14 | 2,285,044 | `0a7ebc7e9e40` |
 | Scratch block editor Market menu | 13 | 2,000,511 | `fc9937873230` |
 
+### Side-by-side design comparison
+
+The two contact sheets under `.local/bag158-native-browser/`, `bakery-before-after.png` and `scratch-before-after.png`, place the baseline and final PDF sheets side by side in reading order. Compared the same edited native routes and three device widths. The captures had separate saved revisions. The final Bakery retains the cover and opening device comparison, makes the filled **Explore the menu** and **See the specials** labels readable, and places the visit section above the footer on Full and Tablet. Its five Phone strips now use three sheets instead of five. The final Scratch moves the split **From the garden** heading onto one Full sheet, places **Book a table** above the footer, and displays four Phone strips over two sheets. The final composition removes two sheets per export while retaining the visible content and viewport labels.
+
+### PDF text and accessibility
+
+Strict pypdf 6.21.4 extraction found cover text, route or device labels, and the Bagged credit on every sheet of the two final PDFs. The partial PDF `53fb45b8edb6` also exposed its index and the omitted Tablet view as searchable text. Poppler 26.11.0 reported all three PDFs as untagged. Their catalogs declare neither a language nor bookmarks. The site captures are raster images. The visible Scratch headings **From the garden** and **Book a table** did not appear in the text extraction. Screen readers need the original website to navigate that content.
+
 ## Live workspace exports
 
 The Codex browser opened Scratch from local release `3a7e43c64226f89d` using a disposable startup harness with the official client and its matched remote runtime. The standard Bagged Blueprint and export code ran unchanged. A fixture-assisted WordPress edit named the site Market Kitchen, created four drafts and published Menu in a separate reviewed change. Live Preview showed Menu and the Market Kitchen footer. Export listed Menu alone, checked Full, Tablet and Phone, and completed all three captures through the real WordPress service worker. The browser dialog reported three views. No matching file appeared in the Windows Downloads folder during the check.
