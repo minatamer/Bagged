@@ -44,6 +44,8 @@ If a browser skips the automatic download, use **Save ZIP again** in the handoff
 
 In a full Scratch session on `3a7e43c64226f89d`, a disposable harness used the official Playground client matched to the remote runtime. The normal Blueprint and editor created Market Kitchen and published Menu. **Download editable project** finished with draft inclusion unchecked. The old dialog reported that it offered the file. No matching archive appeared in the Windows Downloads folder during the check.
 
+The live Bakery starter opened on the default local port `46235` with working-tree release `4cab353bd9f92877` and the normal packaged Playground client. The server verified Turnstile for workspace entry. In **Preview my site → Export and handoff**, **Include drafts and pages pending review** started unchecked. **Download editable project** showed the packing state, then confirmed that the ZIP was ready and displayed **Save ZIP again**. The visible retry link offered `bagged-wordpress-project.zip` from the default local origin and remained available after activation. The registered Windows Downloads folder showed no matching archive. Saving a live ZIP to disk and reopening it still need verification.
+
 ## Responsive conventional restores
 
 The Codex in-app browser compared the original conventional WordPress sources with fresh restores of their ZIPs. Four separate loopback origins served the native documents and assets with identical viewport sizes at 1440, 768, and 394 CSS pixels. The relays mapped the isolated hostnames to loopback. WordPress generated the pages and Elementor CSS.
