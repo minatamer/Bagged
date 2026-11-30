@@ -65,6 +65,34 @@
       .sort((a, b) => b - a);
   }
 
+  function captureSections(total, tileHeight, breaks) {
+    const sections = [];
+    for (let top = 0; top < total;) {
+      const edge = Math.min(total, top + tileHeight);
+      const natural = edge === total ? edge : breaks.find(point => point <= edge && point >= edge - 94);
+      const height = (natural ?? edge) - top;
+      sections.push({ top, height });
+      top += height;
+    }
+    const last = sections.at(-1);
+    const previous = sections.at(-2);
+    if (previous && last.height < tileHeight / 4) {
+      // Keep the footer with enough preceding content to make the last sheet readable.
+      const middle = previous.top + Math.round((total - previous.top) / 2);
+      const split = breaks.reduce((closest, point) => {
+        if (point >= total - tileHeight && point <= previous.top + tileHeight &&
+            Math.abs(point - middle) <= 94 && (closest === undefined || Math.abs(point - middle) < Math.abs(closest - middle))) {
+          return point;
+        }
+        return closest;
+      }, undefined) ?? middle;
+      previous.height = split - previous.top;
+      last.top = split;
+      last.height = total - split;
+    }
+    return sections;
+  }
+
   const modernColor = /(?<![\w-])(?:color|oklch|oklab|lch|lab)\([^()]*\)/gi;
   function normalizeColors(clone) {
     const colorCanvas = clone.createElement('canvas');
@@ -105,16 +133,8 @@
     await bounded(settle(), 11_000, 'The page’s photos or fonts took too long to load.');
     const total = pageHeight();
     if (total > maxHeight) throw new Error('This page is too tall to capture in one export.');
-    const breaks = softBreaks();
     const scale = 1.5;
-    const sections = [];
-    for (let top = 0; top < total;) {
-      const edge = Math.min(total, top + tileHeight);
-      const natural = edge === total ? edge : breaks.find(point => point <= edge && point >= edge - 94);
-      const height = (natural ?? edge) - top;
-      sections.push({ top, height });
-      top += height;
-    }
+    const sections = captureSections(total, tileHeight, softBreaks());
     const batchHeight = Math.floor(7_800_000 / (width * scale ** 2));
     const tile = document.createElement('canvas');
     for (let first = 0; first < sections.length;) {

@@ -268,20 +268,26 @@ export async function composePortfolio({ name, captures, omitted = [], brand = n
     }
   }
   for (let first = 0; first < phones.length; first += 2) {
-    const pair = phones.slice(first, first + 2);
-    for (let i = 0; i < Math.max(...pair.map(capture => capture.tiles.length)); i++) {
+    const [left, right] = phones.slice(first, first + 2);
+    const pairedCount = Math.min(left.tiles.length, right?.tiles.length ?? 0);
+    const longer = right && right.tiles.length > left.tiles.length ? right : left;
+    const tailPerSheet = right ? 2 : 1;
+    for (let i = 0; i < longer.tiles.length;) {
       signal?.throwIfAborted();
+      const paired = i < pairedCount;
+      const slots = paired ? [{ capture: left, index: i }, { capture: right, index: i }]
+        : longer.tiles.slice(i, i + tailPerSheet).map((_, offset) => ({ capture: longer, index: i + offset }));
       const sheet = sheetWithFooter();
       await drawTitle(sheet, 'Phone views', 42, 28, 28);
-      for (const [column, capture] of pair.entries()) {
-        const tile = capture.tiles[i];
-        if (!tile) continue;
+      for (const [column, { capture, index }] of slots.entries()) {
+        const tile = capture.tiles[index];
         const width = capture.device.frameWidth;
-        const x = pair.length === 1 ? (pageWidth - width) / 2 : column ? 481 : 74;
-        sheet.text(`${safeText(capture.page.label).slice(0, 43)} | ${i + 1} of ${capture.tiles.length}`, x, 63, 10, blue);
+        const x = slots.length === 1 ? (pageWidth - width) / 2 : column ? 481 : 74;
+        sheet.text(`${safeText(capture.page.label).slice(0, 43)} | ${index + 1} of ${capture.tiles.length}`, x, 63, 10, blue);
         frame(sheet, tile, capture, x, 86, width);
       }
       sheet.finish();
+      i += paired ? 1 : tailPerSheet;
     }
   }
   return pdf.complete(title);

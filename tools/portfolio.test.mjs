@@ -88,3 +88,40 @@ test('PDF includes landscape sheets, continuation and omission labels, and a val
   const sheets = Number(markedText.match(/\/Type \/Pages \/Count (\d+)/)[1]);
   assert.equal(markedText.match(/\(Built with Bagged\)/g)?.length, sheets);
 });
+
+test('phone sheets keep matched segments paired and pack the longer remainder in order', async () => {
+  const jpg = await readFile(new URL('../fixtures/media/preview/country-sourdough.jpg', import.meta.url));
+  const bytes = jpg.buffer.slice(jpg.byteOffset, jpg.byteOffset + jpg.byteLength);
+  const phone = portfolioDevices.find(device => device.key === 'phone');
+  const height = portfolioTileHeight(phone);
+  const capture = (page, label, count) => ({ page: { ...page, label }, device: phone, width: phone.width,
+    tiles: Array.from({ length: count }, (_, index) => ({ bytes, pixelWidth: 720, pixelHeight: 540,
+      top: index * height, height })) });
+  const short = capture(routes[0], 'Short page', 2);
+  const long = capture(routes[1], 'Long page', 5);
+  for (const pair of [[short, long], [long, short]]) {
+    const pdf = await composePortfolio({ name: 'Phone portfolio', captures: pair });
+    const text = Buffer.from(await pdf.arrayBuffer()).toString('latin1');
+    assert.equal(text.match(/\/Type \/Pages \/Count (\d+)/)?.[1], '5');
+    const sheets = text.split('(Phone views) Tj').slice(1);
+    const placements = sheets.map(sheet => [...sheet.matchAll(/Tm \((Short page|Long page) \| (\d+ of \d+)\) Tj/g)]
+      .map(match => match[1] + ' ' + match[2]));
+    assert.deepEqual(placements, [
+      pair.map(item => item.page.label + ' 1 of ' + item.tiles.length),
+      pair.map(item => item.page.label + ' 2 of ' + item.tiles.length),
+      ['Long page 3 of 5', 'Long page 4 of 5'],
+      ['Long page 5 of 5'],
+    ]);
+    const widths = sheets.map(sheet => [...sheet.matchAll(/re W n (\d+) 0 0 [\d.]+ (\d+) [\d.]+ cm \/I/g)]
+      .map(match => [Number(match[1]), Number(match[2])]));
+    assert.deepEqual(widths, [
+      [[286, 74], [286, 481]],
+      [[286, 74], [286, 481]],
+      [[286, 74], [286, 481]],
+      [[286, 278]],
+    ]);
+  }
+  const solo = await composePortfolio({ name: 'Single phone capture', captures: [long] });
+  const soloText = Buffer.from(await solo.arrayBuffer()).toString('latin1');
+  assert.equal(soloText.match(/\/Type \/Pages \/Count (\d+)/)?.[1], '6');
+});
