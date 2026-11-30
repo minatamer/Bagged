@@ -20,11 +20,24 @@ function bagged_project_source_posts(bool $include_drafts, array $settings): arr
         $references[] = (string) get_post_meta($post->ID, '_elementor_data', true);
         $references[] = wp_json_encode(get_post_meta($post->ID, '_elementor_page_settings', true));
     }
+    $menu_children = [];
     foreach ($posts as $post) {
         if ($post->post_type !== 'nav_menu_item') continue;
+        $parent = (int) get_post_meta($post->ID, '_menu_item_menu_item_parent', true);
+        if ($parent) $menu_children[$parent][] = $post->ID;
         $type = get_post_meta($post->ID, '_menu_item_type', true);
         $linked_post = (int) get_post_meta($post->ID, '_menu_item_object_id', true);
         if ($post->post_status !== 'publish' || ($type === 'post_type' && !isset($items[$linked_post]))) unset($items[$post->ID]);
+    }
+    // WordPress Importer promotes an item to the root when its parent was omitted from the archive.
+    $excluded_parents = array_filter(array_keys($menu_children), static fn (int $parent): bool => ($items[$parent] ?? null) !== 'nav_menu_item');
+    while ($excluded_parents) {
+        foreach ($menu_children[array_pop($excluded_parents)] ?? [] as $child) {
+            if (isset($items[$child])) {
+                unset($items[$child]);
+                $excluded_parents[] = $child;
+            }
+        }
     }
     $references = rawurldecode(str_replace('\\/', '/', implode("\n", $references)));
     $attachments = get_posts(['post_type' => 'attachment', 'post_status' => 'inherit', 'numberposts' => 301]);
