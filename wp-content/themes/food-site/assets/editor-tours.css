@@ -12,7 +12,28 @@
   font-display: swap;
 }
 
-.bagged-editor-tour, .bagged-editor-tour-replay {
+.bagged-editor-tour-open, .bagged-editor-tour-open body { overflow: hidden !important; overscroll-behavior: none; }
+
+.bagged-editor-tour-scene {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  overscroll-behavior: none;
+}
+
+.bagged-editor-tour-scene::backdrop { background: transparent; }
+.bagged-editor-tour-shade { position: fixed; background: #141c3699; backdrop-filter: blur(2px); }
+
+.bagged-editor-tour {
   --guide-blue: #2b3fa8;
   --guide-ink: #172244;
   --guide-gold: #efbb51;
@@ -26,14 +47,15 @@
 }
 
 .bagged-editor-tour {
+  display: grid;
+  gap: .5rem;
   width: min(19rem, calc(100vw - 24px));
   padding: .85rem;
-  overflow: auto;
+  overflow: hidden;
   border: 1px solid #dfc88d;
   border-block-start: 3px solid var(--guide-gold);
   border-radius: .75rem;
-  box-shadow: 0 12px 30px #1722443d;
-  overscroll-behavior: contain;
+  box-shadow: 0 16px 36px #0f173b70;
 }
 
 .bagged-editor-tour h2 {
@@ -43,9 +65,20 @@
   letter-spacing: -.015em;
 }
 
-.bagged-editor-tour p { margin: .5rem 0 .75rem; color: var(--guide-ink); font: inherit; }
+.bagged-editor-tour p { margin: .45rem 0 .15rem; color: var(--guide-ink); font: inherit; }
+.bagged-editor-tour .bagged-editor-tour-count {
+  justify-self: start;
+  margin: 0;
+  padding: .15rem .4rem;
+  color: var(--guide-blue);
+  background: #e4e9f9;
+  border-radius: .25rem;
+  font-size: .75rem;
+  font-weight: 800;
+}
+.bagged-editor-tour-copy { min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .bagged-editor-tour-actions { display: flex; flex-wrap: wrap; gap: .375rem; align-items: center; }
-.bagged-editor-tour button, .bagged-editor-tour-replay {
+.bagged-editor-tour button {
   min-height: 44px;
   padding: .35rem .7rem;
   color: var(--guide-blue);
@@ -64,15 +97,10 @@
 }
 
 .bagged-editor-tour button:disabled { cursor: default; opacity: .55; }
-.bagged-editor-tour button:focus-visible, .bagged-editor-tour-replay:focus-visible {
+.bagged-editor-tour button:focus-visible {
   outline: 2px solid var(--guide-blue);
   outline-offset: 2px;
   box-shadow: 0 0 0 2px var(--guide-surface);
-}
-
-.bagged-editor-tour-replay {
-  inset: auto 68px 12px auto;
-  box-shadow: 0 2px 9px #17224428;
 }
 
 .bagged-editor-tour-outline {
@@ -85,5 +113,5 @@
   pointer-events: none;
 }
 
-.bagged-editor-tour[hidden], .bagged-editor-tour-replay[hidden], .bagged-editor-tour-outline[hidden],
-.bagged-editor-tour button[hidden] { display: none !important; }
+.bagged-editor-tour[hidden], .bagged-editor-tour-outline[hidden],
+.bagged-editor-tour-shade[hidden], .bagged-editor-tour [hidden] { display: none !important; }

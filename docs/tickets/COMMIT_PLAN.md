@@ -347,6 +347,7 @@ The planning commit `BAG-149 Plan the sidebar audit and editor guidance` groups 
 | [BAG-149](BAG-149-audit-workspace-sidebar.md) | `BAG-149 Audit workspace sidebar controls in both starters`. Stage the observed matrix in `docs/validation/BAG-149-sidebar-audit.md` and its ticket and queue updates. |
 | [BAG-150](BAG-150-align-workspace-sidebar-destinations.md) | `BAG-150 Align sidebar labels and native editor destinations`. Stage the workspace label, route and native setup files, associated tests, and before-and-after verification as listed in the ticket. |
 | [BAG-151](BAG-151-guide-workspace-sidebar-in-native-editors.md) | `BAG-151 Guide sidebar tasks inside WordPress and Elementor`. Stage the editor tour, scoped bridge, package inputs, focused checks and browser verification as listed in the ticket. |
+| [BAG-151](BAG-151-guide-workspace-sidebar-in-native-editors.md#file-level-plan) | `BAG-151 Expand guided editor tours and scope demo settings`. Stage the follow-up guide, embedded General Settings restrictions, demo menu reductions, and the matching test and audit hunks. |
 
 ## Assistant onboarding and editor parity
 

@@ -92,6 +92,22 @@ add_action('admin_menu', static function (): void {
     remove_submenu_page('index.php', 'update-core.php');
 }, 100);
 
+add_action('admin_menu', static function (): void {
+    if (!defined('BAGGED_WORKSPACE_ORIGIN') || !food_site_is_demo_workspace()) {
+        return;
+    }
+    foreach ([
+        'options-general.php' => ['options-connectors.php', 'options-writing.php', 'options-discussion.php',
+            'options-permalink.php', 'options-privacy.php'],
+        'tools.php' => ['import.php', 'site-health.php', 'export-personal-data.php', 'erase-personal-data.php'],
+        'themes.php' => ['theme-editor.php'],
+    ] as $parent => $pages) {
+        foreach ($pages as $page) {
+            remove_submenu_page($parent, $page);
+        }
+    }
+}, 999);
+
 add_action('admin_bar_menu', static function (WP_Admin_Bar $bar): void {
     if (!food_site_is_demo_workspace()) {
         return;

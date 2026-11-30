@@ -343,11 +343,14 @@
       </section>
     </div>
   </dialog>
-  <button id="assistant-launcher" class="assistant-launcher" type="button" aria-label="Ask Bagged" title="Ask Bagged" aria-haspopup="dialog" aria-controls="assistant-panel" hidden>
-    <span class="assistant-mark" aria-hidden="true">
-      <svg viewBox="0 0 28 28" fill="none"><path d="M14 2.5c.7 7 3.9 10.3 11 11.5-7.1 1.1-10.3 4.5-11 11.5C13.2 18.5 10 15.1 3 14c7-1.2 10.2-4.5 11-11.5Z" fill="currentColor"/><path d="M23 3v6M20 6h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-    </span>
-  </button>
+  <div id="workspace-action-dock" class="workspace-action-dock">
+    <button id="replay-editor-guidance" class="editor-guidance-replay" type="button" aria-haspopup="dialog" hidden>Replay guidance</button>
+    <button id="assistant-launcher" class="assistant-launcher" type="button" aria-label="Ask Bagged" title="Ask Bagged" aria-haspopup="dialog" aria-controls="assistant-panel" hidden>
+      <span class="assistant-mark" aria-hidden="true">
+        <svg viewBox="0 0 28 28" fill="none"><path d="M14 2.5c.7 7 3.9 10.3 11 11.5-7.1 1.1-10.3 4.5-11 11.5C13.2 18.5 10 15.1 3 14c7-1.2 10.2-4.5 11-11.5Z" fill="currentColor"/><path d="M23 3v6M20 6h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </span>
+    </button>
+  </div>
   <dialog id="assistant-panel" class="assistant-panel" aria-labelledby="assistant-title">
     <header class="assistant-header">
       <span id="assistant-avatar" class="assistant-avatar" aria-hidden="true"></span>

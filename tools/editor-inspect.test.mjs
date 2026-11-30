@@ -28,6 +28,60 @@ test('a native editor tour waits for the WordPress welcome dialog to close', () 
   assert.deepEqual(shown, [target]);
 });
 
+test('the editor tour scrolls an inert target’s containers without invoking focus or edit actions', () => {
+  const source = readFileSync(new URL('../wp-content/themes/food-site/assets/editor-tours.js', import.meta.url), 'utf8');
+  const reveal = source.slice(source.indexOf('  function revealTourTarget('), source.indexOf('  function help('));
+  const viewport = { innerHeight: 600, scrollBy: ({ top }) => { viewportOffset += top; },
+    getComputedStyle: () => ({ overflowY: 'auto' }) };
+  let viewportOffset = 0;
+  let panelOffset = 0;
+  const root = { clientHeight: 600 };
+  const panel = { parentElement: root, clientHeight: 200, clientTop: 0, scrollHeight: 620,
+    getBoundingClientRect: () => ({ top: 610 - viewportOffset }),
+    scrollBy: ({ top }) => { panelOffset += top; } };
+  const target = { parentElement: panel, ownerDocument: { defaultView: viewport, scrollingElement: root },
+    getBoundingClientRect() {
+      const top = 1010 - viewportOffset - panelOffset;
+      return { top, bottom: top + 40, height: 40 };
+    } };
+  runInNewContext(reveal + '\nrevealTourTarget(target); revealTourTarget(target);', { window: viewport, target });
+  assert.equal(panelOffset, 320);
+  assert.equal(viewportOffset, 410);
+  assert.equal(target.getBoundingClientRect().top, 280);
+});
+
+test('Replay guidance follows the current native visit and regains focus after dismissal', () => {
+  const clickHandler = guide.slice(guide.indexOf("replayGuidance.addEventListener('click'"), guide.indexOf('async function openEditorGuidance('));
+  const stateHandler = guide.slice(guide.indexOf("  if (type === 'bagged:editor-tour:state')"), guide.indexOf("  if (type === 'bagged:editor:state')"));
+  const outbound = [];
+  const locks = [];
+  let focusCount = 0;
+  const replayGuidance = { hidden: true, addEventListener(_type, handler) { this.click = handler; }, focus: () => ++focusCount };
+  const editor = { postMessage: (message, origin) => outbound.push([message.type, message.visitId, origin]) };
+  const origin = 'https://wpsandbox.wordpress.net';
+  const launch = { mode: 'admin', editorGuidance: { id: 'current-visit', editor, origin } };
+  const dispatch = runInNewContext(`${clickHandler}\n(event => { const type = event.data.type; ${stateHandler} })`, {
+    active: launch, launch, replayGuidance, frame: { frames: [editor] }, setEditorGuidanceLock: open => locks.push(open),
+  });
+  const state = (open, replayAvailable, visitId = 'current-visit') => ({ source: editor, origin,
+    data: { type: 'bagged:editor-tour:state', open, replayAvailable, visitId } });
+  dispatch(state(false, true, 'previous-visit'));
+  assert.equal(replayGuidance.hidden, true);
+  dispatch(state(false, true));
+  assert.equal(replayGuidance.hidden, false);
+  assert.equal(focusCount, 0);
+  replayGuidance.click();
+  assert.deepEqual(outbound, [['bagged:editor-tour:replay', 'current-visit', origin]]);
+  dispatch(state(true, false));
+  assert.equal(replayGuidance.hidden, true);
+  dispatch(state(false, true));
+  assert.equal(replayGuidance.hidden, false);
+  assert.equal(focusCount, 1);
+  dispatch(state(false, false));
+  assert.equal(replayGuidance.hidden, true);
+  assert.deepEqual(locks, [false, true, false, false]);
+});
+
 test('the seasonal shortcut preserves its section when restoring the workspace', () => {
   const route = nativeScreen({}, 'seasonal-templates');
   const url = new URL(route, 'https://wpsandbox.wordpress.net');

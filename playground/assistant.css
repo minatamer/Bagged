@@ -1,11 +1,22 @@
-.assistant-launcher {
+.workspace-action-dock {
+  --action-gutter: 1rem;
+  --assistant-size: 52px;
   position: fixed;
   z-index: 7;
-  inset: auto max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) auto;
+  inset-inline-end: max(var(--action-gutter), env(safe-area-inset-right));
+  inset-block-end: max(var(--action-gutter), env(safe-area-inset-bottom));
+  max-inline-size: calc(100vw - max(var(--action-gutter), env(safe-area-inset-left)) - max(var(--action-gutter), env(safe-area-inset-right)));
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.assistant-launcher {
+  flex: none;
   display: grid;
   place-items: center;
-  inline-size: 52px;
-  block-size: 52px;
+  inline-size: var(--assistant-size);
+  block-size: var(--assistant-size);
   padding: 0;
   border: 1px solid #172443;
   border-radius: .8rem;
@@ -22,9 +33,25 @@
 .assistant-mark { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; color: #ffcf68; }
 .assistant-mark svg { width: 1.5rem; height: 1.5rem; }
 .assistant-launcher:hover .assistant-mark { animation: assistant-twinkle .5s ease both; }
-body:has(.workspace-tour[open]:not([data-tour-view="assistant"])) .assistant-launcher,
-body:has(.workspace[data-navigation="open"]) .assistant-launcher { visibility: hidden; }
-body:has(.assistant-panel[open]) .assistant-launcher { opacity: 0; scale: .74; pointer-events: none; }
+.editor-guidance-replay {
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: .45rem .8rem;
+  border: 1px solid var(--blue-edge);
+  border-radius: .65rem;
+  background: var(--card);
+  color: var(--blue);
+  box-shadow: 0 2px 0 #17244325, 0 6px 16px #17244326;
+  font: 750 .84rem/1.2 var(--sans);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.editor-guidance-replay:hover { background: var(--light-blue); }
+.editor-guidance-replay:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+
+body:has(.workspace-tour[open]:not([data-tour-view="assistant"])) .workspace-action-dock,
+body:has(.workspace[data-navigation="open"]) .workspace-action-dock,
+body:has(.assistant-panel[open]) .workspace-action-dock { visibility: hidden; }
 
 .assistant-panel {
   --dock-width: 23.75rem;
@@ -257,7 +284,7 @@ body:has(.save-toast[data-kind]) .assistant-panel[open] { --dock-toast: var(--as
 @media (max-width: 560px) {
   .assistant-panel { --dock-gap: .65rem; --dock-height-relative: 65dvh; }
   .assistant-panel[data-expanded] { --dock-gap: .4rem; --dock-height-relative: 95dvh; }
-  .assistant-launcher { inset-inline-end: max(.7rem, env(safe-area-inset-right)); inset-block-end: max(.75rem, env(safe-area-inset-bottom)); }
+  .workspace-action-dock { --action-gutter: .75rem; --assistant-size: 48px; }
 }
 @media (max-height: 420px) {
   .assistant-panel { --dock-height-relative: 100dvh; --dock-gap: .5rem; }

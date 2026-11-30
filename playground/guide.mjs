@@ -18,6 +18,7 @@ const clearButton = byId('clear-copy');
 const starterOptions = byId('starter-options');
 const runtime = byId('runtime');
 const workspace = byId('workspace');
+const replayGuidance = byId('replay-editor-guidance');
 const previewPanel = byId('preview-panel');
 const previewLoading = byId('preview-loading');
 const previewLoadingTitle = byId('preview-loading-title');
@@ -83,7 +84,7 @@ const tour = createWorkspaceTour({
 });
 const viewKey = 'bagged-workspace-view';
 const skipUndoKey = 'bagged-skip-undo-confirmation';
-const guidanceKey = 'bagged-editor-guidance';
+const guidanceKey = 'bagged-editor-guidance-v2';
 const assistant = createEditingAssistant({
   context: () => active?.client && !workspace.hidden ? {
     identity: active.client, starter: active.starter, access: active.assistant, admin: active.mode === 'admin',
@@ -522,6 +523,7 @@ function watchWorkspaceNavigation(launch) {
     if (active !== launch || launch.client !== client || launch.busy) return;
     if (launch.mode === 'admin') {
       const view = currentWordPressView(current);
+      if (launch.editorGuidance?.path && view?.path !== launch.editorGuidance.path) closeEditorGuidance(launch);
       if (view) launch.adminPath = view.path;
       if (completedTemplateAddition(current)) {
         launch.dirty = true;
@@ -642,13 +644,30 @@ async function pendingNativeEditor(launch, signal) {
   return response?.result === true ? response.kind : null;
 }
 
+function setEditorGuidanceLock(open) {
+  workspace.toggleAttribute('data-editor-guidance', open);
+  setNavigation(false);
+  for (const surface of document.querySelectorAll('.workspace-toolbar, .skip, #workspace-action-dock, #save-toast')) {
+    surface.inert = open;
+  }
+}
+
 function closeEditorGuidance(launch) {
   const visit = launch?.editorGuidance;
   if (!visit) return;
   launch.editorGuidance = null;
+  replayGuidance.hidden = true;
   visit.controller.abort();
+  if (workspace.hasAttribute('data-editor-guidance')) setEditorGuidanceLock(false);
   visit.editor?.postMessage({ type: 'bagged:editor-tour:close', visitId: visit.id }, visit.origin);
 }
+
+replayGuidance.addEventListener('click', () => {
+  const visit = active?.editorGuidance;
+  if (replayGuidance.hidden || !visit?.editor || active.busy || active.mode !== 'admin') return;
+  visit.returnToReplay = true;
+  visit.editor.postMessage({ type: 'bagged:editor-tour:replay', visitId: visit.id }, visit.origin);
+});
 
 async function openEditorGuidance(launch, shortcut, force) {
   if (active !== launch || launch.mode !== 'admin' || !URL.canParse(launch.content.siteOrigin)) return;
@@ -665,6 +684,7 @@ async function openEditorGuidance(launch, shortcut, force) {
     if (!path || active !== launch || launch.editorGuidance !== visit || launch.mode !== 'admin') return;
     visit.editor = byId('wordpress-copy')?.contentWindow?.frames[0];
     if (!visit.editor) return;
+    visit.path = path;
     const branch = new URL(path, location.origin).searchParams.get('bagged_focus') || '';
     const key = [launch.starter, launch.createdAt, shortcut, branch].join(':');
     let seen;
@@ -1033,10 +1053,11 @@ async function update(label, operation, failure, { feedback = showEditorMessage,
 }
 
 function setNavigation(open, focus = false) {
-  open = compactLayout.matches && open;
+  const guided = workspace.hasAttribute('data-editor-guidance');
+  open = compactLayout.matches && open && !guided;
   workspace.dataset.navigation = open ? 'open' : 'closed';
   navigationToggle.setAttribute('aria-expanded', String(open));
-  navigation.inert = compactLayout.matches && !open;
+  navigation.inert = guided || compactLayout.matches && !open;
   previewPanel.inert = open;
   if (focus) (open ? byId('edit-title') : navigationToggle).focus({ preventScroll: true });
 }
@@ -1414,6 +1435,21 @@ window.addEventListener('message', event => {
   }
   const frame = byId('wordpress-copy')?.contentWindow;
   if (!frame || !event.source || (event.source !== frame && event.source.parent !== frame)) return;
+  if (type === 'bagged:editor-tour:state') {
+    const visit = launch.editorGuidance;
+    const { visitId, open, replayAvailable } = event.data;
+    if (visit?.id === visitId && event.source === visit.editor && event.source === frame.frames[0] &&
+        event.origin === visit.origin && launch.mode === 'admin' &&
+        typeof open === 'boolean' && typeof replayAvailable === 'boolean') {
+      setEditorGuidanceLock(open);
+      replayGuidance.hidden = open || !replayAvailable;
+      if (!open) {
+        if (replayAvailable && visit.returnToReplay) replayGuidance.focus({ preventScroll: true });
+        visit.returnToReplay = false;
+      }
+    }
+    return;
+  }
   if (type === 'bagged:editor:state') {
     if (event.source !== frame.frames[0] || !URL.canParse(launch.content?.siteOrigin) ||
         event.origin !== new URL(launch.content.siteOrigin).origin || typeof nativePending !== 'boolean') return;
