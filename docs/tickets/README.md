@@ -188,4 +188,8 @@ PDF is the primary export. The linked records show the evidence for each ticket 
 | [BAG-157](BAG-157-verify-cloud-run-wordpress-editor-parity.md) | Verify the canonical origin, revision asset continuity and rollback on the approved Cloud Run candidate. | Local rehearsal verified. Hosted acceptance awaits deployment approval |
 | [BAG-153](BAG-153-verify-assistant-editor-parity.md) | Continue paired browser and native assistant checks. Confirm real provider behavior when the authorized configuration is available. | In progress. Native evidence and browser coverage are recorded by task |
 
+## Optional maintenance
+
+[BAG-154](BAG-154-clean-up-temporary-local-artifacts.md) documents disposable artifacts for a disk cleanup when requested.
+
 [Bagged manual QA checklist](../validation/BAG-134-135-manual-checklist.md)

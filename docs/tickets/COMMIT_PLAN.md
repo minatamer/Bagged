@@ -357,3 +357,9 @@ Use `BAG-152 Plan assistant onboarding and editor parity` for the two planning t
 | [BAG-152](BAG-152-assistant-starter-onboarding.md) | `BAG-152 Guide both starters from the tour into Ask Bagged`. Stage the overview handoff, assistant greeting and suggestions, shared model instructions, tests, workflow and browser evidence by file as listed in the ticket. |
 | [BAG-153](BAG-153-verify-assistant-editor-parity.md) | `BAG-153 Expand and verify WordPress assistant editing coverage`. Stage integrated typed operations, chat and editor bridge changes, real editor checks, and the paired manual-versus-chat evidence matrix. Use separate tickets for larger independent capability gaps. |
 | [BAG-153](BAG-153-verify-assistant-editor-parity.md#file-level-plan) | `BAG-153 Keep assistant Undo and retry at the saved edit`. Stage `tools/workspace.php` fingerprint, `playground/guide.mjs` recovery, the corresponding `tools/verify-editor.mjs` and `tools/refresh.test.mjs` hunks, `settings-autosave.js`, `tools/settings-autosave.test.mjs`, and recorded evidence. |
+
+## Optional local maintenance
+
+| Ticket | Documentation commit and file allocation |
+| --- | --- |
+| [BAG-154](BAG-154-clean-up-temporary-local-artifacts.md) | `BAG-154 Plan optional local artifact cleanup`. Stage the ticket, its queue row and this entry. Record any later cleanup results in the ticket. |
