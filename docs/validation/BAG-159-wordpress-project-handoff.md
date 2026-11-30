@@ -4,7 +4,7 @@
 
 In the Bagged workspace, open **Site tools → Export and handoff → Download editable project**. The project includes WXR content, referenced local images, the Bagged theme and Food Site Core plugin, and a versioned settings and restore bundle. Leave the draft checkbox clear to transfer published content. Select it to include drafts and items pending review. Private and password-protected items, comments, accounts, and site credentials are excluded.
 
-Use a fresh WordPress staging site with PHP 8.3 or later, the PHP ZIP extension, WP-CLI, and a WordPress administrator account. From the downloaded project, install and activate `food-site.zip` and `food-site-core.zip`. Install the same Elementor Free version named in `project.json` and WordPress Importer 0.9.7. Extract `restore.php` to a private directory and follow the command in `README.txt`. The existing **Download content ZIP** remains available for a conventional WXR import. **Export PDF** is in Preview.
+Use a fresh WordPress staging site with PHP 8.3 or later, the PHP ZIP extension, WP-CLI, and a WordPress administrator account. From the downloaded project, install and activate `food-site.zip` and `food-site-core.zip`. Install the same Elementor Free version named in `project.json` and WordPress Importer 0.9.7. Extract `restore.php` to a private directory and follow the command in `README.txt`. Use **Download content ZIP** for a conventional WXR import. That bundle can include drafts, private and password-protected content, and comments. The export strips post passwords. **Export PDF** is in Preview.
 
 ## Conventional WordPress restore
 
@@ -27,7 +27,18 @@ The existing content-only test still passed. It restored an editable block page,
 
 A commit-only review reproduced a dispatcher placement error. Calling editable export through the packaged JavaScript client and the previous committed PHP bridge returned “Choose a supported workspace action.” The same staged change left the required project PHP scripts outside the fixture manifest and made the workspace guide fail JavaScript syntax checking. The correction restores the guide’s download handler, the fixture entries, and the PHP action dispatch. The editor verifier now opens real project ZIPs from the same client on both starters and checks draft opt-in and the included restore files.
 
-The shipped JavaScript client from `93e5965bde4c3716` passed against the corrected PHP bridge in native PHP-WASM 8.3.36, WordPress 7.1.5 and SQLite. The ZIP response identified `bagged-wordpress-project.zip` as an attachment. Scratch produced 253,949 bytes for published content and 254,055 bytes with drafts. Bakery produced 4,739,895 bytes for published content and 4,741,603 bytes with drafts. The ZIP checks matched the manifest hashes, omitted private and password-protected pages and comments, and required a Boolean `true` to include drafts. The separate content ZIP still worked, and all temporary ZIPs were cleaned up. A local JavaScript test of the corrected guide also verified the two click handlers and that a native save rejection restores the export controls. These checks establish browser-client request handling and archive contents. The in-app download confirmation remains open.
+The shipped JavaScript client from `93e5965bde4c3716` passed against the corrected PHP bridge in native PHP-WASM 8.3.36, WordPress 7.1.5 and SQLite. The ZIP response identified `bagged-wordpress-project.zip` as an attachment. Scratch produced 253,949 bytes for published content and 254,055 bytes with drafts. Bakery produced 4,739,895 bytes for published content and 4,741,603 bytes with drafts. The ZIP checks matched the manifest hashes, omitted private and password-protected pages and comments, and required a Boolean `true` to include drafts. The separate content ZIP still worked, and all temporary ZIPs were cleaned up. A local JavaScript test of the corrected guide also verified the two click handlers and that a native save rejection restores the export controls.
+
+## Codex in-app browser handoff
+
+The committed release `ee37401adedef7e1` supplied the handoff dialog, button handlers and workspace JavaScript client. A loopback fixture returned the recorded ZIP responses produced by the same release in native PHP-WASM 8.3.36, WordPress 7.1.5 and SQLite. Each click in Codex’s in-app browser ran the shipped anchor click. The fixture read its Blob, matched every byte to the recorded runtime response, and opened the archive to check its format and contents. The receiver wrote per-archive SHA-256 receipts under `.local/bag159-browser-proof/` in the validation workspace.
+
+| Starter | Editable project, published | Editable project, with drafts | Content ZIP |
+| --- | ---: | ---: | ---: |
+| Bakery | 4,736,529 bytes, 58 entries | 4,738,235 bytes, 58 entries | 4,487,741 bytes, 55 entries |
+| Scratch | 250,698 bytes, 6 entries | 250,807 bytes, 6 entries | 2,474 bytes, 3 entries |
+
+The editable ZIP excluded seeded private and password-protected items and comments in both modes. The separate content ZIP retained seeded drafts, private records and comments with the existing redactions. The fixture used the copy that shipped before adding the explicit scope beside each download. A full session from a live Playground editor and saving the file through the browser’s download manager still require direct verification.
 
 ## Reproduce the restore
 
@@ -46,4 +57,4 @@ The original local Docker harness invokes the same route with `docker exec bag15
 
 The checks above establish native editor data and save/render behavior through their APIs. Matched in-app desktop, tablet, and phone comparisons of the restored storefront, clicking through hosted admin editors, and compatibility with WordPress.com or other managed hosting plans remain separate validation checks. The format currently covers the Bagged theme, Food Site Core, standard Elementor Free documents and kit settings, and JPEG, PNG, GIF, WebP or AVIF attachments. Third-party plugin data and services remain outside its scope.
 
-The integrated local release `ccdf4fb1046f3c25` served the page and connected to the remote Playground in Codex’s in-app browser. Bakery then returned “The editor could not open” during starter loading, before the workspace showed the export button. An instrumented chooser attempt reached the SDK’s 130-second timeout before the client connected or any Blueprint steps ran. The browser download remains unverified.
+The earlier integrated local release `ccdf4fb1046f3c25` served the page and connected to the remote Playground in Codex’s in-app browser. Bakery then returned “The editor could not open” during starter loading, before the workspace showed the export button. An instrumented chooser attempt reached the SDK’s 130-second timeout before the client connected or any Blueprint steps ran.

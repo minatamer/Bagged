@@ -1,6 +1,6 @@
 # BAG-159 — Verify an editable WordPress project handoff
 
-- **Status** Editable project download implemented as the secondary export. Scratch and Bakery restored on conventional WordPress with MariaDB in local validation. [Restore instructions and validation](../validation/BAG-159-wordpress-project-handoff.md)
+- **Status** Editable project download implemented as the secondary export. Scratch and Bakery restored on conventional WordPress with MariaDB. The shipped in-app browser buttons offered byte-identical native project and content ZIPs for both starters using recorded runtime responses. [Restore instructions and validation](../validation/BAG-159-wordpress-project-handoff.md)
 - **References** [BAG-064 content handoff](BAG-064-wordpress-owner-handoff.md), [BAG-158 responsive portfolio PDF](BAG-158-export-responsive-website-portfolio-pdf.md), [local export workflow](../LOCAL_WORKFLOW.md#release)
 
 ## Goal and priority
@@ -11,7 +11,7 @@ Bagged’s product demo runs a browser-local copy. The destination for an editab
 
 ## Existing content-only handoff
 
-**Export and handoff → Download content ZIP** saves `bagged-wordpress-content.zip` locally. It contains `content.xml` (WXR), attachment files and variants under `uploads/`, `media-map.json` with source URLs, and `README.txt`. The WXR keeps an allowlist of attachment, menu and Elementor post metadata, and blanks author/comment email fields, comment IP addresses and post passwords. It captures drafts as well as published records. The format has size and count limits and carries no WordPress database, installed theme files, installed plugins or server credentials. [Export bridge](../../tools/workspace-handoff.php) · [Browser download](../../playground/workspace.mjs) · [Existing handoff](BAG-064-wordpress-owner-handoff.md)
+**Export and handoff → Download content ZIP** saves `bagged-wordpress-content.zip` locally. It contains `content.xml` (WXR), attachment files and variants under `uploads/`, `media-map.json` with source URLs, and `README.txt`. The WXR can include drafts, private and password-protected content, and comments. It keeps an allowlist of attachment, menu and Elementor post metadata, and blanks author/comment email fields, comment IP addresses and post passwords. The draft checkbox controls the editable project download. The content ZIP has size and count limits and carries no WordPress database, installed theme files, installed plugins or server credentials. [Export bridge](../../tools/workspace-handoff.php) · [Browser download](../../playground/workspace.mjs) · [Existing handoff](BAG-064-wordpress-owner-handoff.md)
 
 The content-only test imported a WordPress block page, a draft Special, two campaign drafts, a menu link, alt text, and a featured image in two disposable SQLite-backed Playground instances. It supplied attachments through a local HTTP interception in the importer because a regular target cannot fetch media from a browser-only site. The editable project’s restore uses the archive directly and reconnects attachment records and IDs. [Content-only round trip](../../tools/verify-content-handoff.mjs) · [WordPress Export screen](https://wordpress.org/documentation/article/tools-export-screen/) · [Official WordPress Importer](https://wordpress.org/plugins/wordpress-importer/)
 
