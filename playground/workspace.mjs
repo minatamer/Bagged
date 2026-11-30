@@ -34,8 +34,10 @@ export async function exportWordPressCopy(client) {
   return response.bytes;
 }
 
-export async function exportWordPressContent(client) {
-  const response = await workspaceRequest(client, 'handoff');
+export async function exportWordPressContent(client, { project = false, includeDrafts = false } = {}) {
+  const response = project
+    ? await workspaceRequest(client, 'handoff-project', { includeDrafts })
+    : await workspaceRequest(client, 'handoff');
   if (response.httpStatusCode === 413) {
     throw new WorkspaceMessage(response.json?.error || 'This copy is too large to export.');
   }
@@ -46,11 +48,11 @@ export async function exportWordPressContent(client) {
   return response.bytes;
 }
 
-export function downloadWordPressContent(bytes) {
+export function downloadWordPressContent(bytes, project = false) {
   const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'bagged-wordpress-content.zip';
+  link.download = project ? 'bagged-wordpress-project.zip' : 'bagged-wordpress-content.zip';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }

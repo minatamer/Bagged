@@ -399,6 +399,11 @@ try {
         try {
             echo wp_json_encode(['data' => bagged_assistant_upload_image($input['target'] ?? null)]);
         } catch (InvalidArgumentException $error) {
+    if (($input['action'] ?? null) === 'handoff-project') {
+        require_once __DIR__ . '/workspace-project-export.php';
+        bagged_workspace_project_handoff(($input['target']['includeDrafts'] ?? null) === true);
+        return;
+    }
             echo wp_json_encode(['error' => $error->getMessage()]);
         }
         return;

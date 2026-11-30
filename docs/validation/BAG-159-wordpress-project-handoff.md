@@ -1,0 +1,43 @@
+# BAG-159 editable WordPress project validation
+
+## Owner handoff
+
+In the Bagged workspace, open **Site tools → Export and handoff → Download editable project**. The project includes WXR content, referenced local images, the Bagged theme and Food Site Core plugin, and a versioned settings and restore bundle. Leave the draft checkbox clear to transfer published content. Select it to include drafts and items pending review. Private and password-protected items, comments, accounts, and site credentials are excluded.
+
+Use a fresh WordPress staging site with PHP 8.3 or later, the PHP ZIP extension, WP-CLI, and a WordPress administrator account. From the downloaded project, install and activate `food-site.zip` and `food-site-core.zip`. Install the same Elementor Free version named in `project.json` and WordPress Importer 0.9.7. Extract `restore.php` to a private directory and follow the command in `README.txt`. The existing **Download content ZIP** remains available for a conventional WXR import. **Export PDF** is in Preview.
+
+## Conventional WordPress restore
+
+Verified with WordPress 7.1.5, PHP 8.3.37, MariaDB 11.4.14, Elementor Free 4.4.1, WordPress Importer 0.9.7, and WP-CLI 2.12.0 in an isolated Docker network. The source and fresh destination installations used different `.test` hostnames. The sources had no serving web process and the restore consumed the image bytes from the ZIP.
+
+| Export | Verified on the new host |
+| --- | --- |
+| Customized Bakery, published content | Title, tagline, separate logo and site icon, homepage assignment, Food Site layout, palette, font and navigation settings, Elementor kit colors and typography, native block image IDs and alt text, primary menu and Specials archive, source link rebasing, and a published Special with its featured image. |
+| Customized Scratch, published content | Custom homepage and Elementor Menu page, rebased image URLs and IDs, and exclusion of drafts and destination samples. Two pages with identical titles, dates and types retained distinct slugs, bodies and IDs. A JPEG named `料理.jpg` stayed editable in a block with a percent-encoded URL and in Elementor with a raw Unicode URL. |
+| Customized Bakery, drafts included | The draft Special was present on the separate fresh destination and retained its draft status. The same settings, media, and edit/save checks passed. |
+| Both published exports | Installed the bundled theme and plugin with WP-CLI, ran the included restore and repeated it to confirm that it returned an already-restored result. Saved separate edits through the native WordPress and Elementor APIs and rendered both new values on the destination. |
+
+Published Bakery proof ZIP SHA-256 `be711a1e3768f2d82d889d31fef04309f5d791bdb9e23c29bdfd07b090cb6b0f`. Bakery with drafts SHA-256 `24c97a68313fbd0958838859611ad5252e5f64800f59cf36fe6a9ecda59dcd69`. Scratch with collision and image-name regressions SHA-256 `370088e021067f4f354cde9658c21339b86eb895688c2a3e05b4170936669e7d`. The packaged WXR omitted seeded private and password-protected pages, a comment, and account email data.
+
+The restore refused to run without destination administrator capabilities. It also refused a ZIP with a modified `content.xml` because the file checksum differed from the manifest.
+
+The existing content-only test still passed. It restored an editable block page, a Special, two campaign drafts, a menu link, image bytes, alt text, and a featured image in the pinned Playground fixtures.
+
+## Reproduce the restore
+
+The proof ZIPs and fixture scripts are under `.local/bag159-project-proof-1130/` in the validation workspace. Choose `bakery.zip`, `bakery-drafts.zip`, or `scratch.zip` and prepare a separate fresh staging install for each. Extract the included theme, core plugin and restore script to a private directory. With the pinned Elementor and Importer plugins installed, run these commands from the destination WordPress directory as its normal shell user. Replace `admin` with the destination administrator login.
+
+```sh
+wp theme install /private/bag159/food-site.zip --activate
+wp plugin install /private/bag159/food-site-core.zip --activate
+wp plugin activate elementor wordpress-importer
+wp eval-file /private/bag159/restore.php /private/bag159/bakery.zip --user=admin
+```
+
+The original local Docker harness invokes the same route with `docker exec bag159-wp-1130 sh /proof/restore.sh published target /proof/bakery.zip`, `docker exec bag159-wp-1130 sh /proof/restore.sh drafts draft /proof/bakery-drafts.zip`, or `docker exec bag159-wp-1130 sh /proof/restore.sh scratch blank3 /proof/scratch.zip`. The fixture scripts check state and save new sample edits, so use their fresh target databases for a complete rerun. The same ZIP and administrator command can run again on its already restored target to verify the idempotent result.
+
+## Scope of this proof
+
+The checks above establish native editor data and save/render behavior through their APIs. Matched in-app desktop, tablet, and phone comparisons of the restored storefront, clicking through hosted admin editors, and compatibility with WordPress.com or other managed hosting plans remain separate validation checks. The format currently covers the Bagged theme, Food Site Core, standard Elementor Free documents and kit settings, and JPEG, PNG, GIF, WebP or AVIF attachments. Third-party plugin data and services remain outside its scope.
+
+The integrated local release `ccdf4fb1046f3c25` served the page and connected to the remote Playground in Codex’s in-app browser. Bakery then returned “The editor could not open” during starter loading, before the workspace showed the export button. An instrumented chooser attempt reached the SDK’s 130-second timeout before the client connected or any Blueprint steps ran. The browser download remains unverified.

@@ -2,7 +2,7 @@
 
 defined('ABSPATH') || exit;
 
-function bagged_handoff_wxr(): string {
+function bagged_handoff_wxr(?array $project_posts = null): string {
     require_once ABSPATH . 'wp-admin/includes/export.php';
     add_filter('wxr_export_skip_postmeta', static function (bool $skip, string $key): bool {
         return $skip || !preg_match('/^(?:_thumbnail_id|_wp_page_template|_wp_attached_file|_wp_attachment_metadata|_wp_attachment_image_alt|_menu_item_(?:type|object|object_id|menu_item_parent|url|target|classes|xfn)|_elementor_(?:data|edit_mode|page_settings|template_type)|_bagged_(?:fixture_key|starter_pattern))$/D', $key);
@@ -18,6 +18,16 @@ function bagged_handoff_wxr(): string {
     if (!$document->loadXML($xml, LIBXML_NONET)) {
         throw new RuntimeException('WordPress did not generate a valid content export.');
     }
+    if ($project_posts !== null) {
+        $xpath = new DOMXPath($document);
+        foreach ($xpath->query('/rss/channel/item') as $item) {
+            $id = (int) $xpath->evaluate('string(./*[local-name()="post_id"])', $item);
+            if (!isset($project_posts[$id])) $item->parentNode->removeChild($item);
+        }
+        foreach ($xpath->query('//*[local-name()="author" or local-name()="comment" or local-name()="creator"]') as $node) {
+            $node->parentNode->removeChild($node);
+        }
+    }
     $private = ['author_email', 'post_password', 'comment_author_email', 'comment_author_IP'];
     $remove = [];
     foreach ($document->getElementsByTagName('*') as $node) {
@@ -29,7 +39,7 @@ function bagged_handoff_wxr(): string {
     return $document->saveXML();
 }
 
-function bagged_handoff_media(ZipArchive $zip): array {
+function bagged_handoff_media(ZipArchive $zip, ?array $project_posts = null): array {
     $uploads = wp_get_upload_dir();
     $root = realpath($uploads['basedir']);
     $map = [];
@@ -38,6 +48,7 @@ function bagged_handoff_media(ZipArchive $zip): array {
     $attachments = get_posts(['post_type' => 'attachment', 'post_status' => 'inherit', 'numberposts' => -1]);
     if (count($attachments) > 300) throw new RangeException('The export supports up to 300 media library items.');
     foreach ($attachments as $attachment) {
+        if ($project_posts !== null && !isset($project_posts[$attachment->ID])) continue;
         $file = get_attached_file($attachment->ID, true);
         if (!$root || !$file) continue;
         $metadata = wp_get_attachment_metadata($attachment->ID, true) ?: [];

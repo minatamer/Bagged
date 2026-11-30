@@ -84,4 +84,6 @@ export function archiveInputs(bakery) {
       ...media,
     ]],
   ];
+      ['bagged-layouts/workspace-project-export.php', 'tools/workspace-project-export.php'],
+      ['bagged-layouts/workspace-project-restore.php', 'tools/workspace-project-restore.php'],
 }

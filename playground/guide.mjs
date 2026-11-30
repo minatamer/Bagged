@@ -1110,22 +1110,33 @@ for (const button of handoff.querySelectorAll('[data-handoff]')) {
     openNative(['menu', 'visit'].includes(key) && !active?.content.pages[key] ? 'pages' : key);
   });
 }
-byId('handoff-download').addEventListener('click', async event => {
+const handoffDownloads = [byId('handoff-download-project'), byId('handoff-download')];
+const handoffDrafts = byId('handoff-include-drafts');
+async function downloadHandoff(event) {
   const button = event.currentTarget;
   const live = active;
   if (!live?.client || button.disabled) return;
   const status = byId('handoff-status');
-  button.disabled = true;
+  const label = button.textContent;
+  for (const control of [...handoffDownloads, handoffDrafts]) control.disabled = true;
   status.hidden = false;
   status.dataset.state = 'pending';
-  button.textContent = 'Packing ZIP…';
-  status.textContent = 'Packing your pages and media…';
+  button.textContent = 'Preparing ZIP…';
+  status.textContent = project ? 'Saving your latest edits…' : 'Packing your pages and media…';
   try {
-    const bytes = await timed(exportWordPressContent(live.client), live.abort.signal, 40_000);
+    const signal = live.abort.signal;
+    if (project) {
+      await applyNativeEdits(live, signal);
+      signal.throwIfAborted();
+      status.textContent = 'Packing your editable WordPress project…';
+    }
+    const bytes = await timed(exportWordPressContent(live.client, { project, includeDrafts }), signal, 40_000);
     if (active === live) {
-      downloadWordPressContent(bytes);
+      downloadWordPressContent(bytes, project);
       status.dataset.state = 'success';
-      status.textContent = 'Your site export was sent to Downloads.';
+      status.textContent = project
+        ? 'Your editable project was sent to Downloads. Open README.txt inside the ZIP for restore instructions.'
+        : 'Your content ZIP was sent to Downloads.';
     }
   } catch (error) {
     if (active === live) {
@@ -1133,8 +1144,8 @@ byId('handoff-download').addEventListener('click', async event => {
       status.textContent = workspaceErrorMessage(error, 'The export could not finish. Try again.');
     }
   } finally {
-    button.textContent = 'Download ZIP';
-    button.disabled = false;
+    button.textContent = label;
+    for (const control of [...handoffDownloads, handoffDrafts]) control.disabled = false;
   }
 });
 for (const button of nativeButtons) {
@@ -1165,6 +1176,8 @@ function openCustomerPreview() {
     const destination = editedPage && content.previewPages.find(page => page.id === editedPage);
     await goTo(launch, destination?.path || launch.previewPath, 'customer', signal);
     if (active !== launch) return;
+  const project = button.id === 'handoff-download-project';
+  const includeDrafts = project && handoffDrafts.checked;
     markNativeScreen();
     byId('preview-title').focus({ preventScroll: true });
   }, 'This customer page could not open. Try again.', {
@@ -1191,7 +1204,8 @@ pageSelect.addEventListener('change', () => {
     }
     if (active === launch) notice.hidden = true;
   }, 'This customer page could not open. Choose a page to try again.', { keepOpen: true });
-});
+}
+for (const button of handoffDownloads) button.addEventListener('click', downloadHandoff);
 for (const button of sizeButtons) {
   button.addEventListener('click', () => {
     if (!active?.client || active.mode !== 'customer') return;
