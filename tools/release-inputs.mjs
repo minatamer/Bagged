@@ -88,8 +88,8 @@ export function archiveInputs(bakery) {
       ['bagged-layouts/workspace-project-restore.php', 'tools/workspace-project-restore.php'],
       ['bagged-layouts/workspace-assistant-blocks.php', 'tools/workspace-assistant-blocks.php'],
       ['bagged-layouts/workspace-migration.php', 'tools/workspace-migration.php'],
+      ['bagged-layouts/workspace-portfolio.php', 'tools/workspace-portfolio.php'],
       ...media,
     ]],
-      ['bagged-layouts/workspace-portfolio.php', 'tools/workspace-portfolio.php'],
   ];
 }

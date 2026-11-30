@@ -18,8 +18,12 @@ function food_site_portfolio_origin(): ?string {
 }
 
 function food_site_portfolio_public_post(?WP_Post $post): bool {
-    return $post && in_array($post->post_type, ['page', 'food_special'], true)
-        && $post->post_status === 'publish' && $post->post_password === '';
+    if (!$post || !in_array($post->post_type, ['page', 'food_special'], true)
+        || $post->post_status !== 'publish' || $post->post_password !== '') return false;
+
+    // Match the workspace picker for WordPress's unedited installation scaffold.
+    return !((int) $post->ID === 2 && $post->post_type === 'page' && $post->post_name === __('sample-page')
+        && $post->post_title === __('Sample Page') && $post->post_modified === $post->post_date);
 }
 
 function food_site_portfolio_context(): ?array {

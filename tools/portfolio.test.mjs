@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { acceptPortfolioTile, normalizePortfolioManifest } from '../playground/portfolio-export.mjs';
 import { composePortfolio, portfolioDevices, portfolioTileHeight } from '../playground/portfolio-pdf.mjs';
+import { archiveInputs } from './release-inputs.mjs';
 
 const home = 'https://wpsandbox.wordpress.net/scope:proof/';
 const routes = [
@@ -10,6 +11,13 @@ const routes = [
   { key: 'post-5', label: 'À propos', url: home + 'about/' },
   { key: 'specials', label: 'Specials', url: home + '?post_type=food_special' },
 ];
+
+test('both starters receive the PDF bridge from the fixtures archive', () => {
+  const archives = archiveInputs({ media: {} });
+  assert.deepEqual(archives.map(([name]) => name), ['food-site.zip', 'food-site-core.zip', 'bakery-fixtures.zip']);
+  const fixtures = new Map(archives.find(([name]) => name === 'bakery-fixtures.zip')[1]);
+  assert.equal(fixtures.get('bagged-layouts/workspace-portfolio.php'), 'tools/workspace-portfolio.php');
+});
 
 test('portfolio routes are canonical, unique, public candidates inside the active WordPress scope', () => {
   const manifest = normalizePortfolioManifest({ home, name: 'Local Bakery', pages: routes }, home);

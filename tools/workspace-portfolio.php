@@ -11,8 +11,9 @@ function bagged_portfolio_page(WP_Post $post, string $url, string $label): array
     return ['key' => 'post-' . $post->ID, 'label' => $label ?: __('Untitled page', 'food-site'), 'url' => $url];
 }
 
+// Allow one extra result for the unedited installation sample before checking the eligible-page limit.
 $pages = get_posts(['post_type' => ['page', 'food_special'], 'post_status' => 'publish',
-    'has_password' => false, 'numberposts' => 121, 'orderby' => 'menu_order title', 'order' => 'ASC']);
+    'has_password' => false, 'numberposts' => 122, 'orderby' => 'menu_order title', 'order' => 'ASC']);
 $listed = [];
 $specials = false;
 foreach ($pages as $page) {
@@ -42,11 +43,12 @@ foreach (wp_get_nav_menu_items($menu_id) ?: [] as $item) {
 if ($archive_record && !isset($ordered['specials'])) $ordered['specials'] = $archive_record;
 $seen = [];
 foreach ($ordered + $listed as $record) $seen[$record['url']] ??= $record;
+$limit_exceeded = count($listed) > 120;
 
 wp_send_json_success([
     'name' => wp_specialchars_decode(get_bloginfo('name', 'raw'), ENT_QUOTES),
     'home' => home_url('/'),
-    'pages' => array_values($seen),
-    'limitExceeded' => count($pages) > 120,
+    'pages' => $limit_exceeded ? [] : array_values($seen),
+    'limitExceeded' => $limit_exceeded,
     'watermark' => food_site_watermark_enabled(),
 ]);
