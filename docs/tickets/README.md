@@ -176,4 +176,16 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-152](BAG-152-assistant-starter-onboarding.md) | Introduce Ask Bagged after both tours and guide owners through site setup | BAG-059, BAG-063, BAG-151 | Both handoffs verified, acceptance in progress |
 | [BAG-153](BAG-153-verify-assistant-editor-parity.md) | Close assistant editing gaps and prove parity with native WordPress and Elementor | BAG-149, BAG-150, BAG-151, BAG-152 | In progress, full parity unverified |
 
+## Active work queue
+
+PDF is the primary export. The linked records show the evidence for each ticket and the conditions for closing it.
+
+| Ticket | Next work | State |
+| --- | --- | --- |
+| [BAG-156](BAG-156-position-bagged-around-wordpress-customization.md) | WordPress and Elementor positioning in the landing page, site metadata, README and portfolio is complete. | Verified locally |
+| [BAG-158](BAG-158-export-responsive-website-portfolio-pdf.md) | Compare the generated PDFs with live edited Bakery and Scratch previews and confirm download-manager saving and opening. | Implemented. Fixture capture, retry and partial PDF verified |
+| [BAG-159](BAG-159-verify-portable-wordpress-project-export.md) | Confirm export and download-manager saving from a live Playground session, and compare restored responsive layouts. | Implemented. Native restore and fixture browser ZIP bytes verified |
+| [BAG-157](BAG-157-verify-cloud-run-wordpress-editor-parity.md) | Verify the canonical origin, revision asset continuity and rollback on the approved Cloud Run candidate. | Local rehearsal verified. Hosted acceptance awaits deployment approval |
+| [BAG-153](BAG-153-verify-assistant-editor-parity.md) | Continue paired browser and native assistant checks. Confirm real provider behavior when the authorized configuration is available. | In progress. Native evidence and browser coverage are recorded by task |
+
 [Bagged manual QA checklist](../validation/BAG-134-135-manual-checklist.md)

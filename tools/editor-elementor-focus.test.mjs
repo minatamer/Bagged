@@ -161,6 +161,30 @@ test('Elementor opens native Link Options and focuses the exact checkbox without
   assert.deepEqual(unsupported.calls, []);
 });
 
+test('Elementor follows the Image content section and focuses the requested caption control', () => {
+  for (const setting of ['caption_source', 'caption']) {
+    const { panel, view, calls, focus, device } = focusFixture(setting, { tab: 'content', section: 'section_image' }, 'style');
+    device('tablet');
+    panel.set('.elementor-panel-navigation-tab[data-tab="content"]', { click: () => {
+      calls.push(['tab', 'content']);
+      view.activeTab = 'content';
+    } });
+    panel.set('.elementor-control-section_image .elementor-panel-heading', { click: () => {
+      calls.push(['section', 'section_image']);
+      view.activeSection = 'section_image';
+    } });
+    assert.equal(focus(), false);
+    assert.equal(focus(), false);
+    assert.equal(focus(), false);
+
+    const field = { click: () => assert.fail('Guidance must leave caption settings unchanged') };
+    const control = new Map([[`[data-setting="${setting}"]:not([type="hidden"]):not(:disabled)`, field]]);
+    panel.set(`.elementor-control-${setting}`, control);
+    assert.equal(focus(), true);
+    assert.deepEqual(calls, [['tab', 'content'], ['section', 'section_image'], ['focus', control, field]]);
+  }
+});
+
 test('a trusted pointer action stops a pending Elementor guide without consuming the user’s input', () => {
   const start = script.slice(script.indexOf('  function start()'), script.indexOf('  if (document.readyState'));
   const queued = [];

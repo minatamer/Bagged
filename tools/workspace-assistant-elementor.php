@@ -392,6 +392,72 @@ function bagged_assistant_elementor_link_options(Bagged_Assistant_Fields $catalo
     }
 }
 
+function bagged_assistant_elementor_image_caption_choices(array $node): array {
+    if (bagged_assistant_elementor_kind($node) !== 'image') return [];
+    $settings = $node['settings'] ?? [];
+    if (empty($settings['image']['url']) || !bagged_assistant_elementor_style_available($settings, 'image') ||
+        !bagged_assistant_elementor_style_available($settings, 'caption_source')) return [];
+    $widget = \Elementor\Plugin::$instance->widgets_manager->get_widget_types('image');
+    $control = $widget?->get_controls('caption_source');
+    if (($control['type'] ?? '') !== \Elementor\Controls_Manager::SELECT) return [];
+    // Elementor strips option labels from the frontend control stack used by the bridge.
+    $modes = ['none' => __('None', 'elementor'), 'attachment' => __('Attachment Caption', 'elementor'),
+        'custom' => __('Custom Caption', 'elementor')];
+    return isset($control['options']) ? array_intersect_key($control['options'], $modes) : $modes;
+}
+
+function bagged_assistant_elementor_write_image_caption(int $post, string $id, string $mode, ?string $caption = null): bool {
+    return bagged_assistant_elementor_save($post, static function (array &$nodes) use ($id, $mode, $caption): bool {
+        return bagged_assistant_elementor_update_node($nodes, $id, static function (array &$siblings, int $index) use ($mode, $caption): bool {
+            $node = &$siblings[$index];
+            if (!isset(bagged_assistant_elementor_image_caption_choices($node)[$mode])) return false;
+            if ($caption !== null) {
+                if (!bagged_assistant_elementor_style_available($node['settings'], 'caption')) return false;
+                $node['settings']['caption'] = $caption;
+            }
+            $node['settings']['caption_source'] = $mode;
+            return true;
+        });
+    });
+}
+
+function bagged_assistant_elementor_image_captions(Bagged_Assistant_Fields $catalog, int $post, array $node, string $label): void {
+    $modes = bagged_assistant_elementor_image_caption_choices($node);
+    if (!$modes) return;
+    $id = $node['id'];
+    $screen = bagged_assistant_screen('post', 'image', $post, ['widget' => $id]);
+    if (!$screen) return;
+    $key = "elementor.$post.$id";
+    $setting = $node['settings'];
+    $mode = is_string($setting['caption_source'] ?? null) ? $setting['caption_source'] : 'none';
+    $mode_screen = $screen . '&bagged_control=caption_source';
+    $catalog->options('imagecaptions', $modes);
+    $catalog->add("$key.caption-source", "$label · Image Caption source", 'choice', $modes[$mode] ?? 'None', 'imagecaptions',
+        'Elementor', $mode_screen, static fn (string $value): bool => bagged_assistant_elementor_write_image_caption($post, $id, $value));
+    $widget = \Elementor\Plugin::$instance->widgets_manager->get_widget_types('image');
+    $caption_control = $widget->get_controls('caption');
+    if (isset($modes['custom']) && ($caption_control['type'] ?? '') === \Elementor\Controls_Manager::TEXT &&
+        bagged_assistant_elementor_style_available($setting, 'caption')) {
+        $caption_screen = $mode === 'custom' ? $screen . '&bagged_control=caption' : $mode_screen;
+        $catalog->add("$key.custom-caption", "$label · Set custom image caption text", 'text',
+            $mode === 'custom' ? (string) ($setting['caption'] ?? '') : 'Custom caption is off', null, 'Elementor', $caption_screen,
+            static fn (string $value): bool => bagged_assistant_elementor_write_image_caption($post, $id, 'custom', $value));
+    }
+}
+
+function bagged_assistant_check_elementor_caption_batch(array $edits): void {
+    foreach (array_keys($edits) as $id) {
+        if (!preg_match('/^elementor\.(\d+)\.([0-9a-f]{3,32})\.(caption-source|custom-caption)$/D', $id, $match)) continue;
+        [, $post, $widget, $field] = $match;
+        if ($field === 'caption-source' && isset($edits["elementor.$post.$widget.custom-caption"])) {
+            throw new InvalidArgumentException('Choose a caption source or set custom caption text for an image in this review.');
+        }
+        if (($edits["widget.$post.$widget.image"] ?? '') === '0') {
+            throw new InvalidArgumentException('Keep the image selected to change its caption.');
+        }
+    }
+}
+
 function bagged_assistant_elementor_tree(Bagged_Assistant_Fields $catalog, int $post, string $page, array $nodes, array $move_index, array $destinations, string $trail = ''): void {
     $types = bagged_assistant_elementor_types();
     foreach ($nodes as $index => $node) {
@@ -447,6 +513,7 @@ function bagged_assistant_elementor_tree(Bagged_Assistant_Fields $catalog, int $
             }
             bagged_assistant_elementor_styles($catalog, $post, $node, $kind, $label);
             bagged_assistant_elementor_link_options($catalog, $post, $node, $kind, $label);
+            if ($kind === 'image') bagged_assistant_elementor_image_captions($catalog, $post, $node, $label);
         }
         if ($children) bagged_assistant_elementor_tree($catalog, $post, $page, $children, $move_index, $destinations, "$trail$position.");
     }

@@ -281,7 +281,14 @@
         data.dispatch('core/block-editor').selectBlock(block.clientId);
         blockSelectionStarted = Date.now();
       }
-      const node = find(editorCanvas(), `[data-block="${CSS.escape(block.clientId)}"]`);
+      const canvas = editorCanvas();
+      if (target === 'block' && param('bagged_control') === 'heading-level') {
+        if (block.name !== 'core/heading' || blocks.getSelectedBlockClientId?.() !== block.clientId) return false;
+        const label = window.wp.i18n?.__('Change level') || 'Change level';
+        const selector = `.block-editor-block-toolbar button[aria-label="${CSS.escape(label)}"]`;
+        return mark(find(document, selector) || find(canvas, selector));
+      }
+      const node = find(canvas, `[data-block="${CSS.escape(block.clientId)}"]`);
       if (node) return mark(node, find(node, '[contenteditable="true"]', focusable) || node);
       if (Date.now() - blockSelectionStarted < 1500) return false;
       const overview = find(document, '.editor-document-tools__document-overview-toggle');
@@ -354,7 +361,7 @@
   }
 
   function elementorStyleFocus(setting, option = '') {
-    const match = /^(?:(align|width|flex_(?:direction|justify_content|align_items)|_?(?:margin|padding))(?:_(tablet|mobile))?|title_color|header_size|text_color|button_text_color)$/.exec(setting);
+    const match = /^(?:(align|width|flex_(?:direction|justify_content|align_items)|_?(?:margin|padding))(?:_(tablet|mobile))?|title_color|header_size|text_color|button_text_color|caption_source|caption)$/.exec(setting);
     const linkOption = setting === 'link' && /^(?:is_external|nofollow)$/.test(option);
     if (!match && !linkOption) return () => false;
     const [, base, breakpoint] = match || [];
@@ -412,8 +419,10 @@
   function elementorFocus() {
     const id = param('bagged_widget');
     const control = param('bagged_control');
-    const controlFocus = target === 'elementor-style' ? elementorStyleFocus(control)
-      : target === 'link' && control ? elementorStyleFocus('link', control) : null;
+    const imageCaption = target === 'image' && /^(?:caption_source|caption)$/.test(control);
+    let controlFocus;
+    if (target === 'elementor-style' || imageCaption) controlFocus = elementorStyleFocus(control);
+    if (target === 'link' && control) controlFocus = elementorStyleFocus('link', control);
     const controls = {
       content: ['editor', 'title', 'text'],
       price: ['editor', 'price'],

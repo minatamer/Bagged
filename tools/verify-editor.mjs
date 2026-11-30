@@ -464,10 +464,157 @@ async function verifyAssistantCatalog(starter) {
     assert.equal(undo.restored, true);
     assert.deepEqual(await readLayout(), [parentId, -7, url]);
     assert.match(await session.preview('/', 'homepage-after-page-hierarchy-undo'), /Updated late storefront copy/);
-    console.log(starter + ': late media, homepage, page/Elementor content, Trash, hierarchy and page order with Undo passed');
+    await verifyAssistantHeadingLevel(session, native);
+    await verifyAssistantElementorCaptions(session, native);
+    console.log(starter + ': late media, homepage, page/Elementor content, Trash, page hierarchy, Gutenberg Heading levels and Elementor captions passed');
   } finally {
     session.php.exit();
   }
+}
+
+async function verifyAssistantHeadingLevel(session, native) {
+  const [post, url, initial] = await native(String.raw`
+    $content = '<!-- wp:heading {"anchor":"brunch-title","className":"brunch"} -->
+      <h2 class="wp-block-heading brunch" id="brunch-title">Fresh <em>Sunday</em> <a href="/menu/">brunch</a></h2>
+    <!-- /wp:heading -->
+
+    <!-- wp:heading {"level":3,"levelOptions":[3,4]} -->
+      <h3 class="wp-block-heading">Limited heading</h3>
+    <!-- /wp:heading -->
+
+    <!-- wp:heading {"metadata":{"bindings":{"content":{"source":"core/post-meta","args":{"key":"headline"}}}}} -->
+      <h2 class="wp-block-heading">Bound headline</h2>
+    <!-- /wp:heading -->
+
+    <!-- wp:paragraph --><p>Nearby paragraph</p><!-- /wp:paragraph -->';
+    $post = wp_insert_post(wp_slash(['post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Gutenberg Brunch', 'post_content' => $content]));
+    echo wp_json_encode([$post, get_permalink($post), get_post_field('post_content', $post)]);
+  `);
+  const review = () => session.state('assistant-fields', { query: 'Change the fresh Sunday brunch heading level on “Gutenberg Brunch” to H4.' });
+  const start = await review();
+  const headings = start.fields.filter(field => field.id.startsWith(`block.${post}.`) && field.id.endsWith('.level'));
+  assert.deepEqual(headings.map(field => field.current), ['H2', 'H3']);
+  assert.match(headings[0].label, /Fresh Sunday brunch/);
+  assert.match(headings[0].screen, /bagged_focus=block&bagged_block=0&bagged_control=heading-level$/);
+  assert.match(headings[1].label, /\(H3, H4\)/);
+  const apply = async (field, value, revision) => (await session.bridge('assistant-apply', {
+    revision, edits: [{ id: field.id, value }],
+  })).json;
+  assert((await apply(headings[1], 'H6', start.revision)).error);
+  assert((await apply(headings[0], 'H7', start.revision)).error);
+  assert.equal(await session.fingerprint(), start.revision);
+  const saved = await apply(headings[0], 'H4', start.revision);
+  assert.deepEqual(saved.data?.saved, [headings[0].id], saved.error);
+  assert.match((await apply(headings[0], 'H5', start.revision)).error, /newer changes/);
+  const content = () => native(`echo wp_json_encode(get_post_field('post_content', ${post}));`);
+  const heading = /<h4 class="wp-block-heading brunch" id="brunch-title">Fresh <em>Sunday<\/em> <a href="\/menu\/">brunch<\/a><\/h4>/;
+  const edited = await content();
+  assert.match(edited, /<!-- wp:heading [^\n]*"level":4/);
+  assert.match(edited, heading);
+  assert.equal(edited.slice(edited.indexOf('<!-- /wp:heading -->')), initial.slice(initial.indexOf('<!-- /wp:heading -->')));
+  assert.match(await session.preview(url, 'gutenberg-heading-level'), heading);
+  const revert = await apply(headings[0], 'H2', (await review()).revision);
+  assert.deepEqual(revert.data?.saved, [headings[0].id], revert.error);
+  assert.equal(await content(), initial);
+}
+
+async function verifyAssistantElementorCaptions(session, native) {
+  session.php.mkdir('/wordpress/wp-content/mu-plugins');
+  session.php.writeFile('/wordpress/wp-content/mu-plugins/caption-canary.php', String.raw`<?php
+    add_action('elementor/dynamic_tags/register', static function ($manager) {
+      class Bagged_Caption_Canary_Tag extends \Elementor\Core\DynamicTags\Tag {
+        public function get_name() { return 'bagged-caption-fixture'; }
+        public function get_title() { return 'Caption fixture'; }
+        public function get_group() { return 'base'; }
+        public function get_categories() { return ['text']; }
+        public function render() { echo 'Dynamic caption sample'; }
+      }
+      $manager->register(new Bagged_Caption_Canary_Tag());
+    });`);
+  const { page, url, image } = await native(String.raw`
+    $page = wp_insert_post(['post_title' => 'Parlor Caption Canary', 'post_type' => 'page', 'post_status' => 'publish']);
+    ob_start();
+    imagepng(imagecreatetruecolor(160, 160));
+    $uploads = wp_upload_bits('parlor-caption.png', null, ob_get_clean());
+    if ($uploads['error']) throw new RuntimeException($uploads['error']);
+    $image = wp_insert_attachment(['post_title' => 'Sourdough caption canary', 'post_mime_type' => 'image/png',
+      'post_excerpt' => 'Existing picture description', 'post_status' => 'inherit'], $uploads['file']);
+    wp_update_attachment_metadata($image, ['width' => 160, 'height' => 160, 'file' => _wp_relative_upload_path($uploads['file'])]);
+    update_post_meta($image, '_wp_attachment_image_alt', 'Small sourdough photo');
+    update_post_meta($page, '_elementor_template_type', 'wp-page');
+    $document = \Elementor\Plugin::$instance->documents->get($page, false);
+    $document->set_is_built_with_elementor(true);
+    $tag = '[elementor-tag id="fixture" name="bagged-caption-fixture" settings="%7B%7D"]';
+    $media = ['image' => ['id' => $image, 'url' => $uploads['url']], 'image_size' => 'full'];
+    $widget = ['elType' => 'widget', 'widgetType' => 'image', 'elements' => []];
+    $widgets = [
+      $widget + ['id' => '1ab1000', 'settings' => $media],
+      $widget + ['id' => '1ab2000', 'settings' => $media + ['caption_source' => 'custom', '__dynamic__' => ['caption' => $tag]]],
+      $widget + ['id' => '1ab3000', 'settings' => ['image' => ['id' => 0, 'url' => '']]],
+    ];
+    if (!$document->save(['elements' => [[
+      'id' => '1ab4000', 'elType' => 'container', 'settings' => ['content_width' => 'full'], 'elements' => $widgets,
+    ]]])) throw new RuntimeException('Could not seed native Elementor caption fixture');
+    $url = get_permalink($page);
+    echo wp_json_encode(compact('page', 'url', 'image'));
+  `);
+  const review = () => session.state('assistant-fields', { query: 'Parlor Caption Canary image caption source and custom text' });
+  const initial = await review();
+  const controlMetadata = await session.php.run({ code: cms.replace('<?php ', "<?php define('WP_ADMIN', true); ") + String.raw`
+    $widget = \Elementor\Plugin::$instance->widgets_manager->get_widget_types('image');
+    echo wp_json_encode($widget->get_controls('caption_source')['options']);` });
+  assert.equal(controlMetadata.exitCode, 0, controlMetadata.errors);
+  const mode = `elementor.${page}.1ab1000.caption-source`;
+  const custom = `elementor.${page}.1ab1000.custom-caption`;
+  const editorControl = (catalog, id) => {
+    const field = catalog.fields.find(field => field.id === id);
+    const destination = new URL(field.screen, url);
+    assert.equal(destination.searchParams.get('bagged_focus'), 'image');
+    assert.equal(destination.searchParams.get('bagged_widget'), '1ab1000');
+    return destination.searchParams.get('bagged_control');
+  };
+  const registeredOptions = Object.entries(controlMetadata.json).map(([value, label]) => ({ value, label }));
+  assert.deepEqual(initial.choices.imagecaptions, registeredOptions);
+  assert.equal(editorControl(initial, mode), 'caption_source');
+  assert.equal(editorControl(initial, custom), 'caption_source');
+  assert(!initial.fields.some(field => field.id === `elementor.${page}.1ab2000.custom-caption`));
+  assert(!initial.fields.some(field => field.id === `elementor.${page}.1ab3000.caption-source`));
+
+  const apply = async (revision, edits) => (await session.bridge('assistant-apply', {
+    revision, edits: Object.entries(edits).map(([id, value]) => ({ id, value })),
+  })).json;
+  assert.match((await apply(initial.revision, { [mode]: 'invalid' })).error, /proposed value/i);
+  assert.match((await apply(initial.revision, { [custom]: '<em>Markup</em>' })).error, /proposed value/i);
+  assert.match((await apply(initial.revision, { [mode]: 'none', [custom]: 'Conflicting changes' })).error, /Choose a caption source/);
+  assert.match((await apply(initial.revision, { [`widget.${page}.1ab1000.image`]: '0', [custom]: 'Missing image' })).error, /Keep the image selected/);
+  assert.equal(await session.fingerprint(), initial.revision);
+  const preview = async (evidence, expected) => {
+    const html = parse(await session.preview(url, evidence));
+    const image = descendants(html, node => attr(node, 'data-id') === '1ab1000')[0];
+    assert.equal(attr(descendants(image, node => node.tagName === 'img')[0], 'alt'), 'Small sourdough photo');
+    assert.deepEqual(descendants(image, node => node.tagName === 'figcaption').map(text), expected);
+  };
+  await preview('elementor-caption-before', []);
+  const attached = await apply(initial.revision, { [mode]: 'attachment' });
+  assert.deepEqual(attached.data?.saved, [mode], attached.error);
+  await preview('elementor-caption-attachment', ['Existing picture description']);
+  assert.match((await apply(initial.revision, { [mode]: 'none' })).error, /newer changes/);
+  const caption = 'Baked with oats & honey';
+  const written = await apply((await review()).revision, { [custom]: caption });
+  assert.deepEqual(written.data?.saved, [custom], written.error);
+  const after = await review();
+  assert.equal(editorControl(after, custom), 'caption');
+  await preview('elementor-caption-custom', [caption]);
+  const settings = await native(`$data = \\Elementor\\Plugin::$instance->documents->get(${page})->get_elements_data();
+    echo wp_json_encode(array_column($data[0]['elements'], 'settings'));`);
+  assert.equal(settings[0].caption_source, 'custom');
+  assert.equal(settings[0].caption, caption);
+  assert.equal(settings[0].image.id, image);
+  assert.equal(settings[0].image_size, 'full');
+  assert.match(settings[1].__dynamic__.caption, /bagged-caption-fixture/);
+  const cleared = await apply(after.revision, { [mode]: 'none' });
+  assert.deepEqual(cleared.data?.saved, [mode], cleared.error);
+  await preview('elementor-caption-removed', []);
 }
 
 async function verifyWidgetCheckpoints(session) {

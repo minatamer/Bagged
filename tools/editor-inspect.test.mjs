@@ -201,6 +201,37 @@ test('Inspect switches from Code editor mode before selecting and highlighting a
   assert.deepEqual(actions, ['visual', 'about-photo', 'data-bagged-focus-highlight']);
 });
 
+test('Inspect selects the exact Gutenberg heading and waits for its native level button', () => {
+  const pending = [];
+  const actions = [];
+  const heading = { clientId: 'brunch-heading', name: 'core/heading' };
+  const group = { clientId: 'menu-group', name: 'core/group', innerBlocks: [heading] };
+  let selected;
+  let toolbarReady = false;
+  const document = {
+    readyState: 'complete', getElementById: () => null, addEventListener() {}, querySelector: () => null,
+    querySelectorAll: selector => toolbarReady && selector === '.block-editor-block-toolbar button[aria-label="Change level"]' ? [level] : [],
+  };
+  const level = {
+    ownerDocument: document, getClientRects: () => [{}], matches: () => true,
+    setAttribute: name => actions.push(name), scrollIntoView() {}, focus: () => actions.push('focus'),
+    click: () => assert.fail('The guide must not activate the field.'),
+  };
+  const editor = { getCurrentPostId: () => 8, getEditorMode: () => 'visual' };
+  const blocks = { getBlocks: () => [group], getSelectedBlockClientId: () => selected };
+  const data = {
+    select: store => store === 'core/editor' ? editor : blocks,
+    dispatch: () => ({ selectBlock(id) { selected = id; actions.push(id); } }),
+  };
+  const location = { pathname: '/wp-admin/post.php', search: '?bagged_focus=block&bagged_block=0.0&bagged_control=heading-level' };
+  const window = { location, wp: { data }, setTimeout: callback => pending.push(callback) };
+  runInNewContext(script, { window, document, CSS: { escape: value => value }, URLSearchParams, AbortController });
+  assert.deepEqual(actions, ['brunch-heading']);
+  toolbarReady = true;
+  pending.shift()();
+  assert.deepEqual(actions, ['brunch-heading', 'data-bagged-focus-highlight', 'focus']);
+});
+
 test('only trusted Playground native post editors need the Preview status probe', () => {
   const elementor = '/wp-admin/post.php?post=5&action=elementor';
   assert.equal(nativePostEditor(elementor), 'elementor');

@@ -76,6 +76,7 @@ final class Bagged_Assistant_Fields {
             $checked[$id] = $value;
         }
         bagged_assistant_check_block_batch(array_keys($checked));
+        bagged_assistant_check_elementor_caption_batch($checked);
         bagged_assistant_check_page_parent_batch($checked);
         $saved = [];
         foreach ($checked as $id => $value) {
@@ -763,6 +764,12 @@ function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, st
             'core/heading' => 'heading', 'core/paragraph', 'core/list-item' => 'text', 'core/button' => 'label', default => null,
         };
         $inline = null;
+        $heading_levels = $name === 'core/heading' ? bagged_assistant_heading_levels($block) : [];
+        if (count($heading_levels) > 1) {
+            $levels = implode(', ', array_map(static fn (int $level): string => "H$level", $heading_levels));
+            $heading = Bagged_Assistant_Fields::plain($content, 42);
+            $fields['level'] = ["heading level ($levels) · $heading", 'text', 'H' . ($block['attrs']['level'] ?? 2)];
+        }
         if ($primary && isset($fields[$primary])) {
             $inline = empty($block['attrs']['metadata']['bindings']) ? bagged_assistant_block_inline($content, $name) : null;
             if (!$inline || $inline['rich'] && count($inline['runs']) !== 1) {
@@ -785,8 +792,10 @@ function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, st
             $target = implode('.', $path);
             $control = $section ? "$section · $label" : "$label " . ($editor_index + 1);
             $single_run = $field === $primary && !empty($inline['rich']);
+            $screen = bagged_assistant_screen('post', 'block', $post, ['block' => implode('.', $editor_path)]);
+            if ($screen && $field === 'level') $screen .= '&bagged_control=heading-level';
             $catalog->add("block.$post.$target.$field", "$title · $control", $type, $value, $type === 'image' ? 'photos' : null,
-                'WordPress · Block editor', bagged_assistant_screen('post', 'block', $post, ['block' => implode('.', $editor_path)]),
+                'WordPress · Block editor', $screen,
                 static function (string $value) use ($post, $path, $field, $name): bool {
                     $current = get_post($post);
                     if (!$current || !current_user_can('edit_post', $post) || !in_array($current->post_status, ['publish', 'draft', 'pending'], true) ||
@@ -796,7 +805,9 @@ function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, st
                         return false;
                     }
                     return bagged_assistant_update_post($post, ['post_content' => serialize_blocks($blocks)]);
-                }, $single_run ? static fn (string $value): bool => $value !== '' && !str_contains($value, "\n") : null);
+                }, $field === 'level'
+                    ? static fn (string $value): bool => preg_match('/^H?([1-6])$/iD', $value, $match) && in_array((int) $match[1], $heading_levels, true)
+                    : ($single_run ? static fn (string $value): bool => $value !== '' && !str_contains($value, "\n") : null));
         }
         if ($block['innerBlocks']) {
             $named = $section;
@@ -831,7 +842,17 @@ function bagged_assistant_block_edit(array &$blocks, array $path, string $field,
         return false;
     }
     $html = $block['innerHTML'];
-    if (in_array($field, ['image', 'url', 'alt'], true)) {
+    if ($field === 'level' && $name === 'core/heading') {
+        if (!preg_match('/^H?([1-6])$/iD', $value, $match)) return false;
+        $level = (int) $match[1];
+        if (!in_array($level, bagged_assistant_heading_levels($block), true)) return false;
+        $old = $block['attrs']['level'] ?? 2;
+        $html = preg_replace_callback("~(\A\s*<|</(?=h$old>\s*\z))h$old(?=[\s>])~i",
+            static fn (array $tag): string => $tag[1] . 'h' . $level, $html, -1, $replacements);
+        if ($replacements !== 2 || $html === null) return false;
+        if ($level === 2) unset($block['attrs']['level']);
+        else $block['attrs']['level'] = $level;
+    } elseif (in_array($field, ['image', 'url', 'alt'], true)) {
         $processor = new WP_HTML_Tag_Processor($html);
         if (!$processor->next_tag($field === 'url' ? 'A' : 'IMG')) {
             return false;

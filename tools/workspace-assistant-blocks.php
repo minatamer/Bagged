@@ -59,6 +59,19 @@ function bagged_assistant_block_inline(string $html, string $name, string $field
     return null;
 }
 
+function bagged_assistant_heading_levels(array $block): array {
+    $attrs = $block['attrs'];
+    $levels = [1, 2, 3, 4, 5, 6];
+    $current = $attrs['level'] ?? 2;
+    $html = $block['innerHTML'];
+    if ($block['innerBlocks'] || !empty($attrs['metadata']['bindings']) || !in_array($current, $levels, true) ||
+        !preg_match("~\A\s*<h$current(?=[\s>])~i", $html) || !preg_match("~</h$current>\s*\z~i", $html) ||
+        !bagged_assistant_block_inline($html, 'core/heading')) return [];
+    if (!array_key_exists('levelOptions', $attrs)) return $levels;
+    return is_array($attrs['levelOptions']) ? array_values(array_filter($levels,
+        static fn (int $level): bool => in_array($level, $attrs['levelOptions'], true))) : [];
+}
+
 function bagged_assistant_block_actions(): array {
     return ['move-up' => 'Move one block earlier', 'move-down' => 'Move one block later',
         'duplicate' => 'Duplicate block', 'remove' => 'Remove block'];

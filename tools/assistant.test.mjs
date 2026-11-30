@@ -50,18 +50,25 @@ test('the proposal contract accepts exact IDs and rejects invented, duplicate or
   assert.equal(assistantResult(reply, assistantRequest({ ...request, review: ['Check the menu link.'] })), null);
 });
 
-test('the complete choice catalog can review a WordPress parent page and keep choice validation bounded', () => {
+test('the complete choice catalog accepts WordPress parent pages and native Elementor caption choices within its bound', () => {
   const catalog = {
     ...Object.fromEntries(Array.from({ length: 15 }, (_, index) => [`group${index}`, []])),
     ...choices,
     pageparents: [{ value: '0', label: 'No parent' }, { value: '27', label: 'Visit' }],
+    imagecaptions: [{ value: 'none', label: 'None' }, { value: 'attachment', label: 'Attachment Caption' },
+      { value: 'custom', label: 'Custom Caption' }],
   };
   const parent = { id: 'post.42.parent', label: 'Hours page · Parent page', type: 'choice', options: 'pageparents', current: 'No parent' };
-  const context = assistantRequest({ ...request, fields: [...fields, parent], choices: catalog });
+  const caption = { id: 'elementor.42.1ab0001.caption-source', label: 'Hours page · Image Caption source',
+    type: 'choice', options: 'imagecaptions', current: 'None' };
+  const context = assistantRequest({ ...request, fields: [...fields, parent, caption], choices: catalog });
   assert(context);
   const proposal = { reply: 'Review the new parent.', edits: [{ id: parent.id, value: '27' }], guides: [] };
   assert.deepEqual(assistantResult(proposal, context), proposal);
   assert.equal(assistantResult({ ...proposal, edits: [{ id: parent.id, value: '28' }] }, context), null);
+  const captionProposal = { reply: 'Review the image caption.', edits: [{ id: caption.id, value: 'attachment' }], guides: [] };
+  assert.deepEqual(assistantResult(captionProposal, context), captionProposal);
+  assert.equal(assistantResult({ ...captionProposal, edits: [{ id: caption.id, value: 'Attachment Caption' }] }, context), null);
   assert.equal(assistantRequest({ ...request, choices: { ...catalog, extra: [] } }), null);
 });
 
