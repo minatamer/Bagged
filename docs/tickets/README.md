@@ -2,6 +2,8 @@
 
 The [blueprint](../WORDPRESS_DEMO.md) owns product and acceptance decisions. Use this queue in dependency order. Each packet ends in something the next packet can verify or use. The build progress block in the blueprint owns the current phase and approval record. Track ticket results here only after checking the actual work.
 
+For current work, see the [active queue](#active-work-queue), [editor acceptance](#editor-acceptance), and [deployment approval](#deployment-approval).
+
 | Ticket | Outcome | Hard dependency | Status |
 | --- | --- | --- | --- |
 | [BAG-000](BAG-000-plan.md) | Review the planning allocation for an authorized local commit | Ticket plan review and separate Git permission | [Local plan committed](COMMIT_PLAN.md) |
@@ -168,13 +170,7 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-144](BAG-144-save-template-pages-in-private-demo.md) | Save template pages automatically | BAG-142, BAG-143 | [Owner verified](BAG-144-save-template-pages-in-private-demo.md#verification) |
 | [BAG-145](BAG-145-restore-last-wordpress-screen.md) | Return to the last WordPress screen | BAG-128, BAG-142 | [Owner verified](BAG-145-restore-last-wordpress-screen.md#verification) |
 | [BAG-146](BAG-146-hosted-turnstile-admission.md) | Finish Turnstile admission on localhost and the hosted demo | BAG-005, BAG-128, BAG-137 | [Implemented and fixture-verified](BAG-146-hosted-turnstile-admission.md#verification). Live proof tracked in BAG-148. |
-| [BAG-147](BAG-147-deploy-bagged-to-cloud-run.md) | Deploy Bagged to Cloud Run | BAG-005, BAG-137, BAG-138, BAG-145, BAG-146, BAG-148 | Planned, hosted authorization pending |
 | [BAG-148](BAG-148-verify-turnstile-env-setup.md) | Align Turnstile setup and prove live local admission | BAG-146 | [Owner verified on the local demo](BAG-148-verify-turnstile-env-setup.md#owner-verification) |
-| [BAG-149](BAG-149-audit-workspace-sidebar.md) | Audit every sidebar control in the Codex browser across Bakery and Scratch | BAG-142, BAG-145 | [Sidebar destinations captured](../validation/BAG-149-sidebar-audit.md). Nested input checks pending. |
-| [BAG-150](BAG-150-align-workspace-sidebar-destinations.md) | Match sidebar names, setup states, and native editor destinations | BAG-149 | Implemented, browser matrix in progress |
-| [BAG-151](BAG-151-guide-workspace-sidebar-in-native-editors.md) | Guide each sidebar editing task inside WordPress or Elementor | BAG-150 | Implemented, browser matrix in progress |
-| [BAG-152](BAG-152-assistant-starter-onboarding.md) | Introduce Ask Bagged after both tours and guide owners through site setup | BAG-059, BAG-063, BAG-151 | Both handoffs verified, acceptance in progress |
-| [BAG-153](BAG-153-verify-assistant-editor-parity.md) | Close assistant editing gaps and prove parity with native WordPress and Elementor | BAG-149, BAG-150, BAG-151, BAG-152 | In progress, full parity unverified |
 
 ## Active work queue
 
@@ -187,6 +183,19 @@ PDF is the primary export. The linked records show the evidence for each ticket 
 | [BAG-159](BAG-159-verify-portable-wordpress-project-export.md) | Confirm export and download-manager saving from a live Playground session. | Implemented. Native restore, responsive comparison and fixture browser ZIP bytes verified |
 | [BAG-157](BAG-157-verify-cloud-run-wordpress-editor-parity.md) | Verify the canonical origin, revision asset continuity and rollback on the approved Cloud Run candidate. | Local rehearsal verified. Hosted acceptance awaits deployment approval |
 | [BAG-153](BAG-153-verify-assistant-editor-parity.md) | Continue paired browser and native assistant checks. Confirm real provider behavior when the authorized configuration is available. | In progress. Native evidence and browser coverage are recorded by task |
+
+## Editor acceptance
+
+| Ticket | Remaining check |
+| --- | --- |
+| [BAG-149](BAG-149-audit-workspace-sidebar.md) and [BAG-150](BAG-150-align-workspace-sidebar-destinations.md) | Complete the sidebar and nested-input pass in Bakery and Scratch. [Owner checklist](../validation/BAG-150-sidebar-acceptance.md) |
+| [BAG-151](BAG-151-guide-workspace-sidebar-in-native-editors.md) | Complete the native tour sweep and laptop, tablet and phone checks. [Tour checklist](../validation/BAG-151-155-manual-checklist.md#bag-151-guided-tours) |
+| [BAG-152](BAG-152-assistant-starter-onboarding.md) | Finish the interruption and responsive checks after the verified onboarding handoffs. Confirm the configured live provider within existing authorization. [Evidence](../validation/BAG-153-assistant-parity.md) |
+| [BAG-155](BAG-155-align-sidebar-and-inspect-editing-paths.md) | Confirm the Bakery editor switches and shared WordPress and Elementor edits, including the two-tab case and Save, Preview, refresh and Undo. [Editing checklist](../validation/BAG-151-155-manual-checklist.md#bag-155-sidebar-inspect-and-shared-edits) |
+
+## Deployment approval
+
+[BAG-147](BAG-147-deploy-bagged-to-cloud-run.md) is held for the owner’s go-ahead. The hosted portion of BAG-157 runs against the approved candidate before public promotion.
 
 ## Optional maintenance
 

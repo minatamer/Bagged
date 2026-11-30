@@ -148,7 +148,6 @@ const migration = createSiteMigration({
   apply: (revision, content) => applyWorkspaceChange(revision, 'migration', { content }),
   preview: () => byId('view-site').click(),
 });
-
 const portfolio = createPortfolioExport({
   async context(signal) {
     const launch = active;
@@ -171,6 +170,7 @@ const portfolio = createPortfolioExport({
   },
   publish: () => openNative('new-page', { guidance: true }),
 });
+
 function requestedStarter() {
   const starter = new URLSearchParams(location.search).get('starter');
   return starter === 'bakery' || starter === 'scratch' ? starter : null;
@@ -228,8 +228,8 @@ function retire() {
   active = null;
   assistant.reset();
   migration.reset();
-  replacement = null;
   portfolio.reset();
+  replacement = null;
   if (saveDialog.open) saveDialog.close();
   if (undoDialog.open) undoDialog.close();
   resetHandoff();
@@ -685,7 +685,8 @@ async function openEditorGuidance(launch, shortcut, force) {
     visit.editor = byId('wordpress-copy')?.contentWindow?.frames[0];
     if (!visit.editor) return;
     visit.path = path;
-    const branch = new URL(path, location.origin).searchParams.get('bagged_focus') || '';
+    const route = new URL(path, location.origin);
+    const branch = route.searchParams.get('bagged_focus') || route.searchParams.get('action') || '';
     const key = [launch.starter, launch.createdAt, shortcut, branch].join(':');
     let seen;
     try { seen = JSON.parse(sessionStorage.getItem(guidanceKey)); } catch {}

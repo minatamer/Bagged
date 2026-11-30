@@ -211,6 +211,7 @@ export function nativeScreen(content, key) {
   if (Object.hasOwn(standardScreens, key)) return standardScreens[key];
   const page = content.pages[key];
   if (!page) throw new WorkspaceMessage('This starter page is missing. Open Manage pages to restore it.');
-  const action = key === 'about' ? 'edit' : 'elementor';
+  const editor = page.editor ?? (key === 'about' ? 'block' : 'elementor');
+  const action = editor === 'elementor' ? 'elementor' : 'edit';
   return '/wp-admin/post.php?post=' + page.id + '&action=' + action;
 }

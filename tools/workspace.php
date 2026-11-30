@@ -211,6 +211,11 @@ function bagged_workspace_preview_url(WP_Post $post): ?string {
     return $url ? bagged_workspace_relative_url($url) : null;
 }
 
+function bagged_workspace_uses_elementor(int $id): bool {
+    $document = did_action('elementor/loaded') ? \Elementor\Plugin::$instance->documents->get($id) : null;
+    return $document && $document->is_built_with_elementor();
+}
+
 function bagged_workspace_state(): array {
     $starter = get_option('bagged_starter') === 'scratch' ? 'scratch' : 'bakery';
     $front_id = get_option('show_on_front') === 'page' ? (int) get_option('page_on_front') : 0;
@@ -230,6 +235,7 @@ function bagged_workspace_state(): array {
     $fixturePage = static fn (WP_Post $post): array => [
         'id' => (int) $post->ID,
         'path' => bagged_workspace_preview_url($post) ?? '/',
+        'editor' => bagged_workspace_uses_elementor($post->ID) ? 'elementor' : 'block',
     ];
 
     $append = static function (WP_Post $post) use (&$preview, &$seen): void {
@@ -316,9 +322,7 @@ function bagged_workspace_inspect(array $target): ?string {
         $query = ['post' => $id, 'action' => 'edit'];
         $widget = $target['widget'] ?? null;
         $block = $target['block'] ?? null;
-        if (is_string($widget) && preg_match('/^[0-9a-f]{3,32}$/iD', $widget)
-            && did_action('elementor/loaded')
-            && \Elementor\Plugin::$instance->documents->get($id)?->is_built_with_elementor()) {
+        if (is_string($widget) && preg_match('/^[0-9a-f]{3,32}$/iD', $widget) && bagged_workspace_uses_elementor($id)) {
             $query['action'] = 'elementor';
             $query['bagged_widget'] = $widget;
             if ($field === 'elementor-style') {

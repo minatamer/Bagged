@@ -80,10 +80,16 @@
     native('See how the page looks to guests', 'Save or publish your changes in Elementor, then switch to Site preview to see how the page looks in this copy of your site.',
       '.bagged-editor-view-switch button:first-of-type'),
   ];
+  const bakeryBlocks = (page, detail) => [
+    block(`Edit the ${page} page`, detail, blockTitle),
+    native('Change the page content', 'Select a block to edit it, or use the plus button to add text, a photo, or a button.', '.block-editor-inserter__toggle'),
+    native('Save and preview the page', `Save your changes, then open ${page} in Preview my site to see the result.`, '.editor-post-publish-button', '.editor-post-save-draft'),
+  ];
 
   function tourSteps(key) {
     const query = new URLSearchParams(location.search);
     const focus = query.get('bagged_focus');
+    const editingWithElementor = query.get('action') === 'elementor';
     switch (key) {
       case 'settings':
         return [
@@ -171,17 +177,21 @@
           native('Save and check your links', 'Save Menu applies the new labels and order. Open Preview my site to see the menu and try the links.', '#save_menu_header'),
         ];
       case 'home':
-        return elementor('Edit the Bakery home page', 'Select the main heading in the canvas. Its Elementor controls let you change the headline, and you can select the photo to replace it.',
-          '.elementor-widget-heading:has(h1)');
+        return editingWithElementor
+          ? elementor('Edit the Bakery home page', 'Select the main heading or large opening photo in Editing canvas. Changes appear in the opening section of the Bakery’s Home page.', '.elementor-widget-heading:has(h1)')
+          : bakeryBlocks('Home', 'Change the title or select a block to edit what guests see on the Bakery’s Home page.');
       case 'menu':
-        return elementor('Update the food menu', 'Select a dish name or price in the canvas to update it in Elementor. Header links are edited separately in WordPress.',
-          '.bagged-menu-item .elementor-widget-heading, .bagged-menu-item .bagged-price');
+        return editingWithElementor
+          ? elementor('Update the food menu', 'Select a dish name or price in Editing canvas to change what guests see on the food menu page. Use Edit header links for the links at the top of the site.', '.bagged-menu-item .elementor-widget-heading, .bagged-menu-item .bagged-price')
+          : bakeryBlocks('Menu', 'Select a block to change the dishes or prices guests see on the Menu page. Use Edit header links to change the links at the top of the site.');
       case 'visit':
-        return elementor('Update location and hours', 'Select the location or opening hours in the canvas. Edit the text in Elementor to keep these details current.',
-          '.bagged-card .elementor-widget-text-editor');
+        return editingWithElementor
+          ? elementor('Update location and hours', 'Select the address or opening hours in Editing canvas to change the information guests see on the Visit page.', '.bagged-card .elementor-widget-text-editor')
+          : bakeryBlocks('Visit', 'Select a block to change the address or hours guests see on the Visit page.');
       case 'about':
-        return [step('Edit the Bakery story', 'Select the title or any text block in the WordPress editor to update the About page.',
-          () => inFrame('iframe[name="editor-canvas"]', blockTitle) || find(document, blockTitle))];
+        return editingWithElementor
+          ? elementor('Edit the Bakery story', 'Select a heading or paragraph in Editing canvas to change the story guests read on the About page.', '.elementor-widget-heading, .elementor-widget-text-editor')
+          : bakeryBlocks('About', 'Change the title at the top of About, or select a paragraph to change the story guests read below it.');
       default:
         return [];
     }

@@ -54,7 +54,8 @@ async function boot(starter) {
     sqliteIntegrationPluginZip: new File([sqlite], 'sqlite-database-integration.zip'),
   });
   const php = await runtime.getPrimaryPhp();
-  await defineWpConfigConsts(php, { step: 'defineWpConfigConsts', consts: { BAGGED_WORKSPACE_ORIGIN: 'https://bagged-qa.example' } });
+  await defineWpConfigConsts(php, { step: 'defineWpConfigConsts', method: 'rewrite-wp-config',
+    consts: { BAGGED_WORKSPACE_ORIGIN: 'https://bagged-qa.example' } });
   const run = async options => {
     const result = await php.run(options);
     assert.equal(result.exitCode, 0, result.errors);
@@ -327,7 +328,7 @@ async function verifyInspect(session, starter, site) {
   await route(find('identity', 'title'), 'customize.php', 'title', { 'autofocus[control]': 'blogname' }, true);
   if (starter === 'scratch') {
     assert(!find('identity', 'tagline'), 'The empty starter has no storefront tagline to inspect');
-    await route(find('settings', 'homepage'), 'options-reading.php', 'homepage', {}, true);
+    await route(find('settings', 'homepage'), 'edit.php', 'homepage-setup', { post_type: 'page' }, true);
     await route(find('new-page'), 'post-new.php', 'title', { post_type: 'page' }, true);
   } else {
     await route(find('identity', 'tagline'), 'customize.php', 'tagline', { 'autofocus[control]': 'blogdescription' });
@@ -1899,11 +1900,268 @@ async function verifyStarter(starter) {
   }
 }
 
-const [selected] = process.argv.slice(2).filter(argument => !['--assistant-catalog', '--assistant-publication', '--assistant-image-replacement', '--assistant-list'].includes(argument));
+async function verifySharedIdentity(native) {
+  const [original, replacement] = await native(`echo wp_json_encode(get_posts([
+    'post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => 'image', 'fields' => 'ids', 'numberposts' => 2,
+  ]));`);
+  assert(original && replacement, 'Bakery needs two fixture images for identity sync');
+  const kit = '$kit = \\Elementor\\Plugin::$instance->kits_manager->get_active_kit(); ';
+  const identity = () => native(kit + `echo wp_json_encode([
+    (int) get_theme_mod('custom_logo'), (int) get_option('site_icon'),
+    (int) $kit->get_settings('site_logo')['id'], (int) $kit->get_settings('site_favicon')['id'],
+  ]);`);
+  await native(`set_theme_mod('custom_logo', ${original}); update_option('site_icon', ${replacement});`);
+  assert.deepEqual(await identity(), [original, replacement, original, replacement]);
+  const saved = await native(kit + `echo wp_json_encode($kit->save(['settings' => [
+    'post_status' => 'publish',
+    'site_logo' => ['id' => ${replacement}, 'url' => wp_get_attachment_url(${replacement})],
+    'site_favicon' => ['id' => ${original}, 'url' => wp_get_attachment_url(${original})],
+  ]]));`);
+  assert.equal(saved, true);
+  assert.deepEqual(await identity(), [replacement, original, replacement, original]);
+  await native(`set_theme_mod('custom_logo', ${original}); delete_option('site_icon');`);
+  assert.deepEqual(await identity(), [original, 0, original, 0]);
+  const config = await native(kit + `
+    $key = \\Elementor\\Core\\Settings\\Page\\Manager::META_KEY;
+    $saved = $kit->get_meta($key);
+    $saved['site_logo'] = ['id' => ${replacement}, 'url' => wp_get_attachment_url(${replacement})];
+    $kit->update_meta($key, wp_slash($saved));
+    $elementor = \\Elementor\\Plugin::$instance;
+    $elementor->editor->set_edit_mode(true);
+    $config = $elementor->documents->ajax_get_document_config(['id' => $kit->get_main_id()]);
+    echo wp_json_encode([
+      $config['settings']['settings']['site_logo']['id'],
+      $config['settings']['controls']['site_logo']['default']['id'],
+      $kit->get_meta($key)['site_logo']['id'],
+    ]);
+  `);
+  assert.deepEqual(config, [original, original, replacement], 'Opening a stale kit should show the WordPress logo without writing');
+  await native("remove_theme_mod('custom_logo');");
+  assert.deepEqual(await identity(), [0, 0, 0, 0]);
+}
+
+async function verifyScopedGeneralSettings(session, native) {
+  const path = '/wp-admin/options-general.php?bagged_focus=site-title';
+  const html = await session.preview(path, null, true);
+  const policyStyle = /tr:has\(:is\(#siteurl,#home,#new_admin_email,#users_can_register,#default_role\)\)\{display:none\}/;
+  assert(policyStyle.test(html), 'General Settings rows should be hidden before first paint');
+  assert(html.search(policyStyle) < html.indexOf('<form method="post" action="options.php"'));
+  const form = descendants(parse(html), node => node.tagName === 'form' && attr(node, 'action') === 'options.php')[0];
+  const inputs = descendants(form, node => node.tagName === 'input');
+  const input = name => inputs.find(node => attr(node, 'name') === name);
+  const nonce = attr(input('_wpnonce'), 'value');
+  assert(nonce && ['blogname', 'blogdescription', 'site_icon', 'date_format_custom', 'time_format_custom'].every(input));
+  const submit = values => session.request('/wp-admin/options.php', {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: encoder.encode(new URLSearchParams({ action: 'update', option_page: 'general', _wpnonce: nonce, _wp_http_referer: path, ...values }).toString()),
+  }, true);
+  const infrastructure = () => native(`echo wp_json_encode(array_map('get_option', [
+    'admin_email', 'new_admin_email', 'siteurl', 'home', 'users_can_register', 'default_role',
+  ]));`);
+  const initial = await infrastructure();
+  const saved = await submit({ option_page: ' general ', blogname: 'General settings QA', timezone_string: 'UTC+5.5', new_admin_email: 'bad@example.invalid',
+    siteurl: 'https://bad.example.invalid', home: 'https://bad.example.invalid', users_can_register: '1', default_role: 'administrator' });
+  assert.equal(saved.httpStatusCode, 302);
+  assert.deepEqual(await infrastructure(), initial);
+  assert.deepEqual(await native("echo wp_json_encode([get_option('blogname'), (float) get_option('gmt_offset'), get_option('timezone_string')]);"),
+    ['General settings QA', 5.5, '']);
+  const autosave = await submit({ blogdescription: 'General settings autosaved tagline', bagged_autosave_fields: 'blogdescription' });
+  assert.equal(autosave.json.success, true);
+  assert.equal(await native("echo wp_json_encode(get_option('blogdescription'));"), 'General settings autosaved tagline');
+  for (const response of [await session.request('/wp-admin/options.php', { method: 'GET' }, true),
+    await submit({ option_page: ' options ', page_options: 'admin_email', admin_email: 'bad@example.invalid' })]) {
+    assert.equal(response.httpStatusCode, 302);
+    assert.match(response.headers.location[0], /options-general\.php$/);
+  }
+  const rest = method => native(`
+    $request = new WP_REST_Request('${method}', '/wp/v2/settings');
+    $request->set_body_params(['title' => 'REST settings QA', 'email' => 'bad@example.invalid', 'url' => 'https://bad.example.invalid']);
+    $response = rest_do_request($request);
+    echo wp_json_encode([$response->get_status(), $response->get_data()]);
+  `);
+  const [status, settings] = await rest('POST');
+  assert.equal(status, 200);
+  assert.equal(settings.title, 'REST settings QA');
+  assert(!Object.hasOwn(settings, 'email') && !Object.hasOwn(settings, 'url'));
+  assert.deepEqual(await infrastructure(), initial);
+
+  const configPath = '/wordpress/wp-config.php';
+  const config = session.php.readFileAsText(configPath);
+  try {
+    session.php.writeFile(configPath, config.split('\n').filter(line => !line.includes('BAGGED_WORKSPACE_ORIGIN')).join('\n'));
+    assert(!policyStyle.test(await session.preview(path, null, true)), 'Ordinary WordPress should retain the General Settings rows');
+    const [normalStatus, normalSettings] = await rest('GET');
+    assert.equal(normalStatus, 200);
+    assert(Object.hasOwn(normalSettings, 'email') && Object.hasOwn(normalSettings, 'url'));
+  } finally {
+    session.php.writeFile(configPath, config);
+  }
+}
+
+async function verifySetupDestinations(starter) {
+  console.log(starter + ': preparing isolated WordPress for homepage and menu checks');
+  const session = await boot(starter);
+  try {
+    const initial = await session.state();
+    const directory = join(results, starter, 'setup-checkpoints');
+    await mkdir(directory, { recursive: true });
+    const save = async key => saveCheckpoint(session, directory, key, await session.fingerprint());
+    const native = async code => {
+      const response = await session.php.run({ code: cms + code });
+      assert.equal(response.exitCode, 0, response.errors);
+      return response.text ? response.json : undefined;
+    };
+    const open = async (key, expectedFocus) => {
+      const current = await session.state();
+      const path = nativeScreen(current, key);
+      const target = key === 'reading' ? { kind: 'settings', field: 'homepage' } : { kind: 'navigation' };
+      const inspected = await session.state('inspect', target);
+      assert.equal(inspected.screen, path, 'Sidebar and Inspect should open the same setup destination');
+      const url = new URL(path, current.siteOrigin);
+      assert.equal(url.searchParams.get('bagged_focus'), expectedFocus);
+      return parse(await session.preview(path, null, true));
+    };
+    const field = (document, id) => descendants(document, node => attr(node, 'id') === id)[0];
+    const selectedValue = select => attr(descendants(select, node => node.tagName === 'option' &&
+      attr(node, 'selected') !== undefined)[0], 'value');
+    const homeId = async () => (await session.state()).previewPages.find(page => page.path === '/').id;
+    const header = async () => {
+      const document = parse(await session.preview('/', null));
+      const menu = descendants(document, node => node.tagName === 'nav' && attr(node, 'aria-label') === 'Main navigation')[0];
+      return menu ? descendants(menu, node => node.tagName === 'a').map(link => text(link).trim()) : [];
+    };
+    const homePage = async status => {
+      const id = await native("echo wp_json_encode(wp_insert_post(['post_type' => 'page', 'post_status' => '" + status +
+        "', 'post_title' => 'Setup QA Home', 'post_content' => '<p>Setup homepage content sentinel.</p>'], true));");
+      assert(Number.isInteger(id) && id > 0);
+      return id;
+    };
+    const setHome = id => native("update_option('page_on_front', " + id + "); update_option('show_on_front', 'page');");
+
+    if (starter === 'bakery') {
+      await verifySharedIdentity(native);
+      console.log('Bakery: shared WordPress and Elementor logo and favicon replacement, removal and stale editor config passed');
+      const fixture = initial.pages.home.id;
+      const about = initial.pages.about.id;
+      const postEditor = (id, action) => `/wp-admin/post.php?post=${id}&action=${action}`;
+      const builderMode = (id, enabled) => native(`\\Elementor\\Plugin::$instance->documents->get(${id})->set_is_built_with_elementor(${enabled});`);
+      for (const [key, action] of [['home', 'elementor'], ['menu', 'elementor'], ['about', 'edit'], ['visit', 'elementor']]) {
+        assert.equal(nativeScreen(initial, key), postEditor(initial.pages[key].id, action));
+      }
+      await open('navigation', 'header-links');
+      assert.equal(selectedValue(field(await open('reading', 'homepage'), 'page_on_front')), String(fixture));
+      const replacement = await homePage('publish');
+      await setHome(replacement);
+      assert.equal(await homeId(), replacement);
+      assert.match(await session.preview('/', null), /Setup homepage content sentinel/);
+      assert.equal(nativeScreen(await session.state(), 'home'), '/wp-admin/post.php?post=' + fixture + '&action=elementor');
+      await native("wp_update_post(['ID' => " + fixture + ", 'post_status' => 'draft'], true);");
+      assert.equal(nativeScreen(await session.state(), 'home'), postEditor(fixture, 'elementor'),
+        'The existing Home fixture remains editable when it is a draft');
+      await builderMode(fixture, false);
+      assert.equal(nativeScreen(await session.state(), 'home'), postEditor(fixture, 'edit'));
+      assert.match(await session.preview(postEditor(fixture, 'edit'), null, true), /"shortcuts":\["home"\]/);
+      const homeInspect = await session.state('inspect', { kind: 'post', field: 'content', id: fixture, block: '0' });
+      assert.equal(homeInspect.screen, `${postEditor(fixture, 'edit')}&bagged_focus=block&bagged_block=0`);
+      await builderMode(fixture, true);
+      assert.equal(nativeScreen(await session.state(), 'home'), postEditor(fixture, 'elementor'));
+      await native("wp_update_post(['ID' => " + about + ", 'post_status' => 'pending'], true);");
+      assert.equal(nativeScreen(await session.state(), 'about'), postEditor(about, 'edit'),
+        'The existing About fixture remains editable while pending');
+      await builderMode(about, true);
+      assert.equal(nativeScreen(await session.state(), 'about'), postEditor(about, 'elementor'));
+      assert.match(await session.preview(postEditor(about, 'elementor'), null, true), /"shortcuts":\["about"\]/);
+      await builderMode(about, false);
+      assert.equal(nativeScreen(await session.state(), 'about'), postEditor(about, 'edit'));
+      await native('wp_trash_post(' + fixture + ');');
+      const trashed = await session.state();
+      assert(!Object.hasOwn(trashed.pages, 'home'));
+      assert.throws(() => nativeScreen(trashed, 'home'), /Open Manage pages to restore it/);
+      assert.equal(await homeId(), replacement);
+      console.log('Bakery: replacement storefront root, switching editors on draft Home and pending About, and missing fixture fallback passed');
+      return;
+    }
+
+    const blank = await open('reading', 'homepage-setup');
+    const logo = await session.state('inspect', { kind: 'identity', field: 'logo' });
+    const logoEditor = new URL(logo.screen, initial.siteOrigin);
+    assert.equal(logoEditor.pathname, '/wp-admin/customize.php');
+    assert.equal(logoEditor.searchParams.get('autofocus[control]'), 'custom_logo');
+    assert.equal(logoEditor.searchParams.get('bagged_focus'), 'logo');
+    assert.match(text(field(blank, 'bagged-setup-guidance')), /Create and publish a page first/);
+    const create = await open('navigation', 'header-create');
+    assert(field(create, 'menu-name'));
+    assert.match(text(field(create, 'bagged-setup-guidance')), /Publish a page to add it as a link/);
+    const home = await homePage('draft');
+    const drafts = await open('reading', 'homepage-setup');
+    assert.match(text(field(drafts, 'bagged-setup-guidance')), /Open a draft below and publish it/);
+    assert(descendants(drafts, node => node.tagName === 'a' && text(node).trim() === 'Setup QA Home').length);
+    await native("wp_update_post(['ID' => " + home + ", 'post_status' => 'publish'], true);");
+    const reading = await open('reading', 'homepage');
+    assert(descendants(field(reading, 'page_on_front'), node => attr(node, 'value') === String(home)).length);
+    const beforeHome = await save('before-homepage');
+    await setHome(home);
+    const assignedHome = await save('assigned-homepage');
+    assert.equal(selectedValue(field(await open('reading', 'homepage'), 'page_on_front')), String(home));
+    assert.match(await session.preview('/', null), /Setup homepage content sentinel/);
+    await restoreDatabase(session, beforeHome);
+    assert.equal(await homeId(), undefined);
+    await restoreDatabase(session, assignedHome);
+    assert.equal(await homeId(), home);
+
+    const menu = await native("echo wp_json_encode(wp_create_nav_menu('Setup QA menu'));");
+    assert(Number.isInteger(menu) && menu > 0);
+    const locations = await open('navigation', 'header-location');
+    assert(descendants(field(locations, 'locations-primary'), node => attr(node, 'value') === String(menu)).length);
+    assert.deepEqual(await header(), []);
+    await native("set_theme_mod('nav_menu_locations', ['primary' => " + menu + '] + get_nav_menu_locations());');
+    const empty = await open('navigation', 'header-links');
+    assert(field(empty, 'menu-to-edit'));
+    assert.deepEqual(await header(), []);
+    const visit = await native("echo wp_json_encode(wp_insert_post(['post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Setup QA Visit'], true));");
+    assert(Number.isInteger(visit) && visit > 0);
+    const editLink = (item, page, label, position) => native('echo wp_json_encode(wp_update_nav_menu_item(' + menu + ', ' + item +
+      ", ['menu-item-type' => 'post_type', 'menu-item-object' => 'page', 'menu-item-object-id' => " + page +
+      ", 'menu-item-title' => '" + label + "', 'menu-item-status' => 'publish', 'menu-item-position' => " + position + ']));');
+    const homeLink = await editLink(0, home, 'Home setup link', 1);
+    const visitLink = await editLink(0, visit, 'Visit setup link', 2);
+    assert(Number.isInteger(homeLink) && Number.isInteger(visitLink));
+    const itemEditor = await session.state('inspect', { kind: 'navigation', id: homeLink });
+    const itemUrl = new URL(itemEditor.screen, initial.siteOrigin);
+    assert.equal(itemUrl.searchParams.get('menu'), String(menu));
+    assert.equal(itemUrl.searchParams.get('bagged_menu_item'), String(homeLink));
+    assert.deepEqual(await header(), ['Home setup link', 'Visit setup link']);
+    const beforeMenuEdit = await save('before-menu-rename');
+    await editLink(homeLink, home, 'Welcome setup link', 2);
+    await editLink(visitLink, visit, 'Visit setup link', 1);
+    const afterMenuEdit = await session.fingerprint();
+    assert.notEqual(afterMenuEdit, beforeMenuEdit.changeId);
+    const primaryEditor = await open('navigation', 'header-links');
+    assert.match(text(field(primaryEditor, 'menu-to-edit')), /Welcome setup link/);
+    assert.equal(selectedValue(field(await open('reading', 'homepage'), 'page_on_front')), String(home));
+    assert.deepEqual(await header(), ['Visit setup link', 'Welcome setup link']);
+    await open('navigation', 'header-links');
+    assert.equal(await session.fingerprint(), afterMenuEdit, 'Entering and leaving native editors must not change saved data');
+    await restoreDatabase(session, beforeMenuEdit);
+    assert.deepEqual(await header(), ['Home setup link', 'Visit setup link']);
+    assert.equal(await homeId(), home);
+    assert((await session.state()).previewPages.some(page => page.id === visit && !page.draft));
+    console.log('Scratch: homepage prerequisites, Reading selection, and homepage restore passed');
+    console.log('Scratch: new, unassigned and assigned-empty menus, published page links, rename/reorder, read-only visits, and menu restore passed');
+    await verifyScopedGeneralSettings(session, native);
+    console.log('Scratch: scoped General Settings native Save, autosave, REST settings, and ordinary WordPress controls passed');
+  } finally {
+    session.php.exit();
+  }
+}
+
+const [selected] = process.argv.slice(2).filter(argument => !['--setup-destinations', '--assistant-catalog',
+  '--assistant-publication', '--assistant-image-replacement', '--assistant-list'].includes(argument));
 assert(selected === undefined || Object.hasOwn(cases, selected), 'Select bakery or scratch.');
-const verify = process.argv.includes('--assistant-publication') ? verifyAssistantPublication
-  : process.argv.includes('--assistant-image-replacement') ? verifyImageReplacementStarter
+const verify = process.argv.includes('--setup-destinations') ? verifySetupDestinations
   : process.argv.includes('--assistant-list') ? verifyListStarter
+  : process.argv.includes('--assistant-image-replacement') ? verifyImageReplacementStarter
+  : process.argv.includes('--assistant-publication') ? verifyAssistantPublication
   : process.argv.includes('--assistant-catalog') ? verifyAssistantCatalog : verifyStarter;
 for (const starter of selected ? [selected] : Object.keys(cases)) await verify(starter);
 console.log(`Editor regression previews saved in ${results}`);

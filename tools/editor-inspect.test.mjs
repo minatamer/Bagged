@@ -181,6 +181,52 @@ test('a WordPress shortcut waits for the active native editor to save before nav
   }
 });
 
+test('a Bakery shortcut refreshes the page and opens its current editor or the Pages fallback', async () => {
+  const code = guide.slice(guide.indexOf('async function openNative('), guide.indexOf("byId('dashboard').addEventListener"));
+  for (const editor of ['elementor', 'block', null]) {
+    const menu = { id: 17, path: '/?page_id=17&preview=true', editor };
+    const staleMenu = { id: 17, path: '/menu/', editor: editor === 'elementor' ? 'block' : 'elementor' };
+    const launch = { starter: 'bakery', mode: 'customer', content: { pages: { menu: staleMenu } } };
+    const paths = [];
+    const messages = [];
+    const shortcuts = [];
+    const guidance = [];
+    const scope = {
+      active: launch, workspace: { dataset: { navigation: 'closed' } }, notice: { hidden: true },
+      update: (_label, handler) => handler(launch, new AbortController().signal), setNavigation() {},
+      keepPendingEditorOpen: async () => false, askWordPress: async () => ({ pages: editor ? { menu } : {} }),
+      refreshControls() {}, nativeScreen, goTo: async (_launch, path) => paths.push(path),
+      markNativeScreen: key => shortcuts.push(key), saveView() {}, byId: () => ({ focus() {} }),
+      clearEditorNavigationPrompt() {}, showEditorMessage: message => messages.push(message),
+      openEditorGuidance: (_launch, key) => guidance.push(key),
+    };
+    const openNative = runInNewContext(code + '\nopenNative;', scope);
+    await openNative('menu', { guidance: true });
+    const expected = editor ? `/wp-admin/post.php?post=17&action=${editor === 'elementor' ? 'elementor' : 'edit'}` : '/wp-admin/edit.php?post_type=page';
+    assert.deepEqual(paths, [expected]);
+    assert.deepEqual(shortcuts, [editor ? 'menu' : 'pages']);
+    assert.deepEqual(guidance, shortcuts);
+    if (editor) assert.deepEqual(messages, []);
+    else assert.match(messages[0], /In Pages, check Trash or add a replacement/);
+  }
+});
+
+test('each Bakery tour starts at a control for the editor it opened', () => {
+  const source = readFileSync(new URL('../wp-content/themes/food-site/assets/editor-tours.js', import.meta.url), 'utf8');
+  const definitions = source.slice(source.indexOf('  const step ='), source.indexOf('  function bounds('));
+  const location = { search: '' };
+  const tourSteps = runInNewContext(definitions + '\ntourSteps;', {
+    location, URLSearchParams, document: {}, canvasSwitch: '#editing-canvas', blockTitle: '#post-title',
+    find: (_root, selector) => selector, inFrame: (_frame, selector) => selector,
+  });
+  for (const key of ['home', 'menu', 'about', 'visit']) {
+    location.search = '?action=elementor';
+    assert.equal(tourSteps(key)[0].target(), '#editing-canvas');
+    location.search = '?action=edit';
+    assert.equal(tourSteps(key)[0].target(), '#post-title');
+  }
+});
+
 function openEditor(pathname, dialogs = [], fieldReady = true) {
   const pending = [];
   const events = new Map();

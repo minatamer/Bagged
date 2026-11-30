@@ -364,3 +364,19 @@ Use `BAG-152 Plan assistant onboarding and editor parity` for the two planning t
 | Ticket | Documentation commit and file allocation |
 | --- | --- |
 | [BAG-154](BAG-154-clean-up-temporary-local-artifacts.md) | `BAG-154 Plan optional local artifact cleanup`. Stage the ticket, its queue row and this entry. Record any later cleanup results in the ticket. |
+
+## Native editor routes and shared values
+
+| Ticket | Execution commit and file allocation |
+| --- | --- |
+| [BAG-155](BAG-155-align-sidebar-and-inspect-editing-paths.md) | `BAG-155 Align Inspect routes and sync shared site identity`. Use the file and hunk allocation in the ticket. |
+| [BAG-155](BAG-155-align-sidebar-and-inspect-editing-paths.md#file-level-plan) | `BAG-155 Open Bakery shortcuts in the current editor`. Stage the live editor routing, matching tour, regression and acceptance hunks listed in the ticket. |
+
+## Positioning, hosted verification and exports
+
+| Ticket | Planning commit and file allocation |
+| --- | --- |
+| [BAG-156](BAG-156-position-bagged-around-wordpress-customization.md) | `BAG-156 Plan WordPress and Elementor positioning`. Stage the research ticket and its queue and plan entries. |
+| [BAG-157](BAG-157-verify-cloud-run-wordpress-editor-parity.md) | `BAG-157 Plan hosted WordPress editor parity checks`. Stage the research ticket and its queue and plan entries. |
+| [BAG-158](BAG-158-export-responsive-website-portfolio-pdf.md) | `BAG-158 Plan responsive website portfolio PDF`. Stage the design and feasibility brief and its queue and plan entries. |
+| [BAG-159](BAG-159-verify-portable-wordpress-project-export.md) | `BAG-159 Research editable WordPress project handoff`. Stage the research ticket and its queue and plan entries. |

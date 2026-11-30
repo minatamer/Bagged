@@ -52,7 +52,7 @@ add_action('admin_enqueue_scripts', static function (string $hook): void {
             default => [],
         },
         'post.php' => in_array(food_site_inspect_admin_query('action'), ['', 'edit'], true) &&
-            food_site_editor_tour_fixture(food_site_inspect_admin_post()) === 'about' ? ['about'] : [],
+            ($fixture = food_site_editor_tour_fixture(food_site_inspect_admin_post())) ? [$fixture] : [],
         default => [],
     };
     if ($screen->base === 'appearance_page_bagged-restaurant-starter' &&
@@ -82,7 +82,7 @@ add_action('elementor/editor/after_enqueue_scripts', static function (): void {
         return;
     }
     $shortcut = food_site_editor_tour_fixture(food_site_inspect_admin_post());
-    if (in_array($shortcut, ['home', 'menu', 'visit'], true)) {
+    if ($shortcut) {
         food_site_enqueue_editor_tours([$shortcut], ['food-site-elementor-customer-preview']);
     }
 }, 20);
