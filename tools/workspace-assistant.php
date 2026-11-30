@@ -131,6 +131,24 @@ function bagged_assistant_update_post(int $id, array $values): bool {
     return wp_update_post(wp_slash(['ID' => $id] + $values), true) === $id;
 }
 
+function bagged_assistant_document_matches(string $query, array $requested, array $statuses): array {
+    $types = ['page', 'food_special'];
+    if (!$requested) {
+        return $query === '' ? [] : bagged_assistant_find_titled_posts($query, ['post_type' => $types, 'post_status' => $statuses]);
+    }
+    $matches = [];
+    foreach ($requested as $field) {
+        if (!preg_match('/^(?:post|block|widget|elementor|elstyle)\.([1-9][0-9]{0,9})\./D', $field, $parts)) continue;
+        $id = (int) $parts[1];
+        if (isset($matches[$id])) continue;
+        $post = get_post($id);
+        if ($post && in_array($post->post_type, $types, true) && in_array($post->post_status, $statuses, true)) {
+            $matches[$id] = $post;
+        }
+    }
+    return $matches;
+}
+
 function bagged_assistant_catalog(string $query = '', array $requested = [], array $selections = []): Bagged_Assistant_Fields {
     $catalog = new Bagged_Assistant_Fields($query, $requested);
     bagged_assistant_add_settings($catalog);
@@ -143,12 +161,15 @@ function bagged_assistant_catalog(string $query = '', array $requested = [], arr
     $catalog->options('media', $media);
     bagged_assistant_add_media_metadata($catalog, $query, $requested);
     $catalog->options('photos', array_diff_key($media, [0 => true]));
-    $page_posts = bagged_workspace_posts('page', ['publish', 'draft', 'pending']);
+    $statuses = ['publish', 'draft', 'pending'];
+    $page_posts = bagged_workspace_posts('page', $statuses);
     // Keep existing storefront controls discoverable when optional drafts fill the catalog.
     $front = static fn (WP_Post $post): int => $post->post_status !== 'publish' ? 0
         : (get_post_meta($post->ID, '_bagged_fixture_key', true) === 'page-visit' ? 2 : 1);
     usort($page_posts, static fn (WP_Post $first, WP_Post $second): int => $front($second) <=> $front($first));
-    $posts = array_merge($page_posts, bagged_workspace_posts('food_special', ['publish', 'draft', 'pending']));
+    $posts = bagged_assistant_document_matches($query, $requested, $statuses)
+        + array_column($page_posts, null, 'ID')
+        + array_column(bagged_workspace_posts('food_special', $statuses), null, 'ID');
     $page_choices = [];
     foreach ($selections as $id) {
         $post = get_post($id);
@@ -224,7 +245,7 @@ function bagged_assistant_catalog(string $query = '', array $requested = [], arr
     bagged_assistant_elementor_lifecycle($catalog, $posts);
     bagged_assistant_add_navigation($catalog, $pages);
     bagged_assistant_add_menu_management($catalog, $pages);
-    bagged_assistant_add_lifecycle($catalog, $posts);
+    bagged_assistant_add_lifecycle($catalog, $posts, bagged_assistant_document_matches($query, $requested, ['trash']));
     foreach ($posts as $post) {
         if (current_user_can('edit_post', $post->ID)) {
             bagged_assistant_add_post($catalog, $post, $media);
@@ -490,12 +511,13 @@ function bagged_assistant_duplicate(WP_Post $post, string $title): bool {
     return is_int($copy) && $copy > 0;
 }
 
-function bagged_assistant_add_lifecycle(Bagged_Assistant_Fields $catalog, array $active_posts): void {
+function bagged_assistant_add_lifecycle(Bagged_Assistant_Fields $catalog, array $active_posts, array $trash_matches): void {
     $catalog->options('trash', ['trash' => 'Move to Trash']);
     $catalog->options('restore', ['restore' => 'Restore from Trash']);
     foreach (['page', 'food_special'] as $type) {
         $list = '/wp-admin/edit.php?post_type=' . $type . '&post_status=trash';
-        foreach (bagged_workspace_posts($type, ['trash']) as $post) {
+        $named = array_filter($trash_matches, static fn (WP_Post $post): bool => $post->post_type === $type);
+        foreach ($named + array_column(bagged_workspace_posts($type, ['trash']), null, 'ID') as $post) {
             $id = (int) $post->ID;
             if (!current_user_can('delete_post', $id)) continue;
             $label = ($post->post_title ?: 'Untitled') . ($type === 'page' ? ' page' : ' Special');

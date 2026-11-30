@@ -322,7 +322,7 @@ async function verifyAssistantCatalog(starter) {
     return result.json;
   };
   try {
-    const seed = await native(`
+    const seed = await native(String.raw`
       $older = ['post_date' => '2024-02-01 12:00:00', 'post_date_gmt' => '2024-02-01 12:00:00'];
       $image = static function ($name, $width, $height) use ($older) {
         ob_start();
@@ -338,11 +338,22 @@ async function verifyAssistantCatalog(starter) {
       $page = wp_insert_post($older + ['post_title' => 'Lemon launch canary', 'post_content' => 'The older storefront page',
         'post_type' => 'page', 'post_status' => 'publish']);
       $draft = wp_insert_post($older + ['post_title' => 'Unpublished canary', 'post_type' => 'page', 'post_status' => 'draft']);
+      $widget = wp_insert_post($older + ['post_title' => 'Zulu Terrace', 'post_type' => 'page', 'post_status' => 'publish']);
+      update_post_meta($widget, '_elementor_template_type', 'wp-page');
+      $document = \Elementor\Plugin::$instance->documents->get($widget, false);
+      $document->set_is_built_with_elementor(true);
+      if (!$document->save(['elements' => [[
+        'id' => 'da348bf', 'elType' => 'container', 'settings' => ['content_width' => 'full'], 'elements' => [[
+          'id' => 'fa371db', 'elType' => 'widget', 'widgetType' => 'heading', 'settings' => ['title' => 'Blue fig brunch'], 'elements' => [],
+        ]],
+      ]]])) throw new RuntimeException('Could not seed native Elementor fixture');
+      $trashed = wp_insert_post($older + ['post_title' => 'Zulu supper archive', 'post_type' => 'page', 'post_status' => 'trash']);
       for ($index = 0; $index < 125; $index++) {
         wp_insert_post(['post_title' => "Later storefront $index", 'post_type' => 'page', 'post_status' => 'publish']);
+        wp_insert_post(['post_title' => "Earlier trash $index", 'post_type' => 'page', 'post_status' => 'trash']);
         if ($index < 49) wp_insert_attachment(['post_title' => "Later photo $index", 'post_mime_type' => 'image/png', 'post_status' => 'inherit']);
       }
-      echo wp_json_encode(compact('icon', 'rectangle', 'page', 'draft'));
+      echo wp_json_encode(compact('icon', 'rectangle', 'page', 'draft', 'widget', 'trashed'));
     `);
     const contains = (catalog, group, id) => catalog.choices[group].some(choice => choice.value === String(id));
     const before = await session.state('assistant-fields');
@@ -372,7 +383,32 @@ async function verifyAssistantCatalog(starter) {
     assert.deepEqual(pageApplied.data?.saved, ['site.homepage'], pageApplied.error);
     assert.deepEqual(await native("echo wp_json_encode([(int) get_option('site_icon'), (int) get_option('page_on_front')]);"), [seed.icon, seed.page]);
     assert.match(await session.preview('/', 'older-homepage'), /The older storefront page/);
-    console.log(starter + ': late image and homepage discovery, apply, validation and storefront readback passed');
+
+    const findField = (catalog, id) => catalog.fields.find(field => field.id === id);
+    const olderField = `post.${seed.page}.body`;
+    const widgetField = `widget.${seed.widget}.fa371db.title`;
+    const restoreField = `post.${seed.trashed}.restore`;
+    assert(!findField(before, olderField) && !findField(before, widgetField) && !findField(before, restoreField));
+    const namedPage = await session.state('assistant-fields', { query: 'Edit the body text on the Lemon launch canary page.' });
+    assert.match(findField(namedPage, olderField)?.current ?? '', /The older storefront page/);
+    const updatedPage = await apply(olderField, 'Updated late storefront copy', namedPage.revision);
+    assert.deepEqual(updatedPage.data?.saved, [olderField], updatedPage.error);
+    assert.match(await session.preview('/', 'older-homepage-edited'), /Updated late storefront copy/);
+
+    const namedWidget = await session.state('assistant-fields', { query: 'Change the Blue fig brunch heading on “Zulu Terrace”.' });
+    assert.match(findField(namedWidget, widgetField)?.screen ?? '', /action=elementor/);
+    const updatedWidget = await apply(widgetField, 'Weekend fig brunch', namedWidget.revision);
+    assert.deepEqual(updatedWidget.data?.saved, [widgetField], updatedWidget.error);
+    const widgetUrl = await native(`echo wp_json_encode(get_permalink(${seed.widget}));`);
+    assert.match(await session.preview(widgetUrl, 'older-elementor-edited'), /Weekend fig brunch/);
+
+    const namedTrash = await session.state('assistant-fields', { query: 'Restore “Zulu supper archive” from Trash.' });
+    assert.match(findField(namedTrash, restoreField)?.screen ?? '', /post_status=trash/);
+    const restored = await apply(restoreField, 'restore', namedTrash.revision);
+    assert.deepEqual(restored.data?.saved, [restoreField], restored.error);
+    assert.equal(await native(`echo wp_json_encode(get_post_status(${seed.trashed}));`), 'draft');
+    assert.match(await session.preview('/', 'older-homepage-after-restore'), /Updated late storefront copy/);
+    console.log(starter + ': late media, homepage choices, page content, Elementor widget and Trash recovery passed');
   } finally {
     session.php.exit();
   }

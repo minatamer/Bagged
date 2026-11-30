@@ -1,6 +1,6 @@
 # BAG-153 — Prove assistant parity for the manual site editor
 
-- **Status** In progress. The assistant now finds older named images and published homepage choices in growing copies. Both starters passed native apply checks, and the Bakery palette passed paired chat, WordPress, Preview and Undo checks. Full editing parity remains open. [Evidence and gaps](../validation/BAG-153-assistant-parity.md)
+- **Status** In progress. The assistant now finds older named images, homepage choices, page fields, Elementor widgets and Trash entries in growing copies. Both starters passed native apply checks, and the Bakery palette passed paired chat, WordPress, Preview and Undo checks. Full editing parity remains open. [Evidence and gaps](../validation/BAG-153-assistant-parity.md)
 - **Depends on** [BAG-149](BAG-149-audit-workspace-sidebar.md), [BAG-150](BAG-150-align-workspace-sidebar-destinations.md), [BAG-151](BAG-151-guide-workspace-sidebar-in-native-editors.md), [BAG-152](BAG-152-assistant-starter-onboarding.md)
 
 ## What parity means
