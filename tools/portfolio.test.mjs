@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import { acceptPortfolioTile, normalizePortfolioManifest } from '../playground/portfolio-export.mjs';
+import { composePortfolio, portfolioDevices, portfolioTileHeight } from '../playground/portfolio-pdf.mjs';
+
+const home = 'https://wpsandbox.wordpress.net/scope:proof/';
+const routes = [
+  { key: 'post-1', label: '  Home ', url: home },
+  { key: 'post-5', label: 'À propos', url: home + 'about/' },
+  { key: 'specials', label: 'Specials', url: home + '?post_type=food_special' },
+];
+
+test('portfolio routes are canonical, unique, public candidates inside the active WordPress scope', () => {
+  const manifest = normalizePortfolioManifest({ home, name: 'Local Bakery', pages: routes }, home);
+  assert.equal(manifest.watermark, false);
+  assert.equal(normalizePortfolioManifest({ home, pages: routes, watermark: true }, home).watermark, true);
+  assert.equal(normalizePortfolioManifest({ home, pages: routes, watermark: 'true' }, home).watermark, false);
+  assert.deepEqual(manifest.pages.map(({ label, url }) => [label, url]), [
+    ['Home', home], ['À propos', home + 'about/'], ['Specials', home + '?post_type=food_special'],
+  ]);
+  for (const invalid of [
+    'https://example.org/menu', 'https://wpsandbox.wordpress.net/scope:foreign/about/', home + 'wp-admin/users.php',
+    home + 'wp-content/theme', home + 'about/?preview=true', home + 'about/#section', home + '%2fwp-admin',
+    home + 'x/../../wp-login.php', home + '?page_id=88&preview=true', home + '?next=https://example.org',
+  ]) {
+    assert.throws(() => normalizePortfolioManifest({ home, pages: [{ ...routes[1], url: invalid }] }, home));
+  }
+  assert.throws(() => normalizePortfolioManifest({ home, pages: [routes[0], routes[0]] }, home));
+  assert.throws(() => normalizePortfolioManifest({ home, pages: [routes[0], { ...routes[1], url: home }] }, home));
+});
+
+test('the capture accepts bounded, contiguous JPEG sections only', () => {
+  const tile = { top: 200, height: 240, pixelWidth: 591, pixelHeight: 360, bytes: new Uint8Array([255, 216, 255, 217]).buffer };
+  const options = { width: 394, expectedTop: 200, maxTileHeight: 700, availableBytes: 4 };
+  assert.deepEqual(acceptPortfolioTile(tile, options), tile);
+  for (const bad of [{ top: 201 }, { height: 0 }, { pixelWidth: 580 }, { bytes: new Uint8Array([1, 2, 3, 4]).buffer }]) {
+    assert.throws(() => acceptPortfolioTile({ ...tile, ...bad }, options));
+  }
+  assert.throws(() => acceptPortfolioTile(tile, { ...options, availableBytes: 3 }), /size limit/);
+  assert.throws(() => acceptPortfolioTile({ ...tile, top: 27990 }, { ...options, expectedTop: 27990 }));
+});
+
+test('PDF includes landscape sheets, continuation and omission labels, and a valid xref', async () => {
+  const jpg = await readFile(new URL('../fixtures/media/preview/country-sourdough.jpg', import.meta.url));
+  const bytes = jpg.buffer.slice(jpg.byteOffset, jpg.byteOffset + jpg.byteLength);
+  const [full, tablet, phone] = portfolioDevices;
+  assert.deepEqual(portfolioDevices.map(device => device.width), [1440, 768, 394]);
+  const capture = (page, device, count) => ({ page, device, width: device.width,
+    tiles: Array.from({ length: count }, (_, index) => ({ bytes, pixelWidth: 720, pixelHeight: 540,
+      top: index * portfolioTileHeight(device), height: portfolioTileHeight(device) })) });
+  const pdf = await composePortfolio({
+    name: 'Café (Proof)', website: 'https://bagged.example/',
+    captures: [capture(routes[0], full, 2), capture(routes[0], tablet, 1), capture(routes[0], phone, 2), capture(routes[1], phone, 1)],
+    omitted: [{ page: routes[1], device: tablet }],
+  });
+  assert.equal(pdf.type, 'application/pdf');
+  const text = Buffer.from(await pdf.arrayBuffer()).toString('latin1');
+  assert.match(text, /\/MediaBox \[0 0 842 595\]/);
+  assert.match(text, /\/Count 8\b/);
+  assert.match(text, /Opening views/);
+  assert.match(text, /Full \| 1440 px \| 2 of 2/);
+  assert.match(text, /Tablet omitted/);
+  const brief = await composePortfolio({ name: 'Brief', captures: [capture(routes[0], full, 1)] });
+  const briefText = Buffer.from(await brief.arrayBuffer()).toString('latin1');
+  assert.match(briefText, /\/Count 2\b/);
+  assert.doesNotMatch(briefText, /Pages in this portfolio/);
+  assert.match(text, /\/URI \(https:\/\/bagged\.example\/\)/);
+  assert.doesNotMatch(text, /\(Built with Bagged\)/);
+  const start = Number(text.match(/startxref\n(\d+)\n%%EOF/)[1]);
+  assert.equal(text.slice(start, start + 4), 'xref');
+  const xref = text.slice(start).split('\n').slice(3, -6);
+  for (const [index, line] of xref.entries()) {
+    const offset = Number(line.slice(0, 10));
+    assert.ok(text.slice(offset).startsWith(`${index + 1} 0 obj\n`));
+  }
+  await assert.rejects(() => composePortfolio({ name: 'Proof', captures: [], signal: AbortSignal.abort() }), { name: 'AbortError' });
+  const marked = await composePortfolio({ name: 'Proof', captures: [capture(routes[0], full, 1)], watermark: true });
+  const markedText = Buffer.from(await marked.arrayBuffer()).toString('latin1');
+  const sheets = Number(markedText.match(/\/Type \/Pages \/Count (\d+)/)[1]);
+  assert.equal(markedText.match(/\(Built with Bagged\)/g)?.length, sheets);
+});

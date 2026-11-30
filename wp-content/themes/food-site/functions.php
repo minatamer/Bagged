@@ -8,6 +8,7 @@ require_once __DIR__ . '/inspect-preview.php';
 require_once __DIR__ . '/settings-autosave.php';
 require_once __DIR__ . '/inspect-admin.php';
 require_once __DIR__ . '/editor-tours.php';
+require_once __DIR__ . '/portfolio-preview.php';
 
 function food_site_inspect_post_attrs(string $field): string {
     return food_site_inspect_attrs(['kind' => 'post', 'id' => get_the_ID(), 'field' => $field]);

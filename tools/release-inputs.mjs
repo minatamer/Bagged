@@ -1,4 +1,5 @@
-export const guideFiles = ['index.html', 'guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs', 'session-changes.mjs', 'workspace-tour.mjs', 'wordpress-reference.mjs', 'onboarding.css', 'assistant.css', 'assistant.mjs', 'assistant-media.mjs', 'launch-check.mjs', 'migration.mjs', 'migration.css', 'html2canvas.mjs', 'html2canvas-LICENSE.txt'];
+export const guideFiles = ['index.html', 'guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs', 'session-changes.mjs', 'workspace-tour.mjs', 'wordpress-reference.mjs', 'onboarding.css', 'assistant.css', 'assistant.mjs', 'assistant-media.mjs', 'launch-check.mjs', 'migration.mjs', 'migration.css', 'html2canvas.mjs', 'html2canvas-LICENSE.txt',
+  'portfolio-export.mjs', 'portfolio-export.css', 'portfolio-pdf.mjs'];
 export const guideSource = file => file === 'html2canvas.mjs' ? 'node_modules/html2canvas/dist/html2canvas.esm.js'
   : file === 'html2canvas-LICENSE.txt' ? 'node_modules/html2canvas/LICENSE' : 'playground/' + file;
 
@@ -55,12 +56,16 @@ export function archiveInputs(bakery) {
     'inspect-preview.php', 'inspect-admin.php', 'assets/inspect-preview.js', 'assets/inspect-preview.css',
     'assets/inspect-admin.js', 'assets/inspect-admin.css', 'assets/elementor-customer-preview.js',
     'editor-tours.php', 'assets/editor-tours.js', 'assets/editor-tours.css',
-    'settings-autosave.php', 'assets/settings-autosave.js',
+    'settings-autosave.php', 'assets/settings-autosave.js', 'portfolio-preview.php', 'assets/portfolio-preview.js',
     'assets/fonts/fraunces.woff2', 'assets/fonts/fraunces-OFL.txt',
     'assets/fonts/dm-sans.woff2', 'assets/fonts/dm-sans-OFL.txt',
   ].map(file => [`food-site/${file}`, `wp-content/themes/food-site/${file}`]);
   return [
-    ['food-site.zip', theme],
+    ['food-site.zip', [
+      ...theme,
+      ['food-site/assets/portfolio-rasterizer.js', 'node_modules/html2canvas/dist/html2canvas.min.js'],
+      ['food-site/assets/portfolio-rasterizer-LICENSE.txt', 'node_modules/html2canvas/LICENSE'],
+    ]],
     ['food-site-core.zip', [
       ['food-site-core/food-site-core.php', 'wp-content/plugins/food-site-core/food-site-core.php'],
     ]],
@@ -83,6 +88,7 @@ export function archiveInputs(bakery) {
       ['bagged-layouts/workspace-migration.php', 'tools/workspace-migration.php'],
       ...media,
     ]],
+      ['bagged-layouts/workspace-portfolio.php', 'tools/workspace-portfolio.php'],
   ];
       ['bagged-layouts/workspace-project-export.php', 'tools/workspace-project-export.php'],
       ['bagged-layouts/workspace-project-restore.php', 'tools/workspace-project-restore.php'],

@@ -7,6 +7,7 @@ import { createEditingAssistant } from './assistant.mjs';
 import { uploadAssistantImage } from './assistant-media.mjs';
 import { checkStorefront } from './launch-check.mjs';
 import { createSiteMigration } from './migration.mjs';
+import { createPortfolioExport, PortfolioError, readPortfolioManifest } from './portfolio-export.mjs';
 
 const byId = id => document.getElementById(id);
 const startButton = byId('start');
@@ -147,6 +148,28 @@ const migration = createSiteMigration({
   preview: () => byId('view-site').click(),
 });
 
+const portfolio = createPortfolioExport({
+  async context(signal) {
+    const launch = active;
+    if (!launch?.content || launch.mode !== 'customer' || launch.nativePending || launch.busy) {
+      throw new PortfolioError('Return to Preview my site to apply your latest WordPress changes, then retry.');
+    }
+    const scoped = AbortSignal.any([signal, launch.abort.signal]);
+    const savedRevision = await wordpressChangeId(launch.client, scoped);
+    const { siteOrigin, previewPages } = launch.content;
+    const manifest = await readPortfolioManifest(launch.client, siteOrigin, scoped, timed);
+    const route = previewPages.find(page => page.path === launch.previewPath && !page.draft);
+    const current = manifest.pages.find(page => page.key === (route?.id ? 'post-' + route.id : route?.path === '/specials/' ? 'specials' : ''))?.key;
+    return { manifest, savedRevision, current, signal: launch.abort.signal };
+  },
+  async revision(savedRevision, signal) {
+    if (!active || active.mode !== 'customer' || active.nativePending ||
+        await wordpressChangeId(active.client, signal) !== savedRevision) {
+      throw new PortfolioError('The WordPress copy changed. Check the published pages again to export its latest version.');
+    }
+  },
+  publish: () => openNative('new-page', { guidance: true }),
+});
 function requestedStarter() {
   const starter = new URLSearchParams(location.search).get('starter');
   return starter === 'bakery' || starter === 'scratch' ? starter : null;
@@ -205,6 +228,7 @@ function retire() {
   assistant.reset();
   migration.reset();
   replacement = null;
+  portfolio.reset();
   if (saveDialog.open) saveDialog.close();
   if (undoDialog.open) undoDialog.close();
   if (handoff.open) handoff.close();

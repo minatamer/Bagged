@@ -68,6 +68,8 @@ Use the **WordPress** toggle to return to the last editor or admin screen after 
 
 When validating user-facing changes, capture the actual Codex browser state for the changed entry point. Record the build, checks, observations and gaps in the ticket. Delete temporary screenshots and test outputs after review unless the owner asks to keep them.
 
+Use **Preview my site → Export PDF** to select published pages and Full, Tablet or Phone widths. You can retry missed views or explicitly download the captured views with their omissions listed. Capture and PDF assembly run in the browser.
+
 Open **Site tools → Export and handoff** for editor shortcuts and two WordPress ZIP options. **Download editable project** includes the Bagged theme and plugin, site settings, and a restore script for a fresh self-hosted WordPress staging site with administrator and WP-CLI access. Content pending review and drafts require an explicit checkbox. See the [restore steps and verified versions](validation/BAG-159-wordpress-project-handoff.md).
 
 **Download content ZIP** packages WordPress WXR, local uploads, and their former URLs. Enable the corresponding theme and plugins on the destination, import WXR through WordPress, use the included uploads to reconnect media, then review homepage and navigation assignments. To run the content ZIP regression check, place the [official importer archive](https://downloads.wordpress.org/plugin/wordpress-importer.0.9.7.zip) at `.local/packages/wordpress-importer.0.9.7.zip` and run `node tools/verify-content-handoff.mjs` after preparing local WordPress files.
