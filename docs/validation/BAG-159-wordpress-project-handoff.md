@@ -23,6 +23,12 @@ The restore refused to run without destination administrator capabilities. It al
 
 The existing content-only test still passed. It restored an editable block page, a Special, two campaign drafts, a menu link, image bytes, alt text, and a featured image in the pinned Playground fixtures.
 
+## Packaged workspace bridge
+
+A commit-only review reproduced a dispatcher placement error. Calling editable export through the packaged JavaScript client and the previous committed PHP bridge returned “Choose a supported workspace action.” The same staged change left the required project PHP scripts outside the fixture manifest and made the workspace guide fail JavaScript syntax checking. The correction restores the guide’s download handler, the fixture entries, and the PHP action dispatch. The editor verifier now opens real project ZIPs from the same client on both starters and checks draft opt-in and the included restore files.
+
+The shipped JavaScript client from `93e5965bde4c3716` passed against the corrected PHP bridge in native PHP-WASM 8.3.36, WordPress 7.1.5 and SQLite. The ZIP response identified `bagged-wordpress-project.zip` as an attachment. Scratch produced 253,949 bytes for published content and 254,055 bytes with drafts. Bakery produced 4,739,895 bytes for published content and 4,741,603 bytes with drafts. The ZIP checks matched the manifest hashes, omitted private and password-protected pages and comments, and required a Boolean `true` to include drafts. The separate content ZIP still worked, and all temporary ZIPs were cleaned up. A local JavaScript test of the corrected guide also verified the two click handlers and that a native save rejection restores the export controls. These checks establish browser-client request handling and archive contents. The in-app download confirmation remains open.
+
 ## Reproduce the restore
 
 The proof ZIPs and fixture scripts are under `.local/bag159-project-proof-1130/` in the validation workspace. Choose `bakery.zip`, `bakery-drafts.zip`, or `scratch.zip` and prepare a separate fresh staging install for each. Extract the included theme, core plugin and restore script to a private directory. With the pinned Elementor and Importer plugins installed, run these commands from the destination WordPress directory as its normal shell user. Replace `admin` with the destination administrator login.

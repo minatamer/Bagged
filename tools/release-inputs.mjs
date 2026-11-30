@@ -84,12 +84,12 @@ export function archiveInputs(bakery) {
       ['bagged-layouts/workspace-assistant-settings.php', 'tools/workspace-assistant-settings.php'],
       ['bagged-layouts/workspace-assistant-elementor.php', 'tools/workspace-assistant-elementor.php'],
       ['bagged-layouts/workspace-handoff.php', 'tools/workspace-handoff.php'],
+      ['bagged-layouts/workspace-project-export.php', 'tools/workspace-project-export.php'],
+      ['bagged-layouts/workspace-project-restore.php', 'tools/workspace-project-restore.php'],
       ['bagged-layouts/workspace-assistant-blocks.php', 'tools/workspace-assistant-blocks.php'],
       ['bagged-layouts/workspace-migration.php', 'tools/workspace-migration.php'],
       ...media,
     ]],
       ['bagged-layouts/workspace-portfolio.php', 'tools/workspace-portfolio.php'],
   ];
-      ['bagged-layouts/workspace-project-export.php', 'tools/workspace-project-export.php'],
-      ['bagged-layouts/workspace-project-restore.php', 'tools/workspace-project-restore.php'],
 }

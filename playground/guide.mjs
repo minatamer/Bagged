@@ -1140,6 +1140,8 @@ async function downloadHandoff(event) {
   const button = event.currentTarget;
   const live = active;
   if (!live?.client || button.disabled) return;
+  const project = button.id === 'handoff-download-project';
+  const includeDrafts = project && handoffDrafts.checked;
   const status = byId('handoff-status');
   const label = button.textContent;
   for (const control of [...handoffDownloads, handoffDrafts]) control.disabled = true;
@@ -1171,7 +1173,8 @@ async function downloadHandoff(event) {
     button.textContent = label;
     for (const control of [...handoffDownloads, handoffDrafts]) control.disabled = false;
   }
-});
+}
+for (const button of handoffDownloads) button.addEventListener('click', downloadHandoff);
 for (const button of nativeButtons) {
   button.addEventListener('click', () => openNative(button.dataset.native, { guidance: true }));
 }
@@ -1200,8 +1203,6 @@ function openCustomerPreview() {
     const destination = editedPage && content.previewPages.find(page => page.id === editedPage);
     await goTo(launch, destination?.path || launch.previewPath, 'customer', signal);
     if (active !== launch) return;
-  const project = button.id === 'handoff-download-project';
-  const includeDrafts = project && handoffDrafts.checked;
     markNativeScreen();
     byId('preview-title').focus({ preventScroll: true });
   }, 'This customer page could not open. Try again.', {
@@ -1228,8 +1229,7 @@ pageSelect.addEventListener('change', () => {
     }
     if (active === launch) notice.hidden = true;
   }, 'This customer page could not open. Choose a page to try again.', { keepOpen: true });
-}
-for (const button of handoffDownloads) button.addEventListener('click', downloadHandoff);
+});
 for (const button of sizeButtons) {
   button.addEventListener('click', () => {
     if (!active?.client || active.mode !== 'customer') return;

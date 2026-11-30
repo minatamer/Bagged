@@ -6,7 +6,7 @@ import { defineWpConfigConsts, importWordPressFiles } from '@wp-playground/bluep
 import { bootWordPressAndRequestHandler } from '@wp-playground/wordpress';
 import { Uint8ArrayReader, Uint8ArrayWriter, ZipReader } from '@zip.js/zip.js';
 import { parse } from 'parse5';
-import { nativeScreen, restoreWordPressDatabase } from '../playground/workspace.mjs';
+import { exportWordPressContent, nativeScreen, restoreWordPressDatabase } from '../playground/workspace.mjs';
 import { createAssistant } from './assistant.mjs';
 
 const root = resolve('.local/site');
@@ -499,6 +499,26 @@ async function verifyStarter(starter) {
       assert(xml);
       assert.match(new TextDecoder().decode(await xml.getData(new Uint8ArrayWriter())), /Regression page published/);
     });
+    const draft = (await session.php.run({ code: cms + `
+      echo wp_insert_post(['post_type' => 'page', 'post_status' => 'draft', 'post_title' => 'Bagged project draft proof']);
+    ` })).text;
+    assert.match(draft, /^[1-9]\d*$/);
+    const projectClient = { run: options => session.php.run(options) };
+    for (const includeDrafts of [undefined, true]) {
+      const bytes = await exportWordPressContent(projectClient, { project: true, includeDrafts });
+      await readZip(new Uint8Array(bytes), async entries => {
+        const file = name => entries.find(entry => entry.filename === name);
+        const readText = async name => new TextDecoder().decode(await file(name).getData(new Uint8ArrayWriter()));
+        const manifest = JSON.parse(await readText('project.json'));
+        assert.equal(manifest.format, 'bagged-wordpress-project');
+        assert.equal(manifest.includeDrafts, includeDrafts === true);
+        assert.equal(manifest.posts[draft], includeDrafts ? 'page' : undefined);
+        assert.match(await readText('content.xml'), /Regression page published/);
+        for (const required of ['food-site.zip', 'food-site-core.zip', 'restore.php']) {
+          assert(file(required)?.uncompressedSize, `Missing ${required} in the editable project for ${starter}`);
+        }
+      });
+    }
     const imported = await session.state('migration', { revision: await session.fingerprint(),
       content: { menu: [{ name: 'Imported proof loaf', price: 'US$8.75', detail: 'Regression input' }] } });
     assert(imported.saved.includes('menu'));
