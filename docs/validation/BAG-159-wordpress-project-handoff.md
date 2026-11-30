@@ -72,7 +72,7 @@ wp plugin activate elementor wordpress-importer
 wp eval-file /private/bag159/restore.php /private/bag159/bakery.zip --user=admin
 ```
 
-The original local Docker harness invokes the same route with `docker exec bag159-wp-1130 sh /proof/restore.sh published target /proof/bakery.zip`, `docker exec bag159-wp-1130 sh /proof/restore.sh drafts draft /proof/bakery-drafts.zip`, or `docker exec bag159-wp-1130 sh /proof/restore.sh scratch blank3 /proof/scratch.zip`. The fixture scripts check state and save new sample edits, so use their fresh target databases for a complete rerun. The same ZIP and administrator command can run again on its already restored target to verify the idempotent result.
+The original local Docker harness ran `/proof/restore.sh published target /proof/bakery.zip`, `/proof/restore.sh drafts draft /proof/bakery-drafts.zip`, and `/proof/restore.sh scratch blank3 /proof/scratch.zip` inside `bag159-wp-1130`. The temporary WordPress and MariaDB containers were removed after verification. For a rerun, use the commands above on a fresh staging site or recreate the disposable fixtures with fresh target databases. Run the same ZIP and administrator command again on a restored target to verify the idempotent result.
 
 ## Scope of this proof
 
