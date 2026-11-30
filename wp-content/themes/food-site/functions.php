@@ -32,6 +32,35 @@ add_filter('nav_menu_link_attributes', static function (array $attributes, WP_Po
     return $attributes;
 }, 10, 3);
 
+function food_site_visible_primary_menu_items(array $items, stdClass $args): array {
+    if (($args->theme_location ?? '') !== 'primary' || is_admin()) {
+        return $items;
+    }
+
+    $children = [];
+    $hidden = [];
+    foreach ($items as $item) {
+        $id = (int) $item->ID;
+        $children[(int) $item->menu_item_parent][] = $id;
+        if ($item->type === 'post_type' && in_array($item->object, ['page', 'food_special'], true) &&
+            in_array(get_post_status((int) $item->object_id), ['draft', 'pending', 'private', 'future'], true)) {
+            $hidden[$id] = true;
+        }
+    }
+
+    $visit = array_keys($hidden);
+    while ($visit) {
+        foreach ($children[array_pop($visit)] ?? [] as $child) {
+            if (!isset($hidden[$child])) {
+                $hidden[$child] = true;
+                $visit[] = $child;
+            }
+        }
+    }
+    return array_filter($items, static fn (WP_Post $item): bool => !isset($hidden[(int) $item->ID]));
+}
+add_filter('wp_nav_menu_objects', 'food_site_visible_primary_menu_items', 10, 2);
+
 function food_site_is_scratch(): bool {
     return get_option('bagged_starter') === 'scratch';
 }

@@ -41,6 +41,8 @@
     return {
       id: Number(post.id), dirty: blockEditorChanged(), busy: Boolean(editor.isSavingPost()),
       status: post.status, editedStatus: editor.getEditedPostAttribute('status'), editor,
+      publicationChanged: ['date', 'date_gmt', 'password'].some(field =>
+        (editor.getEditedPostAttribute(field) ?? '') !== (post[field] ?? '')),
     };
   }
 
@@ -53,10 +55,10 @@
       state = nativeEditorState();
     }
     if (!state || state.busy) return { outcome: 'retry' };
-    const { id, dirty, status, editedStatus, builder, editor } = state;
+    const { id, dirty, status, editedStatus, builder, editor, publicationChanged } = state;
     if (!dirty) return { outcome: 'clean', id };
     const draft = status === 'auto-draft';
-    if (editedStatus !== status && !(draft && editedStatus === 'draft')) return { outcome: 'visibility' };
+    if (publicationChanged || (editedStatus !== status && !(draft && editedStatus === 'draft'))) return { outcome: 'visibility' };
     if (!['publish', 'draft', 'pending', 'auto-draft'].includes(status)) return { outcome: 'visibility' };
     if (builder) {
       // Elementor's default command publishes drafts. Update accepts the original status.
@@ -279,6 +281,24 @@
     return false;
   }
 
+  let publicationDisclosureOpened;
+  function publicationFocus() {
+    const date = target === 'date';
+    const toggle = find(document, date ? '.editor-post-schedule__dialog-toggle' : '.editor-post-status__toggle');
+    const expanded = toggle?.getAttribute('aria-expanded');
+    if (expanded === 'true') {
+      const field = date
+        ? '.editor-post-schedule__dialog .block-editor-publish-date-time-picker .components-datetime__time-field-month select:not(:disabled)'
+        : '.editor-change-status__content .editor-change-status__options input[type="radio"]:checked:not(:disabled)';
+      return mark(find(document, field));
+    }
+    if (expanded === 'false' && !publicationDisclosureOpened) {
+      publicationDisclosureOpened = true;
+      toggle.click();
+    }
+    return false;
+  }
+
   let blockSelectionStarted;
   let captionOpened;
   function postFocus() {
@@ -371,8 +391,7 @@
     if (target === 'featured-image') {
       return mark(find(document, '.editor-post-featured-image__toggle', '.editor-post-featured-image__preview'));
     }
-    if (target === 'date') return mark(find(document, '.editor-post-schedule__dialog-toggle'));
-    if (target === 'status') return mark(find(document, '.editor-post-status__toggle'));
+    if (target === 'date' || target === 'status') return publicationFocus();
     if (target === 'slug') return mark(find(document, '.editor-post-url__panel-toggle', '.editor-post-url__front-page-link'));
     if (target === 'parent' || target === 'template') {
       const parent = target === 'parent';

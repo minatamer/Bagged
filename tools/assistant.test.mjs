@@ -3,9 +3,17 @@ import test from 'node:test';
 import { assistantRequest, assistantResult, createAssistant } from './assistant.mjs';
 import { interpret } from './assistant-provider.mjs';
 import { formatStorefrontObservation } from '../playground/launch-check.mjs';
-import { starterSuggestions } from '../playground/assistant.mjs';
+import { isPasswordEditingRequest, starterSuggestions } from '../playground/assistant.mjs';
 import { WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from '../playground/workspace.mjs';
 import { saveCopy } from '../playground/storage.mjs';
+
+test('password prompts match the native publication shortcut', () => {
+  for (const prompt of ['Password-protect the tasting page', 'Set the password to sample text', 'Remove the password on this Special']) {
+    assert(isPasswordEditingRequest(prompt));
+  }
+  assert(!isPasswordEditingRequest('Set the Special to Private'));
+  assert(!isPasswordEditingRequest('Schedule the dinner page for next week'));
+});
 
 test('workspace errors show deliberate recovery copy without leaking an unexpected exception', () => {
   const fallback = 'Try the WordPress action again.';

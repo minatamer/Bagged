@@ -215,6 +215,96 @@ async function verifyMediaPromotions(session, starter) {
   console.log(`${starter}: native media screens render without the Elementor media promotions`);
 }
 
+async function verifyPrimaryPublicationVisibility(session) {
+  const native = async code => {
+    const result = await session.php.run({ code: cms + code });
+    assert.equal(result.exitCode, 0, result.errors || result.text);
+    return result.json;
+  };
+  const fixture = await native(String.raw`
+    $locations = get_theme_mod('nav_menu_locations', false);
+    $menu = wp_create_nav_menu('Primary visibility regression');
+    if (is_wp_error($menu)) throw new RuntimeException($menu->get_error_message());
+    $add = static function ($label, $post, $parent = 0) use ($menu) {
+        $id = wp_update_nav_menu_item($menu, 0, [
+            'menu-item-title' => 'Visibility canary ' . $label, 'menu-item-status' => 'publish',
+            'menu-item-type' => $post ? 'post_type' : 'custom', 'menu-item-object' => $post ? get_post_type($post) : 'custom',
+            'menu-item-object-id' => $post, 'menu-item-parent-id' => $parent, 'menu-item-url' => $post ? '' : '/#menu-proof',
+        ]);
+        if (!$id || is_wp_error($id)) throw new RuntimeException('Could not add menu item ' . $label);
+        return $id;
+    };
+    $pages = [];
+    $items = [];
+    foreach (['Public', 'Draft', 'Pending', 'Private', 'Future', 'Password'] as $label) {
+        $pages[$label] = wp_insert_post([
+            'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Visibility page ' . $label,
+            'post_content' => 'Native menu regression fixture.', 'post_password' => $label === 'Password' ? 'local-fixture' : '',
+        ], true);
+        if (is_wp_error($pages[$label])) throw new RuntimeException($pages[$label]->get_error_message());
+        $items[$label] = $add($label, $pages[$label]);
+        if ($label === 'Draft') {
+            $items['Child'] = $add('Child', $pages['Public'], $items['Draft']);
+            $items['Grandchild'] = $add('Grandchild', 0, $items['Child']);
+        }
+    }
+    $special_type = get_post_type_object('food_special');
+    if (!$special_type || !$special_type->show_in_nav_menus) throw new RuntimeException('Specials must support native menu items');
+    $special = wp_insert_post(['post_type' => 'food_special', 'post_status' => 'publish', 'post_title' => 'Visibility special proof'], true);
+    if (is_wp_error($special)) throw new RuntimeException($special->get_error_message());
+    $items['Special'] = $add('Special', $special);
+    if (get_post_meta($items['Special'], '_menu_item_object', true) !== 'food_special' ||
+        is_wp_error(wp_update_post(['ID' => $special, 'post_status' => 'private'], true)) || get_post_status($special) !== 'private') {
+        throw new RuntimeException('Could not set up the linked private Special');
+    }
+    $items['Sibling'] = $add('Sibling', 0);
+    set_theme_mod('nav_menu_locations', ['primary' => $menu] + get_nav_menu_locations());
+    foreach (['Draft','Pending','Private','Future'] as $label) {
+        $change = ['ID' => $pages[$label], 'post_status' => strtolower($label)];
+        if ($label === 'Future') {
+            $change['post_date_gmt'] = gmdate('Y-m-d H:i:s', time() + WEEK_IN_SECONDS);
+            $change['post_date'] = get_date_from_gmt($change['post_date_gmt']);
+        }
+        if (is_wp_error(wp_update_post($change, true)) || get_post_status($pages[$label]) !== strtolower($label)) {
+            throw new RuntimeException('Could not change publication state ' . $label);
+        }
+    }
+    echo wp_json_encode(compact('locations', 'menu', 'pages', 'special', 'items'));
+  `);
+  const links = root => descendants(root, node => node.tagName === 'a' && text(node).startsWith('Visibility canary '))
+    .map(node => text(node).slice('Visibility canary '.length));
+  const preview = async (expected, key, authenticated = false) => {
+    const document = parse(await session.preview('/', key, authenticated));
+    for (const tag of ['header', 'footer']) {
+      const region = descendants(document, node => node.tagName === tag && hasClass(node, `site-${tag}`))[0];
+      assert(region, `Missing storefront ${tag}`);
+      assert.deepEqual(links(region), expected);
+    }
+  };
+  const stored = () => native(`echo wp_json_encode(array_map('intval', wp_list_pluck(wp_get_nav_menu_items(${fixture.menu}), 'ID')));`);
+  try {
+    const visible = ['Public', 'Password', 'Sibling'];
+    await preview(visible, 'primary-publication-anonymous');
+    await preview(visible, 'primary-publication-authenticated', true);
+    const admin = await session.preview(`/wp-admin/nav-menus.php?action=edit&menu=${fixture.menu}`, 'primary-publication-editor', true);
+    for (const label of Object.keys(fixture.items)) assert(admin.includes('Visibility canary ' + label));
+    assert.deepEqual(await stored(), Object.values(fixture.items));
+    const republish = [fixture.pages.Draft, fixture.special];
+    assert.deepEqual(await native(`echo wp_json_encode(array_map(
+      static fn ($id) => wp_update_post(['ID' => $id, 'post_status' => 'publish'], true), [${republish.join(',')}]
+    ));`), republish);
+    await preview(['Public', 'Draft', 'Child', 'Grandchild', 'Password', 'Special', 'Sibling'], 'primary-publication-republished');
+    assert.deepEqual(await stored(), Object.values(fixture.items));
+  } finally {
+    const locations = Buffer.from(JSON.stringify(fixture.locations)).toString('base64');
+    await native(`wp_delete_nav_menu(${fixture.menu});
+      foreach ([${[...Object.values(fixture.pages), fixture.special].join(',')}] as $id) wp_delete_post($id, true);
+      $locations = json_decode(base64_decode('${locations}'), true);
+      $locations === false ? remove_theme_mod('nav_menu_locations') : set_theme_mod('nav_menu_locations', $locations);
+      echo wp_json_encode(true);`);
+  }
+}
+
 async function verifyInspect(session, starter, site) {
   const read = async path => parse(await session.preview(`${path}${path.includes('?') ? '&' : '?'}${inspectQuery}`, null, true));
   const targets = dom => descendants(dom, node => attr(node, 'data-bagged-target'))
@@ -1021,6 +1111,268 @@ async function verifyWidgetCheckpoints(session) {
   }
 }
 
+async function verifyAssistantPublication(starter) {
+  const session = await boot(starter);
+  const native = async source => {
+    const result = await session.php.run({ code: cms + source });
+    assert.equal(result.exitCode, 0, result.errors);
+    return result.json;
+  };
+  try {
+    const protectedBody = 'Unlisted fixture body must stay out of the assistant and public response.';
+    const fakePassword = 'disposable-publication-fixture-only';
+    const fixture = await native(`
+      update_option('timezone_string', 'America/New_York');
+      $time = current_datetime()->modify('+90 days')->setTime(17, 45);
+      $date = $time->format('Y-m-d H:i');
+      $when = $time->getTimestamp();
+      $utc = gmdate('Y-m-d H:i:s', $when);
+      $posts = [];
+      foreach (['page' => 'Page', 'food_special' => 'Special'] as $type => $label) {
+        foreach (['Direct', 'Reviewed', 'Protected'] as $source) {
+          $title = "Orchard $label $source Switchboard";
+          $marker = "Orchard $label $source body marker.";
+          $locked = $source === 'Protected';
+          $content = $locked ? '${protectedBody}' : $marker;
+          $post = wp_insert_post(wp_slash([
+            'post_type' => $type, 'post_title' => $title, 'post_status' => $locked ? 'publish' : 'draft',
+            'post_excerpt' => $content, 'post_content' => '<!-- wp:paragraph --><p>' . $content . '</p><!-- /wp:paragraph -->',
+            'post_password' => $locked ? '${fakePassword}' : '',
+          ]), true);
+          if (is_wp_error($post)) throw new RuntimeException($post->get_error_message());
+          $posts[$type][$source] = ['id' => $post, 'title' => $title, 'marker' => $marker, 'url' => get_permalink($post)];
+        }
+      }
+      echo wp_json_encode(compact('posts', 'date', 'when', 'utc'));
+    `);
+    const readback = id => native(`
+      $post = get_post(${id});
+      echo wp_json_encode(['status' => $post->post_status, 'local' => $post->post_date, 'utc' => $post->post_date_gmt,
+        'cron' => wp_next_scheduled('publish_future_post', [$post->ID]), 'protected' => $post->post_password !== '',
+        'url' => get_permalink($post->ID)]);
+    `);
+    const updateNative = async (id, values) => {
+      const data = Buffer.from(JSON.stringify(values)).toString('base64');
+      const [code, status] = await native(String.raw`
+        $request = new WP_REST_Request('POST', rest_get_route_for_post(${id}));
+        $request->set_body_params(json_decode(base64_decode('${data}'), true, 8, JSON_THROW_ON_ERROR));
+        $request->set_param('_fields', 'status');
+        $response = rest_do_request($request);
+        echo wp_json_encode([$response->get_status(), $response->get_data()['status'] ?? null]);
+      `);
+      assert.equal(code, 200, 'Could not save the native publication state');
+      assert.equal(status, values.status);
+      return readback(id);
+    };
+    const catalog = query => session.state('assistant-fields', { query });
+    const named = post => catalog('Publication status or schedule for "' + post.title + '"');
+    const operations = (review, post) => review.fields.filter(field =>
+      /^(?:post|block|widget|elementor|elstyle)$/.test(field.id.split('.')[0]) && field.id.split('.')[1] === String(post.id));
+    const field = (review, id) => review.fields.find(candidate => candidate.id === id);
+    const apply = async (revision, edits) => (await session.bridge('assistant-apply', { revision, edits })).json;
+    const change = async (review, id, value) => {
+      const result = await apply(review.revision, [{ id, value }]);
+      assert.deepEqual(result.data, { saved: [id], failed: null }, result.error);
+    };
+    const manifest = async () => {
+      const result = await session.php.run({ scriptPath: '/bagged-layouts/workspace-portfolio.php', method: 'POST' });
+      assert(result.json?.success && !result.json.data.limitExceeded, 'Expected a small eligible PDF manifest');
+      return result.json.data.pages;
+    };
+    const inWorkspace = async post => (await session.state()).previewPages.find(page => page.id === post.id);
+    const inExport = async post => (await manifest()).some(page => page.key === 'post-' + post.id);
+    const publicArchive = async () => session.preview('/specials/', null);
+
+    for (const [type, { Direct: direct, Reviewed: reviewed, Protected: locked }] of Object.entries(fixture.posts)) {
+      const status = 'post.' + reviewed.id + '.status';
+      const schedule = 'post.' + reviewed.id + '.schedule';
+      const visibility = 'post.' + locked.id + '.visibility';
+      const protectedReview = await named(locked);
+      assert.deepEqual(operations(protectedReview, locked).map(({ id, type }) => [id, type]), [[visibility, 'guide']]);
+      assert.equal(operations(await catalog('publication status and schedule'), locked).length, 0);
+      for (const result of [protectedReview, await catalog('Edit the page and Special body copy')]) {
+        assert(!JSON.stringify(result).includes(protectedBody));
+        assert(!JSON.stringify(result).includes(fakePassword));
+      }
+      assert((await readback(locked.id)).protected);
+      const protectedHtml = await session.preview(locked.url, null);
+      assert.match(protectedHtml, /post-password-form/);
+      assert(!protectedHtml.includes(protectedBody));
+      assert(!await inExport(locked));
+
+      const review = await named(reviewed);
+      assert.deepEqual(new Set(review.choices[field(review, status)?.options]?.map(option => option.value)),
+        new Set(['draft', 'pending', 'publish', 'private']));
+      for (const next of ['pending', 'publish', 'private', 'draft']) {
+        const manual = await updateNative(direct.id, { status: next });
+        const proposal = await named(reviewed);
+        await change(proposal, status, next);
+        const actual = await readback(reviewed.id);
+        assert.equal(actual.status, manual.status);
+        assert.equal(actual.protected, false);
+        assert.equal(actual.cron, false);
+        if (next === 'publish') {
+          assert.match((await session.preview(actual.url, null)), new RegExp(reviewed.marker));
+          assert.equal((await inWorkspace(reviewed))?.draft, false);
+          assert(await inExport(reviewed));
+          if (type === 'food_special') assert((await publicArchive()).includes(reviewed.title));
+          reviewed.url = actual.url;
+        } else if (next === 'private') {
+          const hidden = await session.request(reviewed.url, { method: 'GET' });
+          assert.equal(hidden.httpStatusCode, 404);
+          assert(!hidden.text.includes(reviewed.marker));
+          assert(!await inWorkspace(reviewed));
+          assert(!await inExport(reviewed));
+          if (type === 'food_special') assert(!(await publicArchive()).includes(reviewed.title));
+          const ordinary = await catalog('publication status and schedule');
+          const partial = await catalog(reviewed.title.replace(' Switchboard', ''));
+          assert.equal(operations(ordinary, reviewed).length, 0);
+          assert.equal(operations(partial, reviewed).length, 0);
+          const metadata = operations(await named(reviewed), reviewed);
+          assert(metadata.some(item => item.id === status));
+          assert(metadata.every(item => [status, schedule, 'post.' + reviewed.id + '.visibility'].includes(item.id)));
+        }
+      }
+
+      const before = await named(reviewed);
+      for (const invalid of ['2028-02-30 17:45', fixture.date.replace(' ', 'T'), fixture.date + ':00', '2000-01-01 10:00']) {
+        assert.equal(typeof (await apply(before.revision, [{ id: schedule, value: invalid }])).error, 'string');
+      }
+      const conflict = await apply(before.revision, [{ id: schedule, value: fixture.date }, { id: status, value: 'pending' }]);
+      assert.equal(typeof conflict.error, 'string');
+      assert.equal(await session.fingerprint(), before.revision);
+      const manual = await updateNative(direct.id, { status: 'future', date: fixture.date.replace(' ', 'T') + ':00' });
+      const proposal = await named(reviewed);
+      await change(proposal, schedule, fixture.date);
+      const future = await readback(reviewed.id);
+      assert.deepEqual([future.status, future.local, future.utc, future.cron], ['future', fixture.date + ':00', fixture.utc, fixture.when]);
+      assert.deepEqual([future.status, future.local, future.utc, future.cron], [manual.status, manual.local, manual.utc, manual.cron]);
+      const hidden = await session.request(reviewed.url, { method: 'GET' });
+      assert.equal(hidden.httpStatusCode, 404);
+      assert(!hidden.text.includes(reviewed.marker));
+      assert(!await inWorkspace(reviewed));
+      assert(!await inExport(reviewed));
+      if (type === 'food_special') assert(!(await publicArchive()).includes(reviewed.title));
+      assert.equal(operations(await catalog('publication status and schedule'), reviewed).length, 0);
+      const scheduled = await named(reviewed);
+      const metadata = operations(scheduled, reviewed);
+      assert(metadata.some(item => item.id === status));
+      assert(metadata.every(item => [status, schedule, 'post.' + reviewed.id + '.visibility'].includes(item.id)));
+      const stale = await apply(proposal.revision, [{ id: status, value: 'draft' }]);
+      assert.match(stale.error, /newer changes/i);
+      assert.equal(await session.fingerprint(), scheduled.revision);
+      const archive = new Blob([await session.archive()]);
+
+      await updateNative(direct.id, { status: 'draft' });
+      await change(await named(reviewed), status, 'draft');
+      const draft = await readback(reviewed.id);
+      assert.equal(draft.status, 'draft');
+      assert.equal(draft.cron, false);
+      const now = await native("echo wp_json_encode(current_datetime()->format('Y-m-d\\TH:i:s'));");
+      await updateNative(direct.id, { status: 'publish', date: now });
+      await change(await named(reviewed), status, 'publish');
+      const published = await readback(reviewed.id);
+      assert.equal(published.status, 'publish');
+      assert.equal(published.cron, false);
+      assert(Date.parse(published.utc.replace(' ', 'T') + 'Z') < fixture.when * 1000);
+      assert((await session.preview(published.url, null)).includes(reviewed.marker));
+      assert(await inExport(reviewed));
+
+      const undone = await restoreInOpenRuntime(session, await session.fingerprint(),
+        { archive, changeId: scheduled.revision }, { reopenPost: reviewed.id });
+      assert.equal(undone.restored, true);
+      assert.equal(await session.fingerprint(), scheduled.revision);
+      assert.deepEqual(await readback(reviewed.id), future);
+      assert(!await inWorkspace(reviewed));
+      assert(!await inExport(reviewed));
+      console.log(starter + ': ' + type + ' native and assistant publication, scheduling, protection, and Undo passed');
+    }
+    await verifyPublicationRole(session, fixture.date);
+  } finally {
+    session.php.exit();
+  }
+}
+
+async function verifyPublicationRole(session, date) {
+  const result = await session.php.run({
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: encoder.encode(JSON.stringify({ action: 'change-id' })),
+    code: cms + String.raw`
+      ob_start();
+      require '/bagged-layouts/workspace.php';
+      ob_end_clean();
+      require_once '/bagged-layouts/workspace-assistant.php';
+      $role = 'bagged_publication_contributor';
+      add_role($role, 'Publication fixture contributor', ['read' => true, 'edit_pages' => true, 'edit_posts' => true]);
+      $user = wp_insert_user(['user_login' => 'publication-fixture-contributor', 'user_pass' => wp_generate_password(), 'role' => $role]);
+      if (is_wp_error($user)) throw new RuntimeException($user->get_error_message());
+      $fixtures = [];
+      foreach (['page', 'food_special'] as $type) {
+        foreach (['WordPress', 'Assistant'] as $path) {
+          $post = wp_insert_post(['post_type' => $type, 'post_status' => 'draft', 'post_author' => $user,
+            'post_title' => "Contributor $type $path fixture", 'post_content' => 'Contributor fixture body'], true);
+          if (is_wp_error($post)) throw new RuntimeException($post->get_error_message());
+          $fixtures[$type][$path] = $post;
+        }
+      }
+      wp_set_current_user($user);
+      $rest = static function (int $post, string $status): int {
+        $request = new WP_REST_Request('POST', rest_get_route_for_post($post));
+        $request->set_body_params(['status' => $status]);
+        return rest_do_request($request)->get_status();
+      };
+      $apply = static function (string $id, string $value): array {
+        ob_start();
+        bagged_workspace_assistant('assistant-apply', ['revision' => bagged_workspace_change_id(), 'edits' => [compact('id', 'value')]]);
+        return json_decode(ob_get_clean(), true, 8, JSON_THROW_ON_ERROR);
+      };
+      $report = [];
+      foreach ($fixtures as $type => $posts) {
+        $manual = $posts['WordPress'];
+        $assistant = $posts['Assistant'];
+        $key = "post.$assistant";
+        $allowed = "$key.status";
+        $catalog = bagged_assistant_catalog('Publication status for "' . get_the_title($assistant) . '"');
+        $options = $catalog->fields[$allowed]['options'] ?? '';
+        $report[$type] = [
+          'canEdit' => current_user_can('edit_post', $assistant),
+          'canPublish' => current_user_can(get_post_type_object($type)->cap->publish_posts),
+          'choices' => array_column($catalog->choices[$options] ?? [], 'value'),
+          'fullStatus' => $options === 'status',
+          'schedule' => isset($catalog->fields["$key.schedule"]),
+          'allowed' => [],
+        ];
+        foreach (['pending', 'draft'] as $status) {
+          $restCode = $rest($manual, $status);
+          $saved = $apply($allowed, $status);
+          $report[$type]['allowed'][$status] = [$restCode, $saved['data']['saved'] === [$allowed],
+            get_post_status($manual), get_post_status($assistant)];
+        }
+        $report[$type]['denied'] = [];
+        foreach (['publish', 'private', 'future'] as $status) {
+          $report[$type]['denied'][$status] = [$rest($manual, $status), isset($apply($allowed, $status)['error'])];
+        }
+        $report[$type]['scheduleDenied'] = isset($apply("$key.schedule", '${date}')['error']);
+        $report[$type]['final'] = [get_post_status($manual), get_post_status($assistant)];
+      }
+      echo wp_json_encode($report);
+    `,
+  });
+  assert.equal(result.exitCode, 0, result.errors);
+  for (const type of ['page', 'food_special']) {
+    const evidence = result.json[type];
+    assert.equal(evidence.canEdit, true);
+    assert.equal(evidence.canPublish, false);
+    assert.deepEqual(new Set(evidence.choices), new Set(['pending', 'draft']));
+    assert.equal(evidence.fullStatus, false);
+    assert.equal(evidence.schedule, false);
+    assert.deepEqual(evidence.allowed, { pending: [200, true, 'pending', 'pending'], draft: [200, true, 'draft', 'draft'] });
+    assert.deepEqual(evidence.denied, { publish: [403, true], private: [403, true], future: [403, true] });
+    assert.equal(evidence.scheduleDenied, true);
+    assert.deepEqual(evidence.final, ['draft', 'draft']);
+  }
+}
+
 async function verifyStarter(starter) {
   console.log(`${starter}: preparing isolated WordPress`);
   const session = await boot(starter);
@@ -1045,6 +1397,7 @@ async function verifyStarter(starter) {
     await verifyMediaPromotions(session, starter);
     if (starter === 'bakery') await verifyWidgetCheckpoints(session);
     await verifyInspect(session, starter, initial);
+    await verifyPrimaryPublicationVisibility(session);
     let previous = await saveCheckpoint(session, directory, 'before', await session.fingerprint());
     let previousExpected = { path: '/', text: initial.name };
     const history = [{ key: previous.key, changeId: previous.changeId, file: previous.file }];
@@ -1148,8 +1501,9 @@ async function verifyStarter(starter) {
   }
 }
 
-const [selected] = process.argv.slice(2).filter(argument => argument !== '--assistant-catalog');
+const [selected] = process.argv.slice(2).filter(argument => !['--assistant-catalog', '--assistant-publication'].includes(argument));
 assert(selected === undefined || Object.hasOwn(cases, selected), 'Select bakery or scratch.');
-const verify = process.argv.includes('--assistant-catalog') ? verifyAssistantCatalog : verifyStarter;
+const verify = process.argv.includes('--assistant-publication') ? verifyAssistantPublication
+  : process.argv.includes('--assistant-catalog') ? verifyAssistantCatalog : verifyStarter;
 for (const starter of selected ? [selected] : Object.keys(cases)) await verify(starter);
 console.log(`Editor regression previews saved in ${results}`);

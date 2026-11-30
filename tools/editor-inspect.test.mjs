@@ -165,6 +165,60 @@ test('ordinary input after onboarding still cancels pending automatic focus', ()
   assert.deepEqual(editor.highlighted, []);
 });
 
+test('Inspect opens only Gutenberg publication disclosures and focuses the current native field', () => {
+  for (const [target, disclosure, fieldSelector] of [
+    ['status', '.editor-post-status__toggle',
+      '.editor-change-status__content .editor-change-status__options input[type="radio"]:checked:not(:disabled)'],
+    ['date', '.editor-post-schedule__dialog-toggle',
+      '.editor-post-schedule__dialog .block-editor-publish-date-time-picker .components-datetime__time-field-month select:not(:disabled)'],
+  ]) {
+    for (const alreadyOpen of [false, true]) {
+      const pending = [];
+      const actions = [];
+      let documentPanel = false;
+      let expanded = alreadyOpen;
+      let fieldReady = false;
+      const document = {
+        readyState: 'complete', getElementById: () => null, addEventListener() {}, querySelector: () => null,
+        querySelectorAll(selector) {
+          if (selector === disclosure && documentPanel) return [toggle];
+          if (selector === fieldSelector && expanded && fieldReady) return [field];
+          return [];
+        },
+      };
+      const toggle = { getClientRects: () => [{}], getAttribute: name => name === 'aria-expanded' ? String(expanded) : null,
+        click: () => actions.push('open disclosure') };
+      const field = { ownerDocument: document, getClientRects: () => [{}], matches: () => true, scrollIntoView() {},
+        setAttribute: name => actions.push(name), focus: () => actions.push(`focus ${target}`),
+        click: () => assert.fail('Guidance must never activate the native edit.') };
+      const editor = { getCurrentPostId: () => 42 };
+      const settings = { getActiveComplementaryArea: () => documentPanel ? 'edit-post/document' : 'edit-post/block' };
+      const data = { select: store => store === 'core/editor' ? editor : store === 'core/interface' ? settings : {},
+        dispatch(store) {
+          assert.equal(store, 'core/interface');
+          return { enableComplementaryArea(scope, area) {
+            assert.equal(scope, 'core');
+            assert.equal(area, 'edit-post/document');
+            actions.push('open document settings');
+            documentPanel = true;
+          } };
+        } };
+      const location = { pathname: '/wp-admin/post.php', search: `?bagged_focus=${target}` };
+      const window = { location, wp: { data }, setTimeout: callback => pending.push(callback) };
+      runInNewContext(script, { window, document, CSS: { escape: value => value }, URLSearchParams, AbortController });
+      assert.deepEqual(actions, ['open document settings']);
+      pending.shift()();
+      pending.shift()();
+      const disclosures = alreadyOpen ? [] : ['open disclosure'];
+      assert.deepEqual(actions, ['open document settings', ...disclosures]);
+      expanded = true;
+      fieldReady = true;
+      pending.shift()();
+      assert.deepEqual(actions, ['open document settings', ...disclosures, 'data-bagged-focus-highlight', `focus ${target}`]);
+    }
+  }
+});
+
 test('Inspect switches from Code editor mode before selecting and highlighting a block', () => {
   const pending = [];
   const actions = [];
@@ -571,7 +625,7 @@ test('the block editor saves a new page as a draft and defers visibility changes
   let writes = 0;
   const editor = {
     getCurrentPost: () => post, isSavingPost: () => false, isEditedPostDirty: () => dirty,
-    getEditedPostAttribute: () => edited, isEditedPostSaveable: () => true, didPostSaveRequestFail: () => fail,
+    getEditedPostAttribute: field => field === 'status' ? edited : post[field], isEditedPostSaveable: () => true, didPostSaveRequestFail: () => fail,
   };
   const fixture = connectNative('block', { wp: { data: {
     select: name => name === 'core/editor' ? editor : {},
@@ -597,7 +651,7 @@ test('a published block page saves after idle without switching screens or publi
   let dirty = true;
   let writes = 0;
   const editor = { getCurrentPost: () => post, isSavingPost: () => false, isEditedPostDirty: () => dirty,
-    getEditedPostAttribute: () => 'publish', isEditedPostSaveable: () => true, didPostSaveRequestFail: () => false };
+    getEditedPostAttribute: field => post[field], isEditedPostSaveable: () => true, didPostSaveRequestFail: () => false };
   const fixture = connectNative('block', { wp: { data: {
     select: name => name === 'core/editor' ? editor : {},
     dispatch: () => ({ async savePost() { writes++; dirty = false; } }),
@@ -610,4 +664,24 @@ test('a published block page saves after idle without switching screens or publi
   assert.equal(writes, 1);
   assert.equal(fixture.messages.at(-1)[0].saved, true);
   assert.equal(fixture.messages.at(-1)[0].pending, false);
+});
+
+test('manual block publication date and password changes wait for WordPress Save', async () => {
+  const post = { id: 52, status: 'publish', date: '2026-08-09T09:00:00', date_gmt: '2026-08-09T06:00:00', password: '' };
+  let pending = {};
+  let dirty = true;
+  let writes = 0;
+  const editor = { getCurrentPost: () => post, isSavingPost: () => false, isEditedPostDirty: () => dirty,
+    getEditedPostAttribute: field => pending[field] ?? post[field], isEditedPostSaveable: () => true, didPostSaveRequestFail: () => false };
+  const fixture = connectNative('block', { wp: { data: {
+    select: name => name === 'core/editor' ? editor : {},
+    dispatch: () => ({ async savePost() { writes++; dirty = false; } }),
+  } } });
+  for (pending of [{ date: '2026-08-10T09:00:00' }, { date_gmt: '2026-08-09T07:00:00' }, { password: 'fixture-value' }]) {
+    assert.deepEqual(await fixture.save(), { outcome: 'visibility' });
+  }
+  assert.equal(writes, 0);
+  pending = {};
+  assert.deepEqual(await fixture.save(), { outcome: 'saved', id: 52 });
+  assert.equal(writes, 1);
 });

@@ -39,6 +39,7 @@ const workspaceActions = [
     'reset', 'Open reset confirmation', 'Reset opens a confirmation where you can choose whether to clear this copy.'],
 ];
 const workspaceAction = text => workspaceActions.find(([pattern]) => pattern.test(text));
+export const isPasswordEditingRequest = text => /\bpasswords?\b/i.test(text);
 const capabilities = [
   'Update menu items, prices, opening hours and page copy. Swap in photos from your Media Library.',
   'Change your layout, colors, fonts and navigation.',
@@ -474,6 +475,22 @@ export function createEditingAssistant({ context, read, check, apply, revision, 
     const current = context();
     text = text.trim();
     if (!current || job || editing || !text) return;
+    if (isPasswordEditingRequest(text)) {
+      retireReview();
+      welcome.hidden = true;
+      following = true;
+      input.value = '';
+      const reply = message('On the page or Special, open Status & visibility to manage its password directly in WordPress.');
+      for (const [key, label] of [['pages', 'Open Pages'], ['specials', 'Open Specials']]) {
+        reply.append(action(label, () => {
+          if (context()?.identity !== current.identity) return;
+          panel.close();
+          openShortcut(key);
+        }));
+      }
+      prepareFollowups(current);
+      return;
+    }
     if (introductionPattern.test(text)) {
       following = true;
       introduce(current, text);

@@ -78,6 +78,7 @@ final class Bagged_Assistant_Fields {
         bagged_assistant_check_block_batch(array_keys($checked));
         bagged_assistant_check_elementor_caption_batch($checked);
         bagged_assistant_check_page_parent_batch($checked);
+        bagged_assistant_check_publication_batch(array_keys($checked));
         $saved = [];
         foreach ($checked as $id => $value) {
             try {
@@ -154,7 +155,7 @@ function bagged_assistant_document_matches(string $query, array $requested, arra
 function bagged_assistant_catalog(string $query = '', array $requested = [], array $selections = []): Bagged_Assistant_Fields {
     $catalog = new Bagged_Assistant_Fields($query, $requested);
     bagged_assistant_add_settings($catalog);
-    $catalog->options('status', ['draft' => 'Draft', 'publish' => 'Published']);
+    $catalog->options('status', ['draft' => 'Draft', 'pending' => 'Pending review', 'publish' => 'Published', 'private' => 'Private']);
     $catalog->options('blockpattern', bagged_assistant_block_patterns());
     $catalog->options('blockstructure', bagged_assistant_block_actions());
     [$media, $icons] = bagged_assistant_image_choices($query, array_unique(array_filter([
@@ -169,9 +170,14 @@ function bagged_assistant_catalog(string $query = '', array $requested = [], arr
     $front = static fn (WP_Post $post): int => $post->post_status !== 'publish' ? 0
         : (get_post_meta($post->ID, '_bagged_fixture_key', true) === 'page-visit' ? 2 : 1);
     usort($page_posts, static fn (WP_Post $first, WP_Post $second): int => $front($second) <=> $front($first));
-    $posts = bagged_assistant_document_matches($query, $requested, $statuses)
+    $named = bagged_assistant_document_matches($query, $requested, [...$statuses, 'private', 'future']);
+    $posts = array_filter($named, static fn (WP_Post $post): bool => in_array($post->post_status, $statuses, true))
         + array_column($page_posts, null, 'ID')
         + array_column(bagged_workspace_posts('food_special', $statuses), null, 'ID');
+    $publication_only = array_filter($named, static fn (WP_Post $post): bool =>
+        ($post->post_password !== '' || in_array($post->post_status, ['private', 'future'], true)) &&
+        ($requested || bagged_assistant_names_post($query, $post)));
+    $posts = array_filter($posts, static fn (WP_Post $post): bool => $post->post_password === '');
     $page_choices = [];
     foreach ($selections as $id) {
         $post = get_post($id);
@@ -183,7 +189,7 @@ function bagged_assistant_catalog(string $query = '', array $requested = [], arr
     $page_choices += array_column($page_posts, null, 'ID');
     $pages = [];
     foreach ($page_choices as $post) {
-        if ($post->post_type === 'page' && $post->post_status === 'publish' && current_user_can('edit_post', $post->ID)) {
+        if ($post->post_type === 'page' && $post->post_status === 'publish' && $post->post_password === '' && current_user_can('edit_post', $post->ID)) {
             $pages[$post->ID] = $post->post_title ?: 'Untitled page';
         }
     }
@@ -254,6 +260,7 @@ function bagged_assistant_catalog(string $query = '', array $requested = [], arr
             bagged_assistant_add_post($catalog, $post, $media);
         }
     }
+    foreach ($publication_only as $post) bagged_assistant_add_publication($catalog, $post);
     bagged_assistant_elementor_catalog($catalog, $posts);
     foreach ($posts as $post) {
         if ($post->post_type === 'page' && current_user_can('edit_post', $post->ID)) {
@@ -606,6 +613,79 @@ function bagged_assistant_add_page_attributes(Bagged_Assistant_Fields $catalog, 
         ]]) !== false);
 }
 
+function bagged_assistant_names_post(string $query, WP_Post $post): bool {
+    $title = trim(preg_replace('/\s+/u', ' ', wp_specialchars_decode(wp_strip_all_tags($post->post_title), ENT_QUOTES)) ?? '');
+    $query = preg_replace('/\s+/u', ' ', $query) ?? '';
+    return $title !== '' && preg_match('~(?<![\p{L}\p{N}])' . preg_quote($title, '~') . '(?![\p{L}\p{N}])~iu', $query) === 1;
+}
+
+function bagged_assistant_can_change_publication(?WP_Post $post, string $status): bool {
+    if (!$post || !in_array($post->post_type, ['page', 'food_special'], true) || $post->post_password !== '' ||
+        !in_array($post->post_status, ['draft', 'pending', 'publish', 'private', 'future'], true)
+        || !current_user_can('edit_post', $post->ID)) return false;
+    $type = get_post_type_object($post->post_type);
+    return $type && (in_array($status, ['draft', 'pending'], true) ||
+        (in_array($status, ['publish', 'private', 'future'], true) && current_user_can($type->cap->publish_posts)));
+}
+
+function bagged_assistant_schedule_dates(string $value): ?array {
+    if (!preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/D', $value)) return null;
+    $date = DateTimeImmutable::createFromFormat('!Y-m-d H:i', $value, wp_timezone());
+    if (!$date || $date->format('Y-m-d H:i') !== $value || $date->getTimestamp() < time() + MINUTE_IN_SECONDS) return null;
+    return ['post_date' => $date->format('Y-m-d H:i:s'), 'post_date_gmt' => gmdate('Y-m-d H:i:s', $date->getTimestamp()), 'edit_date' => true];
+}
+
+function bagged_assistant_write_publication(int $id, string $status, ?array $dates = null): bool {
+    $post = get_post($id);
+    if (!bagged_assistant_can_change_publication($post, $status) || ($status === 'future' && !$dates)) return false;
+    if ($status === 'publish') {
+        $now = current_datetime();
+        $gmt = gmdate('Y-m-d H:i:s', $now->getTimestamp());
+        if ($post->post_status === 'future' || $post->post_date_gmt > $gmt) {
+            $dates = ['post_date' => $now->format('Y-m-d H:i:s'), 'post_date_gmt' => $gmt, 'edit_date' => true];
+        }
+    }
+    if (!bagged_assistant_update_post($id, ['post_status' => $status] + ($dates ?? []))) return false;
+    $saved = get_post($id);
+    return $saved && $saved->post_status === $status && (!$dates ||
+        ($saved->post_date === $dates['post_date'] && $saved->post_date_gmt === $dates['post_date_gmt']));
+}
+
+function bagged_assistant_check_publication_batch(array $ids): void {
+    $actions = [];
+    foreach ($ids as $id) {
+        if (!preg_match('/^post\.([1-9][0-9]*)\.(status|schedule|trash)$/D', $id, $match)) continue;
+        if (isset($actions[$match[1]])) throw new InvalidArgumentException('Choose one publication action for each page or Special.');
+        $actions[$match[1]] = true;
+    }
+}
+
+function bagged_assistant_add_publication(Bagged_Assistant_Fields $catalog, WP_Post $post): void {
+    $id = $post->ID;
+    if (!current_user_can('edit_post', $id)) return;
+    $title = ($post->post_title ?: 'Untitled') . ($post->post_type === 'food_special' ? ' Special' : ' page');
+    $editor = 'WordPress · Block editor';
+    $screen = bagged_assistant_screen('post', 'status', $id);
+    if ($post->post_password !== '') {
+        $catalog->add("post.$id.visibility", "$title · Manage password protection directly in WordPress", 'guide', '', null, $editor, $screen);
+        return;
+    }
+    $can_publish = bagged_assistant_can_change_publication($post, 'publish');
+    if (!$can_publish) {
+        $catalog->options('review-status', ['draft' => 'Draft', 'pending' => 'Pending review']);
+    }
+    $catalog->add("post.$id.status", "$title · Publication status", 'choice', $post->post_status, $can_publish ? 'status' : 'review-status',
+        $editor, $screen, static fn (string $value): bool => bagged_assistant_write_publication($id, $value),
+        static fn (string $value): bool => bagged_assistant_can_change_publication($post, $value));
+    if (!$can_publish) return;
+    $zone = wp_timezone_string();
+    $scheduled = $post->post_status === 'future' ? substr($post->post_date, 0, 16) : 'Not scheduled';
+    $catalog->add("post.$id.schedule", "$title · Schedule publication (YYYY-MM-DD HH:MM, $zone)", 'text', $scheduled, null,
+        $editor, bagged_assistant_screen('post', 'date', $id),
+        static fn (string $value): bool => bagged_assistant_write_publication($id, 'future', bagged_assistant_schedule_dates($value)),
+        static fn (string $value): bool => bagged_assistant_schedule_dates($value) !== null);
+}
+
 function bagged_assistant_add_post(Bagged_Assistant_Fields $catalog, WP_Post $post, array $media): void {
     $id = $post->ID;
     $title = ($post->post_title ?: 'Untitled') . ($post->post_type === 'food_special' ? ' Special' : ' page');
@@ -615,11 +695,7 @@ function bagged_assistant_add_post(Bagged_Assistant_Fields $catalog, WP_Post $po
         $catalog->add("post.$id.$field", "$title · $label", $type, $post->$key, null, $editor, bagged_assistant_screen('post', $field, $id),
             static fn (string $value): bool => bagged_assistant_update_post($id, [$key => $value]));
     }
-    $post_type = get_post_type_object($post->post_type);
-    if ($post_type && current_user_can($post_type->cap->publish_posts)) {
-        $catalog->add("post.$id.status", "$title · publication status", 'choice', $post->post_status, 'status', $editor,
-            bagged_assistant_screen('post', 'status', $id), static fn (string $value): bool => bagged_assistant_update_post($id, ['post_status' => $value]));
-    }
+    bagged_assistant_add_publication($catalog, $post);
     $featured = get_post_thumbnail_id($id);
     $catalog->add("post.$id.featured", "$title · featured image", 'image', $media[(int) $featured] ?? 'Current image', 'media', $editor,
         bagged_assistant_screen('post', 'featured-image', $id), static function (string $value) use ($id): bool {
