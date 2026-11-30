@@ -243,6 +243,14 @@ function bagged_assistant_elementor_style_controls(string $kind): array {
         default => [],
     };
     if (!$controls) return [];
+    if ($kind === 'heading' || $kind === 'text-editor') {
+        $controls += [
+            'typography_font_size' => ['Local Typography Font Size (px, em, rem, or vw)', 'typography-size', true],
+            'typography_font_weight' => ['Local Typography Font Weight (100–900, normal, or bold)', 'typography-weight', false],
+            'typography_line_height' => ['Local Typography Line Height (px, em, rem, lh, or rlh)', 'typography-line', true],
+            'typography_letter_spacing' => ['Local Typography Letter Spacing (px, em, or rem)', 'typography-spacing', true],
+        ];
+    }
     $prefix = $kind === 'container' ? '' : '_';
     return $controls + [
         $prefix . 'margin' => ['Margin (1–4 px or % values, top/right/bottom/left)', 'margin', true],
@@ -272,6 +280,24 @@ function bagged_assistant_elementor_spacing(string $value, bool $allow_negative)
         'isLinked' => $top === $right && $top === $bottom && $top === $left];
 }
 
+function bagged_assistant_elementor_typography_value(string $format, string $value): mixed {
+    $value = strtolower($value);
+    if ($format === 'typography-weight') {
+        return preg_match('/^(?:[1-9]00|normal|bold)$/D', $value) ? $value : null;
+    }
+    if (!preg_match('/^(-?\d{1,3}(?:\.\d{1,3})?)(px|em|rem|vw|lh|rlh)$/D', $value, $parts)) return null;
+    [, $size, $unit] = $parts;
+    $size += 0;
+    $ranges = match ($format) {
+        'typography-size' => ['px' => [1, 200], 'em' => [.01, 20], 'rem' => [.01, 20], 'vw' => [.1, 10]],
+        'typography-line' => ['px' => [1, 100], 'em' => [.01, 10], 'rem' => [.01, 10], 'lh' => [.01, 10], 'rlh' => [.01, 10]],
+        'typography-spacing' => ['px' => [-5, 10], 'em' => [0, 1], 'rem' => [0, 1]],
+        default => [],
+    };
+    if (!isset($ranges[$unit]) || $size < $ranges[$unit][0] || $size > $ranges[$unit][1]) return null;
+    return ['unit' => $unit, 'size' => $size, 'sizes' => []];
+}
+
 function bagged_assistant_elementor_style_value(string $kind, string $value): mixed {
     switch ($kind) {
         case 'align': return in_array($value, ['left', 'center', 'right'], true) ? $value : null;
@@ -297,8 +323,36 @@ function bagged_assistant_elementor_style_value(string $kind, string $value): mi
             if (!preg_match('/^([1-9]\d{0,3})(px|%)$/D', $value, $matches)) return null;
             $size = (int) $matches[1];
             return $size <= ($matches[2] === '%' ? 100 : 1000) ? ['size' => $size, 'unit' => $matches[2], 'sizes' => []] : null;
+        case 'typography-size':
+        case 'typography-weight':
+        case 'typography-line':
+        case 'typography-spacing':
+            return bagged_assistant_elementor_typography_value($kind, $value);
         default: return null;
     }
+}
+
+function bagged_assistant_elementor_typography_defaults(string $kind, array $settings): ?array {
+    foreach (['__globals__', '__dynamic__'] as $binding) {
+        foreach (array_keys((array) ($settings[$binding] ?? [])) as $key) {
+            if (str_starts_with((string) $key, 'typography_')) return null;
+        }
+    }
+    if (($settings['typography_typography'] ?? '') === 'custom') return [];
+    $plugin = \Elementor\Plugin::$instance;
+    $group = $plugin->widgets_manager->get_widget_types($kind)?->get_controls('typography_typography');
+    if (!$group) return null;
+    $local = ['typography_typography' => 'custom'];
+    $global = $group['global']['default'] ?? '';
+    if (!$global || !$plugin->kits_manager->is_custom_typography_enabled()) return $local;
+    if (!preg_match('~^globals/typography\?id=(primary|secondary|text|accent)$~D', $global, $match)) return null;
+    foreach ((array) $plugin->kits_manager->get_current_settings('system_typography') as $row) {
+        if (($row['_id'] ?? '') === $match[1]) {
+            // Match Elementor's unlink-default workflow by copying the rest of the displayed kit values.
+            return $local + array_filter($row, static fn (string $key): bool => str_starts_with($key, 'typography_'), ARRAY_FILTER_USE_KEY);
+        }
+    }
+    return null;
 }
 
 function bagged_assistant_elementor_style_available(array $settings, string $control): bool {
@@ -314,6 +368,11 @@ function bagged_assistant_elementor_style(int $post, string $target, string $kin
             $element = &$siblings[$index];
             if (bagged_assistant_elementor_kind($element) !== $kind || !bagged_assistant_elementor_style_available($element['settings'] ?? [], $control)) {
                 return false;
+            }
+            if (str_starts_with($control, 'typography_')) {
+                $local = bagged_assistant_elementor_typography_defaults($kind, $element['settings'] ?? []);
+                if ($local === null) return false;
+                $element['settings'] = array_replace($element['settings'] ?? [], $local);
             }
             if (isset($normalized['isLinked']) && ($element['settings'][$control]['isLinked'] ?? true) === false) {
                 $normalized['isLinked'] = false;
@@ -331,16 +390,21 @@ function bagged_assistant_elementor_styles(Bagged_Assistant_Fields $catalog, int
     $native = $kind === 'container' ? $manager->elements_manager->get_element_types($kind) : $manager->widgets_manager->get_widget_types($kind);
     if (!$native) return;
     $breakpoints = $manager->breakpoints->get_active_breakpoints();
+    $typography = ($kind === 'heading' || $kind === 'text-editor') ? bagged_assistant_elementor_typography_defaults($kind, $settings) : null;
     foreach (bagged_assistant_elementor_style_controls($kind) as $key => [$label, $format, $responsive]) {
+        $type_control = str_starts_with($key, 'typography_');
+        if ($type_control && $typography === null) continue;
         $base = $native->get_controls($key);
         if (!$base) continue;
-        foreach ($responsive ? ['' => '', '_tablet' => 'Tablet ', '_mobile' => 'Phone '] : ['' => ''] as $suffix => $device) {
+        $devices = $responsive ? ['' => $type_control ? 'Desktop ' : '', '_tablet' => 'Tablet ', '_mobile' => 'Phone '] : ['' => ''];
+        foreach ($devices as $suffix => $device) {
             $control = $key . $suffix;
             if (!bagged_assistant_elementor_style_available($settings, $control)) continue;
             // Elementor builds some device-specific controls in the JavaScript editor only.
             if ($suffix !== '' && !isset($breakpoints[substr($suffix, 1)])) continue;
             if ($suffix !== '' && !$native->get_controls($control) && empty($base['is_responsive'])) continue;
             $current = $settings[$control] ?? ($format === 'heading-tag' ? ($base['default'] ?? 'h2') : '');
+            if ($type_control) $current = $typography[$control] ?? ($current === '' ? 'Default' : $current);
             if (in_array($format, ['margin', 'padding'], true)) {
                 $current = is_array($current) ? implode(' ', array_map(static function (string $side) use ($current): string {
                     $value = $current[$side] ?? '';

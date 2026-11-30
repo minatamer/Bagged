@@ -469,6 +469,7 @@ async function verifyAssistantCatalog(starter) {
     await verifyAssistantImageCaptions(session, native);
     await verifyAssistantImageLinks(session, native);
     await verifyAssistantElementorCaptions(session, native);
+    await verifyAssistantElementorTypography(session, native);
     console.log(starter + ': late media, homepage, page/Elementor content, Trash, page hierarchy, Gutenberg Heading levels and Elementor captions passed');
   } finally {
     session.php.exit();
@@ -808,6 +809,183 @@ async function verifyAssistantElementorCaptions(session, native) {
   const cleared = await apply(after.revision, { [mode]: 'none' });
   assert.deepEqual(cleared.data?.saved, [mode], cleared.error);
   await preview('elementor-caption-removed', []);
+}
+
+async function verifyAssistantElementorTypography(session, native) {
+  const title = 'Orchard Typography Canary';
+  const slider = (size, unit = 'px') => ({ size, unit, sizes: [] });
+  const pairs = [
+    { manual: 'cad1001', assistant: 'cad1002', type: 'heading', settings: { title: 'Orchard heading', header_size: 'h3' }, controls: [
+      ['font_size', '31px', slider(31), '43px', slider(43)],
+      ['font_weight', '400', '400', '700', '700'],
+      ['line_height_tablet', '1.2em', slider(1.2, 'em'), '1.4em', slider(1.4, 'em')],
+      ['letter_spacing_mobile', '-0.4px', slider(-0.4), '-1.2px', slider(-1.2)],
+    ] },
+    { manual: 'cad2001', assistant: 'cad2002', type: 'text-editor', settings: { editor: '<p>Orchard body copy</p>' }, controls: [
+      ['font_size_mobile', '16px', slider(16), '19px', slider(19)],
+      ['font_weight', '400', '400', '500', '500'],
+      ['line_height', '1.5em', slider(1.5, 'em'), '1.65em', slider(1.65, 'em')],
+      ['letter_spacing_tablet', '0.2px', slider(0.2), '0.4px', slider(0.4)],
+    ] },
+  ];
+  const widget = (id, widgetType, settings) => ({ id, elType: 'widget', widgetType, settings, elements: [] });
+  const globalHeading = 'cad3001';
+  const dynamicText = 'cad3002';
+  const inheritedHeading = 'cad3003';
+  const local = { typography_typography: 'custom', typography_font_family: 'Georgia', typography_font_style: 'italic' };
+  const kitTypography = { ...local, typography_font_weight: '600', typography_font_size: slider(34),
+    typography_font_size_tablet: slider(29), typography_font_size_mobile: slider(23), typography_line_height: slider(1.37, 'em') };
+  const global = { typography_typography: 'globals/typography?id=primary' };
+  const dynamic = { typography_font_size_tablet: '[elementor-tag id="fixture" name="bagged-typography-fixture" settings="%7B%7D"]' };
+  const widgets = pairs.flatMap(({ manual, assistant, type, settings, controls }) => {
+    const initial = { ...settings, ...local, ...Object.fromEntries(controls.map(([key, , value]) => ['typography_' + key, value])) };
+    return [widget(manual, type, initial), widget(assistant, type, initial)];
+  });
+  widgets.push(
+    widget(globalHeading, 'heading', { title: 'Global binding remains', header_size: 'h4', __globals__: global }),
+    widget(dynamicText, 'text-editor', { editor: '<p>Dynamic binding remains</p>', ...local, __dynamic__: dynamic }),
+    widget(inheritedHeading, 'heading', { title: 'Inherited heading remains', header_size: 'h5' }),
+  );
+  const serialize = value => Buffer.from(JSON.stringify(value)).toString('base64');
+  const { post, url } = await native(String.raw`
+    $manager = \Elementor\Plugin::$instance;
+    delete_option('elementor_disable_typography_schemes');
+    $kit = $manager->kits_manager->get_active_kit();
+    $system = $kit->get_settings('system_typography');
+    $typography = json_decode(base64_decode('${serialize(kitTypography)}'), true, 16, JSON_THROW_ON_ERROR);
+    foreach ($system as &$font) {
+      if ($font['_id'] === 'primary') $font = array_replace($font, $typography);
+    }
+    unset($font);
+    if (!$kit->save(['settings' => ['system_typography' => $system]])) throw new RuntimeException('Could not save the native typography defaults');
+    $post = wp_insert_post(['post_type' => 'page', 'post_status' => 'publish', 'post_title' => '${title}'], true);
+    if (is_wp_error($post)) throw new RuntimeException($post->get_error_message());
+    update_post_meta($post, '_elementor_template_type', 'wp-page');
+    $document = $manager->documents->get($post, false);
+    $document->set_is_built_with_elementor(true);
+    $widgets = json_decode(base64_decode('${serialize(widgets)}'), true, 16, JSON_THROW_ON_ERROR);
+    if (!$document->save(['elements' => [[
+      'id' => 'cad0000', 'elType' => 'container', 'settings' => ['content_width' => 'full', 'flex_direction' => 'column'],
+      'elements' => $widgets,
+    ]]])) throw new RuntimeException('Could not save the native typography fixture');
+    $url = get_permalink($post);
+    echo wp_json_encode(compact('post', 'url'));
+  `);
+  const manualUpdates = Object.fromEntries(pairs.map(({ manual, controls }) => [manual,
+    Object.fromEntries(controls.map(([key, , , , value]) => ['typography_' + key, value]))]));
+  assert.equal(await native(String.raw`
+    $document = \Elementor\Plugin::$instance->documents->get(${post});
+    $elements = $document->get_elements_data();
+    $updates = json_decode(base64_decode('${serialize(manualUpdates)}'), true, 16, JSON_THROW_ON_ERROR);
+    foreach ($elements[0]['elements'] as &$widget) {
+      if (isset($updates[$widget['id']])) $widget['settings'] = array_replace($widget['settings'], $updates[$widget['id']]);
+    }
+    unset($widget);
+    echo wp_json_encode($document->save(['elements' => $elements]));
+  `), true, 'Could not save the native typography comparisons');
+  const readback = () => native(String.raw`
+    $document = \Elementor\Plugin::$instance->documents->get(${post});
+    $widgets = array_column($document->get_elements_data()[0]['elements'], null, 'id');
+    $file = new \Elementor\Core\Files\CSS\Post(${post});
+    $breakpoints = array_map(static fn ($device) => $device->get_value(), \Elementor\Plugin::$instance->breakpoints->get_active_breakpoints());
+    echo wp_json_encode(['widgets' => $widgets, 'css' => $file->get_content(), 'breakpoints' => $breakpoints]);
+  `);
+  const id = (widget, key) => 'elstyle.' + post + '.' + widget + '.typography-' + key.replaceAll('_', '-');
+  const review = () => session.state('assistant-fields', {
+    query: title + ' Heading Text Editor typography font size weight line height letter spacing Desktop Tablet Phone',
+  });
+  const apply = async (revision, edits) => (await session.bridge('assistant-apply', { revision, edits })).json;
+  const initial = await review();
+  const byId = new Map(initial.fields.map(field => [field.id, field]));
+  for (const { assistant, controls } of pairs) {
+    for (const [key, current] of controls) {
+      const operation = id(assistant, key);
+      const field = byId.get(operation);
+      assert(field, 'Missing typography operation ' + operation);
+      assert.equal(field.editor, 'Elementor');
+      assert.equal(field.current, current);
+      const destination = new URL(field.screen, url);
+      assert.equal(destination.searchParams.get('post'), String(post));
+      assert.equal(destination.searchParams.get('bagged_focus'), 'elementor-style');
+      assert.equal(destination.searchParams.get('bagged_widget'), assistant);
+      assert.equal(destination.searchParams.get('bagged_control'), 'typography_' + key);
+    }
+    assert(!byId.has(id(assistant, 'font_weight_mobile')), 'Elementor Weight is not responsive');
+  }
+  const unavailable = [id(globalHeading, 'font_size'), id(dynamicText, 'font_size_tablet')];
+  for (const operation of unavailable) {
+    assert(!byId.has(operation), 'A bound control should be omitted: ' + operation);
+    assert.match((await apply(initial.revision, [{ id: operation, value: '24px' }])).error, /field.*changed/i);
+  }
+  const inheritedOperation = id(inheritedHeading, 'font_size_tablet');
+  const inheritedField = byId.get(inheritedOperation);
+  assert.equal(inheritedField?.current, '29px');
+  assert.equal(new URL(inheritedField.screen, url).searchParams.get('bagged_control'), 'typography_font_size_tablet');
+  const before = await readback();
+  assert.deepEqual(before.widgets[globalHeading].settings.__globals__, global);
+  assert.deepEqual(before.widgets[dynamicText].settings.__dynamic__, dynamic);
+  assert.equal(await session.fingerprint(), initial.revision);
+  const undoArchive = new Blob([await session.archive()]);
+  let revision = initial.revision;
+  for (const { assistant, controls } of pairs) {
+    const edits = controls.map(([key, , , value]) => ({ id: id(assistant, key), value }));
+    const response = await apply(revision, edits);
+    assert.deepEqual(response.data, { saved: edits.map(edit => edit.id), failed: null }, response.error);
+    revision = await session.fingerprint();
+  }
+  const inherited = await apply(revision, [{ id: inheritedOperation, value: '38px' }]);
+  assert.deepEqual(inherited.data, { saved: [inheritedOperation], failed: null }, inherited.error);
+  revision = await session.fingerprint();
+  assert.notEqual(revision, initial.revision);
+  const after = await readback();
+  const rules = (css, width) => {
+    const rulesByWidth = css.split(/(@media[^{]+\{)/);
+    if (!width) return rulesByWidth[0];
+    const media = rulesByWidth.findIndex(item => item.replace(/\s/g, '').includes('(max-width:' + width + 'px)'));
+    assert(media > 0, 'Missing generated Elementor breakpoint at ' + width + ' px');
+    return rulesByWidth[media + 1];
+  };
+  for (const { manual, assistant, controls } of pairs) {
+    assert.deepEqual(after.widgets[assistant].settings, after.widgets[manual].settings);
+    assert.deepEqual(after.widgets[manual], before.widgets[manual]);
+    for (const [key, , , value, stored] of controls) {
+      assert.deepEqual(after.widgets[assistant].settings['typography_' + key], stored);
+      const [, property, device] = /^(.*?)(?:_(tablet|mobile))?$/.exec(key);
+      const declarations = [...rules(after.css, after.breakpoints[device]).matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+      for (const widget of [manual, assistant]) {
+        assert(declarations.some(([, selector, style]) => selector.includes('.elementor-element-' + widget) &&
+          style.replace(/\s/g, '').split(';').includes(property.replaceAll('_', '-') + ':' + value)),
+        'Expected native CSS for ' + widget + ' ' + key + ' = ' + value);
+      }
+    }
+  }
+  for (const widget of [globalHeading, dynamicText]) assert.deepEqual(after.widgets[widget], before.widgets[widget]);
+  assert.deepEqual(after.widgets[inheritedHeading].settings, {
+    ...before.widgets[inheritedHeading].settings, ...kitTypography, typography_font_size_tablet: slider(38),
+  });
+  assert.match(rules(after.css, after.breakpoints.tablet), /\.elementor-element-cad3003[^{}]*\{[^{}]*font-size:\s*38px[;}]/);
+  assert.match(rules(after.css, after.breakpoints.mobile), /\.elementor-element-cad3003[^{}]*\{[^{}]*font-size:\s*23px[;}]/);
+  const markup = parse(await session.preview(url, 'assistant-elementor-typography'));
+  const heading = descendants(markup, node => attr(node, 'data-id') === pairs[0].assistant)[0];
+  const body = descendants(markup, node => attr(node, 'data-id') === pairs[1].assistant)[0];
+  assert(descendants(heading, node => node.tagName === 'h3' && text(node) === 'Orchard heading').length);
+  assert(descendants(body, node => node.tagName === 'p' && text(node) === 'Orchard body copy').length);
+  for (const [key, value] of [['font_size', '25%'], ['font_weight', '450'], ['line_height_tablet', '-2em'],
+    ['letter_spacing_mobile', 'calc(1px + 1em)']]) {
+    assert.match((await apply(revision, [{ id: id(pairs[0].assistant, key), value }])).error, /proposed value/i);
+  }
+  assert.match((await apply(initial.revision, [{ id: id(pairs[0].assistant, 'font_size'), value: '45px' }])).error, /newer changes/i);
+  assert.equal(await session.fingerprint(), revision);
+  const undone = await restoreInOpenRuntime(session, revision, { archive: undoArchive, changeId: initial.revision }, { reopenPost: post });
+  if (!undone.restored) {
+    assert(!undone.changed, 'Undo must still see the reviewed revision');
+    await importWordPressFiles(session.php, { step: 'importWordPressFiles', wordPressFilesZip: new File([undoArchive], 'bagged.zip') });
+    await session.unpack(packages.slice(0, 3));
+  }
+  assert.deepEqual((await readback()).widgets, before.widgets);
+  assert.equal(await session.fingerprint(), initial.revision);
+  console.log('Elementor Heading and Text Editor typography: paired native settings, responsive CSS, preserved bindings, rejection, and '
+    + (undone.restored ? 'in-place Undo' : 'full checkpoint restore') + ' passed');
 }
 
 async function verifyWidgetCheckpoints(session) {

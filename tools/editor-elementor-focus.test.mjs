@@ -4,7 +4,7 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 
 const script = readFileSync(new URL('../wp-content/themes/food-site/assets/inspect-admin.js', import.meta.url), 'utf8');
-const source = script.slice(script.indexOf('  function elementorStyleFocus('), script.indexOf('  function elementorFocus('));
+const source = script.slice(script.indexOf('  function keyboardAccessibleAction('), script.indexOf('  function elementorFocus('));
 
 function focusFixture(setting, metadata, activeTab = 'content', option) {
   const calls = [];
@@ -138,6 +138,64 @@ test('Elementor follows the registered panel and rejects unsupported style keys'
   const unsupported = focusFixture('title_color_mobile', { tab: 'style' }, 'style');
   assert.equal(unsupported.focus(), false);
   assert.deepEqual(unsupported.calls, []);
+});
+
+test('Elementor opens a local Typography popover and focuses the exact device slider or Weight select', () => {
+  for (const [setting, device, section] of [
+    ['typography_font_size', 'desktop', 'section_title_style'],
+    ['typography_line_height_tablet', 'tablet', 'section_style'],
+    ['typography_letter_spacing_mobile', 'mobile', 'section_title_style'],
+    ['typography_font_weight', 'tablet', 'section_style'],
+  ]) {
+    const fixture = focusFixture(setting, { tab: 'style', section });
+    const { panel, view, calls, focus } = fixture;
+    if (/_tablet$|_mobile$/.test(setting)) {
+      assert.equal(focus(), false);
+      assert.deepEqual(calls.splice(0), [['device', device]]);
+    }
+    fixture.device(device);
+    panel.set('.elementor-panel-navigation-tab[data-tab="style"]', { click() { calls.push(['tab']); view.activeTab = 'style'; } });
+    panel.set(`.elementor-control-${section} .elementor-panel-heading`, { click() { calls.push(['section', section]); view.activeSection = section; } });
+    const getControl = view.getControlModel;
+    const starter = new Map([['name', 'typography_typography']]);
+    view.getControlModel = name => name === 'typography_typography' ? starter : getControl(name);
+    view.getControlViewByModel = model => {
+      assert.equal(model, starter);
+      return { getControlValue: () => 'custom', getGlobalKey: () => undefined, reRoute: active => calls.push(['popover', active]) };
+    };
+    for (let attempt = 0; attempt < 4; attempt++) assert.equal(focus(), false);
+    assert.deepEqual(calls, [['tab'], ['section', section], ['popover', true]]);
+    const control = new Map();
+    panel.set(`.elementor-control-${setting}`, control);
+    assert.equal(focus(), false, 'Wait for the exact input after the group opens');
+    const field = { click: () => assert.fail('The guide must leave typography values unchanged') };
+    control.set(setting === 'typography_font_weight' ? 'select[data-setting="typography_font_weight"]:not(:disabled)'
+      : '.elementor-slider-input input[data-setting="size"]:not(:disabled)', field);
+    assert.equal(focus(), true);
+    assert.deepEqual(calls, [['tab'], ['section', section], ['popover', true], ['focus', control, field]]);
+  }
+});
+
+test('Elementor Typography focuses the keyboard-accessible native pencil for inherited styles', () => {
+  for (const [mode, global] of [['', undefined], ['custom', 'globals/typography?id=primary']]) {
+    const { panel, view, calls, focus } = focusFixture('typography_font_size', { tab: 'style' }, 'style');
+    const getControl = view.getControlModel;
+    view.getControlModel = name => name === 'typography_typography' ? new Map() : getControl(name);
+    view.getControlViewByModel = () => ({ getControlValue: () => mode, getGlobalKey: () => global,
+      reRoute: () => assert.fail('Inherited typography requires an intentional owner action') });
+    const pencil = { matches: () => false, setAttribute: (name, value) => calls.push([name, value]),
+      addEventListener: () => {}, click: () => assert.fail('Focusing the pencil must not detach the inherited font') };
+    const group = new Map([['.elementor-control-popover-toggle-toggle-label', pencil]]);
+    panel.set('.elementor-control-typography_typography', group);
+    assert.equal(focus(), true);
+    assert.equal(pencil.tabIndex, 0);
+    assert.deepEqual(calls, [['role', 'button'], ['focus', group, pencil]]);
+  }
+  for (const setting of ['typography_font_weight_tablet', 'typography_font_family', 'typography_font_size_widescreen']) {
+    const unsupported = focusFixture(setting, { tab: 'style' }, 'style');
+    assert.equal(unsupported.focus(), false);
+    assert.deepEqual(unsupported.calls, []);
+  }
 });
 
 test('Elementor opens native Link Options and focuses the exact checkbox without toggling it', () => {

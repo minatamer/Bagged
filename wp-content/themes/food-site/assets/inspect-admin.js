@@ -414,8 +414,7 @@
     return true;
   }
 
-  function imagePickerAction(control) {
-    const action = find(control, '.elementor-control-media__replace', '.elementor-control-media__content__upload-button');
+  function keyboardAccessibleAction(action) {
     if (!action || action.matches('button, a[href]')) return action;
     action.setAttribute('role', 'button');
     action.tabIndex = 0;
@@ -428,12 +427,14 @@
   }
 
   function elementorStyleFocus(setting, option = '') {
-    const match = /^(?:(align|width|flex_(?:direction|justify_content|align_items)|_?(?:margin|padding))(?:_(tablet|mobile))?|title_color|header_size|text_color|button_text_color|caption_source|caption)$/.exec(setting);
+    const match = /^(?:(align|width|flex_(?:direction|justify_content|align_items)|_?(?:margin|padding)|typography_(?:font_size|line_height|letter_spacing))(?:_(tablet|mobile))?|title_color|header_size|text_color|button_text_color|caption_source|caption|typography_font_weight)$/.exec(setting);
     const linkOption = setting === 'link' && /^(?:is_external|nofollow)$/.test(option);
     if (!match && !linkOption) return () => false;
     const [, base, breakpoint] = match || [];
     const device = base ? breakpoint || 'desktop' : null;
+    const typography = setting.startsWith('typography_');
     let requestedDevice = false;
+    let typographyOpened = false;
     const opened = new WeakSet();
 
     function open(node) {
@@ -467,6 +468,28 @@
       }
 
       const control = find(panel, `.elementor-control-${setting}`);
+      if (typography) {
+        const model = view.getControlModel?.('typography_typography');
+        const popover = model && view.getControlViewByModel?.(model);
+        if (!popover) return false;
+        if (popover.getControlValue?.() !== 'custom' || popover.getGlobalKey?.()) {
+          // Elementor's pencil can detach an inherited font. Leave that change to the owner.
+          const group = find(panel, '.elementor-control-typography_typography');
+          const pencil = find(group, '.elementor-control-popover-toggle-toggle-label');
+          return pencil ? mark(group, keyboardAccessibleAction(pencil)) : false;
+        }
+        if (!control) {
+          if (!typographyOpened && popover.reRoute) {
+            typographyOpened = true;
+            popover.reRoute(true);
+          }
+          return false;
+        }
+        const field = find(control, setting === 'typography_font_weight'
+          ? 'select[data-setting="typography_font_weight"]:not(:disabled)'
+          : '.elementor-slider-input input[data-setting="size"]:not(:disabled)');
+        return field ? mark(control, field) : false;
+      }
       if (!control) {
         const inner = definition.get('inner_tab');
         return inner ? open(find(panel, `.elementor-control-${CSS.escape(inner)}:not(.e-tab-active) .elementor-panel-tab-heading`)) : false;
@@ -524,7 +547,9 @@
         const control = find(panel, `.elementor-control-${setting}`);
         if (!control) continue;
         const richText = find(frameDocument(control.querySelector('iframe')), 'body[contenteditable="true"]');
-        const field = richText || (setting === 'image' ? imagePickerAction(control) : null) || find(control,
+        const mediaAction = setting === 'image' && keyboardAccessibleAction(find(control,
+          '.elementor-control-media__replace', '.elementor-control-media__content__upload-button'));
+        const field = richText || mediaAction || find(control,
           setting === 'image' ? '.elementor-control-media__content' : '',
           `[data-setting="${setting}"]:not([type="hidden"])`, '[data-setting="url"]', focusable);
         if (field) return mark(control, field);
