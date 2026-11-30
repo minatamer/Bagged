@@ -123,5 +123,8 @@ test('phone sheets keep matched segments paired and pack the longer remainder in
   }
   const solo = await composePortfolio({ name: 'Single phone capture', captures: [long] });
   const soloText = Buffer.from(await solo.arrayBuffer()).toString('latin1');
-  assert.equal(soloText.match(/\/Type \/Pages \/Count (\d+)/)?.[1], '6');
+  assert.equal(soloText.match(/\/Type \/Pages \/Count (\d+)/)?.[1], '4');
+  const soloPlacements = soloText.split('(Phone views) Tj').slice(1)
+    .map(sheet => [...sheet.matchAll(/Tm \(Long page \| (\d of 5)\) Tj/g)].map(match => match[1]));
+  assert.deepEqual(soloPlacements, [['1 of 5', '2 of 5'], ['3 of 5', '4 of 5'], ['5 of 5']]);
 });

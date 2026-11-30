@@ -59,42 +59,61 @@
     }
   }
 
-  function softBreaks() {
-    return [...document.querySelectorAll('#content > section, .bagged-menu-item, .special-card, .wp-block, h1, h2, h3, figure, p')]
-      .map(element => Math.ceil(element.getBoundingClientRect().bottom + scrollY))
-      .sort((a, b) => b - a);
+  function pageBreaks() {
+    const headings = 'h1, h2, h3, h4, h5, h6, .elementor-heading-title';
+    const breaks = new Set();
+    const protectedRanges = [];
+    for (const element of document.querySelectorAll(`#content > section, .bagged-menu-item, .special-card, .wp-block, ${headings}, figure, p, footer`)) {
+      const rect = element.getBoundingClientRect();
+      if (!rect.width || !rect.height) continue;
+      const bottom = Math.ceil(rect.bottom + scrollY);
+      breaks.add(bottom);
+      if (element.matches(headings)) {
+        const top = Math.floor(rect.top + scrollY) - 3;
+        const after = bottom + 3;
+        protectedRanges.push({ top, bottom: after });
+        breaks.add(top);
+        breaks.add(after);
+      }
+    }
+    const safe = point => !protectedRanges.some(range => range.top < point && point < range.bottom);
+    return { points: [...breaks].filter(safe).sort((a, b) => b - a), protectedRanges };
   }
 
-  function captureSections(total, tileHeight, breaks) {
+  function captureSections(total, tileHeight, { points, protectedRanges }) {
     const sections = [];
     for (let top = 0; top < total;) {
       const edge = Math.min(total, top + tileHeight);
-      const natural = edge === total ? edge : breaks.find(point => point <= edge && point >= edge - 94);
+      const insideHeading = protectedRanges.find(range => range.top < edge && edge < range.bottom);
+      const earliest = insideHeading ? Math.min(edge - 94, insideHeading.top) : edge - 94;
+      const natural = edge === total ? edge : points.find(point => point <= edge && point > top && point >= earliest);
       const height = (natural ?? edge) - top;
       sections.push({ top, height });
       top += height;
     }
     const last = sections.at(-1);
     const previous = sections.at(-2);
-    if (previous && last.height < tileHeight / 4) {
+    if (previous && last.height < tileHeight / 2) {
       // Keep the footer with enough preceding content to make the last sheet readable.
       const middle = previous.top + Math.round((total - previous.top) / 2);
-      const split = breaks.reduce((closest, point) => {
+      const split = points.reduce((closest, point) => {
         if (point >= total - tileHeight && point <= previous.top + tileHeight &&
             Math.abs(point - middle) <= 94 && (closest === undefined || Math.abs(point - middle) < Math.abs(closest - middle))) {
           return point;
         }
         return closest;
-      }, undefined) ?? middle;
-      previous.height = split - previous.top;
-      last.top = split;
-      last.height = total - split;
+      }, undefined);
+      if (split === undefined && protectedRanges.some(range => range.top < middle && middle < range.bottom)) return sections;
+      const boundary = split ?? middle;
+      previous.height = boundary - previous.top;
+      last.top = boundary;
+      last.height = total - boundary;
     }
     return sections;
   }
 
   const modernColor = /(?<![\w-])(?:color|oklch|oklab|lch|lab)\([^()]*\)/gi;
-  function normalizeColors(clone) {
+  function prepareClone(clone) {
     const colorCanvas = clone.createElement('canvas');
     colorCanvas.width = colorCanvas.height = 1;
     const pixel = colorCanvas.getContext('2d', { willReadFrequently: true });
@@ -121,6 +140,10 @@
         if (compatible !== value) element.style.setProperty(property, compatible, 'important');
       }
       if (computed.position === 'sticky') element.style.setProperty('position', 'relative', 'important');
+      // The rasterizer places these flex labels in its block paint pass before the inline button background.
+      if (computed.position === 'static' && computed.display === 'inline-flex' && element.matches('.elementor-button')) {
+        element.style.setProperty('position', 'relative', 'important');
+      }
     }
   }
 
@@ -134,7 +157,7 @@
     const total = pageHeight();
     if (total > maxHeight) throw new Error('This page is too tall to capture in one export.');
     const scale = 1.5;
-    const sections = captureSections(total, tileHeight, softBreaks());
+    const sections = captureSections(total, tileHeight, pageBreaks());
     const batchHeight = Math.floor(7_800_000 / (width * scale ** 2));
     const tile = document.createElement('canvas');
     for (let first = 0; first < sections.length;) {
@@ -145,7 +168,7 @@
       const canvas = await bounded(html2canvas(document.body, {
         x: 0, y: start, width, height: last.top + last.height - start, scale, windowWidth: width, windowHeight: innerHeight,
         scrollX: 0, scrollY: 0, logging: false, imageTimeout: 6500, backgroundColor: '#ffffff',
-        useCORS: false, allowTaint: false, removeContainer: true, onclone: normalizeColors,
+        useCORS: false, allowTaint: false, removeContainer: true, onclone: prepareClone,
       }), 35_000, 'This section took too long to capture.');
       const pixelWidth = canvas.width;
       for (const { top, height } of sections.slice(first, end)) {

@@ -271,12 +271,11 @@ export async function composePortfolio({ name, captures, omitted = [], brand = n
     const [left, right] = phones.slice(first, first + 2);
     const pairedCount = Math.min(left.tiles.length, right?.tiles.length ?? 0);
     const longer = right && right.tiles.length > left.tiles.length ? right : left;
-    const tailPerSheet = right ? 2 : 1;
     for (let i = 0; i < longer.tiles.length;) {
       signal?.throwIfAborted();
       const paired = i < pairedCount;
       const slots = paired ? [{ capture: left, index: i }, { capture: right, index: i }]
-        : longer.tiles.slice(i, i + tailPerSheet).map((_, offset) => ({ capture: longer, index: i + offset }));
+        : longer.tiles.slice(i, i + 2).map((_, offset) => ({ capture: longer, index: i + offset }));
       const sheet = sheetWithFooter();
       await drawTitle(sheet, 'Phone views', 42, 28, 28);
       for (const [column, { capture, index }] of slots.entries()) {
@@ -287,7 +286,7 @@ export async function composePortfolio({ name, captures, omitted = [], brand = n
         frame(sheet, tile, capture, x, 86, width);
       }
       sheet.finish();
-      i += paired ? 1 : tailPerSheet;
+      i += paired ? 1 : 2;
     }
   }
   return pdf.complete(title);
