@@ -5,7 +5,7 @@
 
 ## Outcome
 
-Make the landing page, website description, README and portfolio description tell the same story. Bagged lets restaurant owners customize a site in the actual WordPress and Elementor editors, then see how their changes look to guests. The lead should work for someone who knows WordPress and for someone who just wants to change a dish, photo, or opening hour. Show WordPress and Elementor in the first screen, with a concrete edit and a clear way to try it.
+Make the landing page, website description, README and portfolio description tell the same story. Bagged helps people customize a WordPress website for their F&B business and see how their changes look to guests. Lead with WordPress and describe the edits visitors can make in their browser. Name Elementor in editor instructions and technical portfolio copy where the tool name helps the reader.
 
 ## Starting evidence
 
@@ -18,9 +18,9 @@ Make the landing page, website description, README and portfolio description tel
 
 WordPress Playground runs WordPress in the browser. Bagged uses it for a separate copy, with its own save, recovery and handoff rules. Elementor provides the visual editor inside WordPress. Use the pinned local workflow and the editor-path audit to decide which specific capabilities Bagged can claim. [WordPress Playground handbook](https://developer.wordpress.org/playground/handbook/quick-start-guide/) · [Elementor plugin listing](https://wordpress.org/plugins/elementor/) · [Bagged workflow](../LOCAL_WORKFLOW.md#release)
 
-## Draft message set
+## Original draft message set
 
-The examples are starting points for the copy pass. Use the product’s existing name and editorial style.
+These examples record the original copy pass. The current hero reads “Build a website for your F&B business.” and “Edit your WordPress site right in your browser.” The public page title and description also lead with WordPress.
 
 | Surface | Proposed copy |
 | --- | --- |
@@ -48,7 +48,7 @@ Use these editor-to-outcome examples as proof points:
 
 ## Verified implementation
 
-- The first screen now asks visitors to make their restaurant site theirs, names WordPress and Elementor before the main CTA, and gives examples of editing dishes, photos and opening hours. The feature chapters, workspace welcome, README and portfolio description explain the corresponding editor and customer result.
-- A packaged markup check verified the landing and workspace titles, distinct descriptions, exact primary and secondary destinations, both starter routes, the retained proof film and the workspace’s `noindex, nofollow`. The public title is “Bagged · Restaurant website editing with WordPress and Elementor.” The public description describes both editors, the two starters and responsive preview.
+- The original first screen named WordPress and Elementor before the main CTA and gave examples of editing dishes, photos and opening hours. The feature chapters, workspace welcome, README and portfolio description explained the corresponding editor and customer result.
+- A packaged markup check verified the landing and workspace titles, distinct descriptions, exact primary and secondary destinations, both starter routes, the retained proof film and the workspace’s `noindex, nofollow`. The public title at the time was “Bagged · Restaurant website editing with WordPress and Elementor.” Its description covered both editors, the two starters and responsive preview.
 - In the Codex in-app browser, isolated release `32c83d86ccad1cb1` showed the hero headline, editor names and both actions at 1280 × 800, 768 × 1024 and 390 × 740 without horizontal page overflow. The phone screenshot also showed the retained film below the actions. **Browse the sample Bakery** reached the public sample and displayed its real Bakery home. **Open the WordPress demo** reached the chooser, and both starter choices reached their own workspace. The Bakery’s **Edit food menu** opened the Elementor editing canvas. Scratch’s **Site name** opened WordPress General Settings at the actual Site Title field and its guide.
 - The browser check used local fixtures. Public rollout, indexing and owner-controlled portfolio listings follow their existing workflows.

@@ -116,13 +116,6 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
 
 .masthead .action-chevron { color: var(--blue); }
 
-.sample-link {
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 44%, transparent);
-}
-
-.sample-link:hover { text-decoration-color: currentColor; }
-
 .hero-band {
   position: relative;
   isolation: isolate;
@@ -150,21 +143,24 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
   padding-block: clamp(30px, 4.4vw, 70px) clamp(54px, 6.5vw, 100px);
 }
 
+.hero-copy { container-type: inline-size; }
+
 .hero h1 {
-  font-size: clamp(2.6rem, 4.4vw, 4.65rem);
+  font-size: clamp(1.8rem, 6vw, 5.75rem);
+  font-size: clamp(1.8rem, 11.55cqi, 5.75rem);
   font-weight: 860;
   line-height: .98;
-  letter-spacing: -.065em;
+  letter-spacing: -.055em;
   word-spacing: .027em;
+  text-wrap: balance;
 }
 
 .hero h1 em {
   display: block;
   margin-top: .045em;
   color: var(--blue);
-  font: 630 1.06em/.98 var(--editorial);
-  letter-spacing: -.065em;
-  text-wrap: balance;
+  font: 630 1.03em/.98 var(--editorial);
+  letter-spacing: -.045em;
 }
 
 .hero-description {
@@ -189,7 +185,7 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 3px 20px;
+  gap: 8px 12px;
   margin-top: clamp(19px, 3vw, 34px);
 }
 
@@ -204,6 +200,9 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
 }
 
 .action {
+  --action-fill: var(--yellow);
+  --action-hover-fill: #ffdc87;
+  --action-shadow: var(--ink);
   display: inline-flex;
   width: fit-content;
   min-height: 52px;
@@ -213,9 +212,9 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
   padding: 10px 16px 10px 19px;
   border: 1px solid var(--ink);
   border-radius: 7px;
-  background: var(--yellow);
+  background: var(--action-fill);
   color: var(--ink);
-  box-shadow: 2px 3px 0 var(--ink);
+  box-shadow: 2px 3px 0 var(--action-shadow);
   font-size: .93rem;
   font-weight: 850;
   letter-spacing: -.025em;
@@ -223,8 +222,16 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
   transition: box-shadow 150ms ease-out, transform 150ms ease-out, background-color 150ms ease-out;
 }
 
-.action:hover { background: #ffdc87; transform: translate(-1px, -2px); box-shadow: 3px 5px 0 var(--ink); }
-.action:active { transform: translate(1px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.action--secondary {
+  --action-fill: var(--ticket);
+  --action-hover-fill: color-mix(in srgb, var(--ticket) 84%, var(--yellow));
+  --action-shadow: color-mix(in srgb, var(--ink) 38%, transparent);
+  padding-inline: 14px;
+  font-weight: 750;
+}
+
+.action:hover { background: var(--action-hover-fill); transform: translate(-1px, -2px); box-shadow: 3px 5px 0 var(--action-shadow); }
+.action:active { transform: translate(1px, 2px); box-shadow: 1px 1px 0 var(--action-shadow); }
 
 .showcase {
   position: relative;
@@ -264,7 +271,6 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
 
 @media (max-width: 940px) {
   .hero { grid-template-columns: minmax(0, 1fr); gap: 26px; }
-  .hero h1 { font-size: clamp(2.75rem, 7.3vw, 4.65rem); }
   .hero-description { max-width: 48ch; }
 }
 
@@ -274,12 +280,14 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
   .masthead .brand img { width: 33px; height: 33px; }
   .masthead nav { gap: 11px; }
   .masthead nav .text-link { font-size: .76rem; }
-  .hero { gap: 21px; padding-block: 23px 39px; }
-  .hero h1 { font-size: clamp(2rem, 9.6vw, 3.4rem); }
-  .hero-description { margin-top: 14px; font-size: .98rem; line-height: 1.48; }
-  .hero-actions { gap: 3px 12px; margin-top: 17px; }
-  .hero-actions .action { min-height: 45px; padding-inline: 12px 9px; gap: 4px; font-size: .85rem; }
-  .sample-link { font-size: .78rem; }
+  .hero {
+    --hero-room: clamp(0px, calc(12svh - 82px), 16px);
+    gap: min(var(--hero-gap-limit, 21px), calc(8px + var(--hero-room)));
+    padding-block: min(var(--hero-top-limit, 23px), calc(8px + var(--hero-room))) 39px;
+  }
+  .hero-description { margin-top: min(14px, calc(7px + var(--hero-room))); font-size: .98rem; line-height: 1.48; }
+  .hero-actions { gap: clamp(6px, var(--hero-room), 9px) 12px; margin-top: min(17px, calc(6px + var(--hero-room))); }
+  .hero-actions .action { min-height: 44px; padding-inline: 12px 9px; gap: 4px; font-size: .85rem; }
 }
 
 @media (max-width: 360px) {
@@ -287,5 +295,5 @@ button.text-link { padding: 0; border: 0; background: transparent; cursor: point
   .masthead .brand { gap: .36rem; }
   .masthead nav { gap: .45rem; }
   .masthead .action-chevron { --action-icon-size: 1rem; }
-  .hero { gap: 14px; padding-block-start: 18px; }
+  .hero { --hero-gap-limit: 14px; --hero-top-limit: 18px; }
 }
