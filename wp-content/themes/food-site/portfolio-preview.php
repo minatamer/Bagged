@@ -66,7 +66,8 @@ add_action('wp_enqueue_scripts', static function (): void {
     if (!$context) return;
     $vendor = '/assets/portfolio-rasterizer.js';
     $script = '/assets/portfolio-preview.js';
-    wp_enqueue_script('food-site-portfolio-rasterizer', get_theme_file_uri($vendor), [], '1.4.1', true);
+    $vendor_version = ($_GET['bagged_portfolio_retry'] ?? null) === '1' ? '1.4.1-' . $context['token'] : '1.4.1';
+    wp_enqueue_script('food-site-portfolio-rasterizer', get_theme_file_uri($vendor), [], $vendor_version, true);
     wp_enqueue_script('food-site-portfolio-preview', get_theme_file_uri($script), ['food-site-portfolio-rasterizer'],
         (string) filemtime(get_theme_file_path($script)), true);
     wp_add_inline_script('food-site-portfolio-preview', 'window.baggedPortfolioCapture = '

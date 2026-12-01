@@ -5,6 +5,7 @@
   const maxHeight = 28_000;
   const widths = new Set([1440, 768, 394]);
   const frame = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
+  const supportsWidth = width => matchMedia(`(width: ${width}px)`).matches || Math.abs(innerWidth - width) <= 1;
 
   function bounded(promise, ms, message) {
     let timer;
@@ -57,6 +58,111 @@
     if (images.some(image => !image.complete || !image.naturalWidth) || externalContent()) {
       throw new Error('Some photos could not be loaded for this view. Use uploaded photos or retry.');
     }
+  }
+
+  async function freezeCaptureAssets() {
+    const assets = new Map();
+    let totalBytes = 0;
+    async function copyAsset(url) {
+      const response = await fetch(url, { redirect: 'error' });
+      if (!response.ok) throw new Error('The page’s styles or photos could not be copied. Try this view again.');
+      const blob = await response.blob();
+      totalBytes += blob.size;
+      if (totalBytes > 40 * 1024 * 1024) throw new Error('This page has too much media for one captured view.');
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+    function asset(raw, base) {
+      if (raw.startsWith('#')) return raw;
+      const url = new URL(raw, base);
+      if (url.origin !== location.origin) return url.href;
+      if (!assets.has(url.href)) assets.set(url.href, copyAsset(url));
+      return assets.get(url.href);
+    }
+    // A rasterizer clone does not reliably inherit the WordPress worker routing of its source document.
+    // Copy the loaded CSS in document order and embed the selected responsive assets before cloning.
+    const styles = [...document.styleSheets].filter(sheet => !sheet.disabled && sheet.ownerNode);
+    const frozen = await Promise.all(styles.map(async sheet => {
+      const base = sheet.href || document.baseURI;
+      const css = [...sheet.cssRules].map(rule => rule.cssText).join('\n');
+      const urls = [...css.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)'"\s]+))\s*\)/giu)];
+      const unique = new Map();
+      for (const [literal, double, single, bare] of urls) unique.set(literal, double ?? single ?? bare);
+      const replacements = new Map(await Promise.all([...unique].map(async ([literal, raw]) => {
+        try { return [literal, `url(${JSON.stringify(await asset(raw, base))})`]; }
+        catch { return [literal, `url(${JSON.stringify(new URL(raw, base).href)})`]; }
+      })));
+      const style = document.createElement('style');
+      style.media = sheet.media.mediaText;
+      style.textContent = css.replace(/url\(\s*(?:"[^"]*"|'[^']*'|[^)'"\s]+)\s*\)/giu, literal => replacements.get(literal));
+      return [sheet.ownerNode, style];
+    }));
+    const photos = await Promise.all([...document.images].filter(image => image.currentSrc && image.naturalWidth && image.getClientRects().length)
+      .map(async image => [image, await asset(image.currentSrc, document.baseURI)]));
+    for (const [owner, style] of frozen) owner.replaceWith(style);
+    for (const [image, source] of photos) {
+      image.closest('picture')?.querySelectorAll('source').forEach(element => element.remove());
+      image.removeAttribute('srcset');
+      image.src = source;
+    }
+    await Promise.all([document.fonts?.ready, ...photos.map(([image]) => image.decode())]);
+  }
+
+  function captureContent(width, height) {
+    const text = [];
+    const links = [];
+    const range = document.createRange();
+    const bounds = rect => {
+      const x = Math.max(rect.left + scrollX, 0);
+      const y = Math.max(rect.top + scrollY, 0);
+      const w = Math.min(rect.right + scrollX, width) - x;
+      const h = Math.min(rect.bottom + scrollY, height) - y;
+      return w >= 1 && h >= 1 ? { x, y, width: w, height: h } : null;
+    };
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(), visited = 0; node && visited++ < 12_000 && text.length < 5000; node = walker.nextNode()) {
+      if (!node.data.trim() || node.parentElement.closest('script, style, noscript, template, svg')) continue;
+      const style = getComputedStyle(node.parentElement);
+      if (style.visibility !== 'visible' || style.opacity === '0') continue;
+      range.selectNodeContents(node);
+      const rects = range.getClientRects();
+      if (rects.length === 1 && node.data.length <= 2000) {
+        const box = bounds(rects[0]);
+        if (box) text.push({ ...box, value: node.data.trim().replace(/\s+/g, ' ') });
+        continue;
+      }
+      if (!rects.length) continue;
+      let line;
+      for (const word of node.data.matchAll(/\S+/gu)) {
+        if (text.length >= 5000) break;
+        for (let start = word.index; start < word.index + word[0].length; start += 240) {
+          const value = node.data.slice(start, Math.min(start + 240, word.index + word[0].length));
+          range.setStart(node, start);
+          range.setEnd(node, start + value.length);
+          const box = bounds(range.getBoundingClientRect());
+          if (!box) continue;
+          if (line && Math.abs(line.y - box.y) < 1 && line.value.length + value.length < 2000) {
+            const right = Math.max(line.x + line.width, box.x + box.width);
+            line.x = Math.min(line.x, box.x);
+            line.width = right - line.x;
+            line.value += (start === word.index ? ' ' : '') + value;
+          } else {
+            line = { ...box, value };
+            text.push(line);
+          }
+        }
+      }
+    }
+    for (const anchor of Array.from(document.links).slice(0, 500)) {
+      if (anchor.closest('svg') || getComputedStyle(anchor).visibility !== 'visible' || anchor.href.length > 2048) continue;
+      const box = bounds(anchor.getBoundingClientRect());
+      if (box) links.push({ ...box, href: anchor.href });
+    }
+    return { text, links };
   }
 
   function pageBreaks() {
@@ -149,13 +255,26 @@
 
   async function capture(request, port) {
     const { width, tileHeight } = request;
-    if (!widths.has(width) || Math.abs(innerWidth - width) > 1 || !Number.isInteger(tileHeight)
-      || tileHeight < 400 || tileHeight > 1600 || typeof window.html2canvas !== 'function') {
-      throw new Error('The page could not open at the requested width.');
+    if (!widths.has(width) || !Number.isInteger(tileHeight) || tileHeight < 400 || tileHeight > 1600) {
+      throw new Error('The page capture request was invalid. Reopen Export PDF and try again.');
+    }
+    if (typeof window.html2canvas !== 'function') {
+      throw Object.assign(new Error('The page renderer didn’t load. Try this view again.'), { code: 'renderer' });
+    }
+    // A freshly attached frame can receive the capture message before its viewport finishes resizing.
+    for (let attempt = 0; !supportsWidth(width) && attempt < 10; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 80));
+    }
+    if (!supportsWidth(width)) {
+      throw Object.assign(new Error('The page preview couldn’t settle at this width. Try this view again.'), { code: 'viewport' });
     }
     await bounded(settle(), 11_000, 'The page’s photos or fonts took too long to load.');
+    const expectedFont = getComputedStyle(document.body).fontFamily;
+    const expectedBackground = getComputedStyle(document.body).backgroundColor;
+    await bounded(freezeCaptureAssets(), 12_000, 'The page’s styles or photos took too long to copy.');
     const total = pageHeight();
     if (total > maxHeight) throw new Error('This page is too tall to capture in one export.');
+    const content = captureContent(width, total);
     const scale = 1.5;
     const sections = captureSections(total, tileHeight, pageBreaks());
     const batchHeight = Math.floor(7_800_000 / (width * scale ** 2));
@@ -168,7 +287,14 @@
       const canvas = await bounded(html2canvas(document.body, {
         x: 0, y: start, width, height: last.top + last.height - start, scale, windowWidth: width, windowHeight: innerHeight,
         scrollX: 0, scrollY: 0, logging: false, imageTimeout: 6500, backgroundColor: '#ffffff',
-        useCORS: false, allowTaint: false, removeContainer: true, onclone: prepareClone,
+        useCORS: false, allowTaint: false, removeContainer: true,
+        onclone(clone) {
+          const style = clone.defaultView.getComputedStyle(clone.body);
+          if (style.fontFamily !== expectedFont || style.backgroundColor !== expectedBackground) {
+            throw Object.assign(new Error('The page styles didn’t carry over to the PDF. Try this view again.'), { code: 'renderer' });
+          }
+          prepareClone(clone);
+        },
       }), 35_000, 'This section took too long to capture.');
       const pixelWidth = canvas.width;
       for (const { top, height } of sections.slice(first, end)) {
@@ -185,7 +311,7 @@
       canvas.width = canvas.height = 0;
       first = end;
     }
-    port.postMessage({ type: 'complete', width, height: total });
+    port.postMessage({ type: 'complete', width, height: total, content });
   }
 
   function receive(event) {
@@ -195,7 +321,7 @@
     const port = event.ports[0];
     capture(event.data, port).catch(error => {
       const message = error.message || '';
-      port.postMessage({ type: 'error', message: /^(?:The page|Some photos|This (?:page|section))/.test(message)
+      port.postMessage({ type: 'error', code: error.code, message: /^(?:The page|Some photos|This (?:page|section))/.test(message)
         ? message : 'This view could not be rendered. Try again or export other views.' });
     }).finally(() => port.close());
   }

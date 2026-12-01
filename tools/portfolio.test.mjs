@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { acceptPortfolioTile, normalizePortfolioManifest } from '../playground/portfolio-export.mjs';
+import { acceptPortfolioContent, acceptPortfolioTile, capturePortfolioView, normalizePortfolioManifest, PortfolioError } from '../playground/portfolio-export.mjs';
 import { composePortfolio, portfolioDevices, portfolioTileHeight } from '../playground/portfolio-pdf.mjs';
 import { archiveInputs } from './release-inputs.mjs';
 
@@ -82,6 +82,31 @@ test('the capture accepts bounded, contiguous JPEG sections only', () => {
   assert.throws(() => acceptPortfolioTile({ ...tile, top: 27990 }, { ...options, expectedTop: 27990 }));
 });
 
+test('capture retries one transient failure with a clean frame and leaves unrelated views independent', async () => {
+  const [full, tablet, phone] = portfolioDevices;
+  const signal = new AbortController().signal;
+  const attempts = [];
+  const capture = async (_page, device, _signal, _bytes, freshRenderer) => {
+    attempts.push([device.key, Boolean(freshRenderer)]);
+    const count = attempts.filter(([key]) => key === device.key).length;
+    if (device === full && count === 1) throw new PortfolioError('Renderer missing', 'renderer');
+    if (device === tablet) throw new PortfolioError('Preview did not connect', 'connection');
+    return device.key;
+  };
+  assert.equal(await capturePortfolioView(routes[0], full, signal, 1024, capture), 'full');
+  await assert.rejects(() => capturePortfolioView(routes[0], tablet, signal, 1024, capture), /Preview did not connect/);
+  assert.equal(await capturePortfolioView(routes[1], phone, signal, 1024, capture), 'phone');
+  assert.deepEqual(attempts, [['full', false], ['full', true], ['tablet', false], ['tablet', false], ['phone', false]]);
+  let called = 0;
+  const cancelled = new AbortController();
+  await assert.rejects(() => capturePortfolioView(routes[0], full, cancelled.signal, 1024, async () => {
+    called++;
+    cancelled.abort();
+    throw new PortfolioError('Renderer missing', 'renderer');
+  }), { name: 'AbortError' });
+  assert.equal(called, 1);
+});
+
 test('PDF includes ordered bookmarks, landscape sheets, continuation and omission labels, and a valid xref', async () => {
   const jpg = await readFile(new URL('../fixtures/media/preview/country-sourdough.jpg', import.meta.url));
   const bytes = jpg.buffer.slice(jpg.byteOffset, jpg.byteOffset + jpg.byteLength);
@@ -115,6 +140,7 @@ test('PDF includes ordered bookmarks, landscape sheets, continuation and omissio
   assert.doesNotMatch(briefText, /Pages in this portfolio/);
   assert.deepEqual(outlineDestinations(briefText), [['Cover', 1], ['Home', 2, [['Full complete view', 2]]]]);
   assert.match(text, /\/URI \(https:\/\/bagged\.example\/\)/);
+  assert.match(text, /\/Subtype \/Link[^\n]+\/Dest \[\d+ 0 R \/Fit\]/);
   assert.doesNotMatch(text, /\(Built with Bagged\)/);
   const start = Number(text.match(/startxref\n(\d+)\n%%EOF/)[1]);
   assert.equal(text.slice(start, start + 4), 'xref');
@@ -128,6 +154,30 @@ test('PDF includes ordered bookmarks, landscape sheets, continuation and omissio
   const markedText = Buffer.from(await marked.arrayBuffer()).toString('latin1');
   const sheets = Number(markedText.match(/\/Type \/Pages \/Count (\d+)/)[1]);
   assert.equal(markedText.match(/\(Built with Bagged\)/g)?.length, sheets);
+});
+
+test('complete views retain selectable Unicode and safe links inside their screenshot bounds', async () => {
+  const jpg = await readFile(new URL('../fixtures/media/preview/country-sourdough.jpg', import.meta.url));
+  const bytes = jpg.buffer.slice(jpg.byteOffset, jpg.byteOffset + jpg.byteLength);
+  const [full] = portfolioDevices;
+  const page = { ...routes[0], url: 'https://wpsandbox.wordpress.net/scope:fixture/' };
+  const box = { x: 12, y: 15, width: 145, height: 16 };
+  const readable = 'Crème brûlée · US$8.29 · 抹茶';
+  const content = acceptPortfolioContent({
+    text: [{ ...box, value: readable }, { ...box, x: Infinity, value: 'Invalid' }],
+    links: [page.url, 'https://example.com/menu?q=seasonal', 'https://wpsandbox.wordpress.net/scope:unselected/private/', 'javascript:alert(1)']
+      .map(href => ({ ...box, href })),
+  }, full.width, 110);
+  assert.deepEqual(content.text.map(item => item.value), [readable]);
+  const pdf = await composePortfolio({ name: 'Selection proof', captures: [{ page, device: full, width: full.width, content,
+    tiles: [{ bytes, pixelWidth: 720, pixelHeight: 540, top: 0, height: 110 }] }] });
+  const data = Buffer.from(await pdf.arrayBuffer()).toString('latin1');
+  assert.match(data, /Feff/i);
+  assert.match(data, /62b98336/);
+  assert.match(data, /3 Tr[^\n]+US\$8\.29/);
+  assert.match(data, /\/URI \(https:\/\/example\.com\/menu\?q=seasonal\)/);
+  assert.match(data, /\/Subtype \/Link[^\n]+\/Dest \[\d+ 0 R \/Fit\]/);
+  assert.doesNotMatch(data, /unselected|javascript:/i);
 });
 
 test('PDF index wraps wide titles within their column and keeps complete rows above the footer', async () => {

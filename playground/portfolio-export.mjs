@@ -6,9 +6,14 @@ const maxPageHeight = 28_000;
 const startTimeout = 16_000;
 const tileTimeout = 38_000;
 const bridge = '/bagged-layouts/workspace-portfolio.php';
-const failedPage = 'This preview did not respond. Try the capture again.';
+const transientCaptureErrors = new Set(['connection', 'viewport', 'renderer', 'capture-timeout']);
 
-export class PortfolioError extends Error {}
+export class PortfolioError extends Error {
+  constructor(message, code) {
+    super(message);
+    this.code = code;
+  }
+}
 
 function scopedPage(value, scope) {
   if (typeof value !== 'string' || /[\\\u0000-\u0020]/u.test(value)) throw new PortfolioError('The page list could not be verified.');
@@ -77,12 +82,24 @@ export function acceptPortfolioTile(tile, { width, expectedTop, maxTileHeight, a
   return { top, height, pixelWidth, pixelHeight, bytes };
 }
 
-function capturePage(page, device, signal, availableBytes) {
+export function acceptPortfolioContent(content, width, height) {
+  const validate = (items, limit, field, maxLength) => !Array.isArray(items) ? [] : items.slice(0, limit).filter(item => {
+    if (!item) return false;
+    const { x, y, width: w, height: h } = item;
+    return [x, y, w, h].every(Number.isFinite) && x >= 0 && y >= 0 && w > 0 && h > 0 &&
+      x + w <= width + .01 && y + h <= height + .01 && typeof item[field] === 'string' &&
+      item[field].length > 0 && item[field].length <= maxLength;
+  }).map(({ x, y, width, height, [field]: value }) => ({ x, y, width, height, [field]: value }));
+  return { text: validate(content?.text, 5000, 'value', 2000), links: validate(content?.links, 500, 'href', 2048) };
+}
+
+function capturePage(page, device, signal, availableBytes, retryRenderer = false) {
   signal.throwIfAborted();
   const url = new URL(page.url);
   const token = crypto.randomUUID().replaceAll('-', '');
   url.searchParams.set('bagged_portfolio', token);
   url.searchParams.set('bagged_portfolio_route', page.key);
+  if (retryRenderer) url.searchParams.set('bagged_portfolio_retry', '1');
   const frame = document.createElement('iframe');
   frame.className = 'portfolio-capture-frame';
   frame.style.width = device.width + 'px';
@@ -113,7 +130,9 @@ function capturePage(page, device, signal, availableBytes) {
     const abort = () => fail(signal.reason);
     const wait = milliseconds => {
       clearTimeout(timer);
-      timer = setTimeout(() => fail(new PortfolioError(launched ? 'A section took too long to capture. Try again.' : failedPage)), milliseconds);
+      timer = setTimeout(() => fail(launched
+        ? new PortfolioError('A section took too long to capture. Try again.', 'capture-timeout')
+        : new PortfolioError('The preview didn’t connect. Try the capture again.', 'connection')), milliseconds);
     };
     const ready = event => {
       if (launched || event.source !== frame.contentWindow || event.origin !== url.origin || event.data?.type !== 'bagged:portfolio:ready' ||
@@ -133,9 +152,12 @@ function capturePage(page, device, signal, availableBytes) {
           tiles.push(tile);
         } else if (data?.type === 'complete' && data.width === device.width && expectedTop === data.height && tiles.length) {
           dispose();
-          resolve({ page, device, width: device.width, height: expectedTop, byteLength, tiles });
+          const content = acceptPortfolioContent(data.content, device.width, expectedTop);
+          resolve({ page, device, width: device.width, height: expectedTop, byteLength, tiles, content });
         } else if (data?.type === 'error' && typeof data.message === 'string' && data.message.length <= 180) {
-          throw new PortfolioError(data.message);
+          // Earlier saved theme versions sent this one message for both a width mismatch and a missing renderer.
+          const code = data.code ?? (data.message === 'The page could not open at the requested width.' ? 'renderer' : undefined);
+          throw new PortfolioError(data.message, code);
         } else {
           throw new PortfolioError('The capture did not include the entire page.');
         }
@@ -149,6 +171,16 @@ function capturePage(page, device, signal, availableBytes) {
   });
 }
 
+export async function capturePortfolioView(page, device, signal, availableBytes, capture = capturePage) {
+  try {
+    return await capture(page, device, signal, availableBytes);
+  } catch (error) {
+    signal.throwIfAborted();
+    if (!(error instanceof PortfolioError) || !transientCaptureErrors.has(error.code)) throw error;
+    return capture(page, device, signal, availableBytes, error.code === 'renderer');
+  }
+}
+
 function canvasArtwork(canvas, width, height) {
   return new Promise(resolve => canvas.toBlob(async blob => {
     const bytes = blob && await blob.arrayBuffer();
@@ -160,19 +192,19 @@ function canvasArtwork(canvas, width, height) {
 async function portfolioStyle(signal) {
   const brandImage = new Image();
   brandImage.src = '/landing/bagged-mark.svg';
-  const [font, labelFont, image] = await Promise.allSettled([
+  const [, , image] = await Promise.allSettled([
     document.fonts.load('600 36px Fraunces'), document.fonts.load('550 18px Inter'), brandImage.decode(),
   ]);
   signal.throwIfAborted();
   let brand = null;
   const ink = '#1b2440';
-  const makeCanvas = (width, height) => {
+  const makeCanvas = (width, height, paper = portfolioPaper) => {
     const canvas = document.createElement('canvas');
     canvas.width = width * 2;
     canvas.height = height * 2;
     const context = canvas.getContext('2d', { alpha: false });
     context.scale(2, 2);
-    context.fillStyle = portfolioPaper;
+    context.fillStyle = paper;
     context.fillRect(0, 0, width, height);
     return { canvas, context };
   };
@@ -181,20 +213,19 @@ async function portfolioStyle(signal) {
     context.drawImage(brandImage, 2, 2, 38, 38);
     brand = await canvasArtwork(canvas, 42, 42);
   }
-  if (font.status !== 'fulfilled') return { brand };
   const measurement = document.createElement('canvas').getContext('2d');
-  const fontStyle = size => `600 ${size}px Fraunces`;
+  const fontStyle = size => `600 ${size}px Fraunces, Georgia, serif`;
   const measure = (text, size) => {
     measurement.font = fontStyle(size);
     return measurement.measureText(text).width;
   };
-  const labelStyle = size => `550 ${size}px Inter`;
+  const labelStyle = size => `550 ${size}px Inter, system-ui, sans-serif`;
   const measureLabel = (text, size) => {
     measurement.font = labelStyle(size);
     return measurement.measureText(text).width;
   };
   return { brand, typography: {
-    measure, measureLabel: labelFont.status === 'fulfilled' ? measureLabel : null,
+    measure, measureLabel,
     title(text, size) {
       const width = Math.min(752, Math.ceil(measure(text, size) + 6));
       const height = Math.ceil(size * 1.14);
@@ -204,19 +235,19 @@ async function portfolioStyle(signal) {
       context.fillText(text, 1, size * .87, width - 2);
       return canvasArtwork(canvas, width, height);
     },
-    label: labelFont.status === 'fulfilled' ? (text, size, fill, maxWidth) => {
+    label(text, size, fill, maxWidth, paper) {
       if (maxWidth <= 0) return null;
       const width = Math.min(maxWidth, Math.ceil(measureLabel(text, size) + 1));
       const height = Math.ceil(size * 1.15);
       if (!width) return null;
-      const { canvas, context } = makeCanvas(width, height);
+      const { canvas, context } = makeCanvas(width, height, paper);
       context.font = labelStyle(size);
       context.fillStyle = fill;
       context.fillText(text, 0, size * .89, width);
       const jpeg = canvas.toDataURL('image/jpeg', .9).split(',')[1];
       const bytes = Uint8Array.from(atob(jpeg), character => character.charCodeAt(0)).buffer;
       return { width, height, pixelWidth: canvas.width, pixelHeight: canvas.height, bytes };
-    } : null,
+    },
   } };
 }
 
@@ -235,7 +266,21 @@ export function createPortfolioExport({ context, revision, publish }) {
     </header>
     <div class="portfolio-body">
       <section class="portfolio-feedback" aria-label="Export progress" hidden>
-        <h3 tabindex="-1"></h3><p role="status" aria-atomic="true"></p><progress aria-label="Completed captures"></progress>
+        <div class="portfolio-feedback-copy">
+          <h3 tabindex="-1"></h3>
+          <p role="status" aria-atomic="true"></p>
+        </div>
+        <div class="portfolio-loading-art" aria-hidden="true" hidden>
+          <div class="loading-window">
+            <span class="loading-window-toolbar"></span>
+            <span class="loading-window-body"></span>
+          </div>
+        </div>
+        <div class="portfolio-loading-progress" hidden>
+          <progress class="visually-hidden" aria-label="Website PDF export"></progress>
+          <span class="portfolio-loading-track" aria-hidden="true"></span>
+          <span class="portfolio-loading-count" aria-hidden="true" hidden></span>
+        </div>
         <ul class="portfolio-failures" hidden></ul>
       </section>
       <form class="portfolio-selection" hidden>
@@ -261,6 +306,9 @@ export function createPortfolioExport({ context, revision, publish }) {
   const heading = feedback.querySelector('h3');
   const status = feedback.querySelector('p');
   const meter = feedback.querySelector('progress');
+  const loadingArt = feedback.querySelector('.portfolio-loading-art');
+  const progressRow = feedback.querySelector('.portfolio-loading-progress');
+  const captureCount = feedback.querySelector('.portfolio-loading-count');
   const failures = feedback.querySelector('.portfolio-failures');
   const selection = dialog.querySelector('.portfolio-selection');
   const pageList = dialog.querySelector('.portfolio-pages');
@@ -278,17 +326,25 @@ export function createPortfolioExport({ context, revision, publish }) {
     return pages.flatMap(page => devices.map(device => ({ page, device })));
   };
 
+  const updateCaptureProgress = (done, total) => {
+    meter.max = total;
+    meter.value = done;
+    progressRow.style.setProperty('--capture-fraction', done / total);
+    captureCount.textContent = `${done} of ${total} captured`;
+  };
+
   const show = (title, detail, progress = false) => {
+    const loading = Boolean(progress);
+    const capturing = typeof progress === 'object';
     feedback.hidden = false;
+    feedback.toggleAttribute('data-loading', loading);
     heading.textContent = title;
     status.textContent = detail;
-    meter.hidden = !progress;
-    if (typeof progress === 'object') {
-      meter.max = progress.total;
-      meter.value = progress.done;
-    } else {
-      meter.removeAttribute('value');
-    }
+    loadingArt.hidden = !loading;
+    progressRow.hidden = !loading;
+    captureCount.hidden = !capturing;
+    if (capturing) updateCaptureProgress(progress.done, progress.total);
+    else meter.removeAttribute('value');
   };
 
   const check = () => { startButton.disabled = selected().length === 0; };
@@ -402,23 +458,20 @@ export function createPortfolioExport({ context, revision, publish }) {
       await revision(job.savedRevision, signal);
       if (action !== 'partial') {
         job.omitted = [];
-        let unavailable = 0;
-        for (const [index, entry] of job.plan.entries()) {
+        for (const entry of job.plan) {
           signal.throwIfAborted();
           if (job.captured.has(jobId(entry))) continue;
           const { page, device } = entry;
-          show('Capturing your site', `${page.label} · ${device.name} (${index + 1} of ${total}). ${job.captured.size} complete.`,
+          show('Capturing your site', `${page.label} · ${device.name}`,
             { done: job.captured.size, total });
           try {
-            if (unavailable >= 2) throw new PortfolioError('The preview connection stopped responding. Retry to continue.');
-            const capture = await capturePage(page, device, signal, byteLimit - byteCount);
+            const capture = await capturePortfolioView(page, device, signal, byteLimit - byteCount);
             job.captured.set(jobId(entry), capture);
+            updateCaptureProgress(job.captured.size, total);
             byteCount += capture.byteLength;
-            unavailable = 0;
           } catch (error) {
             signal.throwIfAborted();
             const message = error instanceof PortfolioError ? error.message : 'This view could not be captured.';
-            if (message === failedPage) unavailable++;
             job.omitted.push({ ...entry, message });
           }
         }
@@ -441,6 +494,7 @@ export function createPortfolioExport({ context, revision, publish }) {
       const captures = job.plan.flatMap(entry => job.captured.get(jobId(entry)) ?? []);
       const pdf = await composePortfolio({ name: job.name, captures, omitted: job.omitted, ...appearance, watermark: job.watermark,
         website: new URL('/', location.href).href, signal });
+      await revision(job.savedRevision, signal);
       signal.throwIfAborted();
       if (state !== job) return;
       clearDownload();

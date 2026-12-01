@@ -13,6 +13,8 @@ const blue = '#263dad';
 const muted = '#535d73';
 const gold = '#f9cf70';
 const edge = '#ddd4c4';
+const panel = '#f4e9d9';
+const mist = '#eceefe';
 const enc = new TextEncoder();
 const number = value => Number(value.toFixed(3));
 const rgb = hex => hex.slice(1).match(/../g).map(channel => number(parseInt(channel, 16) / 255)).join(' ');
@@ -41,6 +43,7 @@ class Pdf {
   #pageIds = [];
   #pictures = new WeakMap();
   #bookmarks = [];
+  #pageLinks = [];
 
   constructor() {
     this.catalog = this.#object();
@@ -79,6 +82,8 @@ class Pdf {
     return children;
   }
 
+  get pageIndex() { return this.#pageIds.length; }
+
   #outline(items, parent) {
     const ids = items.map(() => this.#object());
     let count = ids.length;
@@ -100,9 +105,9 @@ class Pdf {
     const box = (x, top, width, height) => `${number(x)} ${number(pageHeight - top - height)} ${number(width)} ${number(height)}`;
     return {
       rect(x, top, width, height, fill) { append(`${rgb(fill)} rg ${box(x, top, width, height)} re f`); },
-      text(value, x, top, size, fill = ink, kind = 'sans', invisible = false) {
+      text(value, x, top, size, fill = ink, kind = 'sans', invisible = false, stretch = 100) {
         const letter = kind === 'serif' ? 'R' : 'S';
-        append(`/Span << /ActualText ${unicode(value)} >> BDC ${rgb(fill)} rg BT /${letter} ${size} Tf ${invisible ? 3 : 0} Tr 1 0 0 1 ${number(x)} ${number(pageHeight - top - size)} Tm ${literal(value)} Tj ET EMC`);
+        append(`/Span << /ActualText ${unicode(value)} >> BDC ${rgb(fill)} rg BT /${letter} ${number(size)} Tf ${number(stretch)} Tz ${invisible ? 3 : 0} Tr 1 0 0 1 ${number(x)} ${number(pageHeight - top - size)} Tm ${literal(value)} Tj ET EMC`);
       },
       picture: (image, x, top, width, height, crop = height) => {
         const id = this.#picture(image);
@@ -115,8 +120,13 @@ class Pdf {
       finish: () => {
         const contents = this.#stream('', enc.encode(commands.join('\n')));
         const images = [...pictures].map(id => `/I${id} ${id} 0 R`).join(' ');
-        const annotations = links.map(([x, bottom, right, top, href]) => this.#object(
-          `<< /Type /Annot /Subtype /Link /Rect [${x} ${bottom} ${right} ${top}] /Border [0 0 0] /A << /S /URI /URI ${literal(href)} >> >>`));
+        const annotations = links.map(([x, bottom, right, top, target]) => {
+          const link = `<< /Type /Annot /Subtype /Link /Rect [${x} ${bottom} ${right} ${top}] /Border [0 0 0]`;
+          if (typeof target === 'string') return this.#object(`${link} /A << /S /URI /URI ${literal(target)} >> >>`);
+          const id = this.#object();
+          this.#pageLinks.push({ id, link, target });
+          return id;
+        });
         this.#pageIds.push(this.#object(`<< /Type /Page /Parent ${this.pages} 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}]
           /Resources << /Font << /S ${this.sans} 0 R /R ${this.serif} 0 R >> /XObject << ${images} >> >> /Contents ${contents} 0 R
           /Annots [${annotations.map(id => `${id} 0 R`).join(' ')}] >>`));
@@ -125,6 +135,9 @@ class Pdf {
   }
 
   complete(siteName) {
+    for (const { id, link, target } of this.#pageLinks) {
+      this.#setObject(id, `${link} /Dest [${this.#pageIds[target.page]} 0 R /Fit] >>`);
+    }
     const outlines = this.#object();
     this.#setObject(outlines, `<< /Type /Outlines${this.#outline(this.#bookmarks, outlines).links} >>`);
     this.#setObject(this.catalog, `<< /Type /Catalog /Pages ${this.pages} 0 R /Outlines ${outlines} 0 R /Lang (en) >>`);
@@ -168,10 +181,47 @@ function lines(value, maxWidth, size, measure) {
   return laidOut;
 }
 
-function frame(sheet, tile, capture, x, y, width) {
+function fitLines(value, width, size, minSize, preferredLines, measure) {
+  let wrapped = lines(value, width, size, measure);
+  while (wrapped.length > preferredLines && size > minSize) {
+    size--;
+    wrapped = lines(value, width, size, measure);
+  }
+  return { size, wrapped };
+}
+
+function frame(sheet, tile, capture, x, y, width, destinationFor) {
   const height = tile.height * width / capture.width;
+  sheet.rect(x + 3, y + 3, width, height, panel);
   sheet.rect(x - 1, y - 1, width + 2, height + 2, edge);
   sheet.picture(tile, x, y, width, height);
+  if (!capture.content) return;
+  const scale = width / capture.width;
+  const bottom = tile.top + tile.height;
+  for (const box of capture.content.text) {
+    const midpoint = box.y + box.height / 2;
+    if (midpoint < tile.top || midpoint >= bottom) continue;
+    const size = Math.min(box.height, bottom - Math.max(box.y, tile.top)) * scale * .85;
+    const span = helveticaWidth(box.value, size);
+    if (span > 0) sheet.underlayText(box.value, x + box.x * scale, y + Math.max(0, box.y - tile.top) * scale, size,
+      ink, 'sans', true, box.width * scale / span * 100);
+  }
+  for (const box of capture.content.links) {
+    const top = Math.max(tile.top, box.y);
+    const stop = Math.min(bottom, box.y + box.height);
+    if (stop <= top) continue;
+    const target = destinationFor(box.href);
+    if (target) sheet.link(x + box.x * scale, y + (top - tile.top) * scale, box.width * scale, (stop - top) * scale, target);
+  }
+}
+
+function linkTarget(href, destinationsByUrl, privateOrigin) {
+  const url = URL.parse(href);
+  if (!url || url.username || url.password) return null;
+  if (url.origin === privateOrigin || /^\/scope:[^/]+\//.test(url.pathname)) {
+    return destinationsByUrl.get(url.href) ?? null;
+  }
+  return ['https:', 'http:', 'mailto:', 'tel:'].includes(url.protocol) ? url.href : null;
 }
 
 function openingHeight(capture, width, limit) {
@@ -193,6 +243,7 @@ export async function composePortfolio({ name, captures, omitted = [], brand = n
   const title = safeText(name) || 'Restaurant website';
   const pdf = new Pdf();
   const measure = typography?.measure || ((value, size) => Array.from(value).length * size * 0.53);
+  const labelWidth = (value, size) => Math.max(helveticaWidth(value, size), typography?.measureLabel?.(value, size) ?? 0);
   const drawTitle = async (sheet, text, x, top, size) => {
     const artwork = await typography?.title(text, size);
     signal?.throwIfAborted();
@@ -201,17 +252,24 @@ export async function composePortfolio({ name, captures, omitted = [], brand = n
       sheet.text(text, x, top, size, ink, 'serif', true);
     } else sheet.text(text, x, top, size, ink, 'serif');
   };
+  const drawHeading = async (sheet, text, x, top, width, size, minSize, preferredLines) => {
+    const heading = fitLines(text, width, size, minSize, preferredLines, measure);
+    const lineHeight = Math.ceil(heading.size * 1.15);
+    for (const [i, line] of heading.wrapped.entries()) await drawTitle(sheet, line, x, top + i * lineHeight, heading.size);
+    return top + heading.wrapped.length * lineHeight;
+  };
   let page = 0;
   const sheetWithFooter = () => {
     const sheet = pdf.sheet();
     sheet.rect(0, 0, pageWidth, pageHeight, portfolioPaper);
-    const nativeText = sheet.text;
-    sheet.text = (value, x, top, size, fill = ink, kind = 'sans', invisible = false, maxWidth = 750) => {
-      const artwork = kind === 'sans' && !invisible && typography?.label?.(value, size, fill, Math.min(maxWidth, pageWidth - x - 32));
+    const nativeText = sheet.underlayText = sheet.text;
+    sheet.text = (value, x, top, size, fill = ink, kind = 'sans', invisible = false, maxWidth = 750, paper = portfolioPaper) => {
+      const artwork = kind === 'sans' && !invisible && typography?.label?.(value, size, fill, Math.min(maxWidth, pageWidth - x - 32), paper);
       if (artwork) sheet.picture(artwork, x, top, artwork.width, artwork.height);
       nativeText(value, x, top, size, fill, kind, invisible || Boolean(artwork));
     };
-    sheet.rect(34, 548, 774, 0.8, edge);
+    sheet.rect(34, 548, 774, .75, edge);
+    sheet.rect(34, 548, 24, 1.5, gold);
     sheet.text('Designed with Bagged', 34, 559, 9, blue);
     if (website) sheet.link(30, 556, 115, 18, website);
     sheet.text(String(++page).padStart(2, '0'), 792, 559, 9, muted);
@@ -229,28 +287,32 @@ export async function composePortfolio({ name, captures, omitted = [], brand = n
   signal?.throwIfAborted();
   pdf.bookmark('Cover');
   const cover = sheetWithFooter();
-  cover.rect(40, 46, 54, 4, gold);
-  if (brand) cover.picture(brand, 40, 67, 33, 33);
-  cover.text('Bagged', brand ? 84 : 40, 74, 18, blue);
-  cover.text('WEBSITE PORTFOLIO', 40, 158, 10, blue);
-  const nameLines = lines(title, 304, 46, measure);
-  for (const [i, line] of nameLines.slice(0, 5).entries()) await drawTitle(cover, line, 40, 185 + i * 52, 46);
+  if (brand) cover.picture(brand, 40, 33, 32, 32);
+  cover.text('Bagged', brand ? 81 : 40, 39, 17, blue);
+  cover.text('WEBSITE PORTFOLIO', 665, 46, 10, blue);
+  cover.rect(40, 82, 760, 1, edge);
+  cover.rect(40, 82, 45, 2, gold);
+  const titleBottom = await drawHeading(cover, title, 40, 143, 282, 51, 18, 6);
   const count = new Set(captures.map(capture => capture.page.key)).size;
   const widths = [...new Set(captures.map(capture => capture.device.name))];
-  cover.text(`${count} ${count === 1 ? 'page' : 'pages'} | ${widths.join(' / ')}`, 40, 476, 11, muted);
+  cover.rect(40, titleBottom + 21, 37, 1.5, gold);
+  cover.text(`${count} ${count === 1 ? 'published page' : 'published pages'}`, 40, titleBottom + 35, 13, ink);
+  cover.text(widths.join(' / '), 40, titleBottom + 57, 10, muted);
+  if (omitted.length) cover.text(`${omitted.length} ${omitted.length === 1 ? 'view' : 'views'} omitted`, 40, titleBottom + 79, 10, blue);
   const opening = captures.find(capture => capture.device.key === 'full') || captures[0];
   const phone = captures.find(capture => capture.page.key === opening?.page.key && capture.device.key === 'phone');
   if (opening) {
-    const wide = phone && phone !== opening;
-    const width = wide ? 306 : 412;
-    const wideHeight = openingHeight(opening, width, 370);
-    const phoneHeight = wide ? openingHeight(phone, 95, 328) : 0;
-    cover.rect(361, 62, 440, Math.max(wideHeight, phoneHeight + 39) + 63, '#f4e9d9');
-    cover.text(`${opening.device.name} | Opening view`, 375, 88, 10, blue, 'cover');
-    openingFrames(cover, opening, 375, 111, width, wideHeight);
-    if (wide) {
-      cover.text('Phone', 692, 130, 9, blue, 'cover');
-      openingFrames(cover, phone, 692, 150, 95, phoneHeight);
+    const paired = phone && phone !== opening;
+    const width = paired ? 329 : opening.device.key === 'phone' ? 195 : 430;
+    const x = opening.device.key === 'phone' ? 343 + (457 - width) / 2 : 356;
+    const wideHeight = openingHeight(opening, width, 336);
+    const phoneHeight = paired ? openingHeight(phone, 90, 336) : 0;
+    cover.rect(343, 120, 457, Math.max(wideHeight, phoneHeight) + 48, panel);
+    cover.text(`${opening.device.name} | ${opening.width} px`, x, 134, 10, blue, 'sans', false, width, panel);
+    openingFrames(cover, opening, x, 153, width, wideHeight);
+    if (paired) {
+      cover.text('Phone | 394 px', 697, 134, 9, blue, 'sans', false, 90, panel);
+      openingFrames(cover, phone, 697, 153, 90, phoneHeight);
     }
   }
   cover.finish();
@@ -261,33 +323,45 @@ export async function composePortfolio({ name, captures, omitted = [], brand = n
     groups.get(capture.page.key).push(capture);
   }
   const sourcePages = [...groups.values()];
-  const rows = [...sourcePages.map(row => [safeText(row[0].page.label), row.map(capture => capture.device.name).join(' / ')]),
+  const destinations = new Map(sourcePages.map(([capture]) => [capture.page.key, {}]));
+  const destinationsByUrl = new Map(sourcePages.filter(([capture]) => capture.page.url)
+    .map(([capture]) => [capture.page.url, destinations.get(capture.page.key)]));
+  const privateOrigin = URL.parse(captures[0]?.page.url)?.origin;
+  const destinationFor = href => linkTarget(href, destinationsByUrl, privateOrigin);
+  const rows = [...sourcePages.map(row => [safeText(row[0].page.label), row.map(capture => capture.device.name).join(' / '), destinations.get(row[0].page.key)]),
     ...omitted.map(entry => [safeText(entry.page.label), `${entry.device.name} omitted`])];
   if (sourcePages.length >= 4 || omitted.length) {
     pdf.bookmark('Pages in this portfolio');
     const titleWidth = 510;
     const detailWidth = 226;
-    const labelWidth = (value, size) => Math.max(helveticaWidth(value, size), typography?.measureLabel?.(value, size) ?? 0);
     const newIndexSheet = async () => {
       const next = sheetWithFooter();
-      await drawTitle(next, 'Pages in this portfolio', 40, 34, 31);
+      await drawTitle(next, 'Pages in this portfolio', 40, 29, 31);
+      next.rect(40, 71, 760, 1.6, blue);
+      next.rect(40, 74, 760, 18, mist);
+      next.text('Website page', 43, 78, 9, blue, 'sans', false, 510, mist);
+      next.text('Captured widths', 574, 78, 9, blue, 'sans', false, 226, mist);
       return next;
     };
     let sheet = await newIndexSheet();
-    let top = 95;
-    for (const [label, views] of rows) {
+    let top = 107;
+    for (const [label, views, destination] of rows) {
       signal?.throwIfAborted();
       const titles = lines(label, titleWidth - 2, 12, labelWidth);
       const details = lines(views, detailWidth - 2, 10, labelWidth);
-      const height = Math.max(titles.length, details.length, 1) * 15 + 6;
+      const height = Math.max(titles.length, details.length, 1) * 15 + 10;
       if (top + height > 515) {
         sheet.finish();
         sheet = await newIndexSheet();
-        top = 95;
+        top = 107;
       }
       sheet.rect(42, top - 3, 758, 0.5, edge);
       titles.forEach((line, i) => sheet.text(line, 43, top + i * 15, 12, ink, 'sans', false, titleWidth));
       details.forEach((line, i) => sheet.text(line, 574, top + 1 + i * 15, 10, muted, 'sans', false, detailWidth));
+      if (destination) {
+        sheet.rect(558, top + 5, 6, 2.5, gold);
+        sheet.link(42, top - 3, 758, height, destination);
+      }
       top += height;
     }
     sheet.finish();
@@ -298,15 +372,18 @@ export async function composePortfolio({ name, captures, omitted = [], brand = n
     const label = safeText(entries[0].page.label);
     const hasOverview = entries.length === portfolioDevices.length;
     const route = hasOverview || entries.some(capture => capture.device.key !== 'phone') ? pdf.bookmark(label) : null;
+    if (route) destinations.get(entries[0].page.key).page = pdf.pageIndex;
     if (hasOverview) {
       const sheet = sheetWithFooter();
-      await drawTitle(sheet, label, 42, 29, 28);
-      sheet.text('Opening views', 44, 65, 10, blue);
+      const bottom = await drawHeading(sheet, label, 42, 28, 750, 31, 18, 2);
+      const figures = Math.max(bottom + 43, 119);
+      sheet.text('Opening views', 44, bottom + 4, 10, blue);
+      sheet.rect(42, figures - 25, 756, 1, edge);
       const layout = { full: [42, 399], tablet: [454, 219], phone: [686, 112] };
       for (const capture of entries) {
         const [x, width] = layout[capture.device.key];
-        sheet.text(`${capture.device.name} | ${capture.width} px`, x, 105, 10, blue);
-        openingFrames(sheet, capture, x, 122, width, openingHeight(capture, width, 385));
+        sheet.text(`${capture.device.name} | ${capture.width} px`, x, figures - 17, 10, blue);
+        openingFrames(sheet, capture, x, figures, width, openingHeight(capture, width, 507 - figures));
       }
       sheet.finish();
     }
@@ -316,10 +393,11 @@ export async function composePortfolio({ name, captures, omitted = [], brand = n
       for (const [i, tile] of capture.tiles.entries()) {
         signal?.throwIfAborted();
         const sheet = sheetWithFooter();
-        await drawTitle(sheet, label.slice(0, 80), 42, 29, 28);
-        sheet.text(`${capture.device.name} | ${capture.width} px | ${i + 1} of ${capture.tiles.length}`, 44, 65, 10, blue);
-        const width = capture.device.frameWidth;
-        frame(sheet, tile, capture, (pageWidth - width) / 2, 87, width);
+        const bottom = await drawHeading(sheet, label, 42, 24, 750, 28, 16, 2);
+        const figureTop = Math.max(bottom + 23, 86);
+        sheet.text(`${capture.device.name} | ${capture.width} px | ${i + 1} of ${capture.tiles.length}`, 44, figureTop - 17, 10, blue);
+        const width = Math.min(capture.device.frameWidth, (541 - figureTop) * capture.width / tile.height);
+        frame(sheet, tile, capture, (pageWidth - width) / 2, figureTop, width, destinationFor);
         sheet.finish();
       }
     }
@@ -335,15 +413,26 @@ export async function composePortfolio({ name, captures, omitted = [], brand = n
       const slots = paired ? [{ capture: left, index: i }, { capture: right, index: i }]
         : longer.tiles.slice(i, i + 2).map((_, offset) => ({ capture: longer, index: i + offset }));
       const sheet = sheetWithFooter();
-      await drawTitle(sheet, 'Phone views', 42, 28, 28);
-      for (const [column, { capture, index }] of slots.entries()) {
-        const tile = capture.tiles[index];
-        const width = capture.device.frameWidth;
-        const x = slots.length === 1 ? (pageWidth - width) / 2 : column ? 481 : 74;
+      await drawTitle(sheet, 'Phone views', 42, 24, 28);
+      sheet.text('394 px', 757, 37, 10, blue);
+      sheet.rect(42, 62, 756, .75, edge);
+      const columns = slots.map(({ capture, index }) => {
         const label = safeText(capture.page.label);
-        if (index === 0) pdf.bookmark(label, phoneSection);
-        sheet.text(`${label.slice(0, 43)} | ${index + 1} of ${capture.tiles.length}`, x, 63, 10, blue);
-        frame(sheet, tile, capture, x, 86, width);
+        const { size, wrapped } = fitLines(`${label} | ${index + 1} of ${capture.tiles.length}`, capture.device.frameWidth - 2, 10, 8, 3, labelWidth);
+        return { capture, index, label, size, wrapped };
+      });
+      const figureTop = 84 + Math.max(...columns.map(({ wrapped }) => wrapped.length - 1)) * 12;
+      const figureScale = Math.min(1, (541 - figureTop) / contentHeight);
+      for (const [column, { capture, index, label, size, wrapped }] of columns.entries()) {
+        const tile = capture.tiles[index];
+        const width = capture.device.frameWidth * figureScale;
+        const labelX = slots.length === 1 ? (pageWidth - capture.device.frameWidth) / 2 : column ? 481 : 74;
+        if (index === 0) {
+          pdf.bookmark(label, phoneSection);
+          destinations.get(capture.page.key).page ??= pdf.pageIndex;
+        }
+        wrapped.forEach((line, row) => sheet.text(line, labelX, figureTop - 16 - (wrapped.length - 1 - row) * 12, size, blue));
+        frame(sheet, tile, capture, labelX + (capture.device.frameWidth - width) / 2, figureTop, width, destinationFor);
       }
       sheet.finish();
       i += paired ? 1 : 2;
