@@ -413,6 +413,15 @@ async function verifyAssistantCatalog(starter) {
     return result.json;
   };
   try {
+    if (starter === 'bakery') {
+      const query = 'Change the site name to API Counter Bakery, use the Editorial homepage layout, set Country Sourdough on the Bakery Menu to US$9.25, and change the main headline on the Home page to “Fresh bread at the counter”.';
+      const catalog = await session.state('assistant-fields', { query });
+      assert(catalog.fields.length <= 235);
+      assert(catalog.fields.some(field => field.id === 'site.title'));
+      assert(catalog.fields.some(field => field.id === 'design.layout'));
+      assert(catalog.fields.some(field => field.type === 'usd' && field.label.includes('Country Sourdough')));
+      assert(catalog.fields.some(field => field.id.startsWith('widget.') && field.current === 'Bread worth getting up for.'));
+    }
     const seed = await native(String.raw`
       $older = ['post_date' => '2024-02-01 12:00:00', 'post_date_gmt' => '2024-02-01 12:00:00'];
       $image = static function ($name, $width, $height) use ($older) {
@@ -1510,6 +1519,42 @@ async function verifyWidgetCheckpoints(session) {
   }
 }
 
+async function verifyAssistantAppendPublish(starter) {
+  const session = await boot(starter);
+  try {
+    const draft = await session.php.run({ code: cms + `
+      $title = 'Append and publish QA';
+      $id = wp_insert_post(['post_type'=>'page','post_status'=>'draft','post_title'=>$title,
+          'post_content'=>'<!-- wp:paragraph --><p>Original copy stays.</p><!-- /wp:paragraph -->']);
+      echo wp_json_encode(['id' => $id, 'title' => $title]);
+    ` });
+    assert.equal(draft.exitCode, 0, draft.errors);
+    const { id } = draft.json;
+    assert(id > 0);
+    const [append, status] = [`post.${id}.blocks.paragraph`, `post.${id}.status`];
+    const catalog = await session.state('assistant-fields', { query: 'Append a paragraph to Append and publish QA and publish the page.' });
+    assert(catalog.fields.some(field => field.id === append));
+    assert(catalog.fields.some(field => field.id === status));
+    const apply = async edits => (await session.bridge('assistant-apply', { revision: catalog.revision, edits })).json;
+    const edit = { id: append, value: 'Walk-ins are welcome.' };
+    const pattern = catalog.choices.blockpattern[0].value;
+    const misplaced = await apply([edit, { id: `post.${id}.blocks.pattern`, value: pattern }]);
+    assert.match(misplaced.error, /structure change on its own/);
+    assert.equal(await session.fingerprint(), catalog.revision);
+    const result = await apply([{ id: status, value: 'publish' }, edit]);
+    assert.deepEqual(result.data?.saved, [append, status], result.error);
+    const published = (await session.state()).previewPages.find(page => page.id === id && !page.draft);
+    assert(published);
+    const preview = await session.preview(published.path, 'append-and-publish');
+    const paragraphs = descendants(parse(preview), node => node.tagName === 'p').map(text);
+    assert(paragraphs.includes('Original copy stays.'));
+    assert(paragraphs.includes('Walk-ins are welcome.'));
+    console.log(`${starter}: the reviewed block saved before publication, with overlapping structural changes still rejected.`);
+  } finally {
+    session.php.exit();
+  }
+}
+
 async function verifyAssistantPublication(starter) {
   const session = await boot(starter);
   const native = async source => {
@@ -2156,11 +2201,12 @@ async function verifySetupDestinations(starter) {
 }
 
 const [selected] = process.argv.slice(2).filter(argument => !['--setup-destinations', '--assistant-catalog',
-  '--assistant-publication', '--assistant-image-replacement', '--assistant-list'].includes(argument));
+  '--assistant-publication', '--assistant-image-replacement', '--assistant-list', '--assistant-append-publish'].includes(argument));
 assert(selected === undefined || Object.hasOwn(cases, selected), 'Select bakery or scratch.');
 const verify = process.argv.includes('--setup-destinations') ? verifySetupDestinations
   : process.argv.includes('--assistant-list') ? verifyListStarter
   : process.argv.includes('--assistant-image-replacement') ? verifyImageReplacementStarter
+  : process.argv.includes('--assistant-append-publish') ? verifyAssistantAppendPublish
   : process.argv.includes('--assistant-publication') ? verifyAssistantPublication
   : process.argv.includes('--assistant-catalog') ? verifyAssistantCatalog : verifyStarter;
 for (const starter of selected ? [selected] : Object.keys(cases)) await verify(starter);

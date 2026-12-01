@@ -16,16 +16,44 @@ final class Bagged_Assistant_Fields {
     private array $validators = [];
     private array $scores = [];
     private array $terms;
+    private string $query;
     private array $requested;
 
     public function __construct(string $query = '', array $requested = []) {
-        $this->terms = array_slice(array_diff(self::words($query), ['a', 'an', 'the', 'my', 'to', 'in', 'for', 'on', 'and']), 0, 24);
+        $this->query = self::search_text($query);
+        if (str_contains(' ' . $this->query . ' ', ' homepage ')) $this->query .= ' home';
+        if (preg_match('/(?:\$\s*\d|\bUSD\s*\d)/i', $query)) $this->query .= ' price';
+        $this->terms = array_slice(array_diff(self::words($this->query), ['a', 'an', 'the', 'my', 'to', 'in', 'for', 'on', 'and', 'page', 'site']), 0, 64);
         $this->requested = array_fill_keys($requested, true);
     }
 
-    private static function words(string $value): array {
+    private static function search_text(string $value): string {
         $lower = function_exists('mb_strtolower') ? mb_strtolower($value, 'UTF-8') : strtolower($value);
-        return array_unique(preg_split('/[^\p{L}\p{N}]+/u', $lower, -1, PREG_SPLIT_NO_EMPTY) ?: []);
+        $lower = preg_replace(['/\b(?:business name|site title)\b/u', '/\bheadlines?\b/u', '/\bhome page\b/u'],
+            ['site name', 'heading', 'homepage'], $lower) ?? $lower;
+        return trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', $lower) ?? '');
+    }
+
+    private static function words(string $value): array {
+        return array_unique(explode(' ', $value));
+    }
+
+    private function score(string $id, string $label, string $current): int {
+        $score = count(array_intersect($this->terms, self::words(self::search_text($label))));
+        foreach (explode(' · ', $label) as $part) {
+            $phrase = self::search_text($part);
+            if (str_contains($phrase, ' ') && str_contains(' ' . $this->query . ' ', ' ' . $phrase . ' ')) $score += 6;
+        }
+        $current = self::search_text($current);
+        if (strlen($current) > 5 && str_contains($current, ' ') && str_contains(' ' . $this->query . ' ', ' ' . $current . ' ')) $score += 6;
+        // Keep the small shared settings catalog available even on pages with many native style controls.
+        return $score + (preg_match('/^(?:site|design)\./D', $id) ? 24 : 0);
+    }
+
+    public function ordered_fields(): array {
+        $scores = $this->scores;
+        arsort($scores, SORT_NUMERIC);
+        return array_map(fn (string $id): array => $this->fields[$id], array_keys($scores));
     }
 
     public function options(string $name, array $choices): void {
@@ -44,13 +72,13 @@ final class Bagged_Assistant_Fields {
     public function add(string $id, string $label, string $type, string $current, ?string $options, string $editor, ?string $screen, ?callable $write = null, ?callable $validate = null): void {
         if (!$screen || ($this->requested && !isset($this->requested[$id]))) return;
         $label = self::plain($label, 150);
-        $score = $this->terms ? count(array_intersect($this->terms, self::words($label))) : 0;
+        $current = self::plain($current);
+        $score = $this->score($id, $label, $current);
         if (count($this->fields) >= self::LIMIT) {
             if (!$score || $score <= ($lowest = min($this->scores))) return;
             $remove = array_search($lowest, array_reverse($this->scores, true), true);
             unset($this->fields[$remove], $this->writers[$remove], $this->validators[$remove], $this->scores[$remove]);
         }
-        $current = self::plain($current);
         $this->fields[$id] = compact('id', 'label', 'type', 'current', 'options', 'editor', 'screen');
         $this->writers[$id] = $write;
         $this->scores[$id] = $score;
@@ -81,7 +109,7 @@ final class Bagged_Assistant_Fields {
         bagged_assistant_check_page_parent_batch($checked);
         bagged_assistant_check_publication_batch(array_keys($checked));
         $saved = [];
-        foreach (bagged_assistant_order_image_edits($checked) as $id => $value) {
+        foreach (bagged_assistant_order_review_edits($checked) as $id => $value) {
             try {
                 if (!(($this->writers[$id])($value))) {
                     throw new RuntimeException('WordPress did not save the value.');
@@ -742,7 +770,8 @@ function bagged_assistant_widgets(Bagged_Assistant_Fields $catalog, int $post, s
             $context = Bagged_Assistant_Fields::plain((string) ($children[0]['settings']['title'] ?? $section), 70);
         }
         $controls = match ($kind) {
-            'heading' => ['title' => [str_contains($classes, 'bagged-eyebrow') ? 'eyebrow' : 'heading', 'text', 'title']],
+            'heading' => ['title' => [str_contains($classes, 'bagged-eyebrow') ? 'eyebrow'
+                : (($settings['header_size'] ?? '') === 'h1' ? 'main heading' : 'heading'), 'text', 'title']],
             'text-editor' => ['editor' => [
                 str_contains($classes, 'bagged-price') ? 'price' : ($context === 'Hours' ? 'opening hours' : 'text'),
                 str_contains($classes, 'bagged-price') ? 'usd' : 'copy',
@@ -1053,7 +1082,7 @@ function bagged_workspace_assistant(string $action, mixed $target): void {
             return;
         }
         echo wp_json_encode(['data' => [
-            'fields' => array_values($catalog->fields), 'choices' => (object) $catalog->choices,
+            'fields' => $catalog->ordered_fields(), 'choices' => (object) $catalog->choices,
             'revision' => $revision,
         ]]);
         return;

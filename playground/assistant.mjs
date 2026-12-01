@@ -560,7 +560,9 @@ export function createEditingAssistant({ context, read, check, apply, revision, 
       signal.throwIfAborted();
       if (context()?.identity !== current.identity) return;
       if (!response.ok) {
-        errorReply(errors[result.error] || errors.provider, ['session', 'limit', 'size', 'quota'].includes(result.error) ? null : text);
+        const explanation = audit && result.error === 'interpretation'
+          ? 'The published-page scan is ready above. Try again to get suggestions.' : errors[result.error] || errors.provider;
+        errorReply(explanation, ['session', 'limit', 'size', 'quota'].includes(result.error) ? null : text);
         return;
       }
       message(result.reply, 'assistant', audit ? 'suggestions' : '');

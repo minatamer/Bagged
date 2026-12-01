@@ -392,6 +392,8 @@ function bagged_assistant_check_block_batch(array $ids): void {
     foreach ($ids as $id) {
         if (!preg_match('/^(post|block|widget)\.(\d+)\.(.+)$/D', $id, $match)) continue;
         [, $kind, $post, $field] = $match;
+        // Publication status does not change block paths and is applied after the content write.
+        if ($kind === 'post' && $field === 'status') continue;
         $post_edits[$post] = ($post_edits[$post] ?? 0) + 1;
         if ($kind === 'post' && str_starts_with($field, 'blocks.') ||
             $kind === 'block' && str_ends_with($field, '.structure')) {
@@ -418,16 +420,21 @@ function bagged_assistant_check_block_batch(array $ids): void {
     }
 }
 
-function bagged_assistant_order_image_edits(array $edits): array {
+function bagged_assistant_order_review_edits(array $edits): array {
     $ordered = [];
+    $publication = [];
     foreach ($edits as $field => $value) {
+        if (preg_match('/^post\.\d+\.status$/D', $field)) {
+            $publication[$field] = $value;
+            continue;
+        }
         if (preg_match('/^(block\.\d+\.[0-9.]+)\.(?:alt|image-link(?:-remove)?)$/D', $field, $match)) {
             $photo = $match[1] . '.image';
             if (isset($edits[$photo])) $ordered[$photo] = $edits[$photo];
         }
         $ordered[$field] = $value;
     }
-    return $ordered;
+    return $ordered + $publication;
 }
 
 function bagged_assistant_is_block_space(array $block): bool {

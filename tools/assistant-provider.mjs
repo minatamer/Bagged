@@ -11,7 +11,7 @@ async function openai(turn, env, signal) {
     body: JSON.stringify({
       model: env.BAGGED_OPENAI_MODEL || 'gpt-5-mini', store: false, max_output_tokens: 2400,
       instructions, input: JSON.stringify(input),
-      text: { format: { type: 'json_schema', name: 'bagged_edits', strict: true, schema } },
+      text: { format: { type: 'json_schema', name: input.review ? 'bagged_launch_review' : 'bagged_edits', strict: true, schema } },
     }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(40_000)]),
   });
@@ -157,7 +157,6 @@ function fixture(turn) {
     return {
       reply: turn.review.some(entry => entry.startsWith('Finding: ')) ? 'I’d start with the first flagged item, then make sure a visitor can find the menu, hours and location from the homepage.'
         : 'I’d still open the phone preview and see how quickly you can get from the homepage to the menu and opening hours.',
-      edits: [], guides: [],
     };
   }
   const request = turn.message.toLowerCase();

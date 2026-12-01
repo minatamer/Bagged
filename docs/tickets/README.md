@@ -193,6 +193,7 @@ PDF is the primary export. The linked records show the evidence for each ticket 
 | [BAG-152](BAG-152-assistant-starter-onboarding.md) | Finish the interruption and responsive checks after the verified onboarding handoffs. Confirm the configured live provider within existing authorization. [Evidence](../validation/BAG-153-assistant-parity.md) |
 | [BAG-155](BAG-155-align-sidebar-and-inspect-editing-paths.md) | Confirm the Bakery editor switches and shared WordPress and Elementor edits, including the two-tab case and Save, Preview, refresh and Undo. [Editing checklist](../validation/BAG-151-155-manual-checklist.md#bag-155-sidebar-inspect-and-shared-edits) |
 | [BAG-163](BAG-163-reliable-website-portfolio-pdf.md) | The redesign and all 27 Bakery views were verified from the downloaded PDF on localhost. Use the owner's saved copy during sign-off for the earlier session-specific warning. [Download evidence](BAG-163-reliable-website-portfolio-pdf.md#local-evidence) |
+| [BAG-164](BAG-164-verify-openai-api-editor-parity.md) | Local OpenAI API evidence covers paid assistant reviews, WordPress apply, and launch suggestions. Hosted parity remains part of the approved deployment check. [Paid request record](BAG-164-verify-openai-api-editor-parity.md#paid-request-record) |
 
 ## Deployment approval
 

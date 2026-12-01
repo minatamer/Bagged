@@ -58,6 +58,23 @@ test('the proposal contract accepts exact IDs and rejects invented, duplicate or
   assert.equal(assistantResult(reply, assistantRequest({ ...request, review: ['Check the menu link.'] })), null);
 });
 
+test('Scratch setup offers one Home creator and rejects a duplicate Home review', () => {
+  const setupFields = ['home', 'home-intro', 'menu', 'visit', 'about'].map(key => ({
+    id: 'new.' + key, label: key, type: 'draft', options: null, current: 'New draft',
+  }));
+  const input = { starter: 'scratch', fields: setupFields, choices: {}, history: [] };
+  const starter = assistantRequest({ ...input, message: 'Draft Home, Menu, Visit and About for my restaurant.' });
+  assert(starter.fields.has('new.home-intro'));
+  assert(!starter.fields.has('new.home'));
+  const named = assistantRequest({ ...input, message: 'Draft Home called Counter Kitchen, Menu, Visit and About.' });
+  assert(named.fields.has('new.home'));
+  assert(!named.fields.has('new.home-intro'));
+  const ungrouped = assistantRequest({ ...input, message: 'Draft my Home page.' });
+  const edits = [{ id: 'new.home', value: 'Counter Kitchen' }, { id: 'new.home-intro', value: 'Welcome to Counter Kitchen' }];
+  assert.equal(assistantResult({ reply: 'Both Home drafts', edits, guides: [] }, ungrouped), null);
+  assert(assistantResult({ reply: 'One Home draft', edits: [edits[1]], guides: [] }, starter));
+});
+
 test('the complete choice catalog accepts WordPress parent pages and native Elementor caption choices within its bound', () => {
   const catalog = {
     ...Object.fromEntries(Array.from({ length: 15 }, (_, index) => [`group${index}`, []])),
@@ -97,7 +114,8 @@ test('launch review passes the literal page title and keeps long observations pa
   const assistant = createAssistant({ local: true, env: { PAID_DEMO_ENABLED: 'true' }, run: async (_provider, turn) => {
     assert.deepEqual(turn.review, review);
     assert.match(turn.instructions, /quoted field values, including punctuation/);
-    return { reply: 'Check mobile navigation.', edits: [], guides: [] };
+    assert.deepEqual(turn.schema.required, ['reply']);
+    return { reply: 'Check mobile navigation.' };
   } });
   const { token } = assistant.grant().access;
   const result = await assistant.plan({ ...request, token, review });
@@ -118,12 +136,16 @@ test('launch requests never pass draft fields, media choices or earlier chat to 
     assert.deepEqual(Object.keys(turn).sort(), ['instructions', 'message', 'review', 'schema']);
     assert.equal(turn.message, legacy.message);
     assert.deepEqual(turn.review, review);
-    return { reply: 'Give the Home link a useful label.', edits: [], guides: [] };
+    return { reply: 'Give the Home link a useful label.' };
   } });
   const { token } = assistant.grant().access;
   assert.equal((await assistant.plan({ ...legacy, token })).status, 200);
   assert.equal((await assistant.plan({ message: legacy.message, review, token })).status, 200);
   assert.equal(assistantResult({ reply: 'Try this link.', edits: [], guides: ['guide.media'] }, assistantRequest(legacy)), null);
+  const longSuggestions = assistantResult({ reply: 'Try the navigation on a phone. '.repeat(40) }, assistantRequest(legacy));
+  assert(longSuggestions.reply.length <= 900);
+  assert.match(longSuggestions.reply, /phone\.$/);
+  assert.deepEqual(longSuggestions.edits, []);
   assert.equal(assistantRequest({ ...legacy, review: ['a'.repeat(451)] }), null);
   assert.equal(assistantRequest({ ...legacy, review: undefined }).fields.get('post.6.body').current, 'Synthetic private text');
 });
@@ -135,7 +157,7 @@ test('the local launch review distinguishes observations from flagged findings',
   const flagged = await interpret('fixture', { review: [...review, 'Finding: Home · Check an internal destination.'] });
   assert.doesNotMatch(clean.reply, /flagged item/);
   assert.match(flagged.reply, /first flagged item/);
-  assert.deepEqual([...clean.edits, ...flagged.edits], []);
+  assert.deepEqual(Object.keys(clean), ['reply']);
 });
 
 test('the shared mode switches gate paid providers and keep fixtures local', async () => {
@@ -295,12 +317,19 @@ test('Responses uses a closed schema and handles incomplete responses without re
     assert.equal(body.store, false);
     assert.deepEqual(body.text.format.schema, schema);
     assert.equal(body.text.format.strict, true);
+    assert.equal(body.text.format.name, 'bagged_edits');
     assert.equal(body.tools, undefined);
     return Response.json({
       status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(reply) }] }],
     });
   });
   assert.deepEqual(await interpret('openai', turn, { OPENAI_API_KEY: 'unit-test' }, new AbortController().signal), reply);
+  transport.mock.mockImplementation(async (_url, config) => {
+    const body = JSON.parse(config.body);
+    assert.equal(body.text.format.name, 'bagged_launch_review');
+    return Response.json({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: '{"reply":"Check phone navigation."}' }] }] });
+  });
+  assert.deepEqual(await interpret('openai', { ...turn, review: [] }, { OPENAI_API_KEY: 'unit-test' }, new AbortController().signal), { reply: 'Check phone navigation.' });
   transport.mock.mockImplementation(async () => Response.json({ status: 'incomplete', output: [] }));
   await assert.rejects(interpret('openai', turn, { OPENAI_API_KEY: 'unit-test' }, new AbortController().signal), /interpretation/);
 });
