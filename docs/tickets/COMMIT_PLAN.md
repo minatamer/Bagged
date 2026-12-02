@@ -380,3 +380,37 @@ Use `BAG-152 Plan assistant onboarding and editor parity` for the two planning t
 | [BAG-157](BAG-157-verify-cloud-run-wordpress-editor-parity.md) | `BAG-157 Plan hosted WordPress editor parity checks`. Stage the research ticket and its queue and plan entries. |
 | [BAG-158](BAG-158-export-responsive-website-portfolio-pdf.md) | `BAG-158 Plan responsive website portfolio PDF`. Stage the design and feasibility brief and its queue and plan entries. |
 | [BAG-159](BAG-159-verify-portable-wordpress-project-export.md) | `BAG-159 Research editable WordPress project handoff`. Stage the research ticket and its queue and plan entries. |
+
+## Complete owner acceptance
+
+| Ticket | Documentation commit and file allocation |
+| --- | --- |
+| [BAG-160](BAG-160-run-complete-owner-acceptance.md) | `BAG-160 Consolidate the local owner acceptance checklist`. Stage the ticket, its `docs/validation/BAG-160-*.md` checklists, ticket index, export acceptance cross-references, and this entry. |
+
+## Guided starter setup
+
+| Ticket | Commit scope |
+| --- | --- |
+| [BAG-161](BAG-161-guide-site-setup-from-tour.md) | `BAG-161 Start guided site setup from the workspace tour`. Include the workspace tour, assistant changes, focused checks, and the guided setup documentation updates. |
+
+## Guided setup and Bakery follow-up
+
+| Ticket | Source and proof |
+| --- | --- |
+| BAG-165–171 | Guided setup and Scratch state changes in `playground/assistant.mjs`, `playground/guide.mjs`, `playground/workspace-tour.mjs`, `playground/launch-check.mjs`, the provider and native field code, related tests, and the individual tickets. Review shared files by hunk. |
+| BAG-172 | Bakery-specific guide and existing-site instructions in `playground/assistant.mjs`, `playground/guide.mjs`, and `tools/assistant.mjs`, with the walkthrough evidence. |
+| BAG-173 | Price plural normalization in `tools/workspace-assistant.php`, catalog assertion in `tools/verify-editor.mjs`, and the regression ticket. |
+| BAG-174 | Header observations in `playground/launch-check.mjs`, launch instructions in `tools/assistant.mjs`, focused test in `tools/assistant.test.mjs`, and the ticket. |
+| BAG-175 | Customer preview direction in `playground/assistant.mjs` and `playground/guide.mjs`, workspace context in `tools/assistant.mjs`, focused test, and the ticket. |
+| BAG-176 | Home photo aliases and targeted field ranking in `tools/workspace-assistant.php`, exact field guidance in `tools/assistant.mjs`, combined catalog assertion in `tools/verify-editor.mjs`, and the ticket. |
+| BAG-177 | Scratch root and draft picker labels in `playground/guide.mjs`, exact draft preview directions in `tools/assistant.mjs`, and the rebuilt browser evidence. |
+
+## Pre-release review and public handoff
+
+| Ticket | Source and evidence |
+| --- | --- |
+| BAG-178 | Local watcher sources, `tools/refresh.test.mjs`, watcher regression, runner declaration and the quality ticket. |
+| BAG-179 | Defensive audit ticket and focused HTML companion. No security code changes selected. |
+| BAG-180 | Public README and cover, Upwork artwork, documentation index, hosting notes, preflight evidence, and reviewed workflow progress. |
+| BAG-181 | Seasonal fixtures and media, the Bakery layout and theme campaign, seed and release packaging, and the HTTP verifier. The shared workspace and editor regression already landed with the related runtime tickets. |
+| BAG-160 | Owner test plan and validation matrices, Blueprint acceptance summary, and cross-references to the PDF and editable project handoffs. |

@@ -1,43 +1,47 @@
+<div align="center">
+
 # Bagged
 
-![Bagged restaurant builder with the interactive menu demo and sample Bakery](docs/assets/bagged-readme-cover.png)
+**Build a WordPress website for your F&B business.**
 
-Bagged is a restaurant website customization demo built with WordPress and Elementor Free. Start with the fictional Bakery or an empty site, then make it yours in the native editors.
+[Explore the demo](#explore-the-demo) · [Run locally](#run-locally) · [Documentation](docs/README.md)
 
-- **Elementor Free** opens the Bakery Home, Menu and Visit layouts. Change a headline, swap a photo, update a price, or revise the opening hours.
-- **WordPress** lets you edit the About page with blocks, add a page from a restaurant pattern, set up navigation, or publish a Special with a featured photo.
-- **Bagged Preview** shows your changes at Full, Tablet and Phone widths. Save your private Playground copy to resume in the same browser.
+<img src="docs/assets/bagged-wordpress-cover.png" width="1200" alt="Bagged branding above the native WordPress workspace and the fictional Bakery storefront">
 
-Browse the static [sample Bakery](http://127.0.0.1:46235/demo/sample/) or open the [local editing demo](http://127.0.0.1:46235/demo/) after starting the server below.
+</div>
 
-## Local workflow
+Bagged brings real WordPress editing into a private browser workspace. Adapt a filled Bakery example or start with a blank site. Edit the menu, photos, pages, navigation and storefront design, then see what customers would see at desktop, tablet and phone widths.
 
-Use Node.js 24.22.3 or a newer patched release and install the locked packages. Run these commands from the repository root.
+## Explore the demo
+
+| Start here | What you can do |
+| --- | --- |
+| **Edit the Bakery** | Change a menu price, replace the homepage photo, update opening hours or adapt the seasonal specials. The sample includes Elementor Free layouts and native WordPress blocks. |
+| **Start from scratch** | Name your site, create pages from starter patterns, write your content and set a published page as your homepage. |
+| **Preview and Inspect** | Check what customers see at three widths and use Inspect to find the matching editor control. |
+| **Ask Bagged** | With a provider configured, get step-by-step help and review supported edits before applying them. |
+| **Export your work** | Share a responsive PDF portfolio or download an editable WordPress project ZIP for a supported self-hosted staging site. |
+
+The workspace autosaves supported edits to a single browser copy. **Save** captures it on demand, and **Undo** reopens the previous checkpoint. A copy can be reopened for two hours from its original start.
+
+## Run locally
+
+Use Node.js 24.22.3 or a newer patched release. From a fresh checkout, install the locked dependencies, seed the fictional Bakery, package the release, and start the local fixture server.
 
 ```sh
 npm ci --ignore-scripts
 node tools/wordpress.mjs seed
-node tools/wordpress.mjs start --editor
-```
-
-Open `http://127.0.0.1:46233/` in the Codex in-app browser. Use Elementor for Home, Menu and Visit, the block editor for About or a custom Page, and the WordPress dashboard for navigation and Specials. Stop the authoring server before exporting. For a previously seeded project, follow the [fixture upgrade and backup notes](docs/LOCAL_WORKFLOW.md#wordpress-authoring).
-
-```sh
 node tools/wordpress.mjs export
-node tools/package.mjs
-node tools/serve.mjs --local
+npm run package
+node tools/serve.mjs --local --turnstile-fixture
 ```
 
-Copy `.env.example` to `.env` for runtime settings. Copy `.env.local.example` to `.env.local` and put both keys from the same local Managed widget there. Both populated files are ignored. Run `npm run check:local` before starting the server to confirm the effective profile and demo URL. Follow the [Turnstile instructions](docs/LOCAL_WORKFLOW.md#local-turnstile). Open `http://127.0.0.1:46235/` for the landing, `/demo/` to edit the Bakery or start from scratch, and `/demo/sample/` to browse the public Bakery. For offline work and `node tools/verify.mjs`, start the release server with `--local --turnstile-fixture`.
+Open the [landing page](http://127.0.0.1:46235/), [WordPress workspace](http://127.0.0.1:46235/demo/), or [sample Bakery](http://127.0.0.1:46235/demo/sample/). The workspace uses WordPress Playground, so browser startup still needs access to its runtime. Local fixture admission needs no Turnstile key. Live local Turnstile, Ask Bagged setup, and frontend watch instructions are in the [local workflow](docs/LOCAL_WORKFLOW.md).
 
-- [Authoring, backup and release](docs/LOCAL_WORKFLOW.md)
-- [Redesign acceptance](docs/validation/BAG-018.md) and [initial feasibility evidence](docs/validation/BAG-001.md)
-- [Portfolio assets and local handoff](docs/PORTFOLIO_HANDOFF.md)
+## Architecture and release status
 
-## Project documentation
+The Node service serves the landing, the static Bakery, and versioned Playground assets. Turnstile protects workspace startup. WordPress and its database run inside each visitor’s browser. The planned Cloud Run service uses Secret Manager for live credentials and needs no hosted database.
 
-- [Redesign specification](docs/REDESIGN.md), [PM overview](docs/REDESIGN.html) and [original engineering blueprint](docs/WORDPRESS_DEMO.md)
-- [Implementation ticket queue](docs/tickets/README.md)
-- [Merged build lessons](docs/LESSONS_LEARNED.md) and [source files](docs/references/build-lessons/README.md)
-- [Design lessons from the portfolio](docs/DESIGN_LESSONS.md) and [restaurant benchmarks](docs/REDESIGN_RESEARCH.md)
-- [Bagged naming decision and research](docs/references/naming/FOOD_SITE_NAMING_RESEARCH.md)
+The Scratch and Bakery walkthroughs passed locally. The Linux image passed an isolated local rehearsal. Physical-phone and nested editor interactions remain on the [owner checklist](docs/tickets/BAG-160-run-complete-owner-acceptance.md). Cloud Run, the custom domain, and hosted Turnstile and paid OpenAI activation are tracked in the [release plan](docs/tickets/BAG-147-deploy-bagged-to-cloud-run.md).
+
+[Portfolio handoff](docs/PORTFOLIO_HANDOFF.md) · [Ticket index](docs/tickets/README.md) · [Preflight evidence](docs/tickets/BAG-180-prepare-local-release-and-public-handoff.md)

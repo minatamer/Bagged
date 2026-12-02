@@ -1,6 +1,6 @@
 # Bagged portfolio handoff
 
-Bagged is a restaurant website customization demo with native WordPress and Elementor Free. The landing film shows a Bakery menu edit and the resulting customer page. Visitors can try the same workflow in a private browser copy or start with a blank site, then preview their changes at desktop, tablet and phone widths.
+Bagged is a WordPress website builder demo for F&B businesses. The landing film shows a Bakery menu edit and the resulting customer page. Visitors can adapt the fictional Bakery in the native WordPress and Elementor Free editors or start with a blank site, then preview their changes at desktop, tablet and phone widths.
 
 - **Elementor Free** handles the Bakery Home headline and photo, Menu dishes and prices, and Visit details.
 - **WordPress** handles the About story, page patterns, homepage assignment, navigation, and Specials.
@@ -8,30 +8,27 @@ Bagged is a restaurant website customization demo with native WordPress and Elem
 
 ## Local preview
 
-- [Bagged product landing](http://localhost:46235/)
-- [Sample Bakery](http://localhost:46235/demo/sample/)
-- [WordPress workspace](http://localhost:46235/demo/)
+- [Bagged product landing](http://127.0.0.1:46235/)
+- [Sample Bakery](http://127.0.0.1:46235/demo/sample/)
+- [WordPress workspace](http://127.0.0.1:46235/demo/)
 
-The earlier portfolio rehearsal used release `cfc5fb42c0933771` and local image `bagged-local:cfc5fb42c0933771` for the route, 404, package and non-root container checks. The current local build and checks are recorded in the [acceptance notes](validation/BAG-037-038.md). [Earlier browser acceptance](validation/BAG-018.md) · [Quality and defensive checks](validation/BAG-019.md) · [Authoring and hosting guide](LOCAL_WORKFLOW.md)
-
-The refreshed local release is `ed54bbbec109d058`. The workspace checks, security selection and subsequent fix are documented in the [quality ticket](tickets/BAG-079-code-quality-review.md), [security review](validation/BAG-080-security.md) and [launch-review privacy ticket](tickets/BAG-081-minimize-launch-review-data.md). The deployed provider and service limits remain a hosted release check. The existing portfolio artwork is retained with the release it originally captured.
+Release `c5ec04764b2dc4bb` passed the local isolated Linux image rehearsal. Current evidence includes the [release preflight](tickets/BAG-180-prepare-local-release-and-public-handoff.md), [Scratch walkthrough](tickets/BAG-165-qa-scratch-to-bakery-with-assistant.md), [Bakery walkthrough](tickets/BAG-172-qa-adapt-the-sample-bakery-with-assistant.md), [quality checks](tickets/BAG-178-audit-quality-after-beginner-qa.md) and [defensive security review](tickets/BAG-179-review-public-release-security.md).
 
 ## Artwork
 
 | Asset | Actual export and source |
 | --- | --- |
-| [README cover](assets/bagged-readme-cover.png) | 1600 × 900 PNG. Uses the proper Bagged mark and wordmark next to the real landing and sample Bakery. |
-| [Upwork thumbnail](assets/bagged-upwork-thumbnail.png) | 1200 × 900 PNG. Uses the real landing as the product visual. Checked at 200 × 150 for the wordmark, descriptor and product recognition. |
-| [Landing capture](assets/bagged-landing.jpg) | Real desktop product landing and interactive menu proof. |
-| [Bakery capture](assets/bagged-storefront.jpg) | Real desktop WordPress export, with the new Bakery identity and hero. |
-| [Workspace capture](assets/bagged-editor.jpg) | Real restored workspace showing the guided controls and same-copy customer preview. |
+| [README cover](assets/bagged-wordpress-cover.png) | 1600 × 900 PNG. The native Elementor menu editor and public Bakery sit side by side on a cobalt grid. |
+| [Upwork thumbnail](assets/bagged-wordpress-upwork.png) | 1200 × 900 PNG, 4:3. The editor fills the image, with a smaller Bakery storefront inset. Checked at full size and at 200 × 150. |
+| [Earlier handoff assets](assets/) | The original redesign cover and proof screenshots remain available for historical reference. |
 
-The cover treatment uses the Bagged icon, a prominent **Bagged** name, the short label **WordPress Restaurant Builder** and live UI captures on blue and warm paper. The wide cover shows both product and storefront, while the separate 4:3 thumbnail gives more room to the landing proof. The final Upwork PNG is 678,158 bytes. A matching copy was saved to `C:/Users/minat/Downloads/bagged-redesign-upwork-thumbnail.png` and verified by SHA-256.
+Both images use the canonical Bagged mark and the label **WordPress Website Builder**. The real editor capture shows the US$9.85 Country Sourdough test edit. The second view is the real public sample storefront, captured through the in-app browser. The built-in ImageGen backdrop used this design brief: “Warm woven cream paper with sparse navy speckles and a soft fold near the bottom right, without words, logos or interface.” The interface and type were laid out separately to keep the observed editor controls and amounts exact.
+
+The final Upwork copy in Downloads was verified against the repository PNG. Its SHA-256 is `b2861f760ab8bb3deedcdb13665c06fc8fb6160b95dcf59cd61c582400804bd0`.
 
 ## Remaining acceptance
 
-- The design and ticket-plan reviews are provisional. The in-app native file chooser stalled and the tool could read but could not target pointer controls inside the nested block editor. The native WordPress rehearsal exercised the upload, page and navigation mechanisms. The integrated browser tested the sample photo through the shared upload action and opened the actual native editors.
-- WordPress Studio terms and the official Elementor MCP connector remain owner-only. The pinned official Playground CLI and browser runtime cover the validated local path.
-- Cloud Run rollout, production Turnstile and its external Playground fallback, Cloudflare Registrar/DNS/TLS and hosted rollback are separate hosted acceptance checks. [Hosting runbook](LOCAL_WORKFLOW.md#google-cloud-and-cloudflare)
+- The owner’s remaining local checks include applying a native WordPress and Elementor edit through the nested editors, using the native media picker, and physical-phone touch and keyboard behavior. [BAG-160 checklist and sign-off](tickets/BAG-160-run-complete-owner-acceptance.md)
+- Cloud Run provisioning, hosted Turnstile and WordPress/Elementor checks, paid OpenAI activation, custom-domain connection and publication each belong to the owner-approved release. [Hosting runbook](LOCAL_WORKFLOW.md#google-cloud-and-cloudflare)
 
 See the [redesign decisions](REDESIGN.md), [design lessons](DESIGN_LESSONS.md), [restaurant benchmarks](REDESIGN_RESEARCH.md), [ticket queue](tickets/README.md) and [file-level commit plan](tickets/COMMIT_PLAN.md). The original local build evidence remains in [BAG-006](validation/BAG-006.md).

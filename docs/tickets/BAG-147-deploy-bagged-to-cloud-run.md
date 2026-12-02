@@ -1,27 +1,23 @@
 # BAG-147 — Deploy Bagged to Cloud Run
 
-- **Status** Planned. Hosted execution requires owner authorization.
+- **Status** Local image rehearsed in [BAG-180](BAG-180-prepare-local-release-and-public-handoff.md). Hosted execution requires owner authorization.
 - **Depends on** [BAG-005](BAG-005-release.md), [BAG-137](BAG-137-final-security-audit.md), [BAG-138](BAG-138-release-stream-and-node-baseline.md), [BAG-145](BAG-145-restore-last-wordpress-screen.md), [BAG-146](BAG-146-hosted-turnstile-admission.md), [BAG-148](BAG-148-verify-turnstile-env-setup.md)
 - [Bagged ticket queue](README.md)
 
 ## What ships
 
-Follow the established setup of a versioned Linux image in Artifact Registry, one Cloud Run service, Cloudflare Registrar/DNS and Google-managed HTTPS. The image serves the landing page `/`, private workspace `/demo/`, and public Bakery sample under `/demo/sample/`. The workspace uses WordPress Playground and keeps copies in the browser. The Node service owns Start, the bounded assistant and public capture routes. No hosted WordPress database is planned. `trybagged.com` is the documented target. Confirm ownership and service details before making changes. [Bagged local workflow](../LOCAL_WORKFLOW.md#google-cloud-and-cloudflare)
+Use a versioned Linux image in Artifact Registry and one Cloud Run service. The image serves the landing page `/`, private workspace `/demo/`, and public Bakery sample under `/demo/sample/`. The workspace uses WordPress Playground and keeps copies in the browser. The Node service owns Start, the bounded assistant and public capture routes. The service needs no hosted WordPress database. The first approved candidate can use Cloud Run HTTPS. The custom domain and DNS setup remain pending. [Bagged local workflow](../LOCAL_WORKFLOW.md#google-cloud-and-cloudflare)
 
 BAG-005 established a reproducible local package and HTTP contract. Its reference to `/editor/start` predates the current routes. Use the committed Dockerfile, `dist/release.json`, `POST /demo/start`, `POST /demo/assistant` and `POST /demo/capture` as the release baseline. Carry forward immutable resources under `/demo/releases/<release>/`, true 404s, narrow Blueprint CORS, security headers and the non-root runtime. Update stale handoff references during execution. [HTTP routes](../../tools/serve.mjs) · [Container recipe](../../Dockerfile)
 
-| Reference | Practice to carry forward |
-| --- | --- |
-| [Retailor release runbook](../../../Retailor/docs/operations/RELEASE.md) | Fingerprint committed source, record the actual OCI digest, stage a named revision, retain the previous revision and verify the canonical host after promotion or rollback. |
-| [Retrosum manual deployment](../../../Retrosum/docs/operations/MANUAL-DEPLOYMENT.md) | Confirm domain ownership, use Google's exact DNS records and start with Cloudflare DNS-only during certificate provisioning. Preserve unrelated records. |
-| [ClipBuilder Cloud Run runbook](../../../ClipBuilder/docs/operations/CLOUD_RUN_PUBLIC_DEPLOYMENT_2026-10-07.md) | Bind secrets per runtime identity and match the widget and application origin to the hostname. Record paid activation separately from no-key smoke tests. |
+The owner has already created the Google Cloud project, budget and Secret Manager entries. Read-only preflight confirmed the project and Turnstile/OpenAI secret references. The Cloud Run Admin API reported that it was disabled. Confirm API and registry setup during the approved release. Keep the operator account, actual project identifier and secret values outside public docs.
 
 ## Decisions and inputs before execution
 
 | Input | What to confirm and record |
 | --- | --- |
 | Account and scope | Google Cloud project, billing account, region, Artifact Registry repository, Cloud Run service and deployer identity. Confirm the approved spend and whether a service already exists. Record existing service settings before edits. |
-| Domain and TLS | Ownership and access for `trybagged.com`, canonical hostname and intended handling of alternates. Select a supported Google-managed HTTPS path. Use direct Cloud Run domain mapping only if the selected region supports it and its preview limitations are accepted. Otherwise price and approve the supported Google HTTPS load-balancer path before provisioning. [Cloud Run domain options](https://docs.cloud.google.com/run/docs/mapping-custom-domains) |
+| Domain and TLS | Confirm the first candidate’s Cloud Run HTTPS origin. When a custom domain is acquired, confirm ownership and the canonical hostname. Use direct mapping only if the selected region supports it and its preview limitations are accepted. Otherwise price and approve the supported Google HTTPS load-balancer path before provisioning. [Cloud Run domain options](https://docs.cloud.google.com/run/docs/mapping-custom-domains) |
 | Admission and runtime identity | Separate approved candidate and canonical host settings. For each, use the exact `FRONTEND_ORIGIN`, matching `TURNSTILE_SITE_KEY` and the correct enabled Secret Manager version for `TURNSTILE_SECRET_KEY`. Give the runtime identity access only to its referenced secrets. Use hosted mode and `editor_start`. [Cloud Run secrets](https://docs.cloud.google.com/run/docs/configuring/services/secrets) |
 | Paid features | Set `FAKE_MODE=false` and `PAID_DEMO_ENABLED=false` and omit the OpenAI key for the initial candidate and cutover. Enable paid OpenAI through the optional gate below. Local Codex and fixture mode stay local. |
 

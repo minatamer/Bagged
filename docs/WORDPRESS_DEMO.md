@@ -4,7 +4,9 @@ The [restaurant builder redesign](REDESIGN.md) updates the product entry, worksp
 
 The current local release uses `/demo/` for both WordPress starters and `/demo/sample/` for the public Bakery. The [device review](tickets/BAG-032-responsive-review.md) records the phone, tablet and laptop checks for these surfaces.
 
-**Project brand:** Bagged. **Product:** a reusable WordPress site for independent food businesses. **Fictional example:** a bakery business with a plain **Bakery** label. **Sample currency:** USD only. **Repository:** `Bagged`. **Intended domain:** `trybagged.com` (registration pending). **Revised:** 21 November 2026, Africa/Cairo. **Status:** researched plan. Implementation and site adaptations are planned.
+The guided Scratch and Bakery walkthroughs, local quality and defensive reviews, and the isolated Linux preflight are recorded in the current handoff. The remaining local acceptance work is the owner’s manual pass and any fixes or retests it reveals. Approval for hosted deployment and public GitHub publication is separate. The sections below preserve the original implementation plan. [BAG-160 owner checklist](tickets/BAG-160-run-complete-owner-acceptance.md) · [BAG-180 preflight](tickets/BAG-180-prepare-local-release-and-public-handoff.md)
+
+**Project brand:** Bagged. **Product:** a reusable WordPress site for independent food businesses. **Fictional example:** a bakery business with a plain **Bakery** label. **Sample currency:** USD only. **Repository:** `Bagged`. **Intended domain:** `trybagged.com` (registration pending). **Original planning revision:** 21 November 2026, Africa/Cairo.
 
 **Current scope:** a food-business starter with a phone-friendly menu, visit details and seasonal specials. The fictional bakery is the public example. The owner's portfolio case study explains WordPress and Elementor Free and links to a separate desktop editing demo.
 
@@ -1206,7 +1208,7 @@ On November 22 the owner resumed BAG-042 through BAG-046, lifted the usage cutof
 ## Build command progress
 
 Current phase: **local workflow finished**
-Next action: Owner manual QA can start at http://localhost:47445/demo/ using the documented checklist. Keep the retrospective ticket file-level plan ready for separate Git authorization.
+Next action: Keep local normal Codex on the default port. Resume the owner acceptance checklist when requested and hold hosted deployment and publication for explicit authorization.
 Active ticket: none
 Phase prompts: delegated during AFK
 Local commits approved: no
@@ -1344,6 +1346,14 @@ Provisional owner reviews: 04-decisions, 05-tickets, 09-visual-review, 10b-secur
   Reason: The availability fix protects the single serving process and the runtime patch preserves the existing stack. The paid-provider controls need the actual deployment and provider account.
   Consequence / reversibility: One small server change and one verified runtime patch. No new services, paid requests, cloud changes, or Git staging. Owner review stays provisional.
   Owner review requested on return: yes. Evidence: docs/tickets/BAG-137-final-security-audit.md, docs/validation/BAG-137-security.md, docs/validation/BAG-137-security.html, docs/tickets/BAG-138-release-stream-and-node-baseline.md
+- **AFK-0033** (AFK-SESSION-001, 2026-12-02T12:03:00+00:00, 07-build): Continue in AFK mode as the owner explicitly directed and finish a fresh beginner-led QA journey before any quality audit or release preparation.
+  Reason: The owner asked to restart testing as a beginner and then explicitly said AFK MODE. The existing active AFK session is preserved; this is no approval of earlier test results.
+  Consequence / reversibility: Use only normal Codex in-app browser controls for the user journey. Verified local fixes and browser evidence come first. No deployment, publication, or runtime approval is inferred.
+  Owner review requested on return: yes. Evidence: human:01a21ea3-35e6-7fd1-82c5-a5f844ec442c/AFK MODE, docs/tickets/BAG-172-qa-adapt-the-sample-bakery-with-assistant.md
+- **AFK-0034** (AFK-SESSION-001, 2026-12-02T12:38:11+00:00, 10b-security-review): No new local security changes. Retain the explicitly scoped hosted activation gate.
+  Reason: Defensive source, public dependency and local credential checks did not identify a confirmed issue meeting the requested strongly recommended threshold. The one material outstanding risk is hosted paid use with per-process limits.
+  Consequence / reversibility: Existing runtime and features are preserved. Actual service cap, active revision, canonical origin and provider controls must be verified before enabling hosted paid access.
+  Owner review requested on return: yes. Evidence: docs/tickets/BAG-179-review-public-release-security.md, docs/validation/BAG-179-security.html, 128 Node tests passed, zero matches in targeted local credential scan
 
 - [x] 01-docs — Documentation (complete)
 - [x] 02-flow — Core flow (complete)
@@ -1356,7 +1366,7 @@ Provisional owner reviews: 04-decisions, 05-tickets, 09-visual-review, 10b-secur
 - [x] 09-visual-review — Frontend visual approval checkpoint (provisional)
 - [x] 10a-quality — Quality audit and fixes (complete)
 - [x] 10b-security-review — Security audit and manual review (provisional)
-- [x] 11-security-fixes — Approved security fixes (complete)
+- [x] 11-security-fixes — Approved security fixes (skipped)
 - [x] 12-handoff — Final local handoff (complete_local)
 
 This checklist records local work. Human approvals and unresolved external checks are preserved below; it does not authorize paid calls or deployment.
@@ -1366,7 +1376,7 @@ This checklist records local work. Human approvals and unresolved external check
   "schema_version": 3,
   "repo_root": "C:\\Users\\minat\\Work\\Bagged",
   "main_document": "docs/WORDPRESS_DEMO.md",
-  "updated_at": "2026-11-26T10:11:30+00:00",
+  "updated_at": "2026-12-02T12:54:03+00:00",
   "context": {
     "PROJECT_NAME": {
       "value": "Bagged is the reusable starter, repository and portfolio name. The public example is a generic fictional bakery with the plain text label Bakery and the sample logo unset.",
@@ -1952,6 +1962,36 @@ This checklist records local work. Human approvals and unresolved external check
           "docs/validation/BAG-137-security.html",
           "docs/tickets/BAG-138-release-stream-and-node-baseline.md"
         ]
+      },
+      {
+        "id": "AFK-0033",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-12-02T12:03:00+00:00",
+        "phase": "07-build",
+        "choice": "Continue in AFK mode as the owner explicitly directed and finish a fresh beginner-led QA journey before any quality audit or release preparation.",
+        "rationale": "The owner asked to restart testing as a beginner and then explicitly said AFK MODE. The existing active AFK session is preserved; this is no approval of earlier test results.",
+        "consequence": "Use only normal Codex in-app browser controls for the user journey. Verified local fixes and browser evidence come first. No deployment, publication, or runtime approval is inferred.",
+        "review_needed": true,
+        "evidence": [
+          "human:01a21ea3-35e6-7fd1-82c5-a5f844ec442c/AFK MODE",
+          "docs/tickets/BAG-172-qa-adapt-the-sample-bakery-with-assistant.md"
+        ]
+      },
+      {
+        "id": "AFK-0034",
+        "session_id": "AFK-SESSION-001",
+        "recorded_at": "2026-12-02T12:38:11+00:00",
+        "phase": "10b-security-review",
+        "choice": "No new local security changes. Retain the explicitly scoped hosted activation gate.",
+        "rationale": "Defensive source, public dependency and local credential checks did not identify a confirmed issue meeting the requested strongly recommended threshold. The one material outstanding risk is hosted paid use with per-process limits.",
+        "consequence": "Existing runtime and features are preserved. Actual service cap, active revision, canonical origin and provider controls must be verified before enabling hosted paid access.",
+        "review_needed": true,
+        "evidence": [
+          "docs/tickets/BAG-179-review-public-release-security.md",
+          "docs/validation/BAG-179-security.html",
+          "128 Node tests passed",
+          "zero matches in targeted local credential scan"
+        ]
       }
     ]
   },
@@ -1962,7 +2002,7 @@ This checklist records local work. Human approvals and unresolved external check
     "approval_source": null
   },
   "active_ticket": null,
-  "next_action": "Owner manual QA can start at http://localhost:47445/demo/ using the documented checklist. Keep the retrospective ticket file-level plan ready for separate Git authorization.",
+  "next_action": "Keep local normal Codex on the default port. Resume the owner acceptance checklist when requested and hold hosted deployment and publication for explicit authorization.",
   "phases": [
     {
       "id": "01-docs",
@@ -2549,24 +2589,23 @@ This checklist records local work. Human approvals and unresolved external check
       "gate": null,
       "status": "complete",
       "prompt": {
-        "text": "Audit code quality, structure, and efficiency across Bagged for owners evaluating the fictional Bakery or Scratch WordPress and Elementor starters. Bagged also offers a static Bakery, customer Preview and Inspect, browser checkpoints and Undo, Ask Bagged, and the reviewed import/export paths. The production design is one Google Cloud Run service with the public sample, release bundles, and bounded HTTP helpers, plus a private browser Playground per guest. Preserve behavior, visuals, motion, navigation, native editor data, checkpoint recovery, resource bounds, and private logs. Review the actual landing, theme and WordPress plugin, editor shell, storage and native bridge, provider/migration helpers, static packaging and checks. Document a detailed BAG-136 review and file-level plan before implementing any chosen change. Fix demonstrated duplication, dead code, costly repeated work or poor failure handling where there is real maintenance or guest impact. Leave separate trust-boundary checks intact. Keep guest errors concise and keep diagnostic details private. Use the execute and read-only validate routines, confirm findings independently, and run affected automated and in-app browser checks. Keep prior BAG-134 and BAG-135 edits and manual-test limitations intact. Keep modifications unstaged without verified permission for this audit. Move to audit-only security review after settling the quality changes.",
-        "sha256": "a54307518ba77bd8de45f97418962af22ab4d56b4497af203a643d6de21af73a",
+        "text": "Audit Bagged's current WordPress and Elementor demo for confirmed issues in code quality, efficiency, maintainability and guest error handling. The baseline is local release c5ec04764b2dc4bb after the Scratch and Bakery beginner walkthroughs. Inspect the landing, tour, assistant, recovery and native editor bridge, preview/export and importer flows, local frontend watcher, package and HTTP service relative to earlier BAG-136. Check if existing safeguards address apparent duplication or failure before changing code. Document a file-level plan for demonstrated defects, keep useful server diagnostics and user-readable error states, keep the single documented port 46235, and preserve all guest workflows and paid controls. Validate chosen local changes with the relevant regression suite and the Codex in-app browser, documenting any nested-native or hosted gaps. Stage the named files individually and make the local ticket-prefixed commit. Start the separate defensive security audit after settling quality. Deployment, pushes, public release, cloud mutations and paid requests are outside this phase.",
+        "sha256": "8bcf23c129453c0b2d5e667ff9dda43b92333e2aaf3caa7ac8eb6876b6b23e11",
         "context_sources": [
-          "docs/WORDPRESS_DEMO.md",
-          "docs/REDESIGN.md",
-          "docs/LOCAL_WORKFLOW.md",
-          "docs/tickets/BAG-079-code-quality-review.md",
-          "docs/validation/BAG-134-135-manual-checklist.md",
-          "human:Bagged build chat/2026-11-26 pre-manual-test audit"
+          "docs/tickets/BAG-136-final-code-quality-audit.md",
+          "docs/tickets/BAG-165-qa-scratch-to-bakery-with-assistant.md",
+          "docs/tickets/BAG-172-qa-adapt-the-sample-bakery-with-assistant.md",
+          "docs/tickets/BAG-177-distinguish-draft-home-from-the-site-root.md",
+          "human:AFK MODE and finish testing before the audit"
         ],
         "status": "afk",
         "approval": null,
         "afk_session": "AFK-SESSION-001"
       },
       "evidence": [
-        "docs/tickets/BAG-136-final-code-quality-audit.md",
-        "playground/guide.mjs",
-        "playground/launch-check.mjs"
+        "docs/tickets/BAG-178-audit-quality-after-beginner-qa.md",
+        "128 Node tests passed",
+        "Codex in-app landing hot reload on port 46235"
       ],
       "blockers": [],
       "approval": null,
@@ -2633,6 +2672,28 @@ This checklist records local work. Human approvals and unresolved external check
           },
           "prior_approval": null,
           "prior_decision": null
+        },
+        {
+          "reopened_at": "2026-12-02T12:31:44+00:00",
+          "reason": "The owner explicitly requested a new AFK quality and defensive audit after the Scratch and Bakery walkthroughs. Reopen the quality checkpoint from the completed earlier baseline.",
+          "prior_status": "complete",
+          "prior_prompt": {
+            "text": "Audit code quality, structure, and efficiency across Bagged for owners evaluating the fictional Bakery or Scratch WordPress and Elementor starters. Bagged also offers a static Bakery, customer Preview and Inspect, browser checkpoints and Undo, Ask Bagged, and the reviewed import/export paths. The production design is one Google Cloud Run service with the public sample, release bundles, and bounded HTTP helpers, plus a private browser Playground per guest. Preserve behavior, visuals, motion, navigation, native editor data, checkpoint recovery, resource bounds, and private logs. Review the actual landing, theme and WordPress plugin, editor shell, storage and native bridge, provider/migration helpers, static packaging and checks. Document a detailed BAG-136 review and file-level plan before implementing any chosen change. Fix demonstrated duplication, dead code, costly repeated work or poor failure handling where there is real maintenance or guest impact. Leave separate trust-boundary checks intact. Keep guest errors concise and keep diagnostic details private. Use the execute and read-only validate routines, confirm findings independently, and run affected automated and in-app browser checks. Keep prior BAG-134 and BAG-135 edits and manual-test limitations intact. Keep modifications unstaged without verified permission for this audit. Move to audit-only security review after settling the quality changes.",
+            "sha256": "a54307518ba77bd8de45f97418962af22ab4d56b4497af203a643d6de21af73a",
+            "context_sources": [
+              "docs/WORDPRESS_DEMO.md",
+              "docs/REDESIGN.md",
+              "docs/LOCAL_WORKFLOW.md",
+              "docs/tickets/BAG-079-code-quality-review.md",
+              "docs/validation/BAG-134-135-manual-checklist.md",
+              "human:Bagged build chat/2026-11-26 pre-manual-test audit"
+            ],
+            "status": "afk",
+            "approval": null,
+            "afk_session": "AFK-SESSION-001"
+          },
+          "prior_approval": null,
+          "prior_decision": null
         }
       ]
     },
@@ -2642,28 +2703,28 @@ This checklist records local work. Human approvals and unresolved external check
       "gate": "security",
       "status": "provisional",
       "prompt": {
-        "text": "Perform an audit-only STRIDE review of the current Bagged release before owner manual QA. Cover the public static sample and packaged artifacts, Turnstile and request budgets, private WordPress Playground with Bakery and Scratch, browser checkpoints and message boundaries, assistant provider exposure and confirmed edits, launch review, public-site capture, host/Cloud Run deployment configuration, dependencies, and operator versus guest diagnostics. Verify public vendor advisories for shipped pins and record the scope of unverified items. Verify source, policy tests, and packaged release contracts. Document only substantial findings with impact, evidence, and proportional fix plans in BAG-137, plus an easy-to-read HTML report. Preserve all guest functionality and the completed quality work. Record a provisional AFK decision based on the reviewed evidence before implementing any selected fix. Keep hosted checks and local-only limitations explicit, and leave protected actions for their separate authorization.",
-        "sha256": "98cf7ad878c4e6a32a7a5b78541a640a1f962099efa2f96f34a35320ac0e59b3",
+        "text": "Perform an audit-only, defensive STRIDE review of the actual Bagged code after BAG-178, before deployment to a database-free Google Cloud Run service. Inspect the browser/private WordPress boundary, request and Turnstile admission, OpenAI spend and limits, sandboxed editor messages, storage and transcript privacy, the public importer, release fixture and archive contents, and dependencies/runtime against public vendor information when relevant. Identify only substantial, strongly supported findings and proportionate local fixes. Keep useful diagnostics private. Document the risk, evidence, and preserve-behavior verification for each selected issue in a detailed Markdown report and concise severity-ranked HTML owner summary. Do not exercise offensive workflows, deploy, push, spend, change cloud configuration, expose credentials or send repository metadata to an external scanner. Record only the scoped provisional AFK decision after the report, and implement selected changes in the next phase.",
+        "sha256": "5e08a21c2c99e32c41ffeb909e9b13445b4d7d1a97d757bd3098e4dc32811b67",
         "context_sources": [
-          "docs/WORDPRESS_DEMO.md",
-          "docs/LOCAL_WORKFLOW.md",
-          "docs/validation/BAG-080-security.md",
-          "docs/tickets/BAG-136-final-code-quality-audit.md",
-          "human:Bagged build chat/2026-11-26 pre-manual-test audit"
+          "docs/tickets/BAG-137-final-security-audit.md",
+          "docs/tickets/BAG-147-deploy-bagged-to-cloud-run.md",
+          "docs/tickets/BAG-164-verify-openai-api-editor-parity.md",
+          "docs/tickets/BAG-178-audit-quality-after-beginner-qa.md",
+          "human:AFK MODE and only strongly recommended security improvements"
         ],
         "status": "afk",
         "approval": null,
         "afk_session": "AFK-SESSION-001"
       },
       "evidence": [
-        "docs/tickets/BAG-137-final-security-audit.md",
-        "docs/validation/BAG-137-security.md",
-        "docs/validation/BAG-137-security.html",
-        "docs/tickets/BAG-138-release-stream-and-node-baseline.md"
+        "docs/tickets/BAG-179-review-public-release-security.md",
+        "docs/validation/BAG-179-security.html",
+        "128 Node tests passed",
+        "zero matches in targeted local credential scan"
       ],
       "blockers": [],
       "approval": null,
-      "decision": "selected-fixes",
+      "decision": "no-fixes",
       "reviews": [
         {
           "afk_review": {
@@ -2760,40 +2821,63 @@ This checklist records local work. Human approvals and unresolved external check
             "recorded_at": "2026-11-26T10:05:38+00:00"
           },
           "decision": "selected-fixes"
+        },
+        {
+          "reopened_at": "2026-12-02T12:34:12+00:00",
+          "reason": "The owner requested a current defensive review after beginner QA and after the prior production review baseline.",
+          "prior_status": "provisional",
+          "prior_prompt": {
+            "text": "Perform an audit-only STRIDE review of the current Bagged release before owner manual QA. Cover the public static sample and packaged artifacts, Turnstile and request budgets, private WordPress Playground with Bakery and Scratch, browser checkpoints and message boundaries, assistant provider exposure and confirmed edits, launch review, public-site capture, host/Cloud Run deployment configuration, dependencies, and operator versus guest diagnostics. Verify public vendor advisories for shipped pins and record the scope of unverified items. Verify source, policy tests, and packaged release contracts. Document only substantial findings with impact, evidence, and proportional fix plans in BAG-137, plus an easy-to-read HTML report. Preserve all guest functionality and the completed quality work. Record a provisional AFK decision based on the reviewed evidence before implementing any selected fix. Keep hosted checks and local-only limitations explicit, and leave protected actions for their separate authorization.",
+            "sha256": "98cf7ad878c4e6a32a7a5b78541a640a1f962099efa2f96f34a35320ac0e59b3",
+            "context_sources": [
+              "docs/WORDPRESS_DEMO.md",
+              "docs/LOCAL_WORKFLOW.md",
+              "docs/validation/BAG-080-security.md",
+              "docs/tickets/BAG-136-final-code-quality-audit.md",
+              "human:Bagged build chat/2026-11-26 pre-manual-test audit"
+            ],
+            "status": "afk",
+            "approval": null,
+            "afk_session": "AFK-SESSION-001"
+          },
+          "prior_approval": null,
+          "prior_decision": "selected-fixes"
+        },
+        {
+          "afk_review": {
+            "session_id": "AFK-SESSION-001",
+            "decision_id": "AFK-0034",
+            "recorded_at": "2026-12-02T12:38:11+00:00"
+          },
+          "decision": "no-fixes"
         }
       ],
-      "selected_findings": [
-        "BAG-SEC-05",
-        "BAG-SEC-06"
-      ],
+      "selected_findings": [],
       "afk_review": {
         "session_id": "AFK-SESSION-001",
-        "decision_id": "AFK-0032",
-        "recorded_at": "2026-11-26T10:05:38+00:00"
+        "decision_id": "AFK-0034",
+        "recorded_at": "2026-12-02T12:38:11+00:00"
       }
     },
     {
       "id": "11-security-fixes",
       "name": "Approved security fixes",
       "gate": null,
-      "status": "complete",
+      "status": "skipped",
       "prompt": {
-        "text": "Execute BAG-138 for selected findings BAG-SEC-05 and BAG-SEC-06. Couple public file source and response lifetimes for full and partial asset reads. Keep public HTTP behavior and existing generic errors. Use the current patched 24.22.3 Alpine image and verify the official local executable with its release checksum. Update the runtime floor and handoff docs. Preserve private diagnostics and all BAG-134 to BAG-136 behavior. Run full automated checks, packaged GET, HEAD, range and streamed archive checks, and in-app starter smoke tests. Record actual evidence and external release limits. Keep cloud deployment, paid provider work and Git staging outside this AFK scope.",
-        "sha256": "e1767091e643cd5cfc5619ecad297168e9dee46b4b93c2fa3a08f96b4eb603b5",
+        "text": "Apply no speculative or unsupported security changes to Bagged. The current BAG-179 provisional AFK review selected no local code changes. Retain the tested provider, protected host actions and public import bounds. Recheck the focused defensive and runtime suite and record the paid-hosting gate for the later authorized Cloud Run rollout. Prepare the explicitly scoped local release preflight afterward, with no paid requests, deployment or publication.",
+        "sha256": "3f222db9cfbd7999b62c41ce39a63ffde1bb9523e10d6ee30a67981a8142b0c1",
         "context_sources": [
-          "docs/tickets/BAG-138-release-stream-and-node-baseline.md",
-          "docs/validation/BAG-137-security.md",
-          "docs/LOCAL_WORKFLOW.md"
+          "docs/tickets/BAG-179-review-public-release-security.md",
+          "docs/validation/BAG-179-security.html"
         ],
         "status": "afk",
         "approval": null,
         "afk_session": "AFK-SESSION-001"
       },
       "evidence": [
-        "docs/tickets/BAG-138-release-stream-and-node-baseline.md",
-        "docs/validation/BAG-137-security.md",
-        "tools/verify.mjs",
-        "Dockerfile"
+        "docs/tickets/BAG-179-review-public-release-security.md",
+        "local focused tests for runtime configuration, assistant limits, capture and native editor boundary passed"
       ],
       "blockers": [],
       "approval": null,
@@ -2854,9 +2938,28 @@ This checklist records local work. Human approvals and unresolved external check
           },
           "prior_approval": null,
           "prior_decision": null
+        },
+        {
+          "reopened_at": "2026-12-02T12:38:12+00:00",
+          "reason": "Record the implementation decision for the fresh BAG-179 security review independently of the earlier remediation cycle.",
+          "prior_status": "complete",
+          "prior_prompt": {
+            "text": "Execute BAG-138 for selected findings BAG-SEC-05 and BAG-SEC-06. Couple public file source and response lifetimes for full and partial asset reads. Keep public HTTP behavior and existing generic errors. Use the current patched 24.22.3 Alpine image and verify the official local executable with its release checksum. Update the runtime floor and handoff docs. Preserve private diagnostics and all BAG-134 to BAG-136 behavior. Run full automated checks, packaged GET, HEAD, range and streamed archive checks, and in-app starter smoke tests. Record actual evidence and external release limits. Keep cloud deployment, paid provider work and Git staging outside this AFK scope.",
+            "sha256": "e1767091e643cd5cfc5619ecad297168e9dee46b4b93c2fa3a08f96b4eb603b5",
+            "context_sources": [
+              "docs/tickets/BAG-138-release-stream-and-node-baseline.md",
+              "docs/validation/BAG-137-security.md",
+              "docs/LOCAL_WORKFLOW.md"
+            ],
+            "status": "afk",
+            "approval": null,
+            "afk_session": "AFK-SESSION-001"
+          },
+          "prior_approval": null,
+          "prior_decision": null
         }
       ],
-      "skip_reason": "No additional source fixes were selected in the recorded scoped audit."
+      "skip_reason": "The current owner-authorized AFK decision selected no new strongly supported code changes."
     },
     {
       "id": "12-handoff",
@@ -2864,37 +2967,38 @@ This checklist records local work. Human approvals and unresolved external check
       "gate": null,
       "status": "complete_local",
       "prompt": {
-        "text": "Refresh Bagged's local manual QA handoff for the audited release. Use the existing brand and portfolio materials. Verify the actual release ID, isolated loopback server, Node runtime, completed quality and security verification, and current manual checklist. Keep the earlier user copies intact and report the separate Git state. Record provisional AFK review and the hosted requirements for image verification, Cloud Run, Cloudflare DNS and Turnstile, plus paid provider controls. This is a local audit handoff, with no changes to portfolio artwork, provider accounts, Git index, or deployment.",
-        "sha256": "6e64cbe6871985a607f37f4f476264c2f272d64131b52a91f33d158e54de9f4e",
+        "text": "Prepare Bagged for an owner-approved future public release. Review actual local release inputs and the existing databaseless Cloud Run plan. Record the owner-created Google project, budget and Secret Manager entries for Turnstile and OpenAI without storing secret values or private cloud identifiers in public docs. Use only optional read-only Google Cloud metadata inspection. The owner has no custom domain yet. Package the same three surfaces and build the Docker image for local validation only. Verify the normal entry point, architecture, runtime user, key exclusions, packaged files and routes, 404 and ranges. Use an isolated container test with no additional host listener and make no paid requests. Prepare the repository for public review: current README, organized documentation and acceptance gates, confirmed local credential hygiene, known feature limits and portfolio links. Create distinct wide README and exact 4:3 Upwork images based on Bagged's real interface and current branding. Inspect them at their original size and at small-card scale, record dimensions and evidence, and stage reviewed files individually under BAG ticket prefixes. Do not deploy, push, change repository visibility or mutate Google Cloud, DNS, IAM, accounts or budgets.",
+        "sha256": "3d7a0e09a25c684c8c35998ab345694d1abc67be987f15c0961bae53689ff8bb",
         "context_sources": [
-          "README.md",
-          "docs/LOCAL_WORKFLOW.md",
-          "docs/validation/BAG-134-135-manual-checklist.md",
-          "docs/tickets/BAG-136-final-code-quality-audit.md",
-          "docs/validation/BAG-137-security.md",
-          "docs/tickets/BAG-138-release-stream-and-node-baseline.md"
+          "docs/tickets/BAG-147-deploy-bagged-to-cloud-run.md",
+          "docs/tickets/BAG-157-verify-cloud-run-wordpress-editor-parity.md",
+          "docs/tickets/BAG-179-review-public-release-security.md",
+          "docs/PORTFOLIO_HANDOFF.md",
+          "human:predeployment only, existing GCP setup, no custom domain, separate Upwork and README assets"
         ],
         "status": "afk",
         "approval": null,
         "afk_session": "AFK-SESSION-001"
       },
       "evidence": [
-        "docs/validation/BAG-134-135-manual-checklist.md",
-        "docs/tickets/BAG-136-final-code-quality-audit.md",
-        "docs/validation/BAG-137-security.html",
-        "docs/tickets/BAG-138-release-stream-and-node-baseline.md",
-        "local:release f7defe00d0a6c061 on http://localhost:47445/demo/"
+        "docs/tickets/BAG-180-prepare-local-release-and-public-handoff.md",
+        "docs/PORTFOLIO_HANDOFF.md",
+        "docs/assets/bagged-wordpress-cover.png",
+        "docs/assets/bagged-wordpress-upwork.png",
+        "128 Node tests passed",
+        "Linux amd64 isolated container and full fixture HTTP verifier passed",
+        "native WordPress seasonal menus and blank Scratch passed"
       ],
       "blockers": [
         {
           "kind": "external",
-          "reason": "Owner manual QA and provisional AFK review are pending. The in-app automation could identify the Menu Inspect target but could not complete nested-frame input for click-through.",
-          "reference": "docs/validation/BAG-134-135-manual-checklist.md"
+          "reason": "Owner-only native editor and physical touch acceptance remains separate from live automated guidance.",
+          "reference": "docs/tickets/BAG-160-run-complete-owner-acceptance.md"
         },
         {
           "kind": "external",
-          "reason": "Confirm the real image runtime and digest, Cloud Run instance settings, custom-domain HTTPS, hosted Turnstile and dedicated provider limits at the hosted release.",
-          "reference": "docs/validation/BAG-137-security.md"
+          "reason": "Hosted provisioning, Cloud Run editor and Turnstile checks, paid activation, domain setup and public publishing need separate approval.",
+          "reference": "docs/tickets/BAG-147-deploy-bagged-to-cloud-run.md"
         }
       ],
       "approval": null,
@@ -2954,6 +3058,28 @@ This checklist records local work. Human approvals and unresolved external check
               "docs/tickets/BAG-079-code-quality-review.md",
               "docs/validation/BAG-080-security.md",
               "docs/tickets/BAG-081-minimize-launch-review-data.md"
+            ],
+            "status": "afk",
+            "approval": null,
+            "afk_session": "AFK-SESSION-001"
+          },
+          "prior_approval": null,
+          "prior_decision": null
+        },
+        {
+          "reopened_at": "2026-12-02T12:39:04+00:00",
+          "reason": "The owner requested a fresh predeployment rehearsal and public GitHub and portfolio preparation after the completed beginner QA and scoped local audits.",
+          "prior_status": "complete_local",
+          "prior_prompt": {
+            "text": "Refresh Bagged's local manual QA handoff for the audited release. Use the existing brand and portfolio materials. Verify the actual release ID, isolated loopback server, Node runtime, completed quality and security verification, and current manual checklist. Keep the earlier user copies intact and report the separate Git state. Record provisional AFK review and the hosted requirements for image verification, Cloud Run, Cloudflare DNS and Turnstile, plus paid provider controls. This is a local audit handoff, with no changes to portfolio artwork, provider accounts, Git index, or deployment.",
+            "sha256": "6e64cbe6871985a607f37f4f476264c2f272d64131b52a91f33d158e54de9f4e",
+            "context_sources": [
+              "README.md",
+              "docs/LOCAL_WORKFLOW.md",
+              "docs/validation/BAG-134-135-manual-checklist.md",
+              "docs/tickets/BAG-136-final-code-quality-audit.md",
+              "docs/validation/BAG-137-security.md",
+              "docs/tickets/BAG-138-release-stream-and-node-baseline.md"
             ],
             "status": "afk",
             "approval": null,

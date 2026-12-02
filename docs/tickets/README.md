@@ -2,7 +2,7 @@
 
 The [blueprint](../WORDPRESS_DEMO.md) owns product and acceptance decisions. Use this queue in dependency order. Each packet ends in something the next packet can verify or use. The build progress block in the blueprint owns the current phase and approval record. Track ticket results here only after checking the actual work.
 
-For current work, see the [active queue](#active-work-queue), [editor acceptance](#editor-acceptance), and [deployment approval](#deployment-approval).
+For current work, see the [active queue](#active-work-queue), the [complete owner checklist](BAG-160-run-complete-owner-acceptance.md), and [deployment approval](#deployment-approval).
 
 | Ticket | Outcome | Hard dependency | Status |
 | --- | --- | --- | --- |
@@ -172,32 +172,34 @@ The redesign starts from the existing local release and uses the [new product sp
 | [BAG-146](BAG-146-hosted-turnstile-admission.md) | Finish Turnstile admission on localhost and the hosted demo | BAG-005, BAG-128, BAG-137 | [Implemented and fixture-verified](BAG-146-hosted-turnstile-admission.md#verification). Live proof tracked in BAG-148. |
 | [BAG-148](BAG-148-verify-turnstile-env-setup.md) | Align Turnstile setup and prove live local admission | BAG-146 | [Owner verified on the local demo](BAG-148-verify-turnstile-env-setup.md#owner-verification) |
 
-## Active work queue
+## Latest local verification
 
-PDF is the primary export. The linked records show the evidence for each ticket and the conditions for closing it.
+- [BAG-161](BAG-161-guide-site-setup-from-tour.md) and [BAG-162](BAG-162-keep-one-workspace-copy.md) cover the guided tour handoff and the single browser copy.
+- [BAG-165](BAG-165-qa-scratch-to-bakery-with-assistant.md), [BAG-172](BAG-172-qa-adapt-the-sample-bakery-with-assistant.md) and [BAG-177](BAG-177-distinguish-draft-home-from-the-site-root.md) record the live beginner runs and corrected draft preview instructions.
+- [BAG-178](BAG-178-audit-quality-after-beginner-qa.md) and [BAG-179](BAG-179-review-public-release-security.md) record the quality and defensive security reviews.
+- [BAG-180](BAG-180-prepare-local-release-and-public-handoff.md) records the local Linux image, runtime, read-only cloud inventory, and portfolio handoff.
+- [BAG-181](BAG-181-seed-seasonal-bakery-menus.md) records the five menu rotations in the Bakery starter.
 
-| Ticket | Next work | State |
-| --- | --- | --- |
-| [BAG-156](BAG-156-position-bagged-around-wordpress-customization.md) | WordPress and Elementor positioning in the landing page, site metadata, README and portfolio is complete. | Verified locally |
-| [BAG-158](BAG-158-export-responsive-website-portfolio-pdf.md) | Compare the generated PDFs with live edited Bakery and Scratch previews and confirm download-manager saving and opening. | Implemented. Fixture capture, retry and partial PDF verified |
-| [BAG-159](BAG-159-verify-portable-wordpress-project-export.md) | Confirm export and download-manager saving from a live Playground session. | Implemented. Native restore, responsive comparison and fixture browser ZIP bytes verified |
-| [BAG-157](BAG-157-verify-cloud-run-wordpress-editor-parity.md) | Verify the canonical origin, revision asset continuity and rollback on the approved Cloud Run candidate. | Local rehearsal verified. Hosted acceptance awaits deployment approval |
-| [BAG-153](BAG-153-verify-assistant-editor-parity.md) | Continue paired browser and native assistant checks. Confirm real provider behavior when the authorized configuration is available. | In progress. Native evidence and browser coverage are recorded by task |
+## Owner acceptance
 
-## Editor acceptance
+Record results and sign-off in BAG-160. The tickets below supply the expected behavior and supporting evidence for that same pass.
 
 | Ticket | Remaining check |
 | --- | --- |
 | [BAG-149](BAG-149-audit-workspace-sidebar.md) and [BAG-150](BAG-150-align-workspace-sidebar-destinations.md) | Complete the sidebar and nested-input pass in Bakery and Scratch. [Owner checklist](../validation/BAG-150-sidebar-acceptance.md) |
 | [BAG-151](BAG-151-guide-workspace-sidebar-in-native-editors.md) | Complete the native tour sweep and laptop, tablet and phone checks. [Tour checklist](../validation/BAG-151-155-manual-checklist.md#bag-151-guided-tours) |
 | [BAG-152](BAG-152-assistant-starter-onboarding.md) | Finish the interruption and responsive checks after the verified onboarding handoffs. Confirm the configured live provider within existing authorization. [Evidence](../validation/BAG-153-assistant-parity.md) |
+| [BAG-153](BAG-153-verify-assistant-editor-parity.md) | Compare supported chat edits with native controls and check exact guides, review, save, refresh and Undo. [Parity evidence](../validation/BAG-153-assistant-parity.md) |
 | [BAG-155](BAG-155-align-sidebar-and-inspect-editing-paths.md) | Confirm the Bakery editor switches and shared WordPress and Elementor edits, including the two-tab case and Save, Preview, refresh and Undo. [Editing checklist](../validation/BAG-151-155-manual-checklist.md#bag-155-sidebar-inspect-and-shared-edits) |
+| [BAG-156](BAG-156-position-bagged-around-wordpress-customization.md) | Check the landing page leads with WordPress and explains browser editing in plain language. |
+| [BAG-158](BAG-158-export-responsive-website-portfolio-pdf.md) | Both starters reached PDF ready with live captures. Save, open and compare both files, including a long Scratch page and the phone controls. [PDF evidence](../validation/BAG-158-portfolio-pdf.md#live-workspace-exports) |
 | [BAG-163](BAG-163-reliable-website-portfolio-pdf.md) | The redesign and all 27 Bakery views were verified from the downloaded PDF on localhost. Use the owner's saved copy during sign-off for the earlier session-specific warning. [Download evidence](BAG-163-reliable-website-portfolio-pdf.md#local-evidence) |
 | [BAG-164](BAG-164-verify-openai-api-editor-parity.md) | Local OpenAI API evidence covers paid assistant reviews, WordPress apply, and launch suggestions. Hosted parity remains part of the approved deployment check. [Paid request record](BAG-164-verify-openai-api-editor-parity.md#paid-request-record) |
+| [BAG-159](BAG-159-verify-portable-wordpress-project-export.md) | Both starters generated an editable ZIP in live Playground. Conventional WordPress restore is verified on proof archives. Save and open the actual live downloads and restore from an owner test file. [WordPress ZIP evidence](../validation/BAG-159-wordpress-project-handoff.md) |
 
 ## Deployment approval
 
-[BAG-147](BAG-147-deploy-bagged-to-cloud-run.md) is held for the owner’s go-ahead. The hosted portion of BAG-157 runs against the approved candidate before public promotion.
+[BAG-147](BAG-147-deploy-bagged-to-cloud-run.md) is held for the owner’s go-ahead. [BAG-180](BAG-180-prepare-local-release-and-public-handoff.md) records the current Docker rehearsal. [BAG-157](BAG-157-verify-cloud-run-wordpress-editor-parity.md) checks the editors on the approved hosted candidate before public promotion.
 
 ## Optional maintenance
 
