@@ -1,0 +1,22 @@
+# BAG-179 · Review public release security
+
+Review the code after the guided Scratch and Bakery walkthroughs and BAG-178. Bagged plans one non-root Cloud Run service serving static assets and protected HTTP helpers. Each visitor edits a private WordPress Playground copy. The review is local and defensive. No cloud or account changes, live probes, paid requests, or remote repository scanners were used.
+
+## STRIDE review
+
+| Risk | Evidence and release decision |
+| --- | --- |
+| Spoofing | Start requires the configured origin and matching Turnstile hostname and action. The short-lived bearer grant follows verified Start or an existing HttpOnly, SameSite admission cookie. Tests cover allowance, expiry and replay handling. Reverify on the real canonical HTTPS host when authorized. |
+| Tampering | The browser requires the current Playground frame, known origin and the relevant visit/token for editor messages. WordPress uses the current copy revision, allowed fields and native edit permissions. Provider replies are schema-checked and cannot apply changes before explicit confirmation. |
+| Repudiation | Packaged files have receipt digests. Operator diagnostics omit credentials. Visitors can see their submitted requests, reviews and results in their tab. The anonymous demo has no centrally retained editorial history. |
+| Information disclosure | Release inputs are allowlisted. Live secrets are ignored locally and read from runtime configuration. Drafts are excluded from launch review, while editing requests intentionally send relevant fields and recent chat to the selected provider. The targeted local credential scan found zero matches across 463 current candidate files and 1,904 historical blobs for recognized private keys and provider token formats. It excludes ignored files, binary payload contents and files larger than 10 MB. The Docker build context is checked separately during preflight. |
+| Denial of service and spend | Start, imports and AI requests have body, concurrency and duration limits. The public-site importer restricts scheme and destination, validates and pins addresses, rechecks redirects, limits bytes and avoids forwarding visitor credentials. App budgets remain process-local. A container restart or rollout can replenish them. Confirm the hosted cap, traffic and OpenAI project controls before enabling paid public access. A Google alerts-only budget does not enforce a USD ceiling. [Cloud Run limits](https://docs.cloud.google.com/run/docs/configuring/max-instances-limits) · [Google Cloud Billing budgets](https://docs.cloud.google.com/billing/docs/how-to/budgets) · [OpenAI project budgets](https://help.openai.com/en/articles/9186755-managing-projects-in-the-api-platform) |
+| Elevation of privilege | The visitor is admin only in their private Playground copy. The host does not run WordPress or PHP. Docker declares an unprivileged user. Hosted mode excludes local fixtures and Codex execution. |
+
+## Dependency review
+
+The pinned Node 24.22.3 includes the November security fixes. Node 24.23.0 is newer, with a normal LTS release announcement. The review did not establish an urgent Bagged-specific upgrade. WordPress 7.1.5 includes its November security repairs. The targeted checks of the published maintainer advisories for the pinned Elementor, Playground, Zip.js, parse5 and html2canvas did not identify a new material issue that warranted a change for this release. This remains a targeted dependency review. [Node security bulletin](https://nodejs.org/en/blog/vulnerability/november-2026-security-releases/) · [Node LTS changelog](https://nodejs.org/en/blog/release/v24.23.0) · [WordPress security release](https://wordpress.org/news/2026/11/wordpress-7-1-5-release/) · [Elementor changelog](https://wordpress.org/plugins/elementor/#developers) · [Playground](https://github.com/WordPress/wordpress-playground/security/advisories) · [Zip.js](https://github.com/gildas-lormeau/zip.js/security/advisories) · [parse5](https://github.com/inikulin/parse5/security/advisories) · [html2canvas](https://github.com/niklasvh/html2canvas/security/advisories)
+
+## AFK recommendation
+
+No new local security code change met the requested threshold. Retain the existing [paid-hosting gate](BAG-147-deploy-bagged-to-cloud-run.md), keep paid mode off for the first approved hosted smoke test, and verify the actual provider and hostname before enabling public paid traffic. This is a provisional agent review. See the [owner summary](../validation/BAG-179-security.html).

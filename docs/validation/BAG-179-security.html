@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bagged security review</title>
+<style>
+  html { background: #fbf5e9; color: #192544; font: 16px/1.55 system-ui, sans-serif; }
+  body { margin: 0; }
+  main { max-width: 46rem; margin: 3rem auto; padding: 0 1.35rem 2rem; }
+  h1, h2 { font-family: Georgia, serif; line-height: 1.1; }
+  h1 { font-size: clamp(2.5rem, 8vw, 4rem); margin-bottom: .75rem; }
+  section { border-top: 2px solid #273fa9; padding-top: .35rem; margin-top: 2rem; }
+  a { color: #263dad; text-underline-offset: .16em; }
+</style>
+<main>
+  <h1>Bagged security review</h1>
+  <p>The local review found no new issue requiring a code change. The public demo still needs a separate check before it can make paid AI requests.</p>
+  <section>
+    <h2>Medium · Paid access before launch</h2>
+    <p>Bagged limits how many requests a visitor can make. Those limits reset when a server instance restarts. Before enabling paid access on a hosted candidate, verify Cloud Run instance and traffic settings and the dedicated OpenAI project's controls.</p>
+  </section>
+  <section>
+    <h2>Before public GitHub release</h2>
+    <p>The targeted scan found no recognized credential formats in current candidate files or the reachable history screened. Confirm the final container and enable the repository's security controls during the authorized publication step.</p>
+  </section>
+  <section>
+    <h2>Local evidence</h2>
+    <p>The source review covered Turnstile, browser editor messages, assistant approval, project downloads, the public importer, and dependency pins. Hosted Turnstile and paid access require release approval and live verification.</p>
+    <p><a href="../tickets/BAG-179-review-public-release-security.md">Technical review and sources</a></p>
+  </section>
+</main>
