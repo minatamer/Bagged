@@ -176,6 +176,8 @@ The redesign starts from the existing local release and uses the [new product sp
 
 [BAG-182](BAG-182-complete-delegated-browser-acceptance.md) records the completed two-tab, phone chat, native media picker and live Scratch export checks from owner acceptance.
 
+[BAG-187](BAG-187-complete-remaining-delegated-owner-checks.md) records the latest delegated startup, editor, responsive, export and import checks and the remaining native file chooser limitation.
+
 - [BAG-161](BAG-161-guide-site-setup-from-tour.md) and [BAG-162](BAG-162-keep-one-workspace-copy.md) cover the guided tour handoff and the single browser copy.
 - [BAG-165](BAG-165-qa-scratch-to-bakery-with-assistant.md), [BAG-172](BAG-172-qa-adapt-the-sample-bakery-with-assistant.md) and [BAG-177](BAG-177-distinguish-draft-home-from-the-site-root.md) record the live beginner runs and corrected draft preview instructions.
 - [BAG-178](BAG-178-audit-quality-after-beginner-qa.md) and [BAG-179](BAG-179-review-public-release-security.md) record the quality and defensive security reviews.

@@ -1,7 +1,7 @@
 # BAG-160 — Run the complete Bagged owner checklist
 
 - **Status** Owner acceptance is in progress. Prior passes and targeted QA are checked off below. The detailed boxes track the current owner run and its retests.
-- **Running build on 2 December 2026** `5e06db14ce94cabb`, using local Codex with frontend watch and live Turnstile configuration. Record the build and profile you use for each pass.
+- **Running build on 2 December 2026** `50b43204afda78b4`, using local Codex with frontend watch and live Turnstile configuration. Record the build and profile you use for each pass.
 - **Outcome** Confirm that someone can browse the sample, customize their own restaurant site in both editors, save and recover edits, get help, and take the finished work with them.
 
 ## Progress as of 2 December 2026
@@ -22,6 +22,11 @@
 - [x] At 390 × 420 simulated keyboard space, the phone chat sent a message, used a suggested reply and handled Apply and Dismiss. [Phone chat evidence](BAG-184-verify-chat-with-simulated-keyboard-space.md)
 - [x] The Bakery PDF saved and reopened with all 27 selected views. The downloaded long Scratch PDF preserved its uploaded photo and final content at Full, Tablet and Phone widths. [Bakery evidence](BAG-163-reliable-website-portfolio-pdf.md#local-evidence) · [Scratch evidence](BAG-186-verify-scratch-export-downloads-and-restore.md)
 - [x] The editable ZIP downloaded from the live Scratch workspace restored into a disposable local WordPress with the actual photo and editable page intact. [Download and restore evidence](BAG-186-verify-scratch-export-downloads-and-restore.md)
+- [x] Fresh Scratch startup and cancellation, tour navigation, centered finish, and separate Skip and Escape cases passed. [Startup and tour evidence](BAG-188-verify-scratch-startup-and-tour.md)
+- [x] The delegated Scratch and Bakery sweep verified sidebar destinations, guide fixes, identity readback and native attachment alt text. Direct native file selection remains open in the Codex browser. [Sidebar and identity evidence](BAG-189-verify-sidebar-and-native-identity.md)
+- [x] Autosave followed by manual Save now reopens the exact new draft on refresh. Scoped Undo and compact navigation and dialog clearance passed. [Save and compact verification](BAG-190-verify-save-undo-and-compact-controls.md)
+- [x] PDF filtering, current-page selection and cancel/restart passed. The actual editable and content ZIPs matched their visibility options and the content ZIP preserved the native attachment alt text. [Export evidence](BAG-191-verify-export-options-and-handoff.md)
+- [x] Import validation, stop and retry, private draft creation, exact receipt Preview and Undo passed. Reset cancellation survived refresh and confirmed Reset cleared the disposable copy. [Import and Reset evidence](BAG-192-verify-import-and-disposable-reset.md)
 - [x] The live OpenAI run verified Bakery multi-edit review and Apply, Scratch draft setup, native identity guidance, and launch suggestions. The packaged WordPress regression verified that a Scratch block change saves before publication. [Provider evidence](BAG-164-verify-openai-api-editor-parity.md#paid-request-record)
 - [x] Live Codex guided new Scratch and Bakery copies in the Codex in-app browser. Scratch progressed through building the site, draft preview, publication and homepage assignment. Bakery preserved the existing site while updating reviewed fields. The agent used local QA admission for these runs and restored normal Codex afterward. [Scratch journey](BAG-165-qa-scratch-to-bakery-with-assistant.md) · [Bakery journey](BAG-172-qa-adapt-the-sample-bakery-with-assistant.md)
 
