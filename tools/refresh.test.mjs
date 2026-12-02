@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { isWordPressDashboard, currentPreviewPath, currentWordPressView, nativeScreen, undoEditorView } from '../playground/workspace.mjs';
+import { SavedCopyConflict } from '../playground/storage.mjs';
 
 const guide = readFileSync(new URL('../playground/guide.mjs', import.meta.url), 'utf8');
 const code = guide.slice(guide.indexOf('function restoredRecipe('), guide.indexOf('async function start(choice'))
@@ -115,7 +116,7 @@ test('retrying a temporarily failed resume keeps the same saved archive', async 
   const restored = [];
   const errors = [];
   const scope = {
-    saved, offeredSaved: true, active: null, resetting: false, checkingStorage: false, lastChoice: null, AbortController,
+    saved, offeredSaved: true, active: null, resetting: false, checkingStorage: false, lastChoice: null, AbortController, SavedCopyConflict,
     requestedStarter: () => 'scratch', byId: () => ({}), setStage() {}, cancelButton: { focus() {} },
     loadCopy: async () => saved, admittedStart: async () => ({ blueprint: '/demo/releases/aaaaaaaaaaaaaaaa/scratch-blueprint.json' }),
     timed: promise => promise,

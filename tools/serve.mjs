@@ -55,11 +55,15 @@ const contentTypes = {
 const baseCsp = "default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'";
 const bakeryCsp = baseCsp + "; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'";
 const guideCsp = baseCsp + `; img-src 'self' data:; style-src 'self'; script-src 'self' ${verification}; font-src 'self'; connect-src 'self' ${verification}; frame-src ${officialPlayground} ${wordpressSandbox} ${verification}`;
-const productCsp = baseCsp + "; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; media-src 'self'";
-const fileGroups = { bakery, 'portfolio-demo': editor, product };
-const guideHtml = (await readFile(join(editor, 'index.html'), 'utf8'))
+const renderGuide = html => html
   .replace('__BAGGED_TURNSTILE_FIXTURE__', fixture ? 'yes' : 'no')
   .replace('__BAGGED_SITEKEY__', fixture || summary.problems.length ? '' : sitekey);
+const frontendWatch = local && !container && process.argv.includes('--watch-frontend')
+  ? (await import('./frontend-watch.mjs')).watchFrontend(origin, renderGuide) : null;
+const productCsp = baseCsp + "; img-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; media-src 'self'"
+  + (frontendWatch ? "; connect-src 'self'" : '');
+const fileGroups = { bakery, 'portfolio-demo': editor, product };
+const guideHtml = renderGuide(await readFile(join(editor, 'index.html'), 'utf8'));
 const blueprintTemplates = new Map(await Promise.all([...blueprintPaths.values()].map(async path =>
   [path, await readFile(join(editor, path.slice(demoPath.length + 1)), 'utf8')])));
 
@@ -342,6 +346,7 @@ const server = createServer(async (request, response) => {
       if (routeFiles.has(path)) return redirect(samplePath + path);
       if (routeFiles.has(path + '/')) return redirect(samplePath + path + '/');
     }
+    if (frontendWatch && await frontendWatch.serve(request, response, path)) return;
     if (path === demoPath + '/') return respond(response, 200, guideHtml, contentTypes['.html']);
     if (path.startsWith(resourcePrefix)) {
       resourceCors(request, response);
@@ -378,7 +383,9 @@ const server = createServer(async (request, response) => {
 
 server.requestTimeout = 10_000;
 server.headersTimeout = 8000;
+server.on('close', () => frontendWatch?.close());
 server.listen(port, local || !container ? '127.0.0.1' : '0.0.0.0', () => {
   console.log(`Bagged release ${receipt.release} is listening on port ${port}.`);
   if (local) console.log(`Bagged demo ${summary.demoUrl}. Turnstile ${summary.turnstile}. See npm run check:local for setup details.`);
+  if (frontendWatch) console.log('Watching landing and workspace frontend files.');
 });
