@@ -5,7 +5,7 @@
  * action becomes an individual native widget that the editor can select.
  */
 
-function bagged_bakery_documents(array $bakery, array $media): array {
+function bagged_bakery_documents(array $bakery, array $media, ?array $season = null): array {
     $index = 0;
     $next_id = static function () use (&$index): string {
         return str_pad(dechex(++$index), 7, 'a', STR_PAD_LEFT);
@@ -60,10 +60,10 @@ function bagged_bakery_documents(array $bakery, array $media): array {
         $group('bagged-section bagged-stack bagged-callout', [
             $group('bagged-callout-copy', [
                 $eyebrow('From the test kitchen'),
-                $heading('Here for a little while.'),
-                $text('A seasonal bake, a new loaf, or something good to bring to the weekend table.'),
+                $heading($season['title'] ?? 'Here for a little while.'),
+                $text($season['intro'] ?? 'A seasonal bake, a new loaf, or something good to bring to the weekend table.'),
             ]),
-            $action('See the specials', '/specials/'),
+            $action($season ? 'View the seasonal menu' : 'See the specials', $season ? '/specials/seasonal-menu/' : '/specials/'),
         ]),
         $group('bagged-section bagged-stack', [
             $heading('Stop by the bakery'),
@@ -142,5 +142,8 @@ function bagged_bakery_documents(array $bakery, array $media): array {
             $action('View menu', '/menu/'),
         ]),
     ];
+    if ($season) {
+        $menu[0]['elements'][] = $action('View the seasonal menu', '/specials/seasonal-menu/', true);
+    }
     return ['page-home' => $home, 'page-menu' => $menu, 'page-visit' => $visit];
 }

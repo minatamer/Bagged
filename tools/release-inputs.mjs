@@ -35,8 +35,9 @@ export const landingInputs = [
   ['workspace-preview.jpg', 'docs/assets/bagged-editor.jpg'],
 ];
 
-export function archiveInputs(bakery) {
-  const media = Object.keys(bakery.media).map(key => {
+export function archiveInputs(bakery, seasons = {}) {
+  const keys = [...Object.keys(bakery.media), ...Object.keys(seasons).map(key => 'seasonal-' + key)];
+  const media = keys.map(key => {
     if (!/^[a-z0-9-]+$/.test(key)) throw new Error('Invalid fixture media key.');
     return [
       [`bagged-fixtures/media/${key}.jpg`, `fixtures/media/${key}.jpg`],
@@ -54,7 +55,7 @@ export function archiveInputs(bakery) {
     'patterns/section-visit-details.php', 'patterns/section-call-to-action.php',
     'assets/restaurant-starter.css', 'assets/campaigns.css', 'assets/favicon.png',
     'inspect-preview.php', 'inspect-admin.php', 'assets/inspect-preview.js', 'assets/inspect-preview.css',
-    'assets/inspect-admin.js', 'assets/inspect-admin.css', 'assets/elementor-customer-preview.js',
+    'assets/inspect-admin.js', 'assets/inspect-admin.css', 'assets/elementor-customer-preview.js', 'assets/workspace-dialogs.js',
     'editor-tours.php', 'assets/editor-tours.js', 'assets/editor-tours.css',
     'settings-autosave.php', 'assets/settings-autosave.js', 'portfolio-preview.php', 'assets/portfolio-preview.js',
     'assets/fonts/fraunces.woff2', 'assets/fonts/fraunces-OFL.txt',
@@ -72,6 +73,7 @@ export function archiveInputs(bakery) {
     ['bakery-fixtures.zip', [
       ['bagged-fixtures/site.json', 'fixtures/site.json'],
       ['bagged-fixtures/bakery.json', 'fixtures/bakery.json'],
+      ['bagged-fixtures/bakery-seasons.json', 'fixtures/bakery-seasons.json'],
       ['bagged-design/tokens.json', 'design/tokens.json'],
       ['bagged-layouts/bakery.php', 'elementor/bakery.php'],
       ['bagged-layouts/seed-site.php', 'tools/seed-site.php'],

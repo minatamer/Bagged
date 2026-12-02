@@ -168,6 +168,17 @@ if (isset($ids['page-about'])) {
 require_once '/bagged-layouts/bakery.php';
 $bakery = json_decode(file_get_contents('/bagged-fixtures/bakery.json'), true, 512, JSON_THROW_ON_ERROR);
 $tokens = json_decode(file_get_contents('/bagged-design/tokens.json'), true, 512, JSON_THROW_ON_ERROR);
+$season = null;
+if ($initial && defined('BAGGED_BAKERY_MONTH')) {
+    $seasons = json_decode(file_get_contents('/bagged-fixtures/bakery-seasons.json'), true, 512, JSON_THROW_ON_ERROR);
+    foreach ($seasons as $key => $collection) {
+        if (in_array((int) BAGGED_BAKERY_MONTH, $collection['months'], true)) {
+            $season = $collection + ['photo' => 'seasonal-' . $key];
+            $bakery['media'][$season['photo']] = [$season['title'], $season['alt']];
+            break;
+        }
+    }
+}
 $specials = [];
 foreach ($bakery['specials'] as $special) {
     $specials[$special['key']] = bagged_find_fixture('food_special', $special['key']);
@@ -256,6 +267,27 @@ foreach ($bakery['specials'] as $special) {
     $specials[$special['key']] = $id;
 }
 
+if ($season) {
+    $key = 'special-seasonal-menu';
+    $slug = 'seasonal-menu';
+    $id = bagged_find_fixture('food_special', $key);
+    bagged_check_slug('food_special', $slug, $id);
+    if (!$id) {
+        $id = bagged_seed_check(wp_insert_post(wp_slash([
+            'post_type' => 'food_special',
+            'post_title' => $season['title'],
+            'post_name' => $slug,
+            'post_status' => 'publish',
+            'post_excerpt' => $season['intro'],
+            'post_content' => food_site_bakery_season_menu($season),
+            'meta_input' => ['_bagged_fixture_key' => $key],
+        ]), true));
+        set_post_thumbnail($id, $media[$season['photo']]);
+    }
+    $specials[$key] = $id;
+    update_option('bagged_seasonal_photo', $season['photo'], false);
+}
+
 $elementor = \Elementor\Plugin::$instance;
 if ($initial || $restore || !get_option('bagged_fixture_kit')) {
     $kit = $elementor->kits_manager->get_active_kit_for_frontend();
@@ -275,7 +307,7 @@ if ($initial || $restore || !get_option('bagged_fixture_kit')) {
     update_option('bagged_fixture_kit', true);
 }
 
-foreach (bagged_bakery_documents($bakery, $media) as $key => $elements) {
+foreach (bagged_bakery_documents($bakery, $media, $season) as $key => $elements) {
     $id = $ids[$key];
     if (!$restore && get_post_meta($id, '_elementor_data', true)) {
         continue;

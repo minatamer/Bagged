@@ -12,6 +12,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const local = join(root, '.local');
 const pins = JSON.parse(await readFile(join(root, 'tools/wordpress-versions.json')));
 const bakery = JSON.parse(await readFile(join(root, 'fixtures/bakery.json')));
+const seasons = JSON.parse(await readFile(join(root, 'fixtures/bakery-seasons.json')));
 const manifest = JSON.parse(await readFile(join(root, 'package.json')));
 const clientVersion = manifest.devDependencies['@wp-playground/client'];
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -78,10 +79,10 @@ function addSamplePresentation(html) {
 
 function addSampleNavigation(html) {
   return html
-    .replace(/<\/head\s*>/i, '  <link rel="stylesheet" href="/landing/linen.css">\n  <link rel="stylesheet" href="/landing/sample-editor-cta.css">\n</head>')
+    .replace(/<\/head\s*>/i, '  <link rel="stylesheet" href="/landing/linen.css">\n  <link rel="stylesheet" href="/landing/sample-editor-cta.css">\n  <script type="module" src="/landing/landing.mjs"></script>\n</head>')
     .replace(/<\/body\s*>/i, `
 <nav class="sample-editor-cta" aria-label="Bagged demo">
-  <a class="sample-editor-cta__link" href="/demo/?starter=bakery">
+  <a class="sample-editor-cta__link" href="/demo/?starter=bakery&amp;new=1">
     Edit the Bakery
   </a>
   <a class="sample-editor-cta__home" href="/">Back to Home</a>
@@ -173,7 +174,7 @@ const exportRoot = resolve((await readFile(join(local, 'latest-export.txt'), 'ut
 if (!/^export-[a-zA-Z0-9]+$/.test(relative(local, exportRoot)) || await realpath(exportRoot) !== exportRoot) {
   throw new Error('Expected a current owned Simply Static export under .local.');
 }
-const bundleInputs = archiveInputs(bakery);
+const bundleInputs = archiveInputs(bakery, seasons);
 const sources = [
   ...bundleInputs.flatMap(([, entries]) => entries),
   ...guideFiles.map(file => ['guide/' + file, guideSource(file)]),

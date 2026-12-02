@@ -306,6 +306,22 @@ p:last-child { margin-bottom: 0; }
 .special-card .special-photo img { position: absolute; inset: 0; }
 .special-card:hover .special-photo img { transform: scale(1.035); }
 .detail-photo { width: min(100%, 52rem); aspect-ratio: 16/10; margin-bottom: .5rem; }
+.seasonal-menu {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1.25rem, 4vw, 2.75rem);
+  margin-block: .75rem 1.75rem;
+}
+.seasonal-menu > .wp-block-group__inner-container { display: contents; }
+.seasonal-menu-section { border-top: 2px solid var(--tomato-dark); }
+.seasonal-menu-section h2 { margin-block: .85rem .4rem; }
+.seasonal-menu-item { padding-block: .75rem; border-bottom: 1px solid var(--rule); }
+.seasonal-menu-item h3 { margin-block: 0 .3rem; }
+.seasonal-menu-item p { margin-block: .25rem 0; }
+.seasonal-menu-price { color: var(--tomato-dark); font-weight: 750; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .seasonal-menu { grid-template-columns: 1fr; }
+}
 .card-copy { padding-block: 1.15rem 1.6rem; }
 .card-copy h2 { margin-block: .5rem .6rem; font-size: clamp(1.65rem, 3.15vw, 3rem); }
 .card-copy h2 a { color: var(--ink); text-decoration: none; }

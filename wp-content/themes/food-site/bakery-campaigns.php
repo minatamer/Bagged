@@ -52,6 +52,23 @@ function food_site_bakery_block(string $name, string $tag, string $content, stri
     return "<!-- wp:$name$comment -->\n<$tag$html_class>$content</$tag>\n<!-- /wp:$name -->\n";
 }
 
+function food_site_bakery_season_menu(array $season): string {
+    $group = static fn (string $class, string $content): string =>
+        food_site_bakery_block('group', 'div', $content, $class, ['layout' => ['type' => 'default']]);
+    $menu = '';
+    foreach (['bakery' => 'From the oven', 'drinks' => 'Coffee & drinks'] as $key => $label) {
+        $items = food_site_bakery_block('heading', 'h2', esc_html($label));
+        foreach ($season[$key] as [$name, $price, $description]) {
+            $items .= $group('seasonal-menu-item',
+                food_site_bakery_block('heading', 'h3', esc_html($name), '', ['level' => 3])
+                . food_site_bakery_block('paragraph', 'p', esc_html($price), 'seasonal-menu-price')
+                . food_site_bakery_block('paragraph', 'p', esc_html($description)));
+        }
+        $menu .= $group('seasonal-menu-section', $items);
+    }
+    return $group('seasonal-menu', $menu);
+}
+
 function food_site_bakery_campaign_content(string $key, array $campaign): string {
     [$kicker, $heading, $intro, $media, $menu_title, $items, $visit_title, $visit] = $campaign;
     $group = static fn (string $class, string $content): string => food_site_bakery_block('group', 'div', $content, $class, ['layout' => ['type' => 'default']]);

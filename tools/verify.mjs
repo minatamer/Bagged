@@ -65,7 +65,8 @@ for (const asset of ['background-video.min.js', 'text-editor.min.js']) {
   assert(release.files['bakery/wp-content/plugins/elementor/assets/js/chunks/' + asset]);
 }
 assert(!release.files['bakery/wp-content/plugins/elementor/assets/js/editor.js']);
-for (const [name, inputs] of archiveInputs(fixtures)) {
+const seasons = JSON.parse(await readFile(new URL('../fixtures/bakery-seasons.json', import.meta.url)));
+for (const [name, inputs] of archiveInputs(fixtures, seasons)) {
   const archive = await readFile(join(root, 'portfolio-demo', 'releases', release.release, name));
   const reader = new ZipReader(new Uint8ArrayReader(new Uint8Array(archive)));
   try {
@@ -115,7 +116,7 @@ for (const [path, marker] of checks) {
   assert.equal((body.match(/class="sample-editor-cta"/g) || []).length, 1, path);
   const sampleNav = body.match(/<nav class="sample-editor-cta" aria-label="Bagged demo">([\s\S]*?)<\/nav>/);
   assert(sampleNav, `${path} must have visible Bagged navigation`);
-  assert.match(sampleNav[1], /class="sample-editor-cta__link" href="\/demo\/\?starter=bakery"/, path);
+  assert.match(sampleNav[1], /class="sample-editor-cta__link" href="\/demo\/\?starter=bakery&amp;new=1"/, path);
   assert.match(sampleNav[1], />\s*Edit the Bakery\s*<\/a>/, path);
   assert.match(sampleNav[1], /class="sample-editor-cta__home" href="\/">Back to Home<\/a>/, path);
   assert.doesNotMatch(sampleNav[1], /<button\b|\shidden(?:\s|=|>)/, path);
@@ -259,8 +260,9 @@ assert.doesNotMatch(guideBody, /id="(?:design-form|page-template|menu-edit|photo
 assert.doesNotMatch(guideBody, /(?:href|src)=["']\/(?:editor|bakery)\//);
 assert.doesNotMatch(guideBody, /href=["'](?:[^"']*\/)?#/);
 for (const [starter, id] of [['bakery', 'fresh'], ['scratch', 'scratch']]) {
-  assert(landingBody.includes(`href="/demo/?starter=${starter}"`) && guideBody.includes(`id="${id}"`), `Missing landing link to ${id}`);
-  const entry = await get(`/demo/?starter=${starter}`);
+  assert(landingBody.includes(`href="/demo/?starter=${starter}&amp;new=1"`) &&
+    guideBody.includes(`id="${id}"`), `Missing explicit fresh starter link to ${id}`);
+  const entry = await get(`/demo/?starter=${starter}&new=1`);
   assert.equal(entry.status, 200);
   assert.match(await entry.text(), new RegExp(`id="${id}"`));
 }

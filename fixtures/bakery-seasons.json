@@ -1,0 +1,72 @@
+{
+  "winter": {
+    "months": [1, 2],
+    "title": "The Winter Counter",
+    "intro": "Flaky chocolate pastry, bright winter citrus and two hot drinks for a slow morning at the counter.",
+    "alt": "Chocolate-hazelnut pastry, blood-orange loaf, a flat white and hot cocoa on a bakery table.",
+    "bakery": [
+      ["Chocolate-Hazelnut Twist", "US$5.25", "Laminated pastry twisted with dark chocolate and roasted hazelnuts."],
+      ["Blood Orange Olive Oil Loaf", "US$4.75", "A tender olive oil cake with blood orange zest and a thin citrus glaze."]
+    ],
+    "drinks": [
+      ["Oat Flat White", "US$5.00", "Double espresso and silky steamed oat milk, served in a small cup."],
+      ["Cardamom Hot Cocoa", "US$5.25", "Dark chocolate and steamed milk scented with cardamom."]
+    ]
+  },
+  "spring": {
+    "months": [3, 4, 5],
+    "title": "The Spring Brunch Menu",
+    "intro": "First berries, a little lemon and floral coffee. Pick up something for a spring brunch or settle in at the counter.",
+    "alt": "Strawberry-rhubarb tart and lemon-poppy seed bun beside a lavender latte and layered strawberry matcha.",
+    "bakery": [
+      ["Strawberry-Rhubarb Tart", "US$6.50", "A buttery shell with tart rhubarb compote and sliced strawberries."],
+      ["Lemon-Poppy Seed Bun", "US$4.75", "A soft spiral with poppy seeds, lemon zest and a thin lemon glaze."]
+    ],
+    "drinks": [
+      ["Lavender Honey Latte", "US$5.75", "Espresso, steamed milk and just enough lavender honey to bring out the floral notes."],
+      ["Iced Strawberry Matcha", "US$6.25", "Whisked matcha over ice, layered with milk and crushed strawberries."]
+    ]
+  },
+  "summer": {
+    "months": [6, 7, 8],
+    "title": "Summer at the Counter",
+    "intro": "Lemon, blueberries and ripe peaches for the pastry case, with cold drinks for long afternoons.",
+    "alt": "Lemon-blueberry tart, peach hand pie, peach iced tea and an iced oat latte on a sunlit table.",
+    "bakery": [
+      ["Lemon-Blueberry Tart", "US$6.25", "A crisp pastry shell with bright lemon curd and fresh blueberries."],
+      ["Peach Hand Pie", "US$5.25", "A flaky pocket with baked peaches, vanilla and a little coarse sugar."]
+    ],
+    "drinks": [
+      ["Peach Iced Tea", "US$4.75", "Black tea poured over ice with peach and a sprig of mint."],
+      ["Iced Vanilla Oat Latte", "US$5.75", "Espresso, oat milk and vanilla poured over ice."]
+    ]
+  },
+  "fall": {
+    "months": [9, 10, 11],
+    "title": "Pumpkin & Maple",
+    "intro": "Spiced pumpkin, baked apples and coffees for the first cool days. Try a slice of pumpkin loaf with a maple cold brew.",
+    "alt": "Pumpkin loaf with pepitas and an apple-pecan Danish beside a pumpkin spice latte and iced maple cold brew.",
+    "bakery": [
+      ["Spiced Pumpkin Loaf", "US$4.95", "A thick slice of cinnamon-spiced pumpkin loaf with toasted pumpkin seeds."],
+      ["Apple-Pecan Danish", "US$5.75", "Flaky pastry with cinnamon apples and a toasted pecan crumble."]
+    ],
+    "drinks": [
+      ["Pumpkin Spice Latte", "US$5.95", "Espresso and steamed milk with pumpkin, cinnamon, ginger and a little nutmeg."],
+      ["Maple Cold Brew", "US$5.50", "Slow-steeped coffee over ice with maple syrup and a splash of cream."]
+    ]
+  },
+  "christmas": {
+    "months": [12],
+    "title": "Christmas at the Bakery",
+    "intro": "Gingerbread for the cookie tin, cranberry-orange babka for sharing, and two cozy coffees for the walk home.",
+    "alt": "Iced gingerbread stars and sliced cranberry-orange babka with a gingerbread latte and peppermint mocha.",
+    "bakery": [
+      ["Gingerbread Stars", "US$4.50", "Two molasses-and-ginger cookies with crisp edges and a fine line of vanilla icing."],
+      ["Cranberry-Orange Babka", "US$5.75", "A slice of braided brioche with a swirl of tart cranberries and orange zest."]
+    ],
+    "drinks": [
+      ["Gingerbread Latte", "US$5.95", "Espresso and steamed milk with molasses, ginger and cinnamon."],
+      ["Peppermint Mocha", "US$6.25", "Dark chocolate, espresso and peppermint, finished with whipped cream."]
+    ]
+  }
+}
