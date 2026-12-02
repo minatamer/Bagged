@@ -327,7 +327,7 @@ function bagged_workspace_inspect(array $target): ?string {
             $query['bagged_widget'] = $widget;
             if ($field === 'elementor-style') {
                 $control = $target['control'] ?? null;
-                if (!is_string($control) || !preg_match('/\A(?:(?:align|width|flex_(?:direction|justify_content|align_items)|_?(?:margin|padding)|typography_(?:font_size|line_height|letter_spacing))(?:_(?:tablet|mobile))?|title_color|header_size|text_color|button_text_color|typography_font_weight)\z/', $control)) {
+                if (!is_string($control) || !preg_match('/\A(?:(?:align|width|space|height|object-fit|object-position|flex_(?:direction|justify_content|align_items)|_?(?:margin|padding)|typography_(?:font_size|line_height|letter_spacing|word_spacing))(?:_(?:tablet|mobile))?|title_color|header_size|text_color|button_text_color|opacity|typography_(?:font_family|font_weight|font_style|text_transform|text_decoration))\z/', $control)) {
                     return null;
                 }
                 $query['bagged_focus'] = $field;

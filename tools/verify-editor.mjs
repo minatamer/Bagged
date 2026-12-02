@@ -32,8 +32,8 @@ const attr = (node, key) => node.attrs?.find(item => item.name === key)?.value;
 const hasClass = (node, value) => attr(node, 'class')?.split(/\s+/).includes(value);
 const text = node => node.nodeName === '#text' ? node.value : (node.childNodes ?? []).map(text).join('');
 
-async function boot(starter) {
-  const directory = join(results, starter);
+async function boot(starter, month) {
+  const directory = join(results, month ? `${starter}-month-${month}` : starter);
   const site = join(directory, 'site');
   await mkdir(site, { recursive: true });
   const entries = await readdir(root);
@@ -55,7 +55,8 @@ async function boot(starter) {
   });
   const php = await runtime.getPrimaryPhp();
   await defineWpConfigConsts(php, { step: 'defineWpConfigConsts', method: 'rewrite-wp-config',
-    consts: { BAGGED_WORKSPACE_ORIGIN: 'https://bagged-qa.example' } });
+    consts: { BAGGED_WORKSPACE_ORIGIN: 'https://bagged-qa.example',
+      ...(month ? { BAGGED_BAKERY_MONTH: month, BAGGED_INLINE_FIXTURE_PHOTOS: true } : {}) } });
   const run = async options => {
     const result = await php.run(options);
     assert.equal(result.exitCode, 0, result.errors);
@@ -123,6 +124,46 @@ async function boot(starter) {
   }
   return { php, archive, fingerprint, state, request, preview, bridge, unpack,
     mutate: async key => (await call('/tmp/editor-regression.php', { key })).json };
+}
+
+async function verifyBakerySeasonMenus() {
+  const seasons = JSON.parse(await readFile(new URL('../fixtures/bakery-seasons.json', import.meta.url)));
+  const months = Object.values(seasons).flatMap(season => season.months).sort((left, right) => left - right);
+  assert.deepEqual(months, Array.from({ length: 12 }, (_, index) => index + 1));
+  const route = '/specials/seasonal-menu/';
+  for (const [key, season] of Object.entries(seasons)) {
+    const session = await boot('bakery', season.months[0]);
+    try {
+      const seasonal = parse(await session.preview(route, 'seasonal-menu'));
+      assert.equal(text(descendants(seasonal, node => node.tagName === 'h1')[0]), season.title);
+      assert(descendants(seasonal, node => node.tagName === 'img' && attr(node, 'alt') === season.alt).length);
+      assert(descendants(seasonal, node => attr(node, 'id') === 'bagged-fixture-photos')
+        .map(node => JSON.parse(text(node))).some(photos => photos['seasonal-' + key]));
+      const columns = descendants(seasonal, node => hasClass(node, 'seasonal-menu-section'));
+      assert.equal(columns.length, 2);
+      for (const [column, items] of [[columns[0], season.bakery], [columns[1], season.drinks]]) {
+        assert.deepEqual(descendants(column, node => node.tagName === 'h3').map(text), items.map(item => item[0]));
+        assert.deepEqual(descendants(column, node => hasClass(node, 'seasonal-menu-price')).map(text), items.map(item => item[1]));
+      }
+      for (const path of ['/', '/menu/', '/specials/']) {
+        const page = parse(await session.preview(path, path === '/' ? 'home' : path.split('/')[1]));
+        assert(descendants(page, node => node.tagName === 'a' && new URL(attr(node, 'href') || '/', 'https://bakery.bagged-qa.example').pathname === route).length,
+          `Expected a link to the seasonal menu from ${path}`);
+      }
+      const state = await session.state();
+      assert.equal(state.previewPages.filter(page => page.path === route && page.type === 'food_special' && !page.draft).length, 1);
+      console.log(`${season.title}: featured photo and fallback, four priced items, three storefront entry points, and workspace preview passed`);
+    } finally {
+      session.php.exit();
+    }
+  }
+  const scratch = await boot('scratch', 12);
+  try {
+    assert(!(await scratch.state()).previewPages.some(page => page.path === route));
+  } finally {
+    scratch.php.exit();
+  }
+  console.log('Scratch: no seasonal menu seeded');
 }
 
 async function verifySeasonalTemplates(session, site) {
@@ -746,12 +787,21 @@ async function verifyAssistantImageLinks(session, native) {
   const add = field(id(0));
   const change = field(id(1));
   const remove = field(id(1, 'image-link-remove'));
+  const newTab = 'image-link-new-tab';
+  const relation = 'image-link-rel';
+  const cssClass = 'image-link-class';
+  const options = [[newTab, 'Yes'], [relation, 'external nofollow'], [cssClass, 'photo-link']];
   assert.equal(add?.type, 'url');
   assert.equal(add.current, '');
   assert.equal(change?.current, '/visit/#oven');
   assert.equal(remove?.type, 'copy');
   assert(!field(id(0, 'image-link-remove')));
-  for (const [target, path, control] of [[add, 0, 'image-link'], [change, 1, 'image-link'], [remove, 1, 'image-link-remove']]) {
+  for (const [option, current] of options) {
+    assert.equal(field(id(1, option))?.current, current);
+    assert(!field(id(0, option)), 'An unlinked image must not offer edits to its anchor');
+  }
+  for (const [target, path, control] of [[add, 0, 'image-link'], [change, 1, 'image-link'], [remove, 1, 'image-link-remove'],
+    ...options.map(([option]) => [field(id(1, option)), 1, option])]) {
     const screen = new URL(target.screen, url);
     assert.equal(screen.searchParams.get('bagged_focus'), 'block');
     assert.equal(screen.searchParams.get('bagged_block'), String(path));
@@ -763,11 +813,16 @@ async function verifyAssistantImageLinks(session, native) {
   })).json;
   for (const path of [2, 3]) {
     assert(!field(id(path)) && !field(id(path, 'image-link-remove')));
+    for (const [option] of options) assert(!field(id(path, option)));
     assert((await apply(initial.revision, [[id(path), '/visit/']])).error);
   }
   for (const unsafe of ['javascript:void(0)', 'data:text/plain,photo']) assert((await apply(initial.revision, [[add.id, unsafe]])).error);
   assert((await apply(initial.revision, [[remove.id, '/menu/']])).error);
   assert.match((await apply(initial.revision, [[change.id, '/menu/'], [remove.id, '']])).error, /whether to change or remove/);
+  assert.match((await apply(initial.revision, [[id(1, cssClass), 'replacement'], [remove.id, '']])).error, /whether to change or remove/);
+  for (const [option, invalid] of [[newTab, 'later'], [relation, 'external opener'], [relation, 'zero=one'], [cssClass, '<b>class</b>']]) {
+    assert((await apply(initial.revision, [[id(1, option), invalid]])).error);
+  }
   assert.equal(await session.fingerprint(), initial.revision);
 
   const readBlocks = () => native(`$blocks = array_values(array_filter(parse_blocks(get_post_field('post_content', ${page})), static fn ($block) => $block['blockName'] !== null));
@@ -780,6 +835,16 @@ async function verifyAssistantImageLinks(session, native) {
     const caption = descendants(figure, node => node.tagName === 'figcaption')[0];
     assert(caption, `Missing caption for “${alt}”`);
     return { link, caption, captionLink: descendants(caption, node => node.tagName === 'a')[0] };
+  };
+  const undoLinkEdit = async (archive, revision) => {
+    const result = await restoreInOpenRuntime(session, await session.fingerprint(), { archive, changeId: revision }, { reopenPost: page });
+    if (!result.restored) {
+      assert(!result.changed, 'Undo must still see the reviewed revision');
+      await importWordPressFiles(session.php, { step: 'importWordPressFiles', wordPressFilesZip: new File([archive], 'bagged.zip') });
+      await session.unpack(packages.slice(0, 3));
+    }
+    assert.equal(await session.fingerprint(), revision);
+    return result.restored ? 'in-place Undo' : 'full checkpoint restore';
   };
   const edits = [[add.id, '/menu/#shelves'], [change.id, '/visit/#new-oven']];
   const saved = await apply(initial.revision, edits);
@@ -801,6 +866,31 @@ async function verifyAssistantImageLinks(session, native) {
   assert.equal(attr(oven.link, 'href'), '/visit/#new-oven');
   assert.equal(attr(oven.captionLink, 'href'), '/visit/#hours');
 
+  const beforeOptions = await review();
+  const optionsArchive = new Blob([await session.archive()]);
+  const advanced = [[id(0, newTab), 'Yes'], [id(0, relation), 'external sponsored'], [id(0, cssClass), 'photo-feature warm'],
+    [id(1, newTab), 'no']];
+  const advancedResult = await apply(beforeOptions.revision, advanced);
+  assert.deepEqual(new Set(advancedResult.data?.saved), new Set(advanced.map(([fieldId]) => fieldId)), advancedResult.error);
+  const advancedPreview = parse(await session.preview(url, 'gutenberg-image-link-options'));
+  const advancedShelves = picture(advancedPreview, 'Bakery shelves');
+  const advancedOven = picture(advancedPreview, 'Bakery oven');
+  assert.equal(attr(advancedShelves.link, 'target'), '_blank');
+  assert.equal(attr(advancedShelves.link, 'rel'), 'external sponsored noopener');
+  assert.equal(attr(advancedShelves.link, 'class'), 'photo-feature warm');
+  assert.equal(attr(advancedShelves.link, 'href'), '/menu/#shelves');
+  assert.equal(attr(advancedShelves.captionLink, 'href'), '/menu/#bread');
+  assert.equal(attr(advancedOven.link, 'target'), undefined);
+  assert.equal(attr(advancedOven.link, 'rel'), 'external nofollow');
+  assert.equal(attr(advancedOven.link, 'title'), 'Visit the oven');
+  const blank = [[id(0, newTab), 'No'], [id(0, relation), ''], [id(0, cssClass), '']];
+  const blanked = await apply((await review()).revision, blank);
+  assert.deepEqual(new Set(blanked.data?.saved), new Set(blank.map(([fieldId]) => fieldId)), blanked.error);
+  const blankShelf = picture(parse((await readBlocks())[0].innerHTML), 'Bakery shelves');
+  for (const attribute of ['target', 'rel', 'class']) assert.equal(attr(blankShelf.link, attribute), undefined);
+  const optionsUndo = await undoLinkEdit(optionsArchive, beforeOptions.revision);
+  assert.deepEqual((await readBlocks()).slice(0, 2), linked.slice(0, 2));
+
   const savedNote = 'An unrelated opening note saved natively.';
   assert.equal(await native(`$content = str_replace('Original opening note.', '${savedNote}', get_post_field('post_content', ${page}));
     echo wp_json_encode(wp_update_post(wp_slash(['ID' => ${page}, 'post_content' => $content]), true));`), page);
@@ -816,23 +906,27 @@ async function verifyAssistantImageLinks(session, native) {
   assert.equal(text(descendants(noLink.caption, node => node.tagName === 'em')[0]), 'Open');
   assert(cleared[4].innerHTML.includes(savedNote));
 
-  const undo = await restoreInOpenRuntime(session, await session.fingerprint(), { archive, changeId: beforeRemoval.revision }, { reopenPost: page });
-  assert.equal(undo.restored, true);
+  const removalUndo = await undoLinkEdit(archive, beforeRemoval.revision);
   const restored = await readBlocks();
   assert.deepEqual(restored[1], linked[1]);
   assert.equal(restored[4].innerHTML, cleared[4].innerHTML, 'Undo must preserve the unrelated native paragraph edit');
   assert.equal(attr(picture(parse(await session.preview(url, 'gutenberg-image-link-undo')), 'Bakery oven').link, 'href'), '/visit/#new-oven');
+  console.log(`Gutenberg Image destinations and advanced link options passed with saved markup, preview and restore (${optionsUndo}, ${removalUndo})`);
 }
 
-async function verifyImageReplacementStarter(starter) {
+async function verifyNativeAssistantControls(starter, checks) {
   const session = await boot(starter);
   const native = async source => {
     const result = await session.php.run({ code: cms + source });
     assert.equal(result.exitCode, 0, result.errors);
-    return result.json;
+    try {
+      return result.json;
+    } catch (error) {
+      throw new Error(`Unexpected native ${starter} response: ${result.text.slice(0, 400)}`, { cause: error });
+    }
   };
   try {
-    await verifyAssistantImageReplacement(session, native);
+    for (const check of checks) await check(session, native);
   } finally {
     session.php.exit();
   }
@@ -1038,6 +1132,22 @@ async function verifyAssistantImageReplacement(session, native) {
   const restored = parse(await session.preview(url, 'assistant-image-replacement-undo'));
   assert.equal(attr(photo(restored, 'replace-media').link, 'href'), old.url);
   assert(descendants(restored, node => node.tagName === 'p' && text(node) === adjacent).length);
+
+  const home = await native(`
+    $pattern = WP_Block_Patterns_Registry::get_instance()->get_registered('food-site/home');
+    if (empty($pattern['content'])) throw new RuntimeException('The Home pattern was not found');
+    echo wp_json_encode(wp_insert_post(wp_slash(['post_type' => 'page', 'post_status' => 'draft',
+      'post_title' => 'QA First Home Photo', 'post_content' => $pattern['content']])));
+  `);
+  assert(home > 0);
+  const homeReview = await session.state('assistant-fields', { query: 'Add an image to the hero on QA First Home Photo' });
+  const hero = homeReview.fields.find(field => field.label.includes('QA First Home Photo') && field.label.includes('hero · add an image'));
+  assert.equal(hero?.current, 'No image');
+  const homeResult = await session.state('assistant-apply', { revision: homeReview.revision, edits: [{ id: hero.id, value: String(next.id) }] });
+  assert.deepEqual(homeResult.saved, [hero.id]);
+  const homeContent = await native(`echo wp_json_encode(get_post_field('post_content', ${home}, 'raw'));`);
+  const heroPhoto = descendants(parse(homeContent), node => node.tagName === 'img')[0];
+  assert(hasClass(heroPhoto, 'wp-image-' + next.id));
   console.log('Gutenberg Image selection and replacement matched the reviewed media, links, accessibility and '
     + (undone.restored ? 'in-place Undo' : 'full checkpoint restore'));
 }
@@ -1326,14 +1436,24 @@ async function verifyAssistantElementorTypography(session, native) {
     { manual: 'cad1001', assistant: 'cad1002', type: 'heading', settings: { title: 'Orchard heading', header_size: 'h3' }, controls: [
       ['font_size', '31px', slider(31), '43px', slider(43)],
       ['font_weight', '400', '400', '700', '700'],
+      ['text_transform', 'none', 'none', 'uppercase', 'uppercase'],
+      ['font_style', 'italic', 'italic', 'normal', 'normal'],
       ['line_height_tablet', '1.2em', slider(1.2, 'em'), '1.4em', slider(1.4, 'em')],
       ['letter_spacing_mobile', '-0.4px', slider(-0.4), '-1.2px', slider(-1.2)],
     ] },
     { manual: 'cad2001', assistant: 'cad2002', type: 'text-editor', settings: { editor: '<p>Orchard body copy</p>' }, controls: [
+      ['font_family', 'Georgia', 'Georgia', 'Tahoma', 'Tahoma'],
       ['font_size_mobile', '16px', slider(16), '19px', slider(19)],
       ['font_weight', '400', '400', '500', '500'],
       ['line_height', '1.5em', slider(1.5, 'em'), '1.65em', slider(1.65, 'em')],
       ['letter_spacing_tablet', '0.2px', slider(0.2), '0.4px', slider(0.4)],
+      ['word_spacing_tablet', '0.1em', slider(0.1, 'em'), '0.25em', slider(0.25, 'em')],
+    ] },
+    { manual: 'cad4001', assistant: 'cad4002', type: 'button', settings: { text: 'Plan a visit', link: { url: '/visit/' } }, controls: [
+      ['font_size', '16px', slider(16), '21px', slider(21)],
+      ['font_weight', '400', '400', '600', '600'],
+      ['text_decoration', 'none', 'none', 'underline', 'underline'],
+      ['word_spacing_mobile', '1px', slider(1), '3px', slider(3)],
     ] },
   ];
   const widget = (id, widgetType, settings) => ({ id, elType: 'widget', widgetType, settings, elements: [] });
@@ -1399,12 +1519,18 @@ async function verifyAssistantElementorTypography(session, native) {
     echo wp_json_encode(['widgets' => $widgets, 'css' => $file->get_content(), 'breakpoints' => $breakpoints]);
   `);
   const id = (widget, key) => 'elstyle.' + post + '.' + widget + '.typography-' + key.replaceAll('_', '-');
-  const review = () => session.state('assistant-fields', {
-    query: title + ' Heading Text Editor typography font size weight line height letter spacing Desktop Tablet Phone',
-  });
   const apply = async (revision, edits) => (await session.bridge('assistant-apply', { revision, edits })).json;
-  const initial = await review();
-  const byId = new Map(initial.fields.map(field => [field.id, field]));
+  const queries = [
+    `Adjust the Heading typography Font Size and Weight, Tablet Line Height and Phone Letter Spacing in "${title}"`,
+    `Change the Heading typography Transform and Style in "${title}"`,
+    `Adjust Text Editor typography Family, Phone Size, Weight, Line Height, Tablet Letter and Word Spacing in "${title}"`,
+    `Adjust Button typography Size, Weight and Decoration and Phone Word Spacing in "${title}"`,
+  ];
+  const reviews = [];
+  for (const query of queries) reviews.push(await session.state('assistant-fields', { query }));
+  const [initial] = reviews;
+  assert(reviews.every(review => review.revision === initial.revision));
+  const byId = new Map(reviews.flatMap(review => review.fields.map(field => [field.id, field])));
   for (const { assistant, controls } of pairs) {
     for (const [key, current] of controls) {
       const operation = id(assistant, key);
@@ -1461,8 +1587,10 @@ async function verifyAssistantElementorTypography(session, native) {
       const [, property, device] = /^(.*?)(?:_(tablet|mobile))?$/.exec(key);
       const declarations = [...rules(after.css, after.breakpoints[device]).matchAll(/([^{}]+)\{([^{}]*)\}/g)];
       for (const widget of [manual, assistant]) {
+        const expected = property.replaceAll('_', '-') + ':' + value;
         assert(declarations.some(([, selector, style]) => selector.includes('.elementor-element-' + widget) &&
-          style.replace(/\s/g, '').split(';').includes(property.replaceAll('_', '-') + ':' + value)),
+          style.replace(/[\s"']/g, '').split(';').some(declaration => declaration === expected ||
+            (property === 'font_family' && declaration.startsWith(expected + ',')))),
         'Expected native CSS for ' + widget + ' ' + key + ' = ' + value);
       }
     }
@@ -1476,12 +1604,21 @@ async function verifyAssistantElementorTypography(session, native) {
   const markup = parse(await session.preview(url, 'assistant-elementor-typography'));
   const heading = descendants(markup, node => attr(node, 'data-id') === pairs[0].assistant)[0];
   const body = descendants(markup, node => attr(node, 'data-id') === pairs[1].assistant)[0];
+  const button = descendants(markup, node => attr(node, 'data-id') === pairs[2].assistant)[0];
   assert(descendants(heading, node => node.tagName === 'h3' && text(node) === 'Orchard heading').length);
   assert(descendants(body, node => node.tagName === 'p' && text(node) === 'Orchard body copy').length);
+  assert(descendants(button, node => node.tagName === 'a' && attr(node, 'href') === '/visit/' && text(node).trim() === 'Plan a visit').length);
   for (const [key, value] of [['font_size', '25%'], ['font_weight', '450'], ['line_height_tablet', '-2em'],
-    ['letter_spacing_mobile', 'calc(1px + 1em)']]) {
+    ['letter_spacing_mobile', 'calc(1px + 1em)'], ['font_family', 'Unregistered QA font'],
+    ['text_transform', 'sideways'], ['word_spacing_mobile', '51px']]) {
     assert.match((await apply(revision, [{ id: id(pairs[0].assistant, key), value }])).error, /proposed value/i);
   }
+  const reset = id(pairs[2].assistant, 'text_decoration');
+  assert.deepEqual((await apply(revision, [{ id: reset, value: 'default' }])).data, { saved: [reset], failed: null });
+  revision = await session.fingerprint();
+  const resetState = await readback();
+  assert.equal(resetState.widgets[pairs[2].assistant].settings.typography_text_decoration, '');
+  assert.deepEqual(resetState.widgets[pairs[2].assistant].settings.link, pairs[2].settings.link);
   assert.match((await apply(initial.revision, [{ id: id(pairs[0].assistant, 'font_size'), value: '45px' }])).error, /newer changes/i);
   assert.equal(await session.fingerprint(), revision);
   const undone = await restoreInOpenRuntime(session, revision, { archive: undoArchive, changeId: initial.revision }, { reopenPost: post });
@@ -1492,8 +1629,144 @@ async function verifyAssistantElementorTypography(session, native) {
   }
   assert.deepEqual((await readback()).widgets, before.widgets);
   assert.equal(await session.fingerprint(), initial.revision);
-  console.log('Elementor Heading and Text Editor typography: paired native settings, responsive CSS, preserved bindings, rejection, and '
+  console.log('Elementor Heading, Text Editor and Button typography: paired native settings, responsive CSS, preserved bindings, rejection, and '
     + (undone.restored ? 'in-place Undo' : 'full checkpoint restore') + ' passed');
+}
+
+async function verifyAssistantElementorImageStyle(session, native) {
+  const slider = (size, unit = 'px') => ({ size, unit, sizes: [] });
+  const title = 'Orchard Image Style Canary';
+  const manual = 'ace1001';
+  const assistant = 'ace1002';
+  const empty = 'ace2001';
+  const bound = 'ace2002';
+  const filled = 'ace2003';
+  const initialStyles = { height: slider(180), height_tablet: slider(240), 'object-fit': 'cover',
+    'object-fit_tablet': 'contain', 'object-position': 'top center', opacity: slider(0.9), opacity_hover: slider(0.45) };
+  const controls = [
+    ['space_tablet', 'Default', '80%', slider(80, '%'), 'max-width:80%'],
+    ['height', '180px', '35vh', slider(35, 'vh'), 'height:35vh'],
+    ['object-fit_tablet', 'contain', 'scale down', 'scale-down', 'object-fit:scale-down'],
+    ['object-position_mobile', 'top center', 'bottom right', 'bottom right', 'object-position:bottom right'],
+    ['opacity', '0.9', '70%', slider(0.7), 'opacity:0.7'],
+  ];
+  const serialize = value => Buffer.from(JSON.stringify(value)).toString('base64');
+  const updates = Object.fromEntries(controls.map(([key, , , stored]) => [key, stored]));
+  const { post, url, boundPost } = await native(String.raw`
+    $image = imagecreatetruecolor(24, 16);
+    imagefilledrectangle($image, 0, 0, 23, 15, imagecolorallocate($image, 125, 65, 20));
+    ob_start();
+    imagepng($image);
+    $file = wp_upload_bits('bagged-image-style.png', null, ob_get_clean());
+    if ($file['error']) throw new RuntimeException($file['error']);
+    $attachment = wp_insert_attachment(['post_title' => 'Orchard photograph', 'post_mime_type' => 'image/png'], $file['file'], 0, true);
+    if (is_wp_error($attachment)) throw new RuntimeException($attachment->get_error_message());
+    $post = wp_insert_post(['post_title' => '${title}', 'post_type' => 'page', 'post_status' => 'publish'], true);
+    if (is_wp_error($post)) throw new RuntimeException($post->get_error_message());
+    update_post_meta($post, '_elementor_template_type', 'wp-page');
+    $document = \Elementor\Plugin::$instance->documents->get($post, false);
+    $document->set_is_built_with_elementor(true);
+    $styles = json_decode(base64_decode('${serialize(initialStyles)}'), true, 16, JSON_THROW_ON_ERROR);
+    $updates = json_decode(base64_decode('${serialize(updates)}'), true, 16, JSON_THROW_ON_ERROR);
+    $widget = static fn (string $id, array $settings): array => ['id' => $id, 'elType' => 'widget', 'widgetType' => 'image', 'elements' => [],
+      'settings' => ['image' => ['id' => $attachment, 'url' => $file['url']], 'image_size' => 'full', 'caption_source' => 'custom',
+        'caption' => 'Orchard photograph caption'] + $settings];
+    if (!$document->save(['elements' => [['id' => 'ace0000', 'elType' => 'container', 'settings' => ['content_width' => 'full'], 'elements' => [
+      $widget('${manual}', array_replace($styles, $updates)),
+      $widget('${assistant}', $styles),
+      $widget('${empty}', []),
+      $widget('${filled}', ['object-fit' => 'fill'] + $styles),
+    ]]]])) throw new RuntimeException('Could not save Image style fixture');
+    $boundPost = wp_insert_post(['post_title' => '${title} Bindings', 'post_type' => 'page', 'post_status' => 'draft'], true);
+    if (is_wp_error($boundPost)) throw new RuntimeException($boundPost->get_error_message());
+    update_post_meta($boundPost, '_elementor_template_type', 'wp-page');
+    $bound_document = \Elementor\Plugin::$instance->documents->get($boundPost, false);
+    $bound_document->set_is_built_with_elementor(true);
+    $bound_height = '[elementor-tag id="fixture" name="retired-height-tag" settings="%7B%7D"]';
+    if (!$bound_document->save(['elements' => [['id' => 'ace0000', 'elType' => 'container', 'elements' => [
+      $widget('${bound}', ['__dynamic__' => ['height_tablet' => $bound_height]] + $styles),
+    ]]]])) throw new RuntimeException('Could not save Image binding fixture');
+    $url = get_permalink($post);
+    echo wp_json_encode(compact('post', 'url', 'boundPost'));
+  `);
+  const readback = () => native(String.raw`
+    $document = \Elementor\Plugin::$instance->documents->get(${post});
+    $widgets = array_column($document->get_elements_data()[0]['elements'], null, 'id');
+    $file = new \Elementor\Core\Files\CSS\Post(${post});
+    $breakpoints = array_map(static fn ($device) => $device->get_value(), \Elementor\Plugin::$instance->breakpoints->get_active_breakpoints());
+    echo wp_json_encode(['widgets' => $widgets, 'css' => $file->get_content(), 'breakpoints' => $breakpoints]);
+  `);
+  const id = (widget, key, page = post) => 'elstyle.' + page + '.' + widget + '.' + key.replaceAll('_', '-');
+  const review = await session.state('assistant-fields', { query: `Set the Image Max Width and Height and Normal Opacity in "${title}"` });
+  const cropReview = await session.state('assistant-fields', { query: `Change the Image Tablet Object Fit and Phone Object Position in "${title}"` });
+  assert.equal(cropReview.revision, review.revision);
+  const fields = new Map([...review.fields, ...cropReview.fields].map(field => [field.id, field]));
+  for (const [key, current] of controls) {
+    const field = fields.get(id(assistant, key));
+    assert.equal(field?.current, current, `Missing Image setting ${key}`);
+    const target = new URL(field.screen, url);
+    assert.equal(target.searchParams.get('bagged_focus'), 'elementor-style');
+    assert.equal(target.searchParams.get('bagged_widget'), assistant);
+    assert.equal(target.searchParams.get('bagged_control'), key);
+  }
+  const apply = async (revision, edits) => (await session.bridge('assistant-apply', { revision, edits })).json;
+  for (const [widget, key, value] of [[empty, 'object-fit', 'cover'],
+    [filled, 'object-position', 'bottom left'], [assistant, 'opacity_hover', '60%']]) {
+    const field = id(widget, key);
+    assert(!fields.has(field), `Inactive Image setting ${key} should be omitted`);
+    assert.match((await apply(review.revision, [{ id: field, value }])).error, /field.*changed/i);
+  }
+  const bindings = await session.state('assistant-fields', { query: `Change the Image Phone Object Fit in "${title} Bindings"` });
+  const boundFit = id(bound, 'object-fit_mobile', boundPost);
+  assert(bindings.fields.some(field => field.id === id(bound, 'height', boundPost)), 'The bound fixture must be found by name');
+  assert(!bindings.fields.some(field => field.id === boundFit), 'A dynamic height must keep dependent fit unavailable');
+  assert.match((await apply(review.revision, [{ id: boundFit, value: 'contain' }])).error, /field.*changed/i);
+  for (const [key, value] of [['height', '501px'], ['height', '101vh'], ['opacity', '9%'], ['object-fit_tablet', 'stretch'],
+    ['object-position_mobile', '42% 70%']]) {
+    assert.match((await apply(review.revision, [{ id: id(assistant, key), value }])).error, /proposed value/i);
+  }
+  assert.match((await apply(review.revision, [
+    { id: id(assistant, 'object-fit_tablet'), value: 'fill' },
+    { id: id(assistant, 'object-position_mobile'), value: 'bottom right' },
+  ])).error, /hides Object Position/);
+  const before = await readback();
+  const archive = new Blob([await session.archive()]);
+  assert.equal(await session.fingerprint(), review.revision);
+  const edits = controls.map(([key, , value]) => ({ id: id(assistant, key), value }));
+  const [maxWidth, height, fit, position, opacity] = edits;
+  assert.deepEqual((await apply(review.revision, [maxWidth, height, position, fit, opacity])).data,
+    { saved: edits.map(edit => edit.id), failed: null });
+  const saved = await session.fingerprint();
+  const after = await readback();
+  assert.deepEqual(after.widgets[assistant].settings, after.widgets[manual].settings);
+  for (const widget of [manual, empty, filled]) assert.deepEqual(after.widgets[widget], before.widgets[widget]);
+  const rules = after.css.split(/(@media[^{]+\{)/);
+  for (const [key, , , , property] of controls) {
+    const device = key.match(/_(tablet|mobile)$/)?.[1];
+    const media = device ? rules.findIndex(item => item.replace(/\s/g, '').includes(`(max-width:${after.breakpoints[device]}px)`)) : -1;
+    if (device) assert(media > 0, `${device} CSS should be present`);
+    const declarations = [...rules[media + 1].matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    const expected = property.replace(/\s/g, '');
+    for (const widget of [manual, assistant]) {
+      assert(declarations.some(([, selector, values]) => selector.includes('.elementor-element-' + widget) && selector.includes('img') &&
+        !selector.includes(':hover') && values.replace(/\s/g, '').split(';').includes(expected)), `Missing ${key} CSS for ${widget}`);
+    }
+  }
+  assert.match(after.css, /\.elementor-element-ace1002:hover img\{[^{}]*opacity:\s*(?:0?\.45)/);
+  const markup = parse(await session.preview(url, 'assistant-elementor-image-style'));
+  const figure = descendants(markup, node => attr(node, 'data-id') === assistant)[0];
+  assert(descendants(figure, node => node.tagName === 'img').length);
+  assert(descendants(figure, node => node.tagName === 'figcaption' && text(node).trim() === 'Orchard photograph caption').length);
+  assert.match((await apply(review.revision, [{ id: id(assistant, 'opacity'), value: '80%' }])).error, /newer changes/i);
+  const undone = await restoreInOpenRuntime(session, saved, { archive, changeId: review.revision }, { reopenPost: post });
+  if (!undone.restored) {
+    assert(!undone.changed);
+    await importWordPressFiles(session.php, { step: 'importWordPressFiles', wordPressFilesZip: new File([archive], 'bagged.zip') });
+    await session.unpack(packages.slice(0, 3));
+  }
+  assert.deepEqual((await readback()).widgets, before.widgets);
+  assert.equal(await session.fingerprint(), review.revision);
+  console.log('Elementor Image size, Object Fit, Object Position and Normal opacity: native settings, responsive CSS, unchanged Hover, and recovery passed');
 }
 
 async function verifyWidgetCheckpoints(session) {
@@ -2210,14 +2483,27 @@ async function verifySetupDestinations(starter) {
   }
 }
 
-const [selected] = process.argv.slice(2).filter(argument => !['--setup-destinations', '--assistant-catalog',
-  '--assistant-publication', '--assistant-image-replacement', '--assistant-list', '--assistant-append-publish'].includes(argument));
-assert(selected === undefined || Object.hasOwn(cases, selected), 'Select bakery or scratch.');
-const verify = process.argv.includes('--setup-destinations') ? verifySetupDestinations
-  : process.argv.includes('--assistant-list') ? verifyListStarter
-  : process.argv.includes('--assistant-image-replacement') ? verifyImageReplacementStarter
-  : process.argv.includes('--assistant-append-publish') ? verifyAssistantAppendPublish
-  : process.argv.includes('--assistant-publication') ? verifyAssistantPublication
-  : process.argv.includes('--assistant-catalog') ? verifyAssistantCatalog : verifyStarter;
-for (const starter of selected ? [selected] : Object.keys(cases)) await verify(starter);
-console.log(`Editor regression previews saved in ${results}`);
+const nativeControlModes = new Map([
+  ['--assistant-image-links', verifyAssistantImageLinks],
+  ['--assistant-image-replacement', verifyAssistantImageReplacement],
+  ['--assistant-elementor-typography', verifyAssistantElementorTypography],
+  ['--assistant-elementor-image-style', verifyAssistantElementorImageStyle],
+]);
+const args = process.argv.slice(2);
+if (args.includes('--bakery-season-menus')) {
+  await verifyBakerySeasonMenus();
+  console.log(`Seasonal storefront previews saved in ${results}`);
+} else {
+  const nativeControls = args.filter(argument => nativeControlModes.has(argument)).map(argument => nativeControlModes.get(argument));
+  const [selected] = args.filter(argument => !nativeControlModes.has(argument) &&
+    !['--setup-destinations', '--assistant-catalog', '--assistant-publication', '--assistant-list', '--assistant-append-publish'].includes(argument));
+  assert(selected === undefined || Object.hasOwn(cases, selected), 'Select bakery or scratch.');
+  const verify = args.includes('--setup-destinations') ? verifySetupDestinations
+    : args.includes('--assistant-list') ? verifyListStarter
+    : nativeControls.length ? starter => verifyNativeAssistantControls(starter, nativeControls)
+    : args.includes('--assistant-append-publish') ? verifyAssistantAppendPublish
+    : args.includes('--assistant-publication') ? verifyAssistantPublication
+    : args.includes('--assistant-catalog') ? verifyAssistantCatalog : verifyStarter;
+  for (const starter of selected ? [selected] : Object.keys(cases)) await verify(starter);
+  console.log(`Editor regression previews saved in ${results}`);
+}

@@ -82,6 +82,47 @@ test('Replay guidance follows the current native visit and regains focus after d
   assert.deepEqual(locks, [false, true, false, false]);
 });
 
+test('resuming Site Identity reconnects the native tour in replay-only mode', async () => {
+  const section = (start, end) => guide.slice(guide.indexOf(start), guide.indexOf(end));
+  const open = section('async function openEditorGuidance(', 'async function applyNativeEdits(');
+  const start = section('async function start(choice,', 'async function update(');
+  const origin = 'https://wpsandbox.wordpress.net';
+  const path = '/wp-admin/customize.php?autofocus%5Bsection%5D=title_tagline&bagged_focus=logo';
+  const saved = { starter: 'scratch', createdAt: 1, format: 'compact', changeId: 'saved-revision' };
+  let registered;
+  const editor = { postMessage(message, target, ports) {
+    registered = { ...message, target };
+    ports[0].postMessage('available');
+  } };
+  const workspace = { hidden: true };
+  const noop = () => {};
+  const resume = runInNewContext(open + '\n' + start + "\nstart('resume');", {
+    active: null, saved, offeredSaved: true, resetting: false, checkingStorage: false, hasStorage: true,
+    lastChoice: undefined, requestedStarter: () => null, replaceStarterHint: noop, loadCopy: async () => saved,
+    setStage: noop, byId: () => ({ focus: noop, contentWindow: { frames: [editor] } }), cancelButton: { focus: noop },
+    admittedStart: async () => ({ blueprint: '/demo/releases/0123456789abcdef/scratch-blueprint.json' }),
+    mount: async launch => Object.assign(launch, { mode: 'admin', adminShortcut: 'branding', content: { siteOrigin: origin },
+      client: { getCurrentURL: async () => origin + '/scope:copy' + path } }),
+    CONTENT_ARCHIVE_FORMAT: 'compact', isExpired: () => false, refreshControls: noop, launchPanel: {}, workspace,
+    setBusy: noop, watchWorkspaceNavigation: noop, startRecovery: noop, assistant: { activate: noop },
+    tour: { open: () => assert.fail('Restoring must not launch the overview.') },
+    launchError: (...message) => assert.fail(message.join(' ')),
+    closeEditorGuidance: noop, currentWordPressView, playgroundOrigins: new Set([origin]),
+    URL, location: { origin: 'http://127.0.0.1:46235' }, crypto: { randomUUID: () => 'restored-visit' },
+    AbortController, AbortSignal, timed: value => value,
+    sessionStorage: { getItem: () => null }, guidanceKey: 'guide-history',
+    MessageChannel: class {
+      port1 = { close: noop };
+      port2 = { postMessage: data => this.port1.onmessage({ data }) };
+    },
+  });
+  await resume;
+  await new Promise(setImmediate);
+  assert.equal(workspace.hidden, false);
+  assert.deepEqual(registered, { type: 'bagged:editor-tour:open', shortcut: 'branding', path,
+    visitId: 'restored-visit', auto: false, target: origin });
+});
+
 test('the seasonal shortcut preserves its section when restoring the workspace', () => {
   const route = nativeScreen({}, 'seasonal-templates');
   const url = new URL(route, 'https://wpsandbox.wordpress.net');
@@ -478,18 +519,23 @@ test('Inspect reveals the native Image caption or focuses Remove caption without
   }
 });
 
-test('Inspect guides the exact Gutenberg Image link and opens Remove link without changing it', () => {
-  for (const [control, alreadyOpen] of [['image-link', false], ['image-link-remove', false], ['image-link-remove', true]]) {
+test('Inspect focuses each native Gutenberg Image link setting without editing it', () => {
+  for (const [control, label, alreadyOpen] of [
+    ['image-link', 'Link', false], ['image-link-remove', 'Remove link', false], ['image-link-remove', 'Remove link', true],
+    ['image-link-new-tab', 'Open in new tab', false], ['image-link-rel', 'Link relation', true],
+    ['image-link-class', 'Link CSS class', false],
+  ]) {
     const pending = [];
     const actions = [];
+    const direct = control === 'image-link';
     const removing = control === 'image-link-remove';
     const linkSelector = '.block-editor-block-toolbar button[aria-label="Link"][aria-expanded]';
-    const removeSelector = '.block-editor-url-popover button[aria-label="Remove link"]';
     let selected;
     let toolbarReady = false;
     let opened = alreadyOpen;
     let popoverReady = alreadyOpen;
-    const canvas = { addEventListener() {}, querySelectorAll: selector => selector === removeSelector && popoverReady ? [remove] : [] };
+    let settingsOpen = false;
+    const canvas = { addEventListener() {}, querySelectorAll: selector => selector === '.block-editor-url-popover' && popoverReady ? [popover] : [] };
     const document = {
       readyState: 'complete', getElementById: () => null, addEventListener() {},
       querySelector: selector => selector === 'iframe[name="editor-canvas"]' ? { contentDocument: canvas } : null,
@@ -500,11 +546,20 @@ test('Inspect guides the exact Gutenberg Image link and opens Remove link withou
       setAttribute: () => actions.push(`highlight ${name}`), focus: () => actions.push(`focus ${name}`),
     });
     const toolbar = { ...element('Link'), getAttribute: () => String(opened), click() {
-      assert(removing && !opened, 'The guide may only open the image’s link popover once for Remove link.');
+      assert(!direct && !opened, 'The guide may only open the image’s link popover once for an option.');
       actions.push('open link');
       opened = true;
     } };
-    const remove = { ...element('Remove link', canvas), click: () => assert.fail('The guide must never remove the image link.') };
+    const remove = { ...element('Remove link', canvas), getAttribute: () => 'Remove link', click: () => assert.fail('The guide must never remove the image link.') };
+    const input = { ...element(label, canvas), click: () => assert.fail('The guide must never edit the link settings.') };
+    const option = { ...element(label, canvas), getAttribute: () => null, textContent: label, control: input };
+    const settings = { getClientRects: () => [{}], click() { actions.push('open settings'); settingsOpen = true; } };
+    const popover = { getClientRects: () => [{}], querySelectorAll(selector) {
+      if (selector === 'button') return [remove];
+      if (selector === '.block-editor-url-popover__settings label' && settingsOpen) return [option];
+      if (selector === '.block-editor-url-popover__settings-toggle[aria-expanded="false"]' && !settingsOpen) return [settings];
+      return [];
+    } };
     const photo = { clientId: 'bread-photo', name: 'core/image' };
     const blocks = { getBlocks: () => [{ innerBlocks: [{ clientId: 'spare-photo', name: 'core/image' }, photo] }],
       getSelectedBlockClientId: () => selected };
@@ -517,15 +572,16 @@ test('Inspect guides the exact Gutenberg Image link and opens Remove link withou
     assert.deepEqual(actions, ['bread-photo']);
     toolbarReady = true;
     pending.shift()();
-    if (removing && !alreadyOpen) {
+    if (!direct && !alreadyOpen) {
       assert.deepEqual(actions, ['bread-photo', 'open link']);
       pending.shift()();
       assert.deepEqual(actions, ['bread-photo', 'open link']);
       popoverReady = true;
       pending.shift()();
     }
-    const label = removing ? 'Remove link' : 'Link';
-    assert.deepEqual(actions, ['bread-photo', ...(removing && !alreadyOpen ? ['open link'] : []), `highlight ${label}`, `focus ${label}`]);
+    if (!direct && !removing) pending.shift()();
+    assert.deepEqual(actions, ['bread-photo', ...(!direct && !alreadyOpen ? ['open link'] : []),
+      ...(!direct && !removing ? ['open settings'] : []), `highlight ${label}`, `focus ${label}`]);
   }
 });
 

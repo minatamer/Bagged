@@ -264,15 +264,30 @@
   }
 
   let imageLinkOpened;
-  function imageLinkFocus(canvas, removing) {
+  let imageLinkSettingsOpened;
+  const imageLinkSettings = {
+    'image-link-new-tab': 'Open in new tab',
+    'image-link-rel': 'Link relation',
+    'image-link-class': 'Link CSS class',
+  };
+  function imageLinkFocus(canvas, control) {
     const label = window.wp.i18n?.__('Link') || 'Link';
     const selector = `.block-editor-block-toolbar button[aria-label="${CSS.escape(label)}"][aria-expanded]`;
     const toolbar = find(document, selector) || find(canvas, selector);
-    if (!toolbar || !removing) return mark(toolbar);
+    if (!toolbar || control === 'image-link') return mark(toolbar);
     if (toolbar.getAttribute('aria-expanded') === 'true') {
-      const remove = window.wp.i18n?.__('Remove link') || 'Remove link';
-      const button = `.block-editor-url-popover button[aria-label="${CSS.escape(remove)}"]`;
-      return mark(find(document, button) || find(canvas, button));
+      const popover = find(document, '.block-editor-url-popover') || find(canvas, '.block-editor-url-popover');
+      if (!popover) return false;
+      if (control === 'image-link-remove') return mark(findNamedControl(popover, 'button', 'Remove link'));
+      const name = imageLinkSettings[control];
+      const field = findNamedControl(popover, '.block-editor-url-popover__settings label', name);
+      if (field?.control?.getClientRects().length) return mark(field, field.control);
+      const settings = find(popover, '.block-editor-url-popover__settings-toggle[aria-expanded="false"]');
+      if (settings && !imageLinkSettingsOpened) {
+        imageLinkSettingsOpened = true;
+        settings.click();
+      }
+      return false;
     }
     if (!imageLinkOpened) {
       imageLinkOpened = true;
@@ -400,9 +415,9 @@
       if (control === 'button-link-new-tab' || control === 'button-link-nofollow') {
         return block.name === 'core/button' && blocks.getSelectedBlockClientId?.() === block.clientId && buttonLinkFocus(canvas, control);
       }
-      if (control === 'image-link' || control === 'image-link-remove') {
+      if (control === 'image-link' || control === 'image-link-remove' || Object.hasOwn(imageLinkSettings, control)) {
         return block.name === 'core/image' && blocks.getSelectedBlockClientId?.() === block.clientId &&
-          imageLinkFocus(canvas, control === 'image-link-remove');
+          imageLinkFocus(canvas, control);
       }
       if (control === 'list-mode' || Object.hasOwn(listSettings, control)) {
         return block.name === 'core/list' && blocks.getSelectedBlockClientId?.() === block.clientId &&
@@ -499,7 +514,7 @@
   }
 
   function elementorStyleFocus(setting, option = '') {
-    const match = /^(?:(align|width|flex_(?:direction|justify_content|align_items)|_?(?:margin|padding)|typography_(?:font_size|line_height|letter_spacing))(?:_(tablet|mobile))?|title_color|header_size|text_color|button_text_color|caption_source|caption|typography_font_weight)$/.exec(setting);
+    const match = /^(?:(align|width|space|height|object-fit|object-position|flex_(?:direction|justify_content|align_items)|_?(?:margin|padding)|typography_(?:font_size|line_height|letter_spacing|word_spacing))(?:_(tablet|mobile))?|title_color|header_size|text_color|button_text_color|opacity|caption_source|caption|typography_(?:font_family|font_weight|font_style|text_transform|text_decoration))$/.exec(setting);
     const linkOption = setting === 'link' && /^(?:is_external|nofollow)$/.test(option);
     if (!match && !linkOption) return () => false;
     const [, base, breakpoint] = match || [];
@@ -557,9 +572,8 @@
           }
           return false;
         }
-        const field = find(control, setting === 'typography_font_weight'
-          ? 'select[data-setting="typography_font_weight"]:not(:disabled)'
-          : '.elementor-slider-input input[data-setting="size"]:not(:disabled)');
+        const field = base ? find(control, '.elementor-slider-input input[data-setting="size"]:not(:disabled)')
+          : find(control, '.select2-selection[tabindex]', `select[data-setting="${setting}"]:not(:disabled)`);
         return field ? mark(control, field) : false;
       }
       if (!control) {

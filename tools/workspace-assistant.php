@@ -109,6 +109,7 @@ final class Bagged_Assistant_Fields {
         bagged_assistant_check_block_batch(array_keys($checked));
         bagged_assistant_check_list_batch($checked);
         bagged_assistant_check_elementor_caption_batch($checked);
+        $checked = bagged_assistant_prepare_elementor_style_edits($checked);
         bagged_assistant_check_page_parent_batch($checked);
         bagged_assistant_check_publication_batch(array_keys($checked));
         $saved = [];
@@ -890,10 +891,19 @@ function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, st
         }
         $image_caption = $name === 'core/image' ? bagged_assistant_image_caption($block) : null;
         $image_link = $name === 'core/image' ? bagged_assistant_image_link($block) : null;
+        $image_link_options = [];
         if ($image_link) {
             $href = $image_link['href'];
             $fields['image-link'] = ["image click link URL · $photo", 'url', $href];
             if ($href !== '') $fields['image-link-remove'] = ["remove image click link · $photo (leave blank)", 'copy', $href];
+            if ($href !== '' && ($anchor = bagged_assistant_image_link_options($block))) {
+                $image_link_options = [
+                    'image-link-new-tab' => ["open image link in a new tab (yes or no) · $photo", 'text', $anchor->get_attribute('target') === '_blank' ? 'Yes' : 'No'],
+                    'image-link-rel' => ["image link relation (rel) · $photo", 'copy', (string) $anchor->get_attribute('rel')],
+                    'image-link-class' => ["image link CSS class · $photo", 'copy', (string) $anchor->get_attribute('class')],
+                ];
+                $fields += $image_link_options;
+            }
         }
         if ($image_caption) {
             $fields['caption'] = ["image caption · $photo", 'copy', ''];
@@ -917,7 +927,7 @@ function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, st
             $label = Bagged_Assistant_Fields::plain($content, 42);
             $link_options = [
                 'link-new-tab' => ['Open button link in a new tab', $link->get_attribute('target') === '_blank'],
-                'link-nofollow' => ['Mark button link as nofollow', in_array('nofollow', array_map('strtolower', bagged_assistant_button_relation($link)), true)],
+                'link-nofollow' => ['Mark button link as nofollow', in_array('nofollow', array_map('strtolower', bagged_assistant_link_relation((string) $link->get_attribute('rel'))), true)],
             ];
             foreach ($link_options as $key => [$description, $enabled]) {
                 $fields[$key] = ["$description (yes or no) · $label", 'text', $enabled ? 'Yes' : 'No'];
@@ -951,13 +961,14 @@ function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, st
             if ($screen && $field === 'image') $screen .= '&bagged_control=image-replace';
             if ($screen && $field === 'alt') $screen .= '&bagged_control=image-alt';
             if ($screen && str_starts_with($field, 'list-')) $screen .= '&bagged_control=' . $field;
-            if ($screen && ($field === 'image-link' || $field === 'image-link-remove')) $screen .= '&bagged_control=' . $field;
+            if ($screen && str_starts_with($field, 'image-link')) $screen .= '&bagged_control=' . $field;
             if ($screen && $image_caption && ($field === 'caption' || $field === 'caption-remove' || str_starts_with($field, 'inline-'))) {
                 $screen .= $field === 'caption-remove' ? '&bagged_control=image-caption-remove' : '&bagged_control=image-caption';
             }
             $validate = match (true) {
                 $field === 'level' => static fn (string $value): bool => preg_match('/^H?([1-6])$/iD', $value, $match) && in_array((int) $match[1], $heading_levels, true),
                 isset($link_options[$field]) => static fn (string $value): bool => in_array(strtolower($value), ['yes', 'no'], true),
+                isset($image_link_options[$field]) => static fn (string $value): bool => bagged_assistant_valid_image_link_option($field, $value),
                 $field === 'alt' => static fn (string $value): bool => strlen($value) <= 500 && !preg_match('/[\r\n]/', $value),
                 str_starts_with($field, 'list-') => static fn (string $value): bool => bagged_assistant_list_value($field, $value) !== null,
                 $field === 'caption-remove' || $field === 'image-link-remove' => static fn (string $value): bool => $value === '',
@@ -978,7 +989,7 @@ function bagged_assistant_blocks(Bagged_Assistant_Fields $catalog, int $post, st
                 }, $validate);
         }
         if ($block['innerBlocks']) {
-            $named = $section;
+            $named = !$section && in_array('bagged-hero', $style, true) ? 'hero' : $section;
             if (in_array('bagged-menu-item', $style, true)) {
                 foreach ($block['innerBlocks'] as $child) {
                     if ($child['blockName'] === 'core/heading') {
@@ -1029,6 +1040,9 @@ function bagged_assistant_block_edit(array &$blocks, array $path, string $field,
         if ($html === null) return false;
     } elseif ($name === 'core/image' && ($field === 'image-link' || $field === 'image-link-remove')) {
         $html = bagged_assistant_write_image_link($block, $value);
+        if ($html === null) return false;
+    } elseif ($name === 'core/image' && str_starts_with($field, 'image-link-')) {
+        $html = bagged_assistant_image_link_option_edit($block, $field, $value);
         if ($html === null) return false;
     } elseif ($name === 'core/image' && $field === 'image') {
         $html = bagged_assistant_replace_image($block, (int) $value);

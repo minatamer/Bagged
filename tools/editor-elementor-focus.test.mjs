@@ -79,6 +79,39 @@ test('Elementor opens the native Normal color tab without changing device or act
   assert.deepEqual(calls, [['inner', 'normal'], ['focus', control, picker]]);
 });
 
+test('Elementor focuses native Image crop and Normal opacity controls', () => {
+  const section = 'section_style_image';
+  const slider = '.elementor-slider-input input:not(:disabled)';
+  for (const [setting, device, selector] of [
+    ['space_tablet', 'tablet', slider], ['height_mobile', 'mobile', slider],
+    ['object-fit_tablet', 'tablet', '[data-setting="object-fit_tablet"]:not([type="hidden"]):not(:disabled)'],
+    ['object-position_mobile', 'mobile', '[data-setting="object-position_mobile"]:not([type="hidden"]):not(:disabled)'],
+  ]) {
+    const fixture = focusFixture(setting, { tab: 'style', section }, 'style');
+    fixture.view.activeSection = section;
+    assert.equal(fixture.focus(), false);
+    fixture.device(device);
+    assert.equal(fixture.focus(), false, 'Wait for the native prerequisite before focusing');
+    const field = { click: () => assert.fail('Guidance must leave Image presentation unchanged') };
+    const control = new Map([[selector, field]]);
+    fixture.panel.set(`.elementor-control-${setting}`, control);
+    assert.equal(fixture.focus(), true);
+    assert.deepEqual(fixture.calls, [['device', device], ['focus', control, field]]);
+  }
+
+  const fixture = focusFixture('opacity', { tab: 'style', section, inner_tab: 'normal' }, 'style');
+  fixture.view.activeSection = section;
+  fixture.device('tablet');
+  fixture.panel.set('.elementor-control-normal:not(.e-tab-active) .elementor-panel-tab-heading', { click: () => fixture.calls.push(['normal']) });
+  assert.equal(fixture.focus(), false);
+  const field = { click: () => assert.fail('Guidance must leave opacity unchanged') };
+  const normal = new Map([[slider, field]]);
+  fixture.panel.set('.elementor-control-opacity', normal);
+  assert.equal(fixture.focus(), true);
+  assert.deepEqual(fixture.calls, [['normal'], ['focus', normal, field]]);
+  assert.equal(focusFixture('opacity_hover', { tab: 'style', section }, 'style').focus(), false);
+});
+
 test('Elementor guides to the native Advanced spacing row for widgets and containers', () => {
   const topSelector = '.elementor-control-dimension input[data-setting="top"]:not(:disabled)';
   for (const [key, device, section] of [['_padding', 'mobile', '_section_style'], ['margin', 'tablet', 'section_layout']]) {
@@ -140,12 +173,18 @@ test('Elementor follows the registered panel and rejects unsupported style keys'
   assert.deepEqual(unsupported.calls, []);
 });
 
-test('Elementor opens a local Typography popover and focuses the exact device slider or Weight select', () => {
-  for (const [setting, device, section] of [
-    ['typography_font_size', 'desktop', 'section_title_style'],
-    ['typography_line_height_tablet', 'tablet', 'section_style'],
-    ['typography_letter_spacing_mobile', 'mobile', 'section_title_style'],
-    ['typography_font_weight', 'tablet', 'section_style'],
+test('Elementor focuses the exact device slider or select in the local Typography popover', () => {
+  const slider = '.elementor-slider-input input[data-setting="size"]:not(:disabled)';
+  for (const [setting, device, section, selector] of [
+    ['typography_font_size', 'desktop', 'section_title_style', slider],
+    ['typography_line_height_tablet', 'tablet', 'section_style', slider],
+    ['typography_letter_spacing_mobile', 'mobile', 'section_title_style', slider],
+    ['typography_word_spacing_tablet', 'tablet', 'section_style', slider],
+    ['typography_font_family', 'tablet', 'section_style', '.select2-selection[tabindex]'],
+    ['typography_font_weight', 'tablet', 'section_style', 'select[data-setting="typography_font_weight"]:not(:disabled)'],
+    ['typography_font_style', 'desktop', 'section_style', 'select[data-setting="typography_font_style"]:not(:disabled)'],
+    ['typography_text_transform', 'desktop', 'section_style', 'select[data-setting="typography_text_transform"]:not(:disabled)'],
+    ['typography_text_decoration', 'desktop', 'section_style', 'select[data-setting="typography_text_decoration"]:not(:disabled)'],
   ]) {
     const fixture = focusFixture(setting, { tab: 'style', section });
     const { panel, view, calls, focus } = fixture;
@@ -169,8 +208,7 @@ test('Elementor opens a local Typography popover and focuses the exact device sl
     panel.set(`.elementor-control-${setting}`, control);
     assert.equal(focus(), false, 'Wait for the exact input after the group opens');
     const field = { click: () => assert.fail('The guide must leave typography values unchanged') };
-    control.set(setting === 'typography_font_weight' ? 'select[data-setting="typography_font_weight"]:not(:disabled)'
-      : '.elementor-slider-input input[data-setting="size"]:not(:disabled)', field);
+    control.set(selector, field);
     assert.equal(focus(), true);
     assert.deepEqual(calls, [['tab'], ['section', section], ['popover', true], ['focus', control, field]]);
   }
@@ -191,7 +229,7 @@ test('Elementor Typography focuses the keyboard-accessible native pencil for inh
     assert.equal(pencil.tabIndex, 0);
     assert.deepEqual(calls, [['role', 'button'], ['focus', group, pencil]]);
   }
-  for (const setting of ['typography_font_weight_tablet', 'typography_font_family', 'typography_font_size_widescreen']) {
+  for (const setting of ['typography_font_weight_tablet', 'typography_font_family_tablet', 'typography_font_size_widescreen']) {
     const unsupported = focusFixture(setting, { tab: 'style' }, 'style');
     assert.equal(unsupported.focus(), false);
     assert.deepEqual(unsupported.calls, []);

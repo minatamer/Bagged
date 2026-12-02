@@ -1,10 +1,12 @@
 # BAG-152 — Guide owners from the tour into their first site edits
 
-- **Status** Implemented with browser evidence for both first-run handoffs, the Bakery mixed edit and Scratch setup through reviewed publishing, homepage assignment, and header navigation. Remaining interruption, responsive and live-provider checks are open. [Evidence](../validation/BAG-153-assistant-parity.md)
+- **Status** Implemented with browser evidence for both first-run handoffs, the Bakery mixed edit and Scratch setup through reviewed publishing, homepage assignment, and header navigation. Interruption, responsive and authorized live-provider checks are in [BAG-160](BAG-160-run-complete-owner-acceptance.md#5-ask-bagged-and-the-first-editing-session). [Evidence](../validation/BAG-153-assistant-parity.md)
 - **Depends on** [BAG-059](BAG-059-wordpress-editing-assistant.md), [BAG-063](BAG-063-seasonal-restaurant-campaigns.md), [BAG-151](BAG-151-guide-workspace-sidebar-in-native-editors.md)
 - **Paired acceptance** [BAG-153](BAG-153-verify-assistant-editor-parity.md) proves the editing operations this flow offers.
 
 ## Tour handoff for both starters
+
+The follow-up behavior for the overview finale and its sent setup request is specified in [BAG-161](BAG-161-guide-site-setup-from-tour.md).
 
 - On **Done** in either first-run workspace tour, open **Ask Bagged** after the tour closes. The first chat message comes from the assistant, introduces what it can help with in this copy, and offers a few relevant shortcuts above the composer. Keep the intro immediate and starter-aware. Opening the panel creates no user message, provider request, or WordPress edit.
 - Keep the assistant friendly, informal, and concise in its shared system instructions for local Codex and OpenAI. Use the same voice when clarifying, reporting a failure, summarizing applied work, or suggesting the next step. The launch-review instructions keep their existing data scope.

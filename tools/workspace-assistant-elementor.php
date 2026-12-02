@@ -233,7 +233,14 @@ function bagged_assistant_elementor_style_controls(string $kind): array {
             'header_size' => ['Heading HTML tag (h1–h6, div, span, or p)', 'heading-tag', false],
         ],
         'text-editor' => ['align' => $align, 'text_color' => ['Text color (hex, e.g. #284731)', 'color', false]],
-        'image' => ['align' => $align, 'width' => ['Image width (e.g. 80% or 320px)', 'width', true]],
+        'image' => [
+            'align' => $align, 'width' => ['Image Width (e.g. 80% or 320px)', 'width', true],
+            'space' => ['Image Max Width (e.g. 80% or 320px)', 'width', true],
+            'height' => ['Image Height (e.g. 240px or 35vh)', 'image-height', true],
+            'object-fit' => ['Image Object Fit (fill, cover, contain, scale down, or default)', 'image-fit', true],
+            'object-position' => ['Image Object Position (e.g. top center or bottom left)', 'image-position', true],
+            'opacity' => ['Image Normal Opacity (10%–100% or 0.10–1)', 'image-opacity', false],
+        ],
         'button' => ['align' => ['Alignment (left, center, or right)', 'align', true], 'button_text_color' => ['Text color (hex, e.g. #284731)', 'color', false]],
         'container' => [
             'flex_direction' => ['Layout direction (row, column, row-reverse, or column-reverse)', 'direction', true],
@@ -243,12 +250,17 @@ function bagged_assistant_elementor_style_controls(string $kind): array {
         default => [],
     };
     if (!$controls) return [];
-    if ($kind === 'heading' || $kind === 'text-editor') {
+    if (in_array($kind, ['heading', 'text-editor', 'button'], true)) {
         $controls += [
+            'typography_font_family' => ['Local Typography Family (font name or default)', 'typography-family', false],
             'typography_font_size' => ['Local Typography Font Size (px, em, rem, or vw)', 'typography-size', true],
             'typography_font_weight' => ['Local Typography Font Weight (100–900, normal, or bold)', 'typography-weight', false],
+            'typography_text_transform' => ['Local Typography Transform (uppercase, lowercase, capitalize, none, or default)', 'typography-transform', false],
+            'typography_font_style' => ['Local Typography Style (normal, italic, oblique, or default)', 'typography-style', false],
+            'typography_text_decoration' => ['Local Typography Decoration (underline, overline, line-through, none, or default)', 'typography-decoration', false],
             'typography_line_height' => ['Local Typography Line Height (px, em, rem, lh, or rlh)', 'typography-line', true],
             'typography_letter_spacing' => ['Local Typography Letter Spacing (px, em, or rem)', 'typography-spacing', true],
+            'typography_word_spacing' => ['Local Typography Word Spacing (px, em, or rem)', 'typography-word-spacing', true],
         ];
     }
     $prefix = $kind === 'container' ? '' : '_';
@@ -281,10 +293,20 @@ function bagged_assistant_elementor_spacing(string $value, bool $allow_negative)
 }
 
 function bagged_assistant_elementor_typography_value(string $format, string $value): mixed {
-    $value = strtolower($value);
-    if ($format === 'typography-weight') {
-        return preg_match('/^(?:[1-9]00|normal|bold)$/D', $value) ? $value : null;
+    $value = trim($value);
+    if ($format === 'typography-family') {
+        if (strtolower($value) === 'default') return '';
+        return preg_match('/\A[\p{L}\p{N}][\p{L}\p{N} _.-]{0,79}\z/u', $value) && isset(\Elementor\Fonts::get_fonts()[$value]) ? $value : null;
     }
+    $value = strtolower($value);
+    $choices = match ($format) {
+        'typography-transform' => ['uppercase', 'lowercase', 'capitalize', 'none', 'default'],
+        'typography-style' => ['normal', 'italic', 'oblique', 'default'],
+        'typography-decoration' => ['underline', 'overline', 'line-through', 'none', 'default'],
+        default => [],
+    };
+    if ($choices) return in_array($value, $choices, true) ? ($value === 'default' ? '' : $value) : null;
+    if ($format === 'typography-weight') return preg_match('/^(?:[1-9]00|normal|bold)$/D', $value) ? $value : null;
     if (!preg_match('/^(-?\d{1,3}(?:\.\d{1,3})?)(px|em|rem|vw|lh|rlh)$/D', $value, $parts)) return null;
     [, $size, $unit] = $parts;
     $size += 0;
@@ -292,6 +314,7 @@ function bagged_assistant_elementor_typography_value(string $format, string $val
         'typography-size' => ['px' => [1, 200], 'em' => [.01, 20], 'rem' => [.01, 20], 'vw' => [.1, 10]],
         'typography-line' => ['px' => [1, 100], 'em' => [.01, 10], 'rem' => [.01, 10], 'lh' => [.01, 10], 'rlh' => [.01, 10]],
         'typography-spacing' => ['px' => [-5, 10], 'em' => [0, 1], 'rem' => [0, 1]],
+        'typography-word-spacing' => ['px' => [0, 50], 'em' => [0, 5], 'rem' => [0, 5]],
         default => [],
     };
     if (!isset($ranges[$unit]) || $size < $ranges[$unit][0] || $size > $ranges[$unit][1]) return null;
@@ -323,10 +346,31 @@ function bagged_assistant_elementor_style_value(string $kind, string $value): mi
             if (!preg_match('/^([1-9]\d{0,3})(px|%)$/D', $value, $matches)) return null;
             $size = (int) $matches[1];
             return $size <= ($matches[2] === '%' ? 100 : 1000) ? ['size' => $size, 'unit' => $matches[2], 'sizes' => []] : null;
+        case 'image-height':
+            if (!preg_match('/\A(\d{1,3}(?:\.\d{1,2})?)(px|vh)\z/', $value, $matches)) return null;
+            $size = $matches[1] + 0;
+            return $size >= 1 && $size <= ($matches[2] === 'vh' ? 100 : 500) ? ['size' => $size, 'unit' => $matches[2], 'sizes' => []] : null;
+        case 'image-fit':
+            $fit = str_replace(' ', '-', strtolower($value));
+            if ($fit === 'default') return '';
+            return in_array($fit, ['fill', 'cover', 'contain', 'scale-down'], true) ? $fit : null;
+        case 'image-position':
+            $position = strtolower($value);
+            return preg_match('/\A(?:top|center|bottom) (?:left|center|right)\z/', $position) ? $position : null;
+        case 'image-opacity':
+            if (preg_match('/\A(\d{2,3})%\z/', $value, $matches)) $size = (int) $matches[1] / 100;
+            elseif (preg_match('/\A(?:0(?:\.\d{1,2})?|1(?:\.0{1,2})?)\z/', $value)) $size = $value + 0;
+            else return null;
+            return $size >= 0.1 && $size <= 1 ? ['size' => $size, 'unit' => 'px', 'sizes' => []] : null;
         case 'typography-size':
+        case 'typography-family':
         case 'typography-weight':
+        case 'typography-transform':
+        case 'typography-style':
+        case 'typography-decoration':
         case 'typography-line':
         case 'typography-spacing':
+        case 'typography-word-spacing':
             return bagged_assistant_elementor_typography_value($kind, $value);
         default: return null;
     }
@@ -360,19 +404,103 @@ function bagged_assistant_elementor_style_available(array $settings, string $con
         (!str_starts_with($control, 'flex_') || ($settings['container_type'] ?? 'flex') === 'flex');
 }
 
+function bagged_assistant_elementor_typography_available(array $settings, string $control): bool {
+    if ($control !== 'typography_font_style') return true;
+    $variations = (array) apply_filters('elementor/typography/font_variables', []);
+    return !array_key_exists((string) ($settings['typography_font_family'] ?? ''), $variations);
+}
+
+function bagged_assistant_elementor_image_responsive_value(array $settings, string $key, string $device): mixed {
+    $devices = \Elementor\Plugin::$instance->breakpoints->get_active_devices_list();
+    $index = array_search($device, $devices, true);
+    if ($index === false) return null;
+    foreach (array_slice($devices, $index) as $wider) {
+        if ($wider === 'widescreen') break; // A min-width rule cannot supply an inherited value to these devices.
+        $control = $wider === 'desktop' ? $key : $key . '_' . $wider;
+        if (!bagged_assistant_elementor_style_available($settings, $control)) return null;
+        $value = $settings[$control] ?? '';
+        if (is_array($value) ? ($value['size'] ?? '') !== '' : $value !== '') return $value;
+    }
+    return null;
+}
+
+function bagged_assistant_elementor_image_style_available(array $settings, string $control): bool {
+    if (!preg_match('/\A(object-fit|object-position)(?:_(tablet|mobile))?\z/', $control, $parts)) return true;
+    $device = $parts[2] ?? 'desktop';
+    $height = bagged_assistant_elementor_image_responsive_value($settings, 'height', $device);
+    if (!is_array($height)) return false;
+    if ($parts[1] === 'object-fit') return true;
+    return in_array(bagged_assistant_elementor_image_responsive_value($settings, 'object-fit', $device), ['cover', 'contain', 'scale-down'], true);
+}
+
+function bagged_assistant_prepare_elementor_style_edits(array $edits): array {
+    $groups = [];
+    foreach ($edits as $id => $value) {
+        if (!preg_match('/\Aelstyle\.(\d+)\.([0-9a-f]{3,32})\.(object-fit|object-position|typography-font-family|typography-font-style)(?:-(tablet|mobile))?\z/', $id, $parts)) continue;
+        $groups[$parts[1]][$parts[2]][$parts[3]][] = [$id, $value, $parts[4] ?? ''];
+    }
+    $depends_on = [];
+    foreach ($groups as $post => $widgets) {
+        foreach ($widgets as $widget => $changes) {
+            $fit = $changes['object-fit'] ?? [];
+            $position = $changes['object-position'] ?? [];
+            $family = $changes['typography-font-family'][0] ?? null;
+            $style = $changes['typography-font-style'][0] ?? null;
+            if (!($fit && $position) && !($family && $style)) continue;
+
+            $nodes = \Elementor\Plugin::$instance->documents->get((int) $post)?->get_elements_data() ?? [];
+            $settings = [];
+            bagged_assistant_elementor_update_node($nodes, (string) $widget, static function (array &$siblings, int $index) use (&$settings): bool {
+                $settings = $siblings[$index]['settings'] ?? [];
+                return true;
+            });
+            if ($family && $style) {
+                $settings['typography_font_family'] = bagged_assistant_elementor_style_value('typography-family', $family[1]);
+                if (!bagged_assistant_elementor_typography_available($settings, 'typography_font_style')) {
+                    throw new InvalidArgumentException('The selected Elementor font hides Font Style. Review the font family or the style separately.');
+                }
+                $depends_on[$style[0]] = [$family[0] => $family[1]];
+            }
+            if ($fit && $position) {
+                $prerequisites = [];
+                foreach ($fit as [$id, $value, $device]) {
+                    $settings['object-fit' . ($device === '' ? '' : '_' . $device)] = bagged_assistant_elementor_style_value('image-fit', $value);
+                    $prerequisites[$id] = $value;
+                }
+                foreach ($position as [$id, , $device]) {
+                    if (!bagged_assistant_elementor_image_style_available($settings, 'object-position' . ($device === '' ? '' : '_' . $device))) {
+                        throw new InvalidArgumentException('The proposed Object Fit hides Object Position for this image on the selected device. Choose Cover, Contain, or Scale Down to adjust the position.');
+                    }
+                    $depends_on[$id] = $prerequisites;
+                }
+            }
+        }
+    }
+    $ordered = [];
+    foreach ($edits as $id => $value) {
+        $ordered += $depends_on[$id] ?? [];
+        $ordered[$id] = $value;
+    }
+    return $ordered;
+}
+
 function bagged_assistant_elementor_style(int $post, string $target, string $kind, string $control, string $format, string $value): bool {
     $normalized = bagged_assistant_elementor_style_value($format, $value);
     if ($normalized === null) return false;
     return bagged_assistant_elementor_save($post, static function (array &$nodes) use ($target, $kind, $control, $normalized): bool {
         return bagged_assistant_elementor_update_node($nodes, $target, static function (array &$siblings, int $index) use ($kind, $control, $normalized): bool {
             $element = &$siblings[$index];
-            if (bagged_assistant_elementor_kind($element) !== $kind || !bagged_assistant_elementor_style_available($element['settings'] ?? [], $control)) {
+            $settings = $element['settings'] ?? [];
+            if (bagged_assistant_elementor_kind($element) !== $kind || !bagged_assistant_elementor_style_available($settings, $control) ||
+                ($kind === 'image' && !bagged_assistant_elementor_image_style_available($settings, $control))) {
                 return false;
             }
             if (str_starts_with($control, 'typography_')) {
-                $local = bagged_assistant_elementor_typography_defaults($kind, $element['settings'] ?? []);
+                $local = bagged_assistant_elementor_typography_defaults($kind, $settings);
                 if ($local === null) return false;
-                $element['settings'] = array_replace($element['settings'] ?? [], $local);
+                $settings = array_replace($settings, $local);
+                if (!bagged_assistant_elementor_typography_available($settings, $control)) return false;
+                $element['settings'] = $settings;
             }
             if (isset($normalized['isLinked']) && ($element['settings'][$control]['isLinked'] ?? true) === false) {
                 $normalized['isLinked'] = false;
@@ -390,21 +518,32 @@ function bagged_assistant_elementor_styles(Bagged_Assistant_Fields $catalog, int
     $native = $kind === 'container' ? $manager->elements_manager->get_element_types($kind) : $manager->widgets_manager->get_widget_types($kind);
     if (!$native) return;
     $breakpoints = $manager->breakpoints->get_active_breakpoints();
-    $typography = ($kind === 'heading' || $kind === 'text-editor') ? bagged_assistant_elementor_typography_defaults($kind, $settings) : null;
-    foreach (bagged_assistant_elementor_style_controls($kind) as $key => [$label, $format, $responsive]) {
+    $controls = bagged_assistant_elementor_style_controls($kind);
+    $typography = isset($controls['typography_font_family']) ? bagged_assistant_elementor_typography_defaults($kind, $settings) : null;
+    $effective = array_replace($settings, $typography ?? []);
+    foreach ($controls as $key => [$label, $format, $responsive]) {
         $type_control = str_starts_with($key, 'typography_');
-        if ($type_control && $typography === null) continue;
+        if ($type_control && ($typography === null || !bagged_assistant_elementor_typography_available($effective, $key))) continue;
         $base = $native->get_controls($key);
         if (!$base) continue;
         $devices = $responsive ? ['' => $type_control ? 'Desktop ' : '', '_tablet' => 'Tablet ', '_mobile' => 'Phone '] : ['' => ''];
         foreach ($devices as $suffix => $device) {
             $control = $key . $suffix;
             if (!bagged_assistant_elementor_style_available($settings, $control)) continue;
+            if ($kind === 'image' && !bagged_assistant_elementor_image_style_available($settings, $control)) continue;
             // Elementor builds some device-specific controls in the JavaScript editor only.
             if ($suffix !== '' && !isset($breakpoints[substr($suffix, 1)])) continue;
             if ($suffix !== '' && !$native->get_controls($control) && empty($base['is_responsive'])) continue;
             $current = $settings[$control] ?? ($format === 'heading-tag' ? ($base['default'] ?? 'h2') : '');
             if ($type_control) $current = $typography[$control] ?? ($current === '' ? 'Default' : $current);
+            if ($kind === 'image' && in_array($key, ['space', 'height', 'object-fit', 'object-position'], true)) {
+                $current = bagged_assistant_elementor_image_responsive_value($settings, $key, $suffix === '' ? 'desktop' : substr($suffix, 1))
+                    ?? ($key === 'object-position' ? ($base['default'] ?? 'center center') : 'Default');
+            }
+            if ($format === 'image-opacity') {
+                $opacity = $current['size'] ?? '';
+                $current = $opacity === '' ? 'Default' : $opacity;
+            }
             if (in_array($format, ['margin', 'padding'], true)) {
                 $current = is_array($current) ? implode(' ', array_map(static function (string $side) use ($current): string {
                     $value = $current[$side] ?? '';

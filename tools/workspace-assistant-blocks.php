@@ -127,9 +127,32 @@ function bagged_assistant_image_link(array $block): ?array {
     return $markup && !$markup['decorative'] ? $markup : null;
 }
 
+function bagged_assistant_image_link_options(array $block): ?WP_HTML_Tag_Processor {
+    $bindings = $block['attrs']['metadata']['bindings'] ?? [];
+    if (isset($bindings['linkTarget']) || isset($bindings['rel']) || isset($bindings['linkClass'])) return null;
+    $image = bagged_assistant_image_link($block);
+    if (!$image || $image['href'] === '') return null;
+    $link = new WP_HTML_Tag_Processor($block['innerHTML']);
+    return $link->next_tag('A') ? $link : null;
+}
+
+function bagged_assistant_valid_image_link_option(string $field, string $value): bool {
+    return match ($field) {
+        'image-link-new-tab' => in_array(strtolower($value), ['yes', 'no'], true),
+        'image-link-rel' => strlen($value) <= 250 && ($value === '' ||
+            preg_match('/\A[a-z0-9-]+(?:[ \t]+[a-z0-9-]+)*\z/i', $value) &&
+            !preg_match('/(?:^|[ \t])opener(?:[ \t]|$)/i', $value)),
+        'image-link-class' => strlen($value) <= 250 && !preg_match('/[\x00-\x1f\x7f<>]/', $value),
+        default => false,
+    };
+}
+
 function bagged_assistant_image_placeholder(array $block): bool {
     $attrs = $block['attrs'];
-    return !$block['innerBlocks'] && trim($block['innerHTML']) === '' &&
+    $html = trim($block['innerHTML']);
+    // Earlier Home patterns serialized the empty editor slot as an inert figure.
+    $empty = $html === '' || preg_match('~\A<figure class="wp-block-image">\s*<img alt=""\s*/?>\s*</figure>\z~i', $html);
+    return !$block['innerBlocks'] && $empty &&
         !array_diff(array_keys($attrs), ['align', 'anchor', 'className', 'linkDestination', 'sizeSlug', 'isDecorative', 'lightbox']) &&
         is_string($attrs['anchor'] ?? '') && is_string($attrs['className'] ?? '');
 }
@@ -257,28 +280,51 @@ function bagged_assistant_button_link(array $block): ?WP_HTML_Tag_Processor {
     return is_string($href) && trim($href) !== '' ? $link : null;
 }
 
-function bagged_assistant_button_relation(WP_HTML_Tag_Processor $link): array {
-    return preg_split('/[ \t\n\f\r]+/', (string) $link->get_attribute('rel'), -1, PREG_SPLIT_NO_EMPTY);
+function bagged_assistant_link_relation(string $value): array {
+    return preg_split('/[ \t\n\f\r]+/', $value, -1, PREG_SPLIT_NO_EMPTY);
+}
+
+function bagged_assistant_set_link_relation(WP_HTML_Tag_Processor $link, array $relation): void {
+    if ($relation) $link->set_attribute('rel', implode(' ', $relation));
+    else $link->remove_attribute('rel');
+}
+
+function bagged_assistant_toggle_link_option(WP_HTML_Tag_Processor $link, string $token, bool $enabled): void {
+    $relation = bagged_assistant_link_relation((string) $link->get_attribute('rel'));
+    if ($token === 'noopener' && $enabled) {
+        $link->set_attribute('target', '_blank');
+        $relation = array_filter($relation, static fn (string $part): bool => strtolower($part) !== 'opener');
+    } elseif ($token === 'noopener') {
+        $link->remove_attribute('target');
+    }
+    if ($enabled && !in_array($token, array_map('strtolower', $relation), true)) $relation[] = $token;
+    if (!$enabled) $relation = array_filter($relation, static fn (string $part): bool => strtolower($part) !== $token);
+    bagged_assistant_set_link_relation($link, $relation);
 }
 
 function bagged_assistant_button_link_edit(array $block, string $field, string $value): ?string {
     $link = bagged_assistant_button_link($block);
     if (!$link || !in_array($value = strtolower($value), ['yes', 'no'], true)) return null;
-    $relation = bagged_assistant_button_relation($link);
-    $token = 'nofollow';
-    if ($field === 'link-new-tab') {
-        $token = 'noopener';
-        if ($value === 'yes') {
-            $link->set_attribute('target', '_blank');
-            $relation = array_filter($relation, static fn (string $part): bool => strtolower($part) !== 'opener');
-        } else {
-            $link->remove_attribute('target');
+    bagged_assistant_toggle_link_option($link, $field === 'link-new-tab' ? 'noopener' : 'nofollow', $value === 'yes');
+    return $link->get_updated_html();
+}
+
+function bagged_assistant_image_link_option_edit(array $block, string $field, string $value): ?string {
+    $link = bagged_assistant_image_link_options($block);
+    if (!$link || !bagged_assistant_valid_image_link_option($field, $value)) return null;
+    if ($field === 'image-link-new-tab') {
+        bagged_assistant_toggle_link_option($link, 'noopener', strtolower($value) === 'yes');
+    } elseif ($field === 'image-link-rel') {
+        $relation = bagged_assistant_link_relation($value);
+        if ($link->get_attribute('target') === '_blank' && !in_array('noopener', array_map('strtolower', $relation), true)) {
+            $relation[] = 'noopener';
         }
+        bagged_assistant_set_link_relation($link, $relation);
+    } elseif ($value === '') {
+        $link->remove_attribute('class');
+    } else {
+        $link->set_attribute('class', $value);
     }
-    if ($value === 'yes' && !in_array($token, array_map('strtolower', $relation), true)) $relation[] = $token;
-    if ($value === 'no') $relation = array_filter($relation, static fn (string $part): bool => strtolower($part) !== $token);
-    if ($relation) $link->set_attribute('rel', implode(' ', $relation));
-    else $link->remove_attribute('rel');
     return $link->get_updated_html();
 }
 
@@ -402,10 +448,8 @@ function bagged_assistant_check_block_batch(array $ids): void {
         if ($kind === 'block' && preg_match('/^([0-9.]+)\.(caption(?:-remove)?|inline-(?:text|url)-[0-9]+)$/D', $field, $caption)) {
             $captions["$post.$caption[1]"][] = $caption[2];
         }
-        if ($kind === 'block' && preg_match('/^([0-9.]+)\.image-link(?:-remove)?$/D', $field, $image)) {
-            $key = "$post.$image[1]";
-            if (isset($image_links[$key])) throw new InvalidArgumentException('Choose whether to change or remove this image link.');
-            $image_links[$key] = true;
+        if ($kind === 'block' && preg_match('/^([0-9.]+)\.(image-link(?:-remove|-new-tab|-rel|-class)?)$/D', $field, $image)) {
+            $image_links["$post.$image[1]"][] = $image[2];
         }
     }
     foreach (array_keys($structure) as $post) {
@@ -418,6 +462,11 @@ function bagged_assistant_check_block_batch(array $ids): void {
             throw new InvalidArgumentException('Choose whether to remove or edit this image caption.');
         }
     }
+    foreach ($image_links as $changes) {
+        if (count($changes) > 1 && in_array('image-link-remove', $changes, true)) {
+            throw new InvalidArgumentException('Choose whether to change or remove this image link.');
+        }
+    }
 }
 
 function bagged_assistant_order_review_edits(array $edits): array {
@@ -428,9 +477,11 @@ function bagged_assistant_order_review_edits(array $edits): array {
             $publication[$field] = $value;
             continue;
         }
-        if (preg_match('/^(block\.\d+\.[0-9.]+)\.(?:alt|image-link(?:-remove)?)$/D', $field, $match)) {
+        if (preg_match('/^(block\.\d+\.[0-9.]+)\.(?:alt|image-link(?:-remove|-new-tab|-rel|-class)?)$/D', $field, $match)) {
             $photo = $match[1] . '.image';
             if (isset($edits[$photo])) $ordered[$photo] = $edits[$photo];
+            $relation = $match[1] . '.image-link-rel';
+            if (str_ends_with($field, '.image-link-new-tab') && isset($edits[$relation])) $ordered[$relation] = $edits[$relation];
         }
         $ordered[$field] = $value;
     }
