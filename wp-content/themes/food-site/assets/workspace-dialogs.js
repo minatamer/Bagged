@@ -7,11 +7,22 @@
   // WordPress media views use role=dialog without aria-modal.
   const dialogs = '.media-modal, [role="dialog"][aria-modal="true"], dialog:modal';
   let previous;
+  let mediaTitleCount = 0;
 
   function report(force = false) {
-    const open = Array.from(document.querySelectorAll(dialogs)).some(dialog =>
-      !dialog.closest('[hidden], [aria-hidden="true"], .bagged-editor-tour-scene') &&
-      dialog.getClientRects().length && window.getComputedStyle(dialog).visibility === 'visible');
+    let open = false;
+    for (const dialog of document.querySelectorAll(dialogs)) {
+      if (dialog.closest('[hidden], [aria-hidden="true"], .bagged-editor-tour-scene') ||
+          !dialog.getClientRects().length || window.getComputedStyle(dialog).visibility !== 'visible') continue;
+      open = true;
+
+      // WordPress keeps old picker frames with the same title ID in the document.
+      if (dialog.getAttribute('aria-labelledby') !== 'media-frame-title') continue;
+      const title = dialog.querySelector('[id="media-frame-title"]');
+      if (!title) continue;
+      title.id = `bagged-media-frame-title-${++mediaTitleCount}`;
+      dialog.setAttribute('aria-labelledby', title.id);
+    }
     if (previous === open && !force) return;
     previous = open;
     window.top.postMessage({ type: 'bagged:editor-dialog:state', open }, origin);

@@ -10,19 +10,24 @@ test('the WordPress theme archive includes the dialog script enqueued by the Cus
     ['food-site/assets/workspace-dialogs.js', 'wp-content/themes/food-site/assets/workspace-dialogs.js']);
 });
 
-test('native media and editor dialogs report only while visible, including across navigation', () => {
+test('native dialogs report while visible and WordPress pickers keep distinct accessible titles', () => {
   const source = readFileSync(new URL('../wp-content/themes/food-site/assets/workspace-dialogs.js', import.meta.url), 'utf8');
   const origin = 'http://127.0.0.1:46235';
   const events = {};
   const messages = [];
   let refresh;
-  function dialog() {
+  function dialog(text) {
+    const title = text ? { id: 'media-frame-title', text } : null;
     return {
-      hidden: false, visibility: 'visible', rendered: false,
+      hidden: false, visibility: 'visible', rendered: false, title, labelId: title?.id ?? null,
       closest: () => null, getClientRects() { return this.rendered ? [{}] : []; },
+      getAttribute(name) { assert.equal(name, 'aria-labelledby'); return this.labelId; },
+      setAttribute(name, value) { assert.equal(name, 'aria-labelledby'); this.labelId = value; },
+      querySelector(selector) { assert.equal(selector, '[id="media-frame-title"]'); return this.title; },
     };
   }
-  const mediaPicker = dialog();
+  const mediaPicker = dialog('Select logo');
+  const imagePicker = dialog('Select image');
   const editorDialog = dialog();
   const top = { postMessage(message, recipient) { messages.push([message.type, message.open, recipient]); } };
   const window = { top, baggedWorkspaceDialogOrigin: origin, getComputedStyle: node => node,
@@ -31,7 +36,7 @@ test('native media and editor dialogs report only while visible, including acros
     window,
     document: { body: {}, querySelectorAll(selector) {
       assert.match(selector, /\.media-modal/);
-      return [mediaPicker, editorDialog];
+      return [mediaPicker, imagePicker, editorDialog];
     } },
     MutationObserver: class {
       constructor(callback) { refresh = callback; }
@@ -42,8 +47,18 @@ test('native media and editor dialogs report only while visible, including acros
   assert.deepEqual(messages, [state(false)]);
   mediaPicker.rendered = true;
   refresh();
-  editorDialog.rendered = true;
+  assert.equal(mediaPicker.labelId, mediaPicker.title.id);
+  assert.equal(imagePicker.labelId, 'media-frame-title');
   mediaPicker.rendered = false;
+  imagePicker.rendered = true;
+  refresh();
+  assert.equal(imagePicker.labelId, imagePicker.title.id);
+  assert.notEqual(imagePicker.labelId, mediaPicker.labelId);
+  const imagePickerId = imagePicker.labelId;
+  refresh();
+  assert.equal(imagePicker.labelId, imagePickerId);
+  imagePicker.rendered = false;
+  editorDialog.rendered = true;
   refresh();
   assert.deepEqual(messages, [state(false), state(true)]);
   editorDialog.visibility = 'hidden';
