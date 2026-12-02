@@ -79,6 +79,7 @@ function bagged_workspace_migrate(mixed $input): void {
             throw new InvalidArgumentException('The selected storefront layout is unavailable.');
         }
         $saved = [];
+        $draftIds = [];
         $failed = null;
         foreach ($drafts as $key => [$title, $content]) {
             $fingerprint = hash('sha256', $key . "\0" . $title . "\0" . $content);
@@ -93,6 +94,7 @@ function bagged_workspace_migrate(mixed $input): void {
                 break;
             }
             $saved[] = $key;
+            $draftIds[] = $result;
         }
         if (!$failed && $layout !== '') {
             $design = food_site_design();
@@ -101,7 +103,7 @@ function bagged_workspace_migrate(mixed $input): void {
             if (food_site_design()['layout'] !== $layout) $failed = 'layout';
             else $saved[] = 'layout';
         }
-        echo wp_json_encode(['data' => compact('saved', 'failed')]);
+        echo wp_json_encode(['data' => compact('saved', 'draftIds', 'failed')]);
     } catch (InvalidArgumentException $error) {
         echo wp_json_encode(['error' => $error->getMessage()]);
     }

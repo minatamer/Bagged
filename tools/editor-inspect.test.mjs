@@ -252,19 +252,55 @@ test('a Bakery shortcut refreshes the page and opens its current editor or the P
   }
 });
 
-test('each Bakery tour starts at a control for the editor it opened', () => {
+test('saving the first block draft remembers its edit route even if the native URL stays on Add Page', async () => {
+  const start = guide.indexOf('async function applyNativeEdits(');
+  const end = guide.indexOf('async function keepPendingEditorOpen(', start);
+  const savedViews = [];
+  let response = { kind: 'block', result: { outcome: 'saved', id: 42 } };
+  const saveEditor = runInNewContext(guide.slice(start, end) + '\napplyNativeEdits;', {
+    requestNativeEditor: async () => response,
+    saveView: launch => savedViews.push(launch.adminPath),
+    refreshSave() {},
+  });
+  const launch = { mode: 'admin', adminPath: '/wp-admin/post-new.php?post_type=page', nativePending: true };
+  assert.equal(await saveEditor(launch), 42);
+  assert.equal(launch.adminPath, '/wp-admin/post.php?post=42&action=edit');
+  assert.deepEqual(savedViews, [launch.adminPath]);
+
+  response = { kind: 'settings', result: { outcome: 'saved' } };
+  launch.adminPath = '/wp-admin/options-general.php';
+  assert.equal(await saveEditor(launch), null);
+  assert.equal(launch.adminPath, '/wp-admin/options-general.php');
+  assert.equal(savedViews.length, 1);
+});
+
+test('native tours resolve the live editor controls and the visible menu submit', () => {
   const source = readFileSync(new URL('../wp-content/themes/food-site/assets/editor-tours.js', import.meta.url), 'utf8');
+  const selectors = source.slice(source.indexOf('  const blockTitle ='), source.indexOf('  const reducedMotion ='));
   const definitions = source.slice(source.indexOf('  const step ='), source.indexOf('  function bounds('));
   const location = { search: '' };
-  const tourSteps = runInNewContext(definitions + '\ntourSteps;', {
-    location, URLSearchParams, document: {}, canvasSwitch: '#editing-canvas', blockTitle: '#post-title',
-    find: (_root, selector) => selector, inFrame: (_frame, selector) => selector,
+  const title = '.wp-block-post-title[contenteditable]';
+  const canvas = '.bagged-editor-view-switch button:nth-of-type(2)';
+  const inserter = '.editor-document-tools__inserter-toggle';
+  const publish = '.editor-post-publish-panel__toggle';
+  const menuSubmit = '#save_menu_footer';
+  const visible = new Set([title, canvas, inserter, publish, menuSubmit]);
+  const find = (_root, selector) => selector.split(', ').find(candidate => visible.has(candidate));
+  const tourSteps = runInNewContext(selectors + definitions + '\ntourSteps;', {
+    location, URLSearchParams, document: {}, find, inFrame: find,
   });
   for (const key of ['home', 'menu', 'about', 'visit']) {
     location.search = '?action=elementor';
-    assert.equal(tourSteps(key)[0].target(), '#editing-canvas');
+    assert.equal(tourSteps(key)[0].target(), canvas);
     location.search = '?action=edit';
-    assert.equal(tourSteps(key)[0].target(), '#post-title');
+    assert.equal(tourSteps(key)[0].target(), title);
+    assert.equal(tourSteps(key)[1].target(), inserter);
+  }
+  assert.equal(tourSteps('new-page')[1].target(), inserter);
+  assert.equal(tourSteps('new-page')[2].target(), publish);
+  for (const path of ['?bagged_focus=header-create', '?bagged_focus=header-menu']) {
+    location.search = path;
+    assert.equal(tourSteps('navigation').at(-1).target(), menuSubmit);
   }
 });
 

@@ -91,6 +91,7 @@ export function createSiteMigration({ access, revision, apply, preview }) {
   let job;
   let review;
   let writing = false;
+  let importedPageId;
 
   function screen(state) {
     panel.dataset.screen = state;
@@ -162,7 +163,10 @@ export function createSiteMigration({ access, revision, apply, preview }) {
     screen('entry');
     input.focus();
   });
-  view.addEventListener('click', () => { panel.close(); preview(); });
+  view.addEventListener('click', () => {
+    panel.close();
+    preview(importedPageId);
+  });
   ready.addEventListener('change', updateApply);
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -234,6 +238,7 @@ export function createSiteMigration({ access, revision, apply, preview }) {
       if (review !== current) return;
       const count = result.saved.filter(key => key !== 'layout').length;
       review = null;
+      importedPageId = result.draftIds?.[0];
       const receipt = count ? `Created ${count} private ${count === 1 ? 'draft' : 'drafts'}. Open the Preview page list to see them.`
         : 'These sections already have drafts or need another review.';
       const detail = result.failed ? receipt + ' The import stopped before every draft could be created.'
@@ -261,6 +266,7 @@ export function createSiteMigration({ access, revision, apply, preview }) {
       job = null;
       review = null;
       writing = false;
+      importedPageId = undefined;
       input.value = '';
       screen('entry');
       progress('');

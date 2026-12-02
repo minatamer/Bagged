@@ -2213,7 +2213,9 @@ async function verifyStarter(starter) {
     const imported = await session.state('migration', { revision: await session.fingerprint(),
       content: { menu: [{ name: 'Imported proof loaf', price: 'US$8.75', detail: 'Regression input' }] } });
     assert(imported.saved.includes('menu'));
-    assert((await session.state()).previewPages.some(page => page.draft && page.label === 'Imported menu'));
+    assert.equal(imported.draftIds.length, 1);
+    assert((await session.state()).previewPages.some(page =>
+      page.id === imported.draftIds[0] && page.draft && page.label === 'Imported menu'));
     await verifyAssistant(session, starter);
     await session.archive();
     for (const key of ['remove-logo', 'branding']) {

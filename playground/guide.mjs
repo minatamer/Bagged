@@ -164,7 +164,7 @@ const migration = createSiteMigration({
   access: () => active?.assistant?.captureToken,
   revision: signal => wordpressChangeId(active.client, signal),
   apply: (revision, content) => applyWorkspaceChange(revision, 'migration', { content }),
-  preview: () => byId('view-site').click(),
+  preview: draftId => openCustomerPreview('preview', undefined, draftId),
 });
 const portfolio = createPortfolioExport({
   async context(signal) {
@@ -752,6 +752,11 @@ async function applyNativeEdits(launch, signal) {
   if ((outcome === 'saved' || outcome === 'clean') && (settings || Number.isSafeInteger(id) && id > 0)) {
     launch.nativePending = false;
     if (outcome === 'saved') launch.dirty = true;
+    if (response.kind === 'block' && launch.adminPath?.split('?')[0] === '/wp-admin/post-new.php') {
+      // The block editor may keep its new-page URL after saving the real draft.
+      launch.adminPath = `/wp-admin/post.php?post=${id}&action=edit`;
+      saveView(launch);
+    }
     launch.settingsStatus = undefined;
     launch.editorStatus = undefined;
     refreshSave(launch);
@@ -1306,7 +1311,7 @@ for (const button of handoffDownloads) button.addEventListener('click', download
 for (const button of nativeButtons) {
   button.addEventListener('click', () => openNative(button.dataset.native, { guidance: true }));
 }
-function openCustomerPreview(mode = active?.previewMode, path) {
+function openCustomerPreview(mode = active?.previewMode, path, draftId) {
   const titles = { pending: 'Applying editor changes…', error: 'Couldn’t open your preview' };
   update('Saving the latest edits so they appear in Preview.', async (launch, signal) => {
     setNavigation(false, workspace.dataset.navigation === 'open');
@@ -1328,8 +1333,9 @@ function openCustomerPreview(mode = active?.previewMode, path) {
     if (active !== launch) return;
     launch.content = content;
     refreshControls(launch);
-    const destination = editedPage && content.previewPages.find(page => page.id === editedPage);
-    await goTo(launch, path ?? (destination?.path || launch.previewPath), 'customer', signal, mode);
+    const preferredId = draftId || editedPage;
+    const destination = preferredId && content.previewPages.find(page => page.id === preferredId && (!draftId || page.draft));
+    await goTo(launch, path ?? destination?.path ?? launch.previewPath, 'customer', signal, mode);
     if (active !== launch) return;
     markNativeScreen();
     byId('preview-title').focus({ preventScroll: true });

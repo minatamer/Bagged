@@ -6,6 +6,9 @@
 
   const nativeDialog = '.edit-post-welcome-guide, .editor-start-page-options__modal, .editor-start-template-options__modal';
   const blockTitle = '.wp-block-post-title[contenteditable], [aria-label="Add title"], #title';
+  const blockInserter = '.editor-document-tools__inserter-toggle, .block-editor-inserter__toggle';
+  const blockSave = '.editor-post-publish-button, .editor-post-publish-panel__toggle, .editor-post-save-draft';
+  const menuSubmit = '#save_menu_header, #save_menu_footer';
   const canvasSwitch = '.bagged-editor-view-switch button:nth-of-type(2)';
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const focusable = 'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [contenteditable="true"], [tabindex]';
@@ -82,8 +85,8 @@
   ];
   const bakeryBlocks = (page, detail) => [
     block(`Edit the ${page} page`, detail, blockTitle),
-    native('Change the page content', 'Select a block to edit it, or use the plus button to add text, a photo, or a button.', '.block-editor-inserter__toggle'),
-    native('Save and preview the page', `Save your changes, then open ${page} in Preview my site to see the result.`, '.editor-post-publish-button', '.editor-post-save-draft'),
+    native('Change the page content', 'Select a block to edit it, or use the plus button to add text, a photo, or a button.', blockInserter),
+    native('Save and preview the page', `Save your changes, then open ${page} in Preview my site to see the result.`, blockSave),
   ];
 
   function tourSteps(key) {
@@ -116,8 +119,8 @@
       case 'new-page':
         return [
           block('Give your page a title', 'The title is the name you’ll see in the WordPress Pages list and the page picker in Preview.', blockTitle),
-          native('Add blocks or a pattern', 'Use the plus button to add text, photos, or buttons. A pattern puts a ready-made layout into the page you’re editing.', '.block-editor-inserter__toggle'),
-          native('Save a draft or publish', 'Save a draft to keep working on it. Publish moves the page to the published list in Preview, where you can see it as a guest would.', '.editor-post-publish-button', '.editor-post-save-draft'),
+          native('Add blocks or a pattern', 'Use the plus button to add text, photos, or buttons. A pattern puts a ready-made layout into the page you’re editing.', blockInserter),
+          native('Save a draft or publish', 'Save a draft to keep working on it. Publish moves the page to the published list in Preview, where you can see it as a guest would.', blockSave),
         ];
       case 'restaurant-kit':
         return templates('Choose restaurant pages', 'Select the pages you want to add, such as Catering or Visit. Each comes with a ready-made layout you can edit.');
@@ -168,13 +171,13 @@
         if (focus === 'header-create') {
           return [
             native('Name your first menu', 'Menu Name helps you find this list of links in WordPress. Guests see the labels you give the individual links.', '#menu-name', '#bagged-setup-guidance a'),
-            native('Create the menu', 'Create Menu gives you a list you can fill with links. Assign it to Primary navigation to show those links at the top and bottom of your site.', '#save_menu_header'),
+            native('Create the menu', 'Create Menu gives you a list you can fill with links. Assign it to Primary navigation to show those links at the top and bottom of your site.', menuSubmit),
           ];
         }
         return [
           native('Add a link to your menu', 'Choose a published page to take guests there, or use Custom Links to enter a web address.', '#add-post-type-page .accordion-section-title', '#add-post-type-page', '#bagged-setup-guidance'),
           native('Arrange and name the links', 'Drag links into the order guests should see. Change Navigation Label to update the words they’ll click at the top and bottom of the site.', '#menu-to-edit .menu-item', '#menu-name'),
-          native('Save and check your links', 'Save Menu applies the new labels and order. Open Preview my site to see the menu and try the links.', '#save_menu_header'),
+          native('Save and check your links', 'Save Menu applies the new labels and order. Open Preview my site to see the menu and try the links.', menuSubmit),
         ];
       case 'home':
         return editingWithElementor
