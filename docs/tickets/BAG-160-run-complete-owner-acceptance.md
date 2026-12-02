@@ -1,7 +1,7 @@
 # BAG-160 — Run the complete Bagged owner checklist
 
 - **Status** Owner acceptance is in progress. Prior passes and targeted QA are checked off below. The detailed boxes track the current owner run and its retests.
-- **Running build on 2 December 2026** `c5ec04764b2dc4bb`, using local Codex with frontend watch and live Turnstile configuration. Record the build and profile you use for each pass.
+- **Running build on 2 December 2026** `5e06db14ce94cabb`, using local Codex with frontend watch and live Turnstile configuration. Record the build and profile you use for each pass.
 - **Outcome** Confirm that someone can browse the sample, customize their own restaurant site in both editors, save and recover edits, get help, and take the finished work with them.
 
 ## Progress as of 2 December 2026
@@ -16,20 +16,21 @@
 
 - [x] On 2 December the landing, workspace, and sample Bakery each returned HTTP 200 on port `46235`. The local Codex CLI showed an active ChatGPT sign-in. This startup check sent no assistant prompt.
 - [x] Scratch and Bakery tour endings, the autosave and manual Save explanation, and return to the same guided chat passed in targeted browser checks. A live Scratch run also restored the guided conversation after refresh. [Tour checks](BAG-161-guide-site-setup-from-tour.md#validation-evidence) · [Chat read-back](BAG-164-verify-openai-api-editor-parity.md#shared-checks)
-- [x] On the earlier Scratch build, **Replay guidance** returned after refresh and after switching from Preview to WordPress. The live logo and icon picker button clearance, Escape, crop and control return remain open for the owner run. [Scratch identity checks](../validation/BAG-160-scratch-walkthrough.md#3-set-the-site-identity-and-check-the-editing-routes)
-- [x] Native checks covered WordPress and Elementor identity sync, the Bakery shortcuts switching to the saved editor, and the Scratch homepage and menu prerequisites. Browser coverage still needs the full sidebar and Inspect sweep, especially the same-instance two-tab case. [Native route evidence](../validation/BAG-155-editor-path-audit.md#verification)
-- [x] The single-copy rules passed focused tests for ordinary resume, fresh starter choices, cancel and failure, and stale-tab Save and Reset. The disposable two-tab browser pass is open. [Replacement checks](BAG-162-keep-one-workspace-copy.md#verification)
-- [x] The Bakery PDF saved and reopened with all 27 selected views on 78 sheets. Desktop and phone-sized controls, cancellation, missed-view retry and an explicitly partial PDF were tested. The long Scratch PDF with a new photo remains open. [PDF download evidence](BAG-163-reliable-website-portfolio-pdf.md#local-evidence)
-- [x] Conventional WordPress restored the Bakery and Scratch proof ZIPs. The owner still needs to save and open ZIPs from the current browser copy and restore one of those actual downloads. [WordPress restore evidence](../validation/BAG-159-wordpress-project-handoff.md#reproduce-the-restore)
+- [x] In the live Scratch editor, native logo and icon selection and crop, Escape and floating-control clearance passed via keyboard. The published preview displayed the distinct logo and favicon references. [Scratch identity evidence](BAG-185-verify-native-logo-and-site-icon-picker.md)
+- [x] Native checks covered WordPress and Elementor identity sync, Bakery shortcuts switching to the saved editor, and Scratch homepage and menu prerequisites. The detailed sidebar and Inspect sweep remains in the owner checklist. [Native route evidence](../validation/BAG-155-editor-path-audit.md#verification)
+- [x] The two-tab Bakery-to-Scratch replay verified retirement, stale Reset protection and ordinary refresh. Stale Save and Reset also passed focused tests. [Replacement evidence](BAG-183-verify-live-two-tab-replacement.md)
+- [x] At 390 × 420 simulated keyboard space, the phone chat sent a message, used a suggested reply and handled Apply and Dismiss. [Phone chat evidence](BAG-184-verify-chat-with-simulated-keyboard-space.md)
+- [x] The Bakery PDF saved and reopened with all 27 selected views. The downloaded long Scratch PDF preserved its uploaded photo and final content at Full, Tablet and Phone widths. [Bakery evidence](BAG-163-reliable-website-portfolio-pdf.md#local-evidence) · [Scratch evidence](BAG-186-verify-scratch-export-downloads-and-restore.md)
+- [x] The editable ZIP downloaded from the live Scratch workspace restored into a disposable local WordPress with the actual photo and editable page intact. [Download and restore evidence](BAG-186-verify-scratch-export-downloads-and-restore.md)
 - [x] The live OpenAI run verified Bakery multi-edit review and Apply, Scratch draft setup, native identity guidance, and launch suggestions. The packaged WordPress regression verified that a Scratch block change saves before publication. [Provider evidence](BAG-164-verify-openai-api-editor-parity.md#paid-request-record)
-- [x] Live Codex guided new Scratch and Bakery copies in the Codex in-app browser. Scratch progressed through building the site, draft preview, publication and homepage assignment. Bakery preserved the existing site while updating reviewed fields. The agent used local QA admission for these runs and restored normal Codex afterward. Direct nested native controls and physical touch remain owner checks. [Scratch journey](BAG-165-qa-scratch-to-bakery-with-assistant.md) · [Bakery journey](BAG-172-qa-adapt-the-sample-bakery-with-assistant.md)
+- [x] Live Codex guided new Scratch and Bakery copies in the Codex in-app browser. Scratch progressed through building the site, draft preview, publication and homepage assignment. Bakery preserved the existing site while updating reviewed fields. The agent used local QA admission for these runs and restored normal Codex afterward. [Scratch journey](BAG-165-qa-scratch-to-bakery-with-assistant.md) · [Bakery journey](BAG-172-qa-adapt-the-sample-bakery-with-assistant.md)
 
 ### Resume with Scratch
 
 1. Open [the workspace](http://127.0.0.1:46235/demo/) to resume your saved copy. Choose **Start from scratch** on purpose when you want a new disposable copy. A successful fresh start replaces the browser’s saved copy.
-2. Follow the [ordered Scratch walkthrough](../validation/BAG-160-scratch-walkthrough.md). Your next high-priority check is **Site name**, then **Logo, tagline and site icon → Select logo**. Confirm the logo shows in Preview, the browser-tab icon is separate, and the floating controls clear the picker and return afterward. Test Escape, crop and refresh.
-3. Build and publish a long Scratch Home, publish Visit, and make a separate Elementor page. Assign Home, set the header links, then check Save, refresh, and one Undo. Run the focused live Codex prompts while those pages exist.
-4. Save and open the Scratch PDF and the editable project and content ZIPs. Keep the files before testing Reset or switching to Bakery. Next, finish the Bakery, compact layout, two-tab, and remaining control checks.
+2. Follow the [ordered Scratch walkthrough](../validation/BAG-160-scratch-walkthrough.md). Use the targeted evidence above for completed cases when recording sign-off.
+3. Publish Visit and make a separate Elementor page. Assign Home, set the header links, then check Save, refresh and one Undo. Run the focused live Codex prompts while those pages exist.
+4. Finish the remaining Bakery, compact layout and separate content ZIP checks in the detailed checklist. Keep any exports you want before testing Reset or switching starters.
 
 ## Before you start
 

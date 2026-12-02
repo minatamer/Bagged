@@ -174,6 +174,8 @@ The redesign starts from the existing local release and uses the [new product sp
 
 ## Latest local verification
 
+[BAG-182](BAG-182-complete-delegated-browser-acceptance.md) records the completed two-tab, phone chat, native media picker and live Scratch export checks from owner acceptance.
+
 - [BAG-161](BAG-161-guide-site-setup-from-tour.md) and [BAG-162](BAG-162-keep-one-workspace-copy.md) cover the guided tour handoff and the single browser copy.
 - [BAG-165](BAG-165-qa-scratch-to-bakery-with-assistant.md), [BAG-172](BAG-172-qa-adapt-the-sample-bakery-with-assistant.md) and [BAG-177](BAG-177-distinguish-draft-home-from-the-site-root.md) record the live beginner runs and corrected draft preview instructions.
 - [BAG-178](BAG-178-audit-quality-after-beginner-qa.md) and [BAG-179](BAG-179-review-public-release-security.md) record the quality and defensive security reviews.
@@ -190,12 +192,12 @@ Record results and sign-off in BAG-160. The tickets below supply the expected be
 | [BAG-151](BAG-151-guide-workspace-sidebar-in-native-editors.md) | Complete the native tour sweep and laptop, tablet and phone checks. [Tour checklist](../validation/BAG-151-155-manual-checklist.md#bag-151-guided-tours) |
 | [BAG-152](BAG-152-assistant-starter-onboarding.md) | Finish the interruption and responsive checks after the verified onboarding handoffs. Confirm the configured live provider within existing authorization. [Evidence](../validation/BAG-153-assistant-parity.md) |
 | [BAG-153](BAG-153-verify-assistant-editor-parity.md) | Compare supported chat edits with native controls and check exact guides, review, save, refresh and Undo. [Parity evidence](../validation/BAG-153-assistant-parity.md) |
-| [BAG-155](BAG-155-align-sidebar-and-inspect-editing-paths.md) | Confirm the Bakery editor switches and shared WordPress and Elementor edits, including the two-tab case and Save, Preview, refresh and Undo. [Editing checklist](../validation/BAG-151-155-manual-checklist.md#bag-155-sidebar-inspect-and-shared-edits) |
+| [BAG-155](BAG-155-align-sidebar-and-inspect-editing-paths.md) | Confirm the Bakery editor switches and shared WordPress and Elementor edits, including Save, Preview, refresh and Undo. [Editing checklist](../validation/BAG-151-155-manual-checklist.md#bag-155-sidebar-inspect-and-shared-edits) |
 | [BAG-156](BAG-156-position-bagged-around-wordpress-customization.md) | Check the landing page leads with WordPress and explains browser editing in plain language. |
-| [BAG-158](BAG-158-export-responsive-website-portfolio-pdf.md) | Both starters reached PDF ready with live captures. Save, open and compare both files, including a long Scratch page and the phone controls. [PDF evidence](../validation/BAG-158-portfolio-pdf.md#live-workspace-exports) |
+| [BAG-158](BAG-158-export-responsive-website-portfolio-pdf.md) | Both starters produced actual PDF downloads. Follow the detailed checklist for owner-specific content and layout review. [Bakery evidence](BAG-163-reliable-website-portfolio-pdf.md#local-evidence) · [Scratch evidence](BAG-186-verify-scratch-export-downloads-and-restore.md) |
 | [BAG-163](BAG-163-reliable-website-portfolio-pdf.md) | The redesign and all 27 Bakery views were verified from the downloaded PDF on localhost. Use the owner's saved copy during sign-off for the earlier session-specific warning. [Download evidence](BAG-163-reliable-website-portfolio-pdf.md#local-evidence) |
 | [BAG-164](BAG-164-verify-openai-api-editor-parity.md) | Local OpenAI API evidence covers paid assistant reviews, WordPress apply, and launch suggestions. Hosted parity remains part of the approved deployment check. [Paid request record](BAG-164-verify-openai-api-editor-parity.md#paid-request-record) |
-| [BAG-159](BAG-159-verify-portable-wordpress-project-export.md) | Both starters generated an editable ZIP in live Playground. Conventional WordPress restore is verified on proof archives. Save and open the actual live downloads and restore from an owner test file. [WordPress ZIP evidence](../validation/BAG-159-wordpress-project-handoff.md) |
+| [BAG-159](BAG-159-verify-portable-wordpress-project-export.md) | The live Scratch editable ZIP was downloaded and restored locally. The owner checklist also covers the optional drafts setting and separate content ZIP. [WordPress ZIP evidence](BAG-186-verify-scratch-export-downloads-and-restore.md) |
 
 ## Deployment approval
 
