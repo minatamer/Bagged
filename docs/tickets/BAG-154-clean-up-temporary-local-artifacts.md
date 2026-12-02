@@ -4,6 +4,8 @@
 - **Depends on** None. This is local maintenance and can stay open while feature and release work continues.
 - **Workflow** [Local authoring, backup and release](../LOCAL_WORKFLOW.md)
 
+This maintenance pass is independent of [BAG-160 owner acceptance](BAG-160-run-complete-owner-acceptance.md). Keep the packaged release and any proof archives needed for that checklist. When checking process ownership, use the workspace's [default-port rule](../../AGENTS.md#local-ports).
+
 ## Starting candidates
 
 The 28 November 2026 inventory found about 3.15 GiB across these three disposable QA copies. Recheck the paths and sizes when this ticket runs.
