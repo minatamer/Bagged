@@ -1,6 +1,6 @@
 # BAG-158 — Export a responsive restaurant website as a portfolio PDF
 
-- **Status** Implemented. The Codex browser fixture verified responsive PDFs of an edited native Elementor Bakery Home and a long native Scratch block page. The fixture also verified retry, partial export and cancellation. Full live Workspace acceptance and saving through the browser download manager remain open. [Validation record](../validation/BAG-158-portfolio-pdf.md)
+- **Status** Implemented. The live workspace reached PDF ready for three Scratch views and all 24 Bakery views. Responsive file output, retry, partial export and cancellation have fixture evidence. Saving and opening both actual live downloads, the long Scratch comparison and physical-device checks are in [BAG-160](BAG-160-run-complete-owner-acceptance.md#6-import-a-site-and-take-the-work-with-you). [Validation record](../validation/BAG-158-portfolio-pdf.md)
 - **Depends on** Use the current customer Preview behavior in [BAG-150](BAG-150-align-workspace-sidebar-destinations.md) and [BAG-155](BAG-155-align-sidebar-and-inspect-editing-paths.md) for local work. Use the [hosted editor parity plan](BAG-157-verify-cloud-run-wordpress-editor-parity.md) for hosted acceptance.
 - **Related** [BAG-159](BAG-159-verify-portable-wordpress-project-export.md) covers the portable WordPress project and import fidelity. This PDF is the shareable presentation of the design.
 
