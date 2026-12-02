@@ -1,0 +1,7 @@
+# BAG-176 · Find the Home photo when a beginner asks for the big picture
+
+[BAG-172](BAG-172-qa-adapt-the-sample-bakery-with-assistant.md) reproduced a blocked review during the fresh beginner journey. The visitor followed the assistant’s suggestions and asked to change the headline and the “big picture.” The assistant saw the photo farther down the page but could not find the editable Hero photo. It correctly made no changes. Screenshot `fresh-15-big-picture-review-blocked.jpg`.
+
+Normalize front-page and picture wording when ranking the existing fields. Boost the specific homepage Hero only for a request about a leading Home photo. Check that the exact combined request produces a review for the headline and top photo while leaving the separate lower photo alone.
+
+**Verified locally.** In the restored Harbor Hearth Bakery, the original prompt was “I’d like to review ‘Good bread for good neighbors.’ as the main headline on Home. Please use the Pear and almond pastry photo you mentioned for the big picture as well. Show me the review before making changes.” The cards named **Home page · Hero · main heading** and **Home page · Hero · photo**, and only those two changes were applied. Published Home showed the headline and loaded `pear-and-almond.jpg` in the hero. A replay that omitted the requested headline field found only the photo and correctly made no changes. Screenshots `fresh-16-home-retest.jpg` and `fresh-17-home-preview-live.jpg`.

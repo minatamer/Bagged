@@ -22,6 +22,8 @@ final class Bagged_Assistant_Fields {
     public function __construct(string $query = '', array $requested = []) {
         $this->query = self::search_text($query);
         if (str_contains(' ' . $this->query . ' ', ' homepage ')) $this->query .= ' home';
+        if (preg_match('/\bhome\b/u', $this->query) &&
+            preg_match('/\b(?:big|main|first|top|banner) photo\b/u', $this->query)) $this->query .= ' homepage hero photo';
         if (preg_match('/(?:\$\s*\d|\bUSD\s*\d)/i', $query)) $this->query .= ' price';
         $this->terms = array_slice(array_diff(self::words($this->query), ['a', 'an', 'the', 'my', 'to', 'in', 'for', 'on', 'and', 'page', 'site']), 0, 64);
         $this->requested = array_fill_keys($requested, true);
@@ -29,8 +31,9 @@ final class Bagged_Assistant_Fields {
 
     private static function search_text(string $value): string {
         $lower = function_exists('mb_strtolower') ? mb_strtolower($value, 'UTF-8') : strtolower($value);
-        $lower = preg_replace(['/\b(?:business name|site title)\b/u', '/\bheadlines?\b/u', '/\bhome page\b/u'],
-            ['site name', 'heading', 'homepage'], $lower) ?? $lower;
+        $lower = preg_replace(['/\b(?:business name|site title)\b/u', '/\bheadlines?\b/u', '/\b(?:home|front) page\b/u',
+            '/\bprices\b/u', '/\b(?:pictures?|photos)\b/u'],
+            ['site name', 'heading', 'homepage', 'price', 'photo'], $lower) ?? $lower;
         return trim(preg_replace('/[^\p{L}\p{N}]+/u', ' ', $lower) ?? '');
     }
 

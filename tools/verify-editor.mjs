@@ -421,6 +421,16 @@ async function verifyAssistantCatalog(starter) {
       assert(catalog.fields.some(field => field.id === 'design.layout'));
       assert(catalog.fields.some(field => field.type === 'usd' && field.label.includes('Country Sourdough')));
       assert(catalog.fields.some(field => field.id.startsWith('widget.') && field.current === 'Bread worth getting up for.'));
+      const broadMenu = await session.state('assistant-fields', { query:
+        'Show me two or three items and current prices on my existing Bakery Menu. Help me choose one to update. Do not change anything yet.' });
+      for (const [item, price] of [['Country Sourdough', 'US$8.50'], ['Butter Croissant', 'US$4.00']]) {
+        assert(broadMenu.fields.some(field => field.type === 'usd' && field.label.includes(item) && field.current === price),
+          'The broad Menu review should include the current price for ' + item);
+      }
+      const homePhoto = await session.state('assistant-fields', { query:
+        'I’d like to review Good bread for good neighbors as the main headline on Home. Please use Pear and almond pastry for the big picture as well.' });
+      assert(homePhoto.fields.some(field => field.type === 'image' && field.label === 'Home page · Hero · photo'));
+      assert(homePhoto.choices.media.some(choice => choice.label === 'Pear and almond pastry'));
     }
     const seed = await native(String.raw`
       $older = ['post_date' => '2024-02-01 12:00:00', 'post_date_gmt' => '2024-02-01 12:00:00'];
