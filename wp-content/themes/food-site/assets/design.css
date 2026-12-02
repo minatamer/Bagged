@@ -281,6 +281,8 @@
   overflow: clip;
 }
 
+.bagged-block-home :is(.bagged-hero, .bagged-photo) > .wp-block-group__inner-container { display: contents; }
+
 .bagged-block-home .bagged-hero-copy {
   display: grid;
   min-width: 0;
@@ -317,8 +319,8 @@
   object-position: center 62%;
 }
 
-.bagged-block-home .bagged-photo > figure { height: 100%; margin: 0; }
-.bagged-block-home .bagged-photo:not(:has(img[src])) {
+.bagged-block-home .bagged-photo .wp-block-image { height: 100%; margin: 0; }
+.bagged-block-home .bagged-photo:not(:has(img[src]:not([src=""]))) {
   background: repeating-linear-gradient(135deg, #ffffff35 0 1px, transparent 1px 12px), var(--rust);
 }
 
@@ -335,8 +337,8 @@
   text-align: center;
 }
 
-.bagged-block-home .bagged-photo:has(img[src]) > .bagged-photo-hint,
-.bagged-block-home .bagged-photo > figure:not(:has(img[src])) { display: none; }
+.bagged-block-home .bagged-photo:has(img[src]:not([src=""])) .bagged-photo-hint,
+.bagged-block-home .bagged-photo .wp-block-image:not(:has(img[src]:not([src=""]))) { display: none; }
 
 .bagged-block-home .bagged-hero .wp-block-button__link {
   display: inline-flex;
@@ -393,7 +395,7 @@
 .bagged-layout-editorial .bagged-hero-copy :is(.bagged-eyebrow .elementor-heading-title, .eyebrow) { color: var(--tomato-dark); }
 .bagged-layout-editorial .bagged-hero-copy :is(.bagged-lead, .bagged-lead p) { color: var(--muted); }
 
-.bagged-layout-editorial :is(.elementor .bagged-hero, .bagged-block-home .bagged-hero) > .bagged-photo {
+.bagged-layout-editorial :is(.elementor .bagged-hero > .bagged-photo, .bagged-block-home .bagged-hero .bagged-photo) {
   aspect-ratio: auto;
   height: clamp(12rem, 38svh, 27rem);
 }
@@ -424,7 +426,7 @@
 .bagged-layout-market .bagged-hero-copy :is(.bagged-eyebrow .elementor-heading-title, .eyebrow) { color: var(--tomato-dark); }
 .bagged-layout-market .bagged-hero-copy :is(.bagged-lead, .bagged-lead p) { color: var(--muted); }
 
-.bagged-layout-market :is(.elementor .bagged-hero, .bagged-block-home .bagged-hero) > .bagged-photo {
+.bagged-layout-market :is(.elementor .bagged-hero > .bagged-photo, .bagged-block-home .bagged-hero .bagged-photo) {
   aspect-ratio: 6/5;
   border: clamp(5px, .9vw, 12px) solid var(--light);
   outline: 1px solid var(--rule);
@@ -525,9 +527,9 @@ body.bagged-layout-market:not(.elementor-editor-active) #content .bagged-hero > 
     grid-template-columns: minmax(0, 1fr);
     min-block-size: 0;
   }
-  .bagged-block-home .bagged-hero > .bagged-photo { aspect-ratio: 16/10; }
+  .bagged-block-home .bagged-hero .bagged-photo { aspect-ratio: 16/10; }
   .bagged-block-home .bagged-hero-copy h1 { font-size: clamp(2.75rem, 9.6vw, 5rem); }
-  .bagged-layout-editorial :is(.elementor .bagged-hero, .bagged-block-home .bagged-hero) > .bagged-photo {
+  .bagged-layout-editorial :is(.elementor .bagged-hero > .bagged-photo, .bagged-block-home .bagged-hero .bagged-photo) {
     height: clamp(11.5rem, 49vw, 22rem);
     aspect-ratio: auto;
   }
@@ -538,7 +540,7 @@ body.bagged-layout-market:not(.elementor-editor-active) #content .bagged-hero > 
     grid-row: 2;
     margin: -.75rem .4rem 0;
   }
-  .bagged-layout-market :is(.elementor .bagged-hero, .bagged-block-home .bagged-hero) > .bagged-photo {
+  .bagged-layout-market :is(.elementor .bagged-hero > .bagged-photo, .bagged-block-home .bagged-hero .bagged-photo) {
     grid-row: 1;
     aspect-ratio: 12/5;
     transform: none;
