@@ -22,7 +22,7 @@
   border-radius: .8rem;
   background: var(--blue);
   box-shadow: 0 3px 0 #172443, 0 10px 24px #17244338;
-  color: #fff9ed;
+  color: #ffcd62;
   font: 760 .86rem/1.1 var(--sans);
   cursor: pointer;
   animation: assistant-launch .48s cubic-bezier(.2,.82,.3,1.2) both;
@@ -30,7 +30,7 @@
 }
 .assistant-launcher:hover { transform: translateY(-3px); box-shadow: 0 5px 0 #172443, 0 12px 22px #17244332; }
 .assistant-launcher:active { transform: translateY(2px); box-shadow: 0 1px 0 #172443; }
-.assistant-mark { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; color: #ffcf68; }
+.assistant-mark { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; }
 .assistant-mark svg { width: 1.5rem; height: 1.5rem; }
 .assistant-launcher:hover .assistant-mark { animation: assistant-twinkle .5s ease both; }
 .editor-guidance-replay {
@@ -112,7 +112,7 @@ body:has(.save-toast[data-kind]) .assistant-panel[open] { --dock-toast: var(--as
 .assistant-header h2 { color: inherit; font: 650 1.37rem/1.05 var(--display); letter-spacing: -.055em; }
 .assistant-header h2:focus { outline: none; }
 .assistant-avatar { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border: 1px solid #ffdd95; border-radius: .56rem; background: var(--blue); }
-.assistant-avatar .assistant-mark { width: auto; height: auto; }
+.assistant-avatar .assistant-mark { width: auto; height: auto; color: #ffcf68; }
 .assistant-avatar svg { width: 1.3rem; height: 1.3rem; }
 .assistant-icon-button {
   display: grid;
@@ -261,12 +261,24 @@ body:has(.save-toast[data-kind]) .assistant-panel[open] { --dock-toast: var(--as
   min-height: 36px; padding: .2rem .52rem; border-radius: 999px; font-size: .71rem;
 }
 .assistant-form {
-  display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: end; gap: .4rem;
-  padding: .32rem; border: 1px solid #a9b5e2; border-radius: .72rem; background: #fffdf8;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .12rem;
+  padding: .22rem; border: 1px solid #a9b5e2; border-radius: .72rem; background: #fffdf8;
 }
 .assistant-form:focus-within { border-color: var(--blue); box-shadow: 0 0 0 2px #263dad22; }
-.assistant-form textarea { width: 100%; min-height: 44px; max-height: 7rem; padding: .62rem .44rem .42rem; resize: none; field-sizing: content; border: 0; background: transparent; color: var(--ink); font: 500 1rem/1.35 var(--sans); }
+.assistant-form textarea, #assistant-compose-measure {
+  padding-inline: .46rem; font: 500 1rem/1.35 var(--sans); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.assistant-form textarea {
+  grid-area: 1 / 1; width: 100%; min-height: 44px; max-height: min(7rem, 25dvh);
+  padding-block: .65rem; resize: none; field-sizing: content; border: 0; background: transparent; color: var(--ink);
+}
 .assistant-form textarea:focus { outline: none; }
+.assistant-compose-actions { grid-area: 1 / 2; display: flex; gap: .12rem; }
+.assistant-form[data-multiline] textarea { grid-column: 1 / -1; min-height: 0; padding-block: .28rem; }
+.assistant-form[data-multiline] .assistant-compose-actions { grid-row: 2; }
+#assistant-compose-measure {
+  position: absolute; grid-area: 1 / 1; inset: 0 0 auto; height: 0; overflow: hidden; visibility: hidden;
+}
 .assistant-form button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #172443; border-radius: .53rem; background: #ffcf68; color: #172443; cursor: pointer; }
 .assistant-form button:hover { background: #ffdf9a; }
 .assistant-form #assistant-attach { border-color: transparent; background: transparent; color: var(--blue); }

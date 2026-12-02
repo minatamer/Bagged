@@ -3,7 +3,7 @@ import test from 'node:test';
 import { assistantRequest, assistantResult, createAssistant } from './assistant.mjs';
 import { interpret } from './assistant-provider.mjs';
 import { formatStorefrontObservation } from '../playground/launch-check.mjs';
-import { isPasswordEditingRequest, starterSuggestions } from '../playground/assistant.mjs';
+import { isPasswordEditingRequest, starterSuggestions, workspaceAction } from '../playground/assistant.mjs';
 import { WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from '../playground/workspace.mjs';
 import { saveCopy } from '../playground/storage.mjs';
 
@@ -13,6 +13,17 @@ test('password prompts match the native publication shortcut', () => {
   }
   assert(!isPasswordEditingRequest('Set the Special to Private'));
   assert(!isPasswordEditingRequest('Schedule the dinner page for next week'));
+});
+
+test('beginner questions open the Bagged customer preview without swallowing edits', () => {
+  for (const question of ['How can I see what visitors will see?', 'I want to see my site as a customer.',
+    'I’m new to this. I’m in the editor and want to see what customers will see after my price change. Where do I click?']) {
+    assert.equal(workspaceAction(question)?.[1], 'preview');
+  }
+  assert.equal(workspaceAction('Change the title to “See what customers see”.'), undefined);
+  assert.equal(workspaceAction('I want to see what customers see and change the site title.'), undefined);
+  assert.equal(assistantRequest({ ...request, workspaceView: 'editor' }).workspaceView, 'editor');
+  assert.equal(assistantRequest({ ...request, workspaceView: 'unknown' }), null);
 });
 
 test('workspace errors show deliberate recovery copy without leaking an unexpected exception', () => {
@@ -56,6 +67,19 @@ test('the proposal contract accepts exact IDs and rejects invented, duplicate or
   assert.equal(assistantRequest({ ...request, fields: [fields[0], fields[0]] }), null);
   assert.equal(assistantRequest({ ...request, message: 'a'.repeat(1801) }), null);
   assert.equal(assistantResult(reply, assistantRequest({ ...request, review: ['Check the menu link.'] })), null);
+});
+
+test('clarifying replies keep exact choices and stay out of edit reviews', () => {
+  const context = assistantRequest(request);
+  const clarification = { reply: 'Which layout would you prefer?', edits: [], guides: [], replies: [
+    { label: 'Editorial', message: 'Use the Editorial layout.' },
+    { label: 'Counter', message: 'Keep the Counter layout.' },
+    { label: 'editorial', message: 'Use Editorial.' },
+  ] };
+  assert.deepEqual(assistantResult(clarification, context).replies, clarification.replies.slice(0, 2));
+  assert.deepEqual(assistantResult({ ...reply, replies: clarification.replies }, context), reply);
+  const malformed = { ...clarification, replies: [{ label: 'Bad\nlabel', message: 'Use Editorial.' }, clarification.replies[0]] };
+  assert.equal(assistantResult(malformed, context).replies, undefined);
 });
 
 test('Scratch setup offers one Home creator and rejects a duplicate Home review', () => {

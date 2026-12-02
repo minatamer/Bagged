@@ -19,11 +19,13 @@ const assistantStep = { panel: 'assistant', target: '#assistant-launcher', title
   detail: 'Ask Bagged to help with anything from menu prices to a storefront redesign. It can prepare edits for you to review, point you to the right control, or check what needs attention before launch.' };
 
 const saveStep = { panel: 'navigation', target: '#save-copy', title: 'Keep your work',
-  detail: 'Save to this browser keeps your pages, design and photos. You can resume this copy later.' };
+  detail: 'Bagged autosaves supported edits as you work. Use Save to manually save your current copy to this browser. You can resume it here later.' };
 
 const stepsByStarter = {
   bakery: [
     switcherStep, pageStep, bakeryElementorStep, designStep, assistantStep, saveStep,
+    { title: 'Make the Bakery your own',
+      detail: 'Start with your business name and branding, then update the sample menu, photos and details. Ask Bagged can guide you to the right controls or prepare edits for you to review.' },
   ],
   scratch: [
     switcherStep,
@@ -33,6 +35,8 @@ const stepsByStarter = {
     { panel: 'navigation', target: '[data-native="reading"]', title: 'Set your homepage',
       detail: 'Publish your Home page, then select it with Set your homepage. Use Edit header links to add pages to your navigation.' },
     designStep, assistantStep, saveStep,
+    { title: 'Start with your business',
+      detail: 'Give your site a name, add a logo for the storefront and choose an icon for the browser tab. Ask Bagged can help you set up each part of your site, one step at a time.' },
   ],
 };
 
@@ -89,7 +93,7 @@ export function createWorkspaceTour({ onPanel, onComplete } = {}) {
   const back = find('[data-tour="back"]');
   const skip = find('[data-tour="skip"]');
   const count = find('.workspace-tour-count');
-  let steps, index, opener, anchor, firstRun;
+  let starter, steps, index, opener, anchor;
   let animations = [];
   let version = 0;
   let reflow = 0;
@@ -220,16 +224,17 @@ export function createWorkspaceTour({ onPanel, onComplete } = {}) {
 
     index = stepIndex;
     const step = steps[index];
-    dialog.dataset.tourView = step.panel === 'assistant' ? 'assistant' : 'step';
-    if (step.panel) onPanel?.(step.panel);
-    const primary = document.querySelector(step.target);
+    const isFinal = index + 1 === steps.length;
+    dialog.dataset.tourView = isFinal ? 'finish' : step.panel === 'assistant' ? 'assistant' : 'step';
+    onPanel?.(step.panel);
+    const primary = step.target && document.querySelector(step.target);
     const target = primary?.getClientRects().length ? primary : step.fallback && document.querySelector(step.fallback);
     anchor = target?.getClientRects().length ? target : null;
     count.hidden = back.hidden = false;
     count.textContent = 'Step ' + (index + 1) + ' of ' + steps.length;
     find('#workspace-tour-title').textContent = step.title;
     find('#workspace-tour-description').textContent = step.detail;
-    next.textContent = index + 1 === steps.length ? 'Done' : 'Next';
+    next.textContent = isFinal ? 'Finish tour' : 'Next';
     await targetSettled(anchor, visit);
     if (visit !== version) return;
     place();
@@ -253,7 +258,7 @@ export function createWorkspaceTour({ onPanel, onComplete } = {}) {
     observer.disconnect();
     for (const [event, target] of viewportEvents) target?.removeEventListener(event, queuePlace, true);
     dialog.close();
-    if (reason === 'done' && firstRun && onComplete?.()) return;
+    if (reason === 'done' && onComplete?.(starter)) return;
     if (reason !== 'reset') {
       const editTitle = document.querySelector('#edit-title');
       const visible = target => target && target !== document.body && target.getClientRects().length;
@@ -262,11 +267,10 @@ export function createWorkspaceTour({ onPanel, onComplete } = {}) {
     }
   }
 
-  function open(selected, initialVisit) {
+  function open(selected) {
     if (dialog.open) return;
-    const starter = selected === 'scratch' ? 'scratch' : 'bakery';
+    starter = selected === 'scratch' ? 'scratch' : 'bakery';
     steps = stepsByStarter[starter];
-    firstRun = initialVisit;
     index = -1;
     opener = document.activeElement;
     dialog.dataset.tourView = 'welcome';
@@ -290,8 +294,7 @@ export function createWorkspaceTour({ onPanel, onComplete } = {}) {
   skip.addEventListener('click', () => finish('skip'));
   dialog.addEventListener('cancel', event => { event.preventDefault(); finish('escape'); });
   return {
-    welcome: selected => open(selected, true),
-    replay: selected => open(selected, false),
+    open,
     reset() { finish('reset'); },
   };
 }

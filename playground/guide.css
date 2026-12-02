@@ -657,7 +657,7 @@ dialog.workspace-tour {
 .workspace-tour-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
 .workspace-tour-controls [data-tour="next"] { margin-inline-start: auto; }
 .workspace-tour-card button { min-height: 44px; }
-dialog.workspace-tour[data-tour-view="welcome"] .workspace-tour-card {
+dialog.workspace-tour:is([data-tour-view="welcome"], [data-tour-view="finish"]) .workspace-tour-card {
   width: min(24rem, calc(100vw - 24px));
   border-top: .35rem solid var(--gold);
 }

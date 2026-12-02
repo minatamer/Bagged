@@ -76,8 +76,8 @@ let lastChoice;
 let saveToastTimer;
 const tour = createWorkspaceTour({
   onPanel: panel => setNavigation(panel === 'navigation'),
-  onComplete: () => {
-    if (!assistant.welcome()) return false;
+  onComplete: starter => {
+    if (active?.starter !== starter || !assistant.startGuide(starter)) return false;
     setNavigation(false);
     return true;
   },
@@ -87,7 +87,7 @@ const skipUndoKey = 'bagged-skip-undo-confirmation';
 const guidanceKey = 'bagged-editor-guidance-v2';
 const assistant = createEditingAssistant({
   context: () => active?.client && !workspace.hidden ? {
-    identity: active.client, starter: active.starter, access: active.assistant, admin: active.mode === 'admin',
+    identity: active.client, starter: active.starter, createdAt: active.createdAt, access: active.assistant, admin: active.mode === 'admin',
     checkpoint: copyRevision(active.savedCopy), content: active.content,
   } : null,
   read: (signal, query) => timed(askWordPress(active.client, 'assistant-fields', { query }), signal, 12_000),
@@ -131,7 +131,22 @@ const assistant = createEditingAssistant({
   open: openAssistantControl,
   openShortcut: key => openNative(key, { guidance: true, force: true }),
   openWorkspaceAction(key, beforeOpen) {
-    const id = { import: 'public-migration', export: 'owner-handoff', preview: 'view-site', save: 'save-copy', undo: 'undo-copy', reset: 'reset' }[key];
+    if (key === 'homepage' || key === 'preview') {
+      if (!active?.content || active.busy) return false;
+      beforeOpen();
+      setNavigation(false);
+      openCustomerPreview('preview', key === 'homepage' ? '/' : undefined);
+      return true;
+    }
+    if (key === 'inspect') {
+      if (!active?.content || active.busy) return false;
+      beforeOpen();
+      setNavigation(false);
+      if (active.mode === 'admin') openCustomerPreview('inspect');
+      else changePreviewMode('inspect');
+      return true;
+    }
+    const id = { import: 'public-migration', export: 'owner-handoff', save: 'save-copy', undo: 'undo-copy', reset: 'reset' }[key];
     const button = id && byId(id);
     if (!button || !active?.content || active.busy || button.disabled) return false;
     beforeOpen();
@@ -498,11 +513,14 @@ function refreshControls(launch) {
   const previous = pages.find(page => page.path === launch.previewPath) ||
     (launch.previewId && pages.find(page => page.id === launch.previewId));
   pageSelect.replaceChildren();
+  const placeholder = launch.starter === 'scratch' ? pages.find(page => page.path === '/' && !page.id) : null;
+  if (placeholder) pageSelect.append(new Option('Site root (homepage not set)', placeholder.path));
   for (const [label, draft] of [['Published pages', false], ['Draft pages', true]]) {
     const group = document.createElement('optgroup');
     group.label = label;
     for (const page of pages) {
-      if (Boolean(page.draft) === draft) group.append(new Option(page.label, page.path));
+      if (page === placeholder || Boolean(page.draft) !== draft) continue;
+      group.append(new Option(page.label, page.path));
     }
     if (group.children.length) pageSelect.append(group);
   }
@@ -1011,7 +1029,7 @@ async function start(choice, freshCopy = null) {
     watchWorkspaceNavigation(launch);
     startRecovery(launch);
     assistant.activate();
-    if (!savedCopy) tour.welcome(launch.starter);
+    if (!savedCopy) tour.open(launch.starter);
     else byId('preview-title').focus({ preventScroll: true });
   } catch {
     if (active !== launch) return;
@@ -1099,7 +1117,7 @@ verificationDialog.addEventListener('cancel', event => {
 byId('replay-tour').addEventListener('click', () => {
   if (active?.content && !active.busy) {
     assistant.close();
-    tour.replay(active.starter);
+    tour.open(active.starter);
   }
 });
 function markNativeScreen(key = '') {
@@ -1252,7 +1270,7 @@ for (const button of handoffDownloads) button.addEventListener('click', download
 for (const button of nativeButtons) {
   button.addEventListener('click', () => openNative(button.dataset.native, { guidance: true }));
 }
-function openCustomerPreview() {
+function openCustomerPreview(mode = active?.previewMode, path) {
   const titles = { pending: 'Applying editor changes…', error: 'Couldn’t open your preview' };
   update('Saving the latest edits so they appear in Preview.', async (launch, signal) => {
     setNavigation(false, workspace.dataset.navigation === 'open');
@@ -1275,7 +1293,7 @@ function openCustomerPreview() {
     launch.content = content;
     refreshControls(launch);
     const destination = editedPage && content.previewPages.find(page => page.id === editedPage);
-    await goTo(launch, destination?.path || launch.previewPath, 'customer', signal);
+    await goTo(launch, path ?? (destination?.path || launch.previewPath), 'customer', signal, mode);
     if (active !== launch) return;
     markNativeScreen();
     byId('preview-title').focus({ preventScroll: true });
@@ -1287,7 +1305,7 @@ function openCustomerPreview() {
   });
 }
 
-byId('view-site').addEventListener('click', openCustomerPreview);
+byId('view-site').addEventListener('click', () => openCustomerPreview());
 workspaceViewToggle.addEventListener('click', () => {
   if (active?.mode === 'admin') openCustomerPreview();
   else openNative();
