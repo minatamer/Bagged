@@ -98,10 +98,14 @@ test('Save and Reset in a stale tab both leave the new workspace in the recovery
   const signal = new AbortController().signal;
   const calls = [];
   let onReset;
+  let askReset;
   let save;
   const scope = {
     active: starter, saved: old, savedInvalid: false, hasStorage: true, resetting: false,
-    dialog: { returnValue: 'reset', addEventListener(_type, handler) { onReset = handler; } },
+    resetTarget: null, unreadableRevision: undefined,
+    dialog: { returnValue: '', showModal() {}, addEventListener(_type, handler) { onReset = handler; } },
+    byId: () => ({ addEventListener(_type, handler) { askReset = handler; } }),
+    clearButton: { addEventListener() {} },
     workspace: { dataset: { navigation: 'closed' } },
     update(_label, action) { save = action(starter, signal); },
     showSaveToast() {}, setBusy() {}, showEditorMessage() {}, launchButtons: [],
@@ -112,9 +116,32 @@ test('Save and Reset in a stale tab both leave the new workspace in the recovery
     captureCopy() { assert.fail('A stale tab must not write to storage.'); },
   };
   runInNewContext(section('function saveCurrentCopy(', "saveCopyButton.addEventListener('click'") +
-    section("dialog.addEventListener('close', async () => {", "window.addEventListener('pagehide'") +
+    section('const askReset = () => {', "window.addEventListener('pagehide'") +
     '\nsaveCurrentCopy();', scope);
   await save;
+  askReset();
+  scope.dialog.returnValue = 'reset';
   await onReset();
   assert.deepEqual(calls, [newBakery, newBakery]);
+});
+
+test('an open Reset confirmation cannot clear the replacement after its tab retires', async () => {
+  const starter = { ...old, savedCopy: old };
+  let askReset, onClose;
+  const scope = {
+    active: starter, saved: old, savedInvalid: false, resetting: false, resetTarget: null,
+    unreadableRevision: undefined,
+    dialog: { returnValue: '', showModal() {}, addEventListener(_type, handler) { onClose = handler; } },
+    byId: () => ({ addEventListener(_type, handler) { askReset = handler; } }),
+    clearButton: { addEventListener() {} },
+    clearCopy() { assert.fail('The retired dialog must never clear the replacement.'); },
+  };
+  runInNewContext(section('const askReset = () => {', "window.addEventListener('pagehide'"), scope);
+  askReset();
+  scope.active = null;
+  scope.saved = newBakery;
+  scope.dialog.returnValue = 'reset';
+  await onClose();
+  assert.equal(scope.saved, newBakery);
+  assert.equal(scope.resetting, false);
 });

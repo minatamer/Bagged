@@ -1,0 +1,9 @@
+# BAG-183 · Verify starter replacement in two live tabs
+
+[Parent ticket](BAG-182-complete-delegated-browser-acceptance.md) · [Expected behavior](BAG-162-keep-one-workspace-copy.md)
+
+Open one disposable saved copy in two tabs of the same Codex in-app browser. Start the other starter explicitly in the second tab. Observe the older tab after it detects replacement, verify that Save and Reset cannot overwrite or clear the winner, and refresh the ordinary workspace URL to verify the winning starter and named marker. Record the visible state of both tabs and the result after refresh. The existing stale Save and Reset regressions supplement the live interaction if the UI withdraws those controls.
+
+**Confirmed defect on release `c5ec04764b2dc4bb`.** Both tabs restored Bakery. Tab one opened **Reset your copy?**, then tab two prepared and saved Scratch. Tab one retired to **Resume saved copy**, but the old Reset dialog remained. Accepting it cleared the new Scratch copy. The confirmation captured the current copy when its close event ran. Bind it to the copy it was opened for, close it on retirement, and retain the storage revision check for a concurrent write. Replay the same sequence on the fixed source.
+
+**Verified.** The same two-tab replay with the corrected frontend closed the stale Reset dialog, withdrew the old Save and Reset controls, and focused **Resume saved copy**. Tab two showed the fresh Scratch tour and saved status. Reloading the ordinary workspace URL reopened Scratch. After the copy was named Saffron Dock, another ordinary refresh resumed that named copy. Six focused tests passed, including a delayed stale confirmation and stale Save and Reset requests. See `183-stale-reset-after-switch.jpg`, `183-winner-cleared-by-stale-confirmation.jpg`, `183-fixed-old-tab-resume.jpg`, `183-fixed-winner-scratch.jpg` and `183-refresh-resumes-saffron-dock.jpg`.

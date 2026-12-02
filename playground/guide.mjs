@@ -37,6 +37,7 @@ const verificationDetail = byId('verification-detail');
 const verificationRetry = byId('verification-retry');
 const challengeWidget = byId('challenge');
 const dialog = byId('confirm-reset');
+let resetTarget = null;
 const saveDialog = byId('confirm-save');
 const undoDialog = byId('confirm-undo');
 const skipUndoConfirmation = byId('skip-undo-confirmation');
@@ -246,6 +247,8 @@ function setStage(title, detail, options = {}) {
 
 function retire() {
   const previous = active;
+  resetTarget = null;
+  if (dialog.open) dialog.close();
   closeEditorGuidance(previous);
   workspace.removeAttribute('data-editor-dialog');
   active = null;
@@ -2055,16 +2058,22 @@ undoDialog.addEventListener('close', () => {
 });
 
 const askReset = () => {
-  if (active?.busy || resetting) return;
+  if (active?.busy || resetting || dialog.open) return;
+  resetTarget = {
+    launch: active, copy: active?.savedCopy ?? saved,
+    invalid: !active && savedInvalid, unreadableRevision,
+  };
   dialog.returnValue = '';
   dialog.showModal();
 };
 byId('reset').addEventListener('click', askReset);
 clearButton.addEventListener('click', askReset);
 dialog.addEventListener('close', async () => {
-  if (dialog.returnValue !== 'reset' || active?.busy || resetting) return;
+  const target = resetTarget;
+  resetTarget = null;
+  if (dialog.returnValue !== 'reset' || !target || active !== target.launch || active?.busy || resetting) return;
   resetting = true;
-  const launch = active;
+  const { launch } = target;
   if (launch) {
     setBusy(launch, true);
     launch.snapshotAbort?.abort();
@@ -2074,11 +2083,11 @@ dialog.addEventListener('close', async () => {
   }
   for (const button of launchButtons) button.disabled = true;
   try {
-    if (savedInvalid && !launch) {
-      if (!await clearCopy(unreadableRevision)) throw new Error('The saved copy changed.');
+    if (target.invalid) {
+      if (!await clearCopy(target.unreadableRevision)) throw new Error('The saved copy changed.');
     } else if (saved || hasStorage) {
       const latest = await loadCopy();
-      if (latest && !sameWorkspace(latest, launch?.savedCopy ?? saved)) {
+      if (latest && !sameWorkspace(latest, target.copy)) {
         if (launch) openCurrentCopy(launch, latest);
         else { saved = latest; welcome(false, 'The saved copy changed in another tab.'); }
         return;
