@@ -74,6 +74,17 @@ add_action('wp_enqueue_scripts', static function (): void {
         . wp_json_encode($context, JSON_HEX_TAG) . ';', 'before');
 });
 
+add_filter('wp_get_attachment_image_attributes', static function (array $attributes, WP_Post $attachment): array {
+    if (!food_site_portfolio_context()) return $attributes;
+    $original = wp_get_attachment_url($attachment->ID);
+    if ($original) $attributes['data-bagged-photo-original'] = $original;
+    $fixture = get_post_meta($attachment->ID, '_bagged_fixture_key', true);
+    if (is_string($fixture) && preg_match('/\Amedia-([a-z0-9-]+)\z/', $fixture, $matches)) {
+        $attributes['data-bagged-photo-fixture'] = $matches[1];
+    }
+    return $attributes;
+}, 10, 2);
+
 add_action('wp_enqueue_scripts', static function (): void {
     if (!food_site_show_watermark()) return;
     wp_add_inline_style('food-site', <<<'CSS'

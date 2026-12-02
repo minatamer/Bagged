@@ -52,23 +52,45 @@
     }
     scrollTo(0, 0);
     await frame();
-    const images = [...document.images].filter(image =>
-      (image.currentSrc || image.getAttribute('src')) && image.getBoundingClientRect().width > 0);
-    await Promise.all([document.fonts?.ready, ...images.map(image => image.decode?.().catch(() => {}))]);
-    if (images.some(image => !image.complete || !image.naturalWidth) || externalContent()) {
-      throw new Error('Some photos could not be loaded for this view. Use uploaded photos or retry.');
+    await document.fonts?.ready;
+    if (externalContent()) {
+      throw new Error('This page uses an external background or embed. Use photos from your Media Library for the PDF.');
     }
+  }
+
+  async function freezePhoto(image, asset, fixtures) {
+    const fixture = image.dataset.baggedPhotoFixture;
+    const bundled = Object.hasOwn(fixtures, fixture) && fixtures[fixture];
+    const candidates = [image.currentSrc, image.getAttribute('src'), image.dataset.baggedPhotoOriginal, bundled]
+      .filter(source => source && URL.canParse(source, document.baseURI))
+      .map(source => new URL(source, document.baseURI).href);
+    for (const source of new Set(candidates)) {
+      const url = new URL(source);
+      if (url.origin !== location.origin && url.protocol !== 'data:') continue;
+      try {
+        const frozen = await asset(url.href, document.baseURI);
+        const photo = new Image();
+        photo.src = frozen;
+        await photo.decode();
+        return frozen;
+      } catch (error) {
+        if (error.code === 'media-limit') throw error;
+      }
+    }
+    throw Object.assign(new Error('A photo didn’t load. Check the page’s photos in Media Library and try again.'), { code: 'photo' });
   }
 
   async function freezeCaptureAssets() {
     const assets = new Map();
     let totalBytes = 0;
     async function copyAsset(url) {
-      const response = await fetch(url, { redirect: 'error' });
+      const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(3500) });
       if (!response.ok) throw new Error('The page’s styles or photos could not be copied. Try this view again.');
       const blob = await response.blob();
       totalBytes += blob.size;
-      if (totalBytes > 40 * 1024 * 1024) throw new Error('This page has too much media for one captured view.');
+      if (totalBytes > 40 * 1024 * 1024) {
+        throw Object.assign(new Error('This page has too much media for one captured view.'), { code: 'media-limit' });
+      }
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
@@ -86,7 +108,7 @@
     // A rasterizer clone does not reliably inherit the WordPress worker routing of its source document.
     // Copy the loaded CSS in document order and embed the selected responsive assets before cloning.
     const styles = [...document.styleSheets].filter(sheet => !sheet.disabled && sheet.ownerNode);
-    const frozen = await Promise.all(styles.map(async sheet => {
+    const copyStyles = Promise.all(styles.map(async sheet => {
       const base = sheet.href || document.baseURI;
       const css = [...sheet.cssRules].map(rule => rule.cssText).join('\n');
       const urls = [...css.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)'"\s]+))\s*\)/giu)];
@@ -94,19 +116,26 @@
       for (const [literal, double, single, bare] of urls) unique.set(literal, double ?? single ?? bare);
       const replacements = new Map(await Promise.all([...unique].map(async ([literal, raw]) => {
         try { return [literal, `url(${JSON.stringify(await asset(raw, base))})`]; }
-        catch { return [literal, `url(${JSON.stringify(new URL(raw, base).href)})`]; }
+        catch (error) {
+          if (error.code === 'media-limit') throw error;
+          return [literal, `url(${JSON.stringify(new URL(raw, base).href)})`];
+        }
       })));
       const style = document.createElement('style');
       style.media = sheet.media.mediaText;
       style.textContent = css.replace(/url\(\s*(?:"[^"]*"|'[^']*'|[^)'"\s]+)\s*\)/giu, literal => replacements.get(literal));
       return [sheet.ownerNode, style];
     }));
-    const photos = await Promise.all([...document.images].filter(image => image.currentSrc && image.naturalWidth && image.getClientRects().length)
-      .map(async image => [image, await asset(image.currentSrc, document.baseURI)]));
+    const fixtures = JSON.parse(document.querySelector('#bagged-fixture-photos')?.textContent || '{}');
+    const copyPhotos = Promise.all([...document.images].filter(image => image.getClientRects().length &&
+        (image.currentSrc || image.getAttribute('src') || image.getAttribute('srcset') || image.dataset.baggedPhotoOriginal))
+      .map(async image => [image, await freezePhoto(image, asset, fixtures)]));
+    const [frozen, photos] = await Promise.all([copyStyles, copyPhotos]);
     for (const [owner, style] of frozen) owner.replaceWith(style);
     for (const [image, source] of photos) {
       image.closest('picture')?.querySelectorAll('source').forEach(element => element.remove());
       image.removeAttribute('srcset');
+      image.removeAttribute('sizes');
       image.src = source;
     }
     await Promise.all([document.fonts?.ready, ...photos.map(([image]) => image.decode())]);
@@ -256,7 +285,7 @@
   async function capture(request, port) {
     const { width, tileHeight } = request;
     if (!widths.has(width) || !Number.isInteger(tileHeight) || tileHeight < 400 || tileHeight > 1600) {
-      throw new Error('The page capture request was invalid. Reopen Export PDF and try again.');
+      throw new Error('The page capture request was invalid. Reopen Export and try again.');
     }
     if (typeof window.html2canvas !== 'function') {
       throw Object.assign(new Error('The page renderer didn’t load. Try this view again.'), { code: 'renderer' });
@@ -272,6 +301,7 @@
     const expectedFont = getComputedStyle(document.body).fontFamily;
     const expectedBackground = getComputedStyle(document.body).backgroundColor;
     await bounded(freezeCaptureAssets(), 12_000, 'The page’s styles or photos took too long to copy.');
+    port.postMessage({ type: 'rendering' });
     const total = pageHeight();
     if (total > maxHeight) throw new Error('This page is too tall to capture in one export.');
     const content = captureContent(width, total);
@@ -321,7 +351,7 @@
     const port = event.ports[0];
     capture(event.data, port).catch(error => {
       const message = error.message || '';
-      port.postMessage({ type: 'error', code: error.code, message: /^(?:The page|Some photos|This (?:page|section))/.test(message)
+      port.postMessage({ type: 'error', code: error.code, message: /^(?:The page|A photo|This (?:page|section))/.test(message)
         ? message : 'This view could not be rendered. Try again or export other views.' });
     }).finally(() => port.close());
   }

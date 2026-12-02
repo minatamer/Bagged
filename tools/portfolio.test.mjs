@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { acceptPortfolioContent, acceptPortfolioTile, capturePortfolioView, normalizePortfolioManifest, PortfolioError } from '../playground/portfolio-export.mjs';
 import { composePortfolio, portfolioDevices, portfolioTileHeight } from '../playground/portfolio-pdf.mjs';
 import { archiveInputs } from './release-inputs.mjs';
@@ -91,12 +92,13 @@ test('capture retries one transient failure with a clean frame and leaves unrela
     const count = attempts.filter(([key]) => key === device.key).length;
     if (device === full && count === 1) throw new PortfolioError('Renderer missing', 'renderer');
     if (device === tablet) throw new PortfolioError('Preview did not connect', 'connection');
+    if (device === phone && count === 1) throw new PortfolioError('Photo missing', 'photo');
     return device.key;
   };
   assert.equal(await capturePortfolioView(routes[0], full, signal, 1024, capture), 'full');
   await assert.rejects(() => capturePortfolioView(routes[0], tablet, signal, 1024, capture), /Preview did not connect/);
   assert.equal(await capturePortfolioView(routes[1], phone, signal, 1024, capture), 'phone');
-  assert.deepEqual(attempts, [['full', false], ['full', true], ['tablet', false], ['tablet', false], ['phone', false]]);
+  assert.deepEqual(attempts, [['full', false], ['full', true], ['tablet', false], ['tablet', false], ['phone', false], ['phone', false]]);
   let called = 0;
   const cancelled = new AbortController();
   await assert.rejects(() => capturePortfolioView(routes[0], full, cancelled.signal, 1024, async () => {
@@ -105,6 +107,56 @@ test('capture retries one transient failure with a clean frame and leaves unrela
     throw new PortfolioError('Renderer missing', 'renderer');
   }), { name: 'AbortError' });
   assert.equal(called, 1);
+});
+
+test('capture pins a working desktop photo, recovering the same attachment or its bundled seasonal backup', async () => {
+  const script = await readFile(new URL('../wp-content/themes/food-site/assets/portfolio-preview.js', import.meta.url), 'utf8');
+  const media = `${home}wp-content/uploads/2026/12/seasonal-christmas`;
+  const large = `${media}-1024x683.jpg`;
+  const original = `${media}.jpg`;
+  const bundled = 'data:image/jpeg;base64,YmFrZXJ5';
+  const frozen = 'data:image/jpeg;base64,cGhvdG8=';
+  const scope = { origin: 'http://127.0.0.1:46235', route: 'specials', token: 'catalog' };
+  function prepare(available, fixtureKey = 'seasonal-christmas') {
+    const requests = [];
+    const attrs = new Map([['src', large], ['srcset', `${large} 1024w`], ['sizes', '100vw']]);
+    const image = { currentSrc: large, dataset: { baggedPhotoFixture: fixtureKey, baggedPhotoOriginal: original },
+      getAttribute: name => attrs.get(name), removeAttribute: name => attrs.delete(name), getClientRects: () => [{}],
+      closest: () => null, decode: async () => {} };
+    const parent = { postMessage() {} };
+    let receive;
+    runInNewContext(script, {
+      window: { parent, baggedPortfolioCapture: scope, html2canvas() {} },
+      document: {
+        images: [image], styleSheets: [], baseURI: home, documentElement: { scrollHeight: 800 },
+        fonts: { ready: Promise.resolve() }, body: { scrollHeight: 800, querySelectorAll: () => [] },
+        head: { append() {} }, createElement: () => ({}),
+        querySelector: () => ({ textContent: JSON.stringify({ 'seasonal-christmas': bundled }) }),
+      },
+      addEventListener: (_, listener) => { receive = listener; }, removeEventListener() {},
+      matchMedia: () => ({ matches: true }), getComputedStyle: () => ({}), scrollTo() {},
+      requestAnimationFrame: callback => callback(), innerHeight: 900, location: new URL(home), URL,
+      AbortSignal, setTimeout, clearTimeout,
+      async fetch(url) {
+        requests.push(url.href);
+        return { ok: available.includes(url.href), blob: async () => ({ size: 8 }) };
+      },
+      FileReader: class { readAsDataURL() { this.result = frozen; this.onload(); } },
+      Image: class { async decode() { assert.ok(this.src === frozen || this.src === bundled); } },
+    });
+    return new Promise(resolve => receive({ source: parent, origin: scope.origin,
+      data: { ...scope, type: 'bagged:portfolio:capture', width: 1440, tileHeight: 650 },
+      ports: [{ close() {}, postMessage: message => resolve({ type: message.type, code: message.code, requests,
+        source: image.src, responsive: attrs.has('srcset') || attrs.has('sizes') }) }],
+    }));
+  }
+  for (const [available, requests, source] of [
+    [[large], [large], frozen], [[original], [large, original], frozen], [[], [large, original], bundled],
+  ]) {
+    assert.deepEqual(await prepare(available), { type: 'rendering', code: undefined, requests, source, responsive: false });
+  }
+  assert.deepEqual(await prepare([], 'unrelated-photo'), { type: 'error', code: 'photo', requests: [large, original],
+    source: undefined, responsive: true });
 });
 
 test('PDF includes ordered bookmarks, landscape sheets, continuation and omission labels, and a valid xref', async () => {

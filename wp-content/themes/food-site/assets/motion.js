@@ -1,5 +1,5 @@
 (() => {
-  if (document.body.classList.contains('elementor-editor-active')) return;
+  if (document.body.classList.contains('elementor-editor-active') || window.baggedPortfolioCapture) return;
 
   for (const menu of document.querySelectorAll('details.site-nav-disclosure')) {
     const summary = menu.querySelector('summary');

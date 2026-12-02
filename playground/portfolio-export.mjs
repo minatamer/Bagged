@@ -6,7 +6,7 @@ const maxPageHeight = 28_000;
 const startTimeout = 16_000;
 const tileTimeout = 38_000;
 const bridge = '/bagged-layouts/workspace-portfolio.php';
-const transientCaptureErrors = new Set(['connection', 'viewport', 'renderer', 'capture-timeout']);
+const transientCaptureErrors = new Set(['connection', 'viewport', 'renderer', 'photo', 'capture-timeout']);
 
 export class PortfolioError extends Error {
   constructor(message, code) {
@@ -113,6 +113,7 @@ function capturePage(page, device, signal, availableBytes, retryRenderer = false
   const channel = new MessageChannel();
   const tiles = [];
   let launched = false;
+  let rendering = false;
   let byteLength = 0;
   let expectedTop = 0;
   let timer;
@@ -145,7 +146,9 @@ function capturePage(page, device, signal, availableBytes, retryRenderer = false
     channel.port1.onmessage = ({ data }) => {
       wait(tileTimeout);
       try {
-        if (data?.type === 'tile') {
+        if (data?.type === 'rendering' && !rendering && !tiles.length) {
+          rendering = true;
+        } else if (data?.type === 'tile') {
           const tile = acceptPortfolioTile(data, { width: device.width, expectedTop, maxTileHeight, availableBytes: availableBytes - byteLength });
           expectedTop += tile.height;
           byteLength += tile.bytes.byteLength;
@@ -155,8 +158,11 @@ function capturePage(page, device, signal, availableBytes, retryRenderer = false
           const content = acceptPortfolioContent(data.content, device.width, expectedTop);
           resolve({ page, device, width: device.width, height: expectedTop, byteLength, tiles, content });
         } else if (data?.type === 'error' && typeof data.message === 'string' && data.message.length <= 180) {
-          // Earlier saved theme versions sent this one message for both a width mismatch and a missing renderer.
-          const code = data.code ?? (data.message === 'The page could not open at the requested width.' ? 'renderer' : undefined);
+          // Earlier saved theme versions report these failures without a code.
+          const code = data.code ?? ({
+            'The page could not open at the requested width.': 'renderer',
+            'Some photos could not be loaded for this view. Use uploaded photos or retry.': 'photo',
+          })[data.message];
           throw new PortfolioError(data.message, code);
         } else {
           throw new PortfolioError('The capture did not include the entire page.');
@@ -266,9 +272,9 @@ export function createPortfolioExport({ context, revision, publish }) {
     </header>
     <div class="portfolio-body">
       <section class="portfolio-feedback" aria-label="Export progress" hidden>
-        <div class="portfolio-feedback-copy">
+        <div class="portfolio-feedback-copy" role="status" aria-atomic="true">
           <h3 tabindex="-1"></h3>
-          <p role="status" aria-atomic="true"></p>
+          <p></p>
         </div>
         <div class="portfolio-loading-art" aria-hidden="true" hidden>
           <div class="loading-window">
@@ -279,7 +285,6 @@ export function createPortfolioExport({ context, revision, publish }) {
         <div class="portfolio-loading-progress" hidden>
           <progress class="visually-hidden" aria-label="Website PDF export"></progress>
           <span class="portfolio-loading-track" aria-hidden="true"></span>
-          <span class="portfolio-loading-count" aria-hidden="true" hidden></span>
         </div>
         <ul class="portfolio-failures" hidden></ul>
       </section>
@@ -297,7 +302,7 @@ export function createPortfolioExport({ context, revision, publish }) {
     </div>
     <footer class="portfolio-footer">
       <button class="button secondary" type="button" data-action="close">Close</button>
-      <button class="button secondary" type="button" data-action="partial" hidden>Download available views</button>
+      <button class="button secondary" type="button" data-action="partial" hidden>Download partial PDF</button>
       <button class="button primary" type="button" data-action="start" hidden>Download PDF</button>
       <a class="button primary portfolio-save" target="_blank" rel="noopener" hidden>Save PDF again</a>
     </footer>`;
@@ -308,7 +313,6 @@ export function createPortfolioExport({ context, revision, publish }) {
   const meter = feedback.querySelector('progress');
   const loadingArt = feedback.querySelector('.portfolio-loading-art');
   const progressRow = feedback.querySelector('.portfolio-loading-progress');
-  const captureCount = feedback.querySelector('.portfolio-loading-count');
   const failures = feedback.querySelector('.portfolio-failures');
   const selection = dialog.querySelector('.portfolio-selection');
   const pageList = dialog.querySelector('.portfolio-pages');
@@ -330,7 +334,6 @@ export function createPortfolioExport({ context, revision, publish }) {
     meter.max = total;
     meter.value = done;
     progressRow.style.setProperty('--capture-fraction', done / total);
-    captureCount.textContent = `${done} of ${total} captured`;
   };
 
   const show = (title, detail, progress = false) => {
@@ -342,9 +345,13 @@ export function createPortfolioExport({ context, revision, publish }) {
     status.textContent = detail;
     loadingArt.hidden = !loading;
     progressRow.hidden = !loading;
-    captureCount.hidden = !capturing;
-    if (capturing) updateCaptureProgress(progress.done, progress.total);
-    else meter.removeAttribute('value');
+    if (capturing) {
+      meter.setAttribute('aria-valuetext', title);
+      updateCaptureProgress(progress.done, progress.total);
+    } else {
+      meter.removeAttribute('value');
+      meter.removeAttribute('aria-valuetext');
+    }
   };
 
   const check = () => { startButton.disabled = selected().length === 0; };
@@ -458,12 +465,15 @@ export function createPortfolioExport({ context, revision, publish }) {
       await revision(job.savedRevision, signal);
       if (action !== 'partial') {
         job.omitted = [];
+        let currentPage;
         for (const entry of job.plan) {
           signal.throwIfAborted();
           if (job.captured.has(jobId(entry))) continue;
           const { page, device } = entry;
-          show('Capturing your site', `${page.label} · ${device.name}`,
-            { done: job.captured.size, total });
+          if (page.key !== currentPage) {
+            currentPage = page.key;
+            show(`Exporting ${page.label}…`, 'Preparing this page for your PDF.', { done: job.captured.size, total });
+          }
           try {
             const capture = await capturePortfolioView(page, device, signal, byteLimit - byteCount);
             job.captured.set(jobId(entry), capture);
@@ -477,19 +487,20 @@ export function createPortfolioExport({ context, revision, publish }) {
         }
         await revision(job.savedRevision, signal);
         if (job.omitted.length) {
-          show('Some views need attention', `${job.captured.size} of ${total} views captured. You can retry the missing views.`);
+          show('Some page previews couldn’t be exported', job.captured.size
+            ? 'Try those previews again, or download what’s ready.' : 'Check the details below and try again.');
           failures.replaceChildren(...job.omitted.map(({ page, device, message }) => {
             const item = document.createElement('li');
             item.textContent = `${page.label} · ${device.name}. ${message}`;
             return item;
           }));
           failures.hidden = false;
-          controls('retry', 'Retry missed views', 'Close', job.captured.size > 0);
+          controls('retry', 'Try again', 'Close', job.captured.size > 0);
           heading.focus();
           return;
         }
       }
-      show('Putting your PDF together', action === 'partial' ? 'Adding the captured views and a list of the missing views.' : 'Adding the cover and your captured views.', true);
+      show('Putting your PDF together', action === 'partial' ? 'Adding the pages that are ready and listing what’s missing.' : 'Adding your pages and the portfolio cover.', true);
       const appearance = await portfolioStyle(signal);
       const captures = job.plan.flatMap(entry => job.captured.get(jobId(entry)) ?? []);
       const pdf = await composePortfolio({ name: job.name, captures, omitted: job.omitted, ...appearance, watermark: job.watermark,
@@ -506,7 +517,8 @@ export function createPortfolioExport({ context, revision, publish }) {
       job.captured.clear();
       job.omitted = [];
       selection.hidden = true;
-      show('Your PDF is ready', `Includes ${captures.length} ${captures.length === 1 ? 'view' : 'views'}${missing ? ` with ${missing} listed as omitted` : ''}. Use Save PDF again if your browser hasn’t saved it.`);
+      show(missing ? 'Your partial PDF is ready' : 'Your PDF is ready', missing
+        ? 'The PDF lists any previews that are missing.' : 'Use Save PDF again if your browser hasn’t saved it.');
       controls('review', 'Export another PDF');
       heading.focus();
       try { saveLink.click(); } catch { /* The link remains available if the browser declines the automatic download. */ }

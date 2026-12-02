@@ -104,7 +104,6 @@
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  gap: .72rem;
   min-block-size: 1.3rem;
 }
 .portfolio-loading-track {
@@ -128,13 +127,6 @@
 .portfolio-loading-progress progress:indeterminate + .portfolio-loading-track::before {
   background: linear-gradient(90deg, transparent 30%, var(--gold) 50%, transparent 70%);
   animation: waiting-track 1.65s linear infinite;
-}
-.portfolio-loading-count {
-  flex: none;
-  color: var(--gold);
-  font-size: .75rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 .portfolio-failures {
   max-height: 10rem;
