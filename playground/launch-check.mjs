@@ -22,14 +22,47 @@ function pageKey(path) {
   return routeKey(url.pathname, url.search);
 }
 
-export function formatStorefrontObservation({ page, title, mainHeading, visibleLinks }) {
+export function formatStorefrontObservation({ page, title, mainHeading, visibleLinks, headerLinks = [] }) {
   const excerpt = (value, limit) => (value || '').replace(/[\s\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, limit).toWellFormed() || null;
-  const note = (pageLimit, titleLimit, headingLimit, linkLimit) => `Observation: ${JSON.stringify({
+  const headerLabels = [...new Set(headerLinks.map(label => label.trim()).filter(Boolean))];
+  const note = (pageLimit, titleLimit, headingLimit, linkLimit, headerLimit) => `Observation: ${JSON.stringify({
     page: excerpt(page, pageLimit), title: excerpt(title, titleLimit), mainHeading: excerpt(mainHeading, headingLimit),
-    visibleLinks: visibleLinks.slice(0, linkLimit).map(label => excerpt(label, 42)).filter(Boolean),
+    contentLinks: visibleLinks.slice(0, linkLimit).map(label => excerpt(label, 42)).filter(Boolean),
+    headerLinks: headerLabels.slice(0, headerLimit).map(label => excerpt(label, 42)).filter(Boolean),
+    headerLinkCount: headerLabels.length,
   })}`;
-  const full = note(64, 100, 90, 3);
-  return full.length <= 450 ? full : note(42, 80, 60, 0);
+  const full = note(64, 100, 90, 3, 8);
+  if (full.length <= 450) return full;
+  const brief = note(36, 80, 48, 0, 5);
+  return brief.length <= 450 ? brief : note(30, 80, 38, 0, 0);
+}
+
+const starterPlaceholders = new Set([
+  'Introduce your business',
+  'Tell visitors what you make, who it’s for and what they can do next.',
+  'Use this space to highlight a menu item, introduce a service or tell your story.',
+  'Introduce your menu in a sentence. Replace the example items and USD prices below with your own.',
+  'Add a short description guests can scan.',
+  'Describe your drink or side.',
+  'Mention size or serving details.',
+  'Give visitors the essentials for planning a trip to your restaurant.',
+  'Add your street address and city. Include any landmarks that help guests find your entrance.',
+  'List your opening days and hours, including any days when you are closed.',
+  'Add the details that help guests prepare, such as parking, step-free access or whether they should book.',
+  'Use the button below to send guests to the next relevant page.',
+  'Tell visitors who you are, what you make and what made you want to open your doors.',
+  'Describe how the business started or introduce the people behind the food.',
+  'Share a detail about your ingredients, your approach to service or a tradition your guests should know about.',
+  'Introduce your seasonal dishes, desserts and any group options.',
+  'Add a featured dish or offer.',
+  'Add an option for guests with dietary needs.',
+  'Add your holiday hours, seating times and collection deadlines.',
+]);
+
+function placeholderCopy(element) {
+  const text = element.textContent.replace(/\s+/g, ' ').trim();
+  const emptyPhoto = element.classList.contains('bagged-photo-hint') && !element.parentElement?.querySelector('img[src]:not([src=""])');
+  return starterPlaceholders.has(text) || emptyPhoto ? text : '';
 }
 
 export async function checkStorefront({ pages, origin, request, signal }) {
@@ -89,8 +122,13 @@ export async function checkStorefront({ pages, origin, request, signal }) {
     if (unclear.length) report(page, 'Label an unlabeled link', 'Give the link a name that describes where it leads.', unclear[0]);
     const mainHeading = headings.find(heading => heading.tagName === 'H1')?.textContent.trim();
     const visibleLinks = [...main.querySelectorAll('a[href]')].slice(0, 3).map(link => link.textContent);
-    observations.push(formatStorefrontObservation({ page: page.label, title, mainHeading, visibleLinks }));
-    rendered.set(page, { root, text: main.textContent.replace(/\s+/g, ' ').slice(0, 18_000) });
+    const headerLinks = [...root.querySelectorAll('header nav a[href]')].map(link => link.textContent);
+    observations.push(formatStorefrontObservation({ page: page.label, title, mainHeading, visibleLinks, headerLinks }));
+    const sample = [...main.querySelectorAll('h1, p, li')].find(placeholderCopy);
+    if (sample) report(page, 'Replace starter instructions', `Replace “${placeholderCopy(sample)}” and check this page for other starter copy.`, sample);
+    const text = [...main.querySelectorAll('address, h1, h2, h3, p, li')].filter(element => !placeholderCopy(element))
+      .map(element => element.textContent.trim()).join(' ').slice(0, 18_000);
+    rendered.set(page, { root, text });
     const key = pageKey(page.path);
     if (!renderedRoutes.has(key)) renderedRoutes.set(key, root);
     scanned++;

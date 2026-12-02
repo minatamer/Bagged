@@ -151,7 +151,12 @@ test('launch requests never pass draft fields, media choices or earlier chat to 
 });
 
 test('the local launch review distinguishes observations from flagged findings', async () => {
-  const observation = formatStorefrontObservation({ page: 'Home', title: 'Bakery.', mainHeading: 'Home', visibleLinks: [] });
+  const observation = formatStorefrontObservation({ page: 'Home', title: 'Bakery.', mainHeading: 'Home',
+    visibleLinks: [], headerLinks: ['Home', 'Menu', 'Seasonal menu', 'Visit', 'About', 'Visit'] });
+  const { contentLinks, headerLinks, headerLinkCount } = JSON.parse(observation.slice('Observation: '.length));
+  assert.deepEqual(contentLinks, []);
+  assert.deepEqual(headerLinks, ['Home', 'Menu', 'Seasonal menu', 'Visit', 'About']);
+  assert.equal(headerLinkCount, 5);
   const review = ['1 published page inspected.', observation];
   const clean = await interpret('fixture', { review });
   const flagged = await interpret('fixture', { review: [...review, 'Finding: Home · Check an internal destination.'] });
