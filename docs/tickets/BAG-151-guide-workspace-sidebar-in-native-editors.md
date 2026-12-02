@@ -1,6 +1,6 @@
 # BAG-151 — Add contextual tours inside WordPress and Elementor
 
-- **Status** Multi-step tours and embedded demo settings restrictions implemented. Scratch General Settings and Site Identity have browser evidence. [Remaining manual checks](../validation/BAG-151-155-manual-checklist.md#bag-151-guided-tours) · [Editor scope audit](../validation/BAG-151-native-tour-and-editor-scope-audit.md)
+- **Status** Multi-step tours, embedded General Settings restrictions and demo navigation cleanup implemented. Scratch General Settings and Site Identity have browser evidence. [Owner acceptance checklist](BAG-160-run-complete-owner-acceptance.md) · [Editor scope audit](../validation/BAG-151-native-tour-and-editor-scope-audit.md)
 - **Depends on** [BAG-150](BAG-150-align-workspace-sidebar-destinations.md)
 
 ## Tour flow
@@ -27,6 +27,7 @@ Describe what the highlighted control changes and where the owner will see the r
 3. Handle first visit, Back, Next, Done, Skip, and per-screen replay. Pause underlying interactions and scrolling while a guided step is visible. Avoid writes, saves, creation, or destructive actions from the tour. Keep Skip available during delayed steps. Coordinate with the pattern picker, Elementor panels and native dialogs. Mouse, touch, keyboard and Escape must all work.
 4. Start help on a deliberate shortcut activation. Avoid surprise launches when restoring a page, returning from Preview or Undo, following a normal deep link from Inspect or the assistant, or opening an editor as part of the main overview. Let an explicit assistant action that promises editor guidance open the same tour at the verified control. Test quick switching, refresh, stale messages, slow controls, and repeated visits. [Assistant onboarding](BAG-152-assistant-starter-onboarding.md)
 5. In the embedded demo, hide the address, administration email, member registration and default role fields. Keep business identity and supported public display settings editable. Apply the same scope in native General form writes and REST settings, and check the legacy All Settings path. Reduce unrelated default admin menu entries while preserving the existing owner handoff and standard WordPress settings outside the embedded demo.
+6. Remove the temporary Profile shortcut and the Elementor administration entry points for account connection, Add-ons and upgrading in both embedded starters. Preserve WordPress logout and site shortcuts, the Elementor Finder and page actions, local media and template workflows, and the WordPress permissions that apply to direct routes.
 
 ## Acceptance and evidence
 
@@ -34,6 +35,7 @@ Describe what the highlighted control changes and where the owner will see the r
 - Check first visit, replay, dismissal, keyboard focus and return, phone and tablet placement, scrolling, and tour teardown on navigation. Confirm cards stay usable without covering their target and that a slow editor shows normal loading feedback while it becomes ready.
 - After dismissal, exercise the named native task and verify its result in Preview, autosave, Undo, and return to the same editor where applicable. Verify the main workspace overview and Inspect still work. Document any blocked proof before calling the ticket complete.
 - Verify the embedded General field list and write restrictions through native Save, partial autosave, REST and All Settings. Verify a standard WordPress copy still exposes its normal fields. Keep the broader sidebar and native-editor audit current with the distinction between hidden navigation and enforced write boundaries.
+- Confirm the scoped navigation in the embedded demo and ordinary WordPress. Verify that Pages, Specials, Customizer, Menus, Media Library, WordPress Export and Bagged ZIP handoff remain reachable.
 
 ## File-level plan
 
@@ -41,3 +43,4 @@ Describe what the highlighted control changes and where the owner will see the r
 - Stage `wp-content/themes/food-site/editor-tours.php`, `functions.php`, `assets/editor-tours.js`, `assets/editor-tours.css` and their `tools/release-inputs.mjs` entries. Keep assistant-only field focusing and routing under BAG-153.
 - Stage focused coverage in `tools/editor-inspect.test.mjs` and `tools/verify-editor.mjs` where appropriate, together with this ticket, its queue row and the browser verification record.
 - `BAG-151 Expand guided editor tours and scope demo settings` covers the new guide and scoped settings hunks in `playground/guide.mjs`, `playground/guide.css`, `wp-content/themes/food-site/settings-autosave.php`, `functions.php`, `assets/editor-tours.js` and `assets/editor-tours.css`, the related checks, and the audit. Preserve other tickets’ hunks within shared files.
+- `BAG-151 Trim embedded account and upgrade entry points` covers the navigation and Elementor filters in the theme’s `functions.php` and `inspect-admin.php`, this ticket and its scope audit.

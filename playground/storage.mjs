@@ -9,7 +9,12 @@ export const CONTENT_ARCHIVE_FORMAT = 'content-v1';
 const validRelease = release => typeof release === 'string' && /^[a-f0-9]{16}$/.test(release);
 const validStarter = starter => starter === 'bakery' || starter === 'scratch';
 const validChangeId = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
-export class InvalidSavedCopy extends Error {}
+export class InvalidSavedCopy extends Error {
+  constructor(revision) {
+    super('The saved copy could not be read.');
+    this.revision = revision;
+  }
+}
 export class ExpiredSavedCopy extends Error {
   constructor() {
     super('This workspace expired. Start a fresh copy to keep editing.');
@@ -161,7 +166,7 @@ export async function loadCopy() {
     }
   }));
   if (record && (!hasArchive(record) || !hasDeadline(record))) {
-    throw new InvalidSavedCopy('The saved copy could not be read.');
+    throw new InvalidSavedCopy(copyRevision(record));
   }
   return record && { ...record, history: historyOf(record) };
 }

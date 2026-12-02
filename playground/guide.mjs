@@ -68,8 +68,10 @@ let replacement = null;
 let turnstileScript = null;
 let saved = null;
 let savedInvalid = false;
+let unreadableRevision;
 let hasStorage = false;
 let offeredSaved = true;
+const copyUpdates = typeof BroadcastChannel === 'function' ? new BroadcastChannel('bagged-workspace-copy') : null;
 let resetting = false;
 let checkingStorage = true;
 let lastChoice;
@@ -195,12 +197,17 @@ function replaceStarterHint(starter) {
   const url = new URL(location.href);
   if (starter) url.searchParams.set('starter', starter);
   else if (url.searchParams.has('starter')) url.searchParams.delete('starter');
+  url.searchParams.delete('new');
   if (url.hash === '#fresh' || url.hash === '#scratch') url.hash = '';
   if (url.href !== location.href) history.replaceState(history.state, '', url);
 }
 
 if (location.hash === '#fresh' || location.hash === '#scratch') {
-  replaceStarterHint(requestedStarter() ?? (location.hash === '#scratch' ? 'scratch' : 'bakery'));
+  const url = new URL(location.href);
+  url.searchParams.set('starter', requestedStarter() ?? (location.hash === '#scratch' ? 'scratch' : 'bakery'));
+  url.searchParams.set('new', '1');
+  url.hash = '';
+  history.replaceState(history.state, '', url);
 }
 
 function timed(operation, signal, milliseconds) {
@@ -240,6 +247,7 @@ function setStage(title, detail, options = {}) {
 function retire() {
   const previous = active;
   closeEditorGuidance(previous);
+  workspace.removeAttribute('data-editor-dialog');
   active = null;
   assistant.reset();
   migration.reset();
@@ -278,7 +286,7 @@ function retire() {
 function welcome(focus = false, message = '', choice = '') {
   const resume = Boolean(saved && offeredSaved);
   setStage('Choose a starting point.', 'Open a private workspace and make the site yours.', { resume });
-  byId('storage-notice').textContent = message || (saved ? 'Your current copy can reopen in this browser for two hours from when it started.' : '');
+  byId('storage-notice').textContent = [message, saved ? 'Starting a new copy replaces the saved copy in this browser.' : ''].filter(Boolean).join(' ');
   if (focus) (choice === 'scratch' ? scratchButton : resume && choice !== 'bakery' ? startButton : freshButton)
     .focus({ preventScroll: true });
 }
@@ -568,9 +576,15 @@ function watchWorkspaceNavigation(launch) {
 function showMode(launch, mode) {
   launch.mode = mode;
   if (mode === 'customer') {
+    workspace.removeAttribute('data-editor-dialog');
     launch.nativePending = false;
     launch.settingsStatus = undefined;
     launch.editorStatus = undefined;
+  } else if (URL.canParse(launch.content.siteOrigin)) {
+    const origin = new URL(launch.content.siteOrigin).origin;
+    if (playgroundOrigins.has(origin)) {
+      byId('wordpress-copy')?.contentWindow?.frames[0]?.postMessage('bagged:editor-dialog:read', origin);
+    }
   }
   refreshSave(launch);
   setWordPressReference(workspaceViewToggle, mode === 'admin' ? 'Preview site' : 'WordPress');
@@ -687,7 +701,7 @@ replayGuidance.addEventListener('click', () => {
   visit.editor.postMessage({ type: 'bagged:editor-tour:replay', visitId: visit.id }, visit.origin);
 });
 
-async function openEditorGuidance(launch, shortcut, force) {
+async function openEditorGuidance(launch, shortcut, { auto = true, force = false } = {}) {
   if (active !== launch || launch.mode !== 'admin' || !URL.canParse(launch.content.siteOrigin)) return;
   const origin = new URL(launch.content.siteOrigin).origin;
   if (!playgroundOrigins.has(origin)) return;
@@ -717,7 +731,7 @@ async function openEditorGuidance(launch, shortcut, force) {
       };
     });
     visit.editor.postMessage({ type: 'bagged:editor-tour:open', shortcut, path,
-      visitId: visit.id, auto: force || !seen.entries.includes(key) }, origin, [port2]);
+      visitId: visit.id, auto: auto && (force || !seen.entries.includes(key)) }, origin, [port2]);
     if (await timed(result, signal, shortcut === 'new-page' || shortcut === 'about' ? 90_000 : 15_000) === 'shown' && !seen.entries.includes(key)) {
       seen.entries.push(key);
       try { sessionStorage.setItem(guidanceKey, JSON.stringify(seen)); } catch {}
@@ -893,7 +907,10 @@ async function mount(launch, configuration, savedCopy) {
     savedCopy?.archive.arrayBuffer(),
   ]);
   if (active !== launch) return;
-  const starterRecipe = { ...blueprint, constants: { ...blueprint.constants, BAGGED_WORKSPACE_ORIGIN: location.origin } };
+  const starterRecipe = { ...blueprint, constants: {
+    ...blueprint.constants, BAGGED_WORKSPACE_ORIGIN: location.origin,
+    ...(launch.starter === 'bakery' ? { BAGGED_BAKERY_MONTH: new Date(launch.createdAt).getMonth() + 1 } : {}),
+  } };
   launch.blueprintUrl = new URL(configuration.blueprint, location.origin);
   const recipe = {
     ...(savedCopy ? restoredRecipe(starterRecipe, savedCopy, launch.release, archive) : starterRecipe),
@@ -974,6 +991,7 @@ async function mount(launch, configuration, savedCopy) {
 async function start(choice, freshCopy = null) {
   if (active || resetting || checkingStorage) return;
   let savedCopy = choice === 'resume' && offeredSaved ? saved : null;
+  const outgoing = saved;
   if (choice === 'resume' && !savedCopy) return;
   lastChoice = choice;
   const starter = savedCopy ? savedCopy.starter || 'bakery' : choice;
@@ -981,7 +999,7 @@ async function start(choice, freshCopy = null) {
   if (starterHint && starterHint !== starter) replaceStarterHint(starter);
   const launch = {
     abort: new AbortController(), size: 'full', previewMode: 'preview', busy: false, starter, savedCopy,
-    createdAt: savedCopy?.createdAt ?? Date.now(), dirty: !savedCopy,
+    createdAt: savedCopy?.createdAt ?? Math.max(Date.now(), (outgoing?.createdAt ?? 0) + 1), dirty: !savedCopy,
   };
   active = launch;
   const signal = launch.abort.signal;
@@ -997,7 +1015,7 @@ async function start(choice, freshCopy = null) {
       if (latest?.createdAt !== savedCopy.createdAt || (latest?.starter || 'bakery') !== starter) {
         retire();
         saved = latest;
-        if (starterHint) return start(starter);
+        replaceStarterHint(null);
         welcome(true, latest ? 'A different copy is saved in this browser.'
           : 'The saved copy is no longer available. Choose a starting point.');
         return;
@@ -1015,12 +1033,14 @@ async function start(choice, freshCopy = null) {
     }
     await timed(mount(launch, configuration, savedCopy), signal, 180_000);
     if (active !== launch) return;
-    if (hasStorage && (!saved || savedCopy) && (!savedCopy?.changeId || savedCopy.format !== CONTENT_ARCHIVE_FORMAT)) {
-      launch.dirty = true;
-      if (!savedCopy) await checkpoint(launch);
+    if (hasStorage && !savedCopy) {
+      await claimFreshCopy(launch, outgoing);
       if (active !== launch) return;
+    } else if (hasStorage && (!savedCopy?.changeId || savedCopy.format !== CONTENT_ARCHIVE_FORMAT)) {
+      launch.dirty = true;
     }
     if (isExpired(launch)) return expireSession(launch);
+    replaceStarterHint(launch.savedCopy ? launch.starter : null);
     refreshControls(launch);
     launchPanel.hidden = true;
     byId('copy-tools').hidden = false;
@@ -1030,15 +1050,26 @@ async function start(choice, freshCopy = null) {
     startRecovery(launch);
     assistant.activate();
     if (!savedCopy) tour.open(launch.starter);
-    else byId('preview-title').focus({ preventScroll: true });
-  } catch {
+    else {
+      byId('preview-title').focus({ preventScroll: true });
+      if (launch.mode === 'admin' && launch.adminShortcut) {
+        void openEditorGuidance(launch, launch.adminShortcut, { auto: false });
+      }
+    }
+  } catch (error) {
     if (active !== launch) return;
+    if (error instanceof SavedCopyConflict) {
+      await finishReplacedCopy(launch);
+      return;
+    }
     if (launch.restoring) {
       launchError('Could not restore your copy', 'Your saved copy is still here. Try opening it again or choose a new starting point.', launch.fallback);
       return;
     }
+    if (outgoing) replaceStarterHint(null);
     launchError(launch.fallback ? 'The editor could not open' : 'Could not start your copy',
-      launch.fallback ? 'Try again here or use the backup editor below.' : 'Try again to open your workspace.',
+      outgoing ? 'Your saved copy is still here. Try again or return to Bagged to resume it.'
+        : launch.fallback ? 'Try again here or use the backup editor below.' : 'Try again to open your workspace.',
       launch.fallback);
   }
 }
@@ -1166,7 +1197,9 @@ async function openNative(key = '', { guidance = false, force = false } = {}) {
     clearEditorNavigationPrompt();
     opened = launch;
   }, 'This editor screen could not open. Try again.', { keepOpen: true });
-  if (opened && guidance) void openEditorGuidance(opened, opened.adminShortcut, force);
+  if (opened?.adminShortcut && (guidance || !key)) {
+    void openEditorGuidance(opened, opened.adminShortcut, { auto: guidance, force });
+  }
 }
 
 byId('dashboard').addEventListener('click', () => openNative());
@@ -1456,6 +1489,14 @@ window.addEventListener('message', event => {
   }
   const frame = byId('wordpress-copy')?.contentWindow;
   if (!frame || !event.source || (event.source !== frame && event.source.parent !== frame)) return;
+  if (type === 'bagged:editor-dialog:state') {
+    if (launch.mode === 'admin' && event.source === frame.frames[0] &&
+        URL.canParse(launch.content?.siteOrigin) && event.origin === new URL(launch.content.siteOrigin).origin &&
+        typeof event.data.open === 'boolean') {
+      workspace.toggleAttribute('data-editor-dialog', event.data.open);
+    }
+    return;
+  }
   if (type === 'bagged:editor-tour:state') {
     const visit = launch.editorGuidance;
     const { visitId, open, replayAvailable } = event.data;
@@ -1499,11 +1540,6 @@ function confirmReplacement(launch, revision) {
   replacement = { launch, revision };
   notice.hidden = true;
   hideSaveToast();
-  byId('save-title').textContent = revision === null ? 'Save this open copy again?' : 'Replace your saved copy?';
-  byId('save-detail').textContent = revision === null
-    ? 'The saved copy was cleared in another tab. Saving again will keep this open copy in the browser.'
-    : 'This browser keeps one saved copy. Saving now will replace the one already stored here.';
-  saveDialog.querySelector('[value="replace"]').textContent = revision === null ? 'Save this copy' : 'Replace saved copy';
   saveDialog.returnValue = '';
   saveDialog.showModal();
 }
@@ -1517,6 +1553,7 @@ function clearView() {
 async function expireSession(launch) {
   if (active !== launch || !isExpired(launch)) return;
   const revision = copyRevision(launch.savedCopy);
+  assistant.forgetHistory(launch);
   retire();
   clearView();
   saved = null;
@@ -1534,10 +1571,7 @@ async function expireSession(launch) {
 function startRecovery(launch) {
   launch.expiryTimer = setTimeout(() => void expireSession(launch),
     Math.max(0, launch.createdAt + SESSION_LIFETIME_MS - Date.now()));
-  if (!launch.savedCopy && saved) {
-    launch.autosaveBlocked = true;
-    setCopyStatus('attention', 'Another copy is saved here');
-  } else if (!copyStatus.textContent) {
+  if (!copyStatus.textContent) {
     if (launch.savedCopy) setCopyStatus('saved', 'Saved to this browser');
     else if (!hasStorage) setCopyStatus('attention', 'Auto-save unavailable');
     else setCopyStatus('pending', 'Preparing browser recovery…');
@@ -1545,6 +1579,73 @@ function startRecovery(launch) {
   refreshUndo(launch);
   watchChanges(launch);
 }
+
+function sameWorkspace(first, second) {
+  return Boolean(first && second && first.createdAt === second.createdAt &&
+    (first.starter || 'bakery') === (second.starter || 'bakery'));
+}
+
+async function claimFreshCopy(launch, outgoing) {
+  const signal = launch.abort.signal;
+  let latest;
+  let revision;
+  try {
+    latest = await loadCopy();
+    revision = copyRevision(latest);
+  } catch (error) {
+    if (!savedInvalid || !(error instanceof InvalidSavedCopy) || error.revision !== unreadableRevision) throw error;
+    revision = error.revision;
+  }
+  if (latest && !sameWorkspace(latest, outgoing)) throw new SavedCopyConflict(revision);
+  if (!revision) {
+    await checkpoint(launch);
+    if (launch.autosaveBlocked) throw new SavedCopyConflict(null);
+  } else {
+    launch.dirty = false;
+    try {
+      await captureCopy(launch, signal, revision);
+    } catch (error) {
+      if (!(error instanceof SavedCopyConflict) || !outgoing) throw error;
+      const current = await loadCopy();
+      if (current && !sameWorkspace(current, outgoing)) throw error;
+      await captureCopy(launch, signal, copyRevision(current));
+    }
+  }
+  if (active === launch && launch.savedCopy) {
+    if (outgoing) assistant.forgetHistory(outgoing);
+    copyUpdates?.postMessage('copy-changed');
+  }
+}
+
+function openCurrentCopy(launch, latest) {
+  if (active !== launch) return;
+  assistant.forgetHistory(launch);
+  retire();
+  clearView();
+  replaceStarterHint(null);
+  saved = latest;
+  welcome(true, latest ? 'A new copy was started in another tab. Resume it here.'
+    : 'The saved copy was cleared in another tab. Choose a starting point.');
+}
+
+async function finishReplacedCopy(launch) {
+  let latest;
+  try { latest = await loadCopy(); } catch {
+    if (active === launch) launchError('The saved copy changed', 'Reopen Bagged to load the current copy.');
+    return;
+  }
+  openCurrentCopy(launch, latest);
+}
+
+async function checkOpenCopy(launch) {
+  if (!launch?.savedCopy) return;
+  try {
+    const latest = await loadCopy();
+    if (!sameWorkspace(latest, launch.savedCopy)) openCurrentCopy(launch, latest);
+  } catch { /* Save still checks the stored revision if storage is unavailable. */ }
+}
+
+copyUpdates?.addEventListener('message', () => void checkOpenCopy(active));
 
 function watchChanges(launch) {
   const client = launch.client;
@@ -1659,6 +1760,10 @@ async function checkpoint(launch) {
     if (active !== launch || resetting) return;
     if (error instanceof ExpiredSavedCopy) return expireSession(launch);
     launch.autosaveBlocked = error instanceof SavedCopyConflict;
+    if (launch.autosaveBlocked && launch.savedCopy) {
+      await checkOpenCopy(launch);
+      if (active !== launch) return;
+    }
     refreshUndo(launch);
     const attempts = launch.checkpointRetries ?? 0;
     if (!launch.autosaveBlocked && !(error instanceof WorkspaceArchiveLimit) &&
@@ -1669,7 +1774,7 @@ async function checkpoint(launch) {
       return;
     }
     setCopyStatus('attention', error instanceof SavedCopyConflict
-      ? error.revision === null ? 'The saved copy was cleared' : 'Another copy is saved here'
+      ? 'The saved copy changed in another tab'
       : error instanceof WorkspaceArchiveLimit ? 'Copy is too large to save' : 'Auto-save interrupted');
   } finally {
     scheduleCheckpoint(launch);
@@ -1682,7 +1787,12 @@ function saveCurrentCopy(confirmation) {
     if (workspace.dataset.navigation === 'open') setNavigation(false, true);
     try {
       if (launch.snapshot) await launch.snapshot.catch(() => {});
-      const latest = await readCopyRevision(signal);
+      const record = await loadCopy();
+      if ((record || launch.savedCopy) && !sameWorkspace(record, launch.savedCopy)) {
+        openCurrentCopy(launch, record);
+        return;
+      }
+      const latest = copyRevision(record);
       signal.throwIfAborted();
       const approved = confirmation ? confirmation.revision : copyRevision(launch.savedCopy);
       if (latest !== approved) {
@@ -1698,7 +1808,9 @@ function saveCurrentCopy(confirmation) {
     } catch (error) {
       if (error instanceof ExpiredSavedCopy) return expireSession(launch);
       if (error instanceof SavedCopyConflict && active === launch && !signal.aborted) {
-        confirmReplacement(launch, error.revision);
+        if (launch.savedCopy) await checkOpenCopy(launch);
+        else await finishReplacedCopy(launch);
+        if (active === launch) confirmReplacement(launch, error.revision);
         return;
       }
       if (active === launch && launch.copyState === 'pending') {
@@ -1869,6 +1981,9 @@ async function openPreviousVersion(launch, signal) {
     }
     markNativeScreen(mode === 'admin' ? launch.adminShortcut : undefined);
     showMode(launch, mode);
+    if (!refreshFailed && mode === 'admin' && launch.adminShortcut) {
+      void openEditorGuidance(launch, launch.adminShortcut, { auto: false });
+    }
     setCopyStatus('saved', 'Saved to this browser');
     if (refreshFailed) {
       showSaveToast('The change was undone. Switch views to refresh this screen.', 'success', undoToastTitles);
@@ -1959,7 +2074,19 @@ dialog.addEventListener('close', async () => {
   }
   for (const button of launchButtons) button.disabled = true;
   try {
-    if (saved || savedInvalid || hasStorage) await clearCopy();
+    if (savedInvalid && !launch) {
+      if (!await clearCopy(unreadableRevision)) throw new Error('The saved copy changed.');
+    } else if (saved || hasStorage) {
+      const latest = await loadCopy();
+      if (latest && !sameWorkspace(latest, launch?.savedCopy ?? saved)) {
+        if (launch) openCurrentCopy(launch, latest);
+        else { saved = latest; welcome(false, 'The saved copy changed in another tab.'); }
+        return;
+      }
+      if (latest && !await clearCopy(copyRevision(latest))) throw new Error('The saved copy changed.');
+    }
+    copyUpdates?.postMessage('copy-changed');
+    assistant.forgetHistory();
     saved = null;
     savedInvalid = false;
     offeredSaved = true;
@@ -1984,7 +2111,10 @@ window.addEventListener('pageshow', event => {
   if (event.persisted) openSavedSession();
 });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && active) void expireSession(active);
+  if (!document.hidden && active) {
+    if (isExpired(active)) void expireSession(active);
+    else void checkOpenCopy(active);
+  }
 });
 
 async function openSavedSession() {
@@ -1994,10 +2124,12 @@ async function openSavedSession() {
     saved = await loadCopy();
     hasStorage = true;
     savedInvalid = false;
+    unreadableRevision = undefined;
     offeredSaved = true;
   } catch (error) {
     saved = null;
     savedInvalid = error instanceof InvalidSavedCopy;
+    unreadableRevision = savedInvalid ? error.revision : undefined;
     hasStorage = savedInvalid;
     message = savedInvalid ? 'The saved copy could not be read. You can clear it or start editing.'
       : 'Browser storage is unavailable. You can still edit in this tab.';
@@ -2005,7 +2137,17 @@ async function openSavedSession() {
     checkingStorage = false;
   }
   const starter = requestedStarter();
-  if (saved && (!starter || starter === (saved.starter || 'bakery'))) return start('resume', saved);
+  if (starter && new URLSearchParams(location.search).get('new') === '1') {
+    let selected;
+    try {
+      selected = sessionStorage.getItem('bagged-new-starter');
+      sessionStorage.removeItem('bagged-new-starter');
+    } catch { /* Let the chooser confirm the starter when tab storage is unavailable. */ }
+    if (!saved || selected === starter) return start(starter);
+    replaceStarterHint(null);
+    return welcome(true, '', starter);
+  }
+  if (saved) return start('resume', saved);
   if (starter) return start(starter);
   welcome(false, message);
 }

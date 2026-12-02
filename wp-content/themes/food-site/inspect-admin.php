@@ -32,6 +32,36 @@ add_filter('elementor/editor/v2/packages', static function (array $packages): ar
         ? array_values(array_diff($packages, ['editor-widget-creation'])) : $packages;
 }, 20);
 
+add_filter('elementor/editor-one/menu/excluded_level4_slugs', static function (array $slugs): array {
+    return food_site_is_embedded_workspace() ? [...$slugs, 'elementor-connect-account'] : $slugs;
+});
+
+add_filter('elementor/editor-one/sidebar/config', static function (array $config): array {
+    if (food_site_is_embedded_workspace()) {
+        $config['isMinimal'] = true;
+    }
+    return $config;
+});
+
+add_filter('elementor/finder/categories', static function (array $categories): array {
+    if (food_site_is_embedded_workspace()) {
+        unset($categories['site']['items']['apps']);
+    }
+    return $categories;
+}, 20);
+
+add_action('elementor/admin_top_bar/before_enqueue_scripts', static function (): void {
+    if (!food_site_is_embedded_workspace()) {
+        return;
+    }
+    // Keep the native page actions and Finder in Elementor's legacy admin header.
+    wp_add_inline_style('elementor-admin-top-bar', '
+        .e-admin-top-bar__secondary-area .e-admin-top-bar__bar-button:has(
+            :is(.eicon-upgrade-crown, .eicon-integration, .eicon-user-circle-o)
+        ) { display: none; }
+    ');
+});
+
 add_action('current_screen', static function (WP_Screen $screen): void {
     if (!in_array($screen->base, ['upload', 'media'], true) || !food_site_is_demo_workspace() ||
         !class_exists(\Elementor\Plugin::class, false)) return;
@@ -54,6 +84,21 @@ add_action('current_screen', static function (WP_Screen $screen): void {
         return [$notices];
     }, 10, 4);
 });
+
+function food_site_enqueue_workspace_dialogs(): void {
+    if (!defined('BAGGED_WORKSPACE_ORIGIN') || !food_site_is_demo_workspace() ||
+        wp_script_is('food-site-workspace-dialogs', 'enqueued')) return;
+
+    $script = '/assets/workspace-dialogs.js';
+    wp_enqueue_script('food-site-workspace-dialogs', get_theme_file_uri($script), [],
+        (string) filemtime(get_theme_file_path($script)), true);
+    wp_add_inline_script('food-site-workspace-dialogs',
+        'window.baggedWorkspaceDialogOrigin = ' . wp_json_encode(BAGGED_WORKSPACE_ORIGIN, JSON_HEX_TAG) . ';', 'before');
+}
+
+add_action('admin_enqueue_scripts', 'food_site_enqueue_workspace_dialogs');
+add_action('customize_controls_enqueue_scripts', 'food_site_enqueue_workspace_dialogs');
+add_action('elementor/editor/after_enqueue_scripts', 'food_site_enqueue_workspace_dialogs');
 
 function food_site_inspect_admin_enqueue(array $dependencies = []): void {
     $script = '/assets/inspect-admin.js';
@@ -130,7 +175,7 @@ add_action('elementor/editor/after_enqueue_scripts', static function (): void {
     $targets = ['content', 'image', 'title', 'price', 'link', 'button'];
     $widget = food_site_inspect_admin_query('bagged_widget');
     $focus = food_site_inspect_admin_query('bagged_focus');
-    $style = $focus === 'elementor-style' && preg_match('/\A(?:(?:align|width|flex_(?:direction|justify_content|align_items)|_?(?:margin|padding))(?:_(?:tablet|mobile))?|title_color|header_size|text_color|button_text_color)\z/',
+    $style = $focus === 'elementor-style' && preg_match('/\A(?:(?:align|width|space|height|object-fit|object-position|flex_(?:direction|justify_content|align_items)|_?(?:margin|padding)|typography_(?:font_size|line_height|letter_spacing|word_spacing))(?:_(?:tablet|mobile))?|title_color|header_size|text_color|button_text_color|opacity|typography_(?:font_family|font_weight|font_style|text_transform|text_decoration))\z/',
         food_site_inspect_admin_query('bagged_control'));
     $has_target = preg_match('/\A[0-9a-f]{3,32}\z/i', $widget) && (in_array($focus, $targets, true) || $style);
     $dependencies = ['elementor-editor'];

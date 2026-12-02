@@ -166,6 +166,7 @@ body:has(#workspace:not([hidden])) .workspace-head { display: none; }
 .workspace[data-editor-guidance] :is(.workspace-nav, .workspace-nav-content) { overflow: hidden; }
 .workspace[data-editor-guidance] :is(.workspace-nav, .workspace-toolbar),
 body:has(.workspace[data-editor-guidance]) .workspace-action-dock { filter: brightness(.72); }
+body:has(.workspace[data-editor-dialog]) :is(.workspace-action-dock, .save-toast) { display: none; }
 .workspace-modes {
   --mode-inset: .22rem;
   --mode-gap: .14rem;

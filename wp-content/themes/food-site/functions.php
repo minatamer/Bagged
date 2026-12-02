@@ -69,6 +69,10 @@ function food_site_is_demo_workspace(): bool {
     return food_site_is_scratch() || (bool) get_option('bagged_fixture_site');
 }
 
+function food_site_is_embedded_workspace(): bool {
+    return defined('BAGGED_WORKSPACE_ORIGIN') && food_site_is_demo_workspace();
+}
+
 function food_site_workspace_preview_url(WP_Post $post): ?string {
     if ($post->post_status === 'publish') {
         return get_permalink($post) ?: null;
@@ -93,9 +97,10 @@ add_action('admin_menu', static function (): void {
 }, 100);
 
 add_action('admin_menu', static function (): void {
-    if (!defined('BAGGED_WORKSPACE_ORIGIN') || !food_site_is_demo_workspace()) {
+    if (!food_site_is_embedded_workspace()) {
         return;
     }
+    remove_menu_page('profile.php');
     foreach ([
         'options-general.php' => ['options-connectors.php', 'options-writing.php', 'options-discussion.php',
             'options-permalink.php', 'options-privacy.php'],
@@ -119,6 +124,13 @@ add_action('admin_bar_menu', static function (WP_Admin_Bar $bar): void {
         $bar->add_node(['id' => 'new-content', 'href' => $page->href]);
     }
 }, 100);
+
+add_action('admin_bar_menu', static function (WP_Admin_Bar $bar): void {
+    if (food_site_is_embedded_workspace() && $bar->get_node('my-account')) {
+        $bar->remove_node('user-info');
+        $bar->add_node(['id' => 'my-account', 'href' => false]);
+    }
+}, 10000); // WordPress registers the account item late.
 
 add_action('wp_dashboard_setup', static function (): void {
     if (!food_site_is_demo_workspace()) {
@@ -252,6 +264,10 @@ if (defined('BAGGED_INLINE_FIXTURE_PHOTOS') && BAGGED_INLINE_FIXTURE_PHOTOS) {
         if (food_site_has_menu() && is_readable('/bagged-fixtures/bakery.json')) {
             $bakery = json_decode(file_get_contents('/bagged-fixtures/bakery.json'), true);
             $photo_keys = array_keys($bakery['media'] ?? array_fill_keys($photo_keys, null));
+        }
+        $seasonal_photo = get_option('bagged_seasonal_photo', '');
+        if (is_string($seasonal_photo) && preg_match('/\Aseasonal-[a-z]+\z/', $seasonal_photo)) {
+            $photo_keys[] = $seasonal_photo;
         }
         foreach ($photo_keys as $key) {
             $path = '/bagged-fixtures/media/preview/' . $key . '.jpg';

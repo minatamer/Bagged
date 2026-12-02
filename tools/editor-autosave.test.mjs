@@ -115,6 +115,7 @@ function workspace(outcomes) {
     active: launch, resetting: false, hasStorage: true,
     ExpiredSavedCopy, SavedCopyConflict, WorkspaceArchiveLimit,
     isExpired: () => false, expireSession() { statuses.push('expired'); }, refreshUndo() {},
+    checkOpenCopy: async () => {},
     copyRevision: record => record.revision,
     captureCopy: async (active, _signal, revision) => {
       assert.equal(active.savedCopy.revision, revision);
@@ -341,7 +342,7 @@ test('two consecutive retry failures stop and leave the earlier checkpoint avail
 
 test('conflicts, oversized checkpoints and expired sessions never retry', async () => {
   for (const [error, label] of [
-    [new SavedCopyConflict(null), 'The saved copy was cleared'],
+    [new SavedCopyConflict(null), 'The saved copy changed in another tab'],
     [new WorkspaceArchiveLimit(), 'Copy is too large to save'],
     [new ExpiredSavedCopy(), 'expired'],
   ]) {

@@ -191,7 +191,7 @@
               <button type="button" data-size="tablet" aria-pressed="false">Tablet</button>
               <button type="button" data-size="phone" aria-pressed="false">Phone</button>
             </div>
-            <button id="portfolio-export" class="button secondary portfolio-trigger" type="button" aria-haspopup="dialog">Export PDF</button>
+            <button id="portfolio-export" class="button primary portfolio-trigger" type="button" aria-haspopup="dialog">Export</button>
           </div>
           <div id="inspect-hint" class="inspect-hint" hidden>
             <p id="inspect-status" class="inspect-status" role="status">Select text, a photo, or another editable area to open its editor.</p>
@@ -252,11 +252,11 @@
     </form>
   </dialog>
   <dialog id="confirm-save" aria-labelledby="save-title" aria-describedby="save-detail">
-    <h2 id="save-title">Replace your saved copy?</h2>
-    <p id="save-detail">This browser keeps one saved copy. Saving now will replace the one already stored here.</p>
+    <h2 id="save-title">Save over the newer version?</h2>
+    <p id="save-detail">This copy was saved in another tab. Saving here will replace that newer version.</p>
     <form method="dialog" class="actions">
       <button class="button secondary" value="cancel" autofocus>Cancel</button>
-      <button class="button primary" value="replace">Replace saved copy</button>
+      <button class="button primary" value="replace">Save this version</button>
     </form>
   </dialog>
   <dialog id="confirm-undo" aria-labelledby="undo-title" aria-describedby="undo-detail">
@@ -331,7 +331,7 @@
         <button id="handoff-download-project" class="button primary" type="button">Download editable project</button>
         <p id="handoff-content-scope">For a WordPress content import, download your pages and media. The content ZIP can include drafts, private and password-protected pages, and comments. The export removes page passwords.</p>
         <button id="handoff-download" class="button secondary" type="button" aria-describedby="handoff-content-scope">Download content ZIP</button>
-        <p>For a PDF of your site, use Export PDF in Preview.</p>
+        <p>For a PDF of your site, use Export in Preview.</p>
         <p id="handoff-status" class="handoff-status status-spinner" role="status" hidden></p>
         <a id="handoff-retry" class="button secondary handoff-retry" hidden>Save ZIP again</a>
       </section>
