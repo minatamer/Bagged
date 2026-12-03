@@ -166,7 +166,7 @@ const starterGuideSteps = {
 };
 const workspaceActions = [
   [/^(?:how (?:do|can) i )?(?:import|migrate) (?:content|my (?:old|current|existing) (?:site|website))(?: from (?:a|my) (?:site|website))?[.!?]*$/i,
-    'import', 'Open import', 'Use your public site address in the import tool. You’ll review the content before it goes into WordPress.'],
+    'import', 'Open import', 'Use Import next to Export in Preview. Enter your public site address and review the content before it goes into WordPress.'],
   [/^(?:how (?:do|can) i )?(?:export|download) (?:my (?:site|website|content)|a copy)[.!?]*$/i,
     'export', 'Open export and handoff', 'The export includes your pages and uploads. The handoff also points to the main editing controls.'],
   [/^(?:open|show)(?: me)? (?:my site|the (?:customer )?preview)[.!?]*$/i,
@@ -786,11 +786,15 @@ export function createEditingAssistant({ context, read, check, apply, revision, 
       following = true;
       input.value = '';
       message(text, 'visitor');
-      const reply = message(detail);
-      reply.append(action(label, () => {
-        if (context()?.identity !== current.identity) return;
-        if (!openWorkspaceAction(key, () => panel.close())) message('That control is unavailable right now.');
-      }, { primary: true }));
+      if (key === 'import' && !current.access?.captureToken) {
+        message('Public-site import is currently unavailable. I can help you build pages from text and photos you provide.');
+      } else {
+        const reply = message(detail);
+        reply.append(action(label, () => {
+          if (context()?.identity !== current.identity) return;
+          if (!openWorkspaceAction(key, () => panel.close())) message('That control is unavailable right now.');
+        }, { primary: true }));
+      }
       prepareFollowups(current);
       return;
     }

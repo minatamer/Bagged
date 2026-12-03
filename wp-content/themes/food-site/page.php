@@ -8,6 +8,8 @@ while (have_posts()) {
         $content = get_post_field('post_content', get_the_ID());
         $block_home = (new WP_HTML_Tag_Processor($content))->next_tag(['class_name' => 'bagged-block-home']);
         $bakery_campaign = !$block_home && (new WP_HTML_Tag_Processor($content))->next_tag(['class_name' => 'bagged-campaign-bakery']);
+        $reference_title = !post_password_required() && str_contains($content, 'bagged-reference-title') &&
+            food_site_has_reference_title_block(parse_blocks($content));
         $class = match (true) {
             $block_home => 'site-width block-home-page',
             $bakery_campaign => 'site-width bakery-campaign-page',
@@ -15,7 +17,7 @@ while (have_posts()) {
             default => 'site-width prose',
         };
         printf('<article class="%s"%s>', esc_attr($class), food_site_inspect_post_attrs('content'));
-        if (!$block_home && !$bakery_campaign) {
+        if (!$block_home && !$bakery_campaign && !$reference_title) {
             the_title('<h1' . food_site_inspect_post_attrs('title') . '>', '</h1>');
         }
     }

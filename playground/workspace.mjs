@@ -126,6 +126,7 @@ export function currentPreviewPath(current) {
   if (path.startsWith('//') || /^\/wp-(?:admin(?:\/|$)|login\.php$)/.test(path)) return null;
   url.searchParams.delete('bagged_inspect');
   url.searchParams.delete('bagged_parent');
+  url.searchParams.delete('bagged_reference_preview');
   return path + url.search + url.hash;
 }
 

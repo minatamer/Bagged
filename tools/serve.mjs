@@ -8,13 +8,29 @@ import { pipeline } from 'node:stream/promises';
 import { createAssistant } from './assistant.mjs';
 import { guideFiles } from './release-inputs.mjs';
 import { capturePublicSite } from './migration-capture.mjs';
+import { prepareReferenceRebuild, resumeReferenceRebuild } from './reference-rebuild.mjs';
+import { createReferenceReviewSessions } from './reference-review-sessions.mjs';
+import { prepareReferenceSourceSnapshots, referenceSourceDocument } from './reference-source-snapshot.mjs';
 import { CaptureError, normalizePublicUrl } from './public-capture.mjs';
 import { runtimeConfig, turnstileAction } from './runtime-config.mjs';
 
-const { env, local, container, port, parsedOrigin, sitekey, secret, fixture, alternateHost, summary, fatal } = runtimeConfig();
+const { env, local, container, publicSiteImport, legacySiteCapture, referenceFixtureCopy, port, parsedOrigin, sitekey, secret,
+  fixture: localFixture, alternateHost, summary, fatal } = runtimeConfig();
 if (fatal.length) throw new Error(fatal.join('. '));
-const assistant = createAssistant({ local: local && !container, env });
+const hostedCandidate = new URL(import.meta.url).searchParams.get('profile') === 'hosted-reference'
+  ? (await import('./reference-renderer/candidate-profile.mjs')).createHostedReferenceCandidate()
+  : null;
+const fixture = localFixture || Boolean(hostedCandidate);
+const assistant = createAssistant({ local: local && !container, publicSiteImport, hostedReference: Boolean(hostedCandidate), env });
+const referenceReviews = createReferenceReviewSessions();
 const origin = parsedOrigin?.origin || '';
+const disposableReferenceCopy = Boolean(hostedCandidate) || referenceFixtureCopy;
+const referenceFixture = disposableReferenceCopy ? await import('./reference-import-fixture.mjs') : undefined;
+const referenceFixturePreview = disposableReferenceCopy ? await import('./reference-import-fixture-preview.mjs') : undefined;
+const referenceRenderer = hostedCandidate?.render ?? (publicSiteImport
+  ? (await import('./reference-renderer/local-transport.mjs')).createLocalReferenceRenderer({
+    root: fileURLToPath(new URL('../', import.meta.url)),
+  }) : undefined);
 
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const bakery = join(root, 'bakery');
@@ -57,6 +73,8 @@ const bakeryCsp = baseCsp + "; img-src 'self' data:; style-src 'self' 'unsafe-in
 const guideCsp = baseCsp + `; img-src 'self' data:; style-src 'self'; script-src 'self' ${verification}; font-src 'self'; connect-src 'self' ${verification}; frame-src ${officialPlayground} ${wordpressSandbox} ${verification}`;
 const renderGuide = html => html
   .replace('__BAGGED_TURNSTILE_FIXTURE__', fixture ? 'yes' : 'no')
+  .replace('__BAGGED_REFERENCE_FIXTURE_COPY__', disposableReferenceCopy ? 'yes' : 'no')
+  .replace('__BAGGED_HOSTED_REFERENCE_CANDIDATE__', hostedCandidate ? 'yes' : 'no')
   .replace('__BAGGED_SITEKEY__', fixture || summary.problems.length ? '' : sitekey);
 const frontendWatch = local && !container && process.argv.includes('--watch-frontend')
   ? (await import('./frontend-watch.mjs')).watchFrontend(origin, renderGuide) : null;
@@ -131,7 +149,7 @@ function recordLocalVerification(outcome) {
   if (local && !fixture) console.info(`[bagged] Turnstile ${outcome} (${parsedOrigin?.hostname ?? 'unconfigured'}, ${turnstileAction})`);
 }
 
-async function verifyStart(request, response) {
+async function verifyStart(request, response, subject) {
   response.setHeader('Cache-Control', 'no-store');
   if (request.method !== 'POST') {
     response.setHeader('Allow', 'POST');
@@ -156,14 +174,14 @@ async function verifyStart(request, response) {
   const starter = data.starter === undefined ? 'bakery' : data.starter;
   const blueprint = blueprintPaths.get(starter);
   if (!blueprint) return json(response, 400, { error: 'starter' });
-  if (summary.problems.length) {
+  if (!hostedCandidate && summary.problems.length) {
     recordLocalVerification('configuration_incomplete');
     return json(response, 503, { error: 'verification_config' });
   }
   const cookiePrefix = admissionCookie + '=';
   const cookie = request.headers.cookie?.split(';').map(value => value.trim()).find(value => value.startsWith(cookiePrefix));
   const admission = cookie?.slice(cookiePrefix.length);
-  let access = assistant.resume(admission);
+  let access = assistant.resume(admission, subject);
   if (data.token) {
     if (!fixture && liveChecks >= maxLiveChecks) {
       response.setHeader('Retry-After', '2');
@@ -185,9 +203,9 @@ async function verifyStart(request, response) {
     if (outcome === 'provider_configuration') return json(response, 503, { error: 'verification_config' });
     if (outcome === 'provider_unavailable' || outcome === 'provider_timeout') return json(response, 503, { error: 'unavailable' });
     if (outcome !== 'verified') return json(response, 403, { error: 'verification' });
-    access = assistant.resume(admission);
+    access = assistant.resume(admission, subject);
     if (!access) {
-      const grant = assistant.grant();
+      const grant = assistant.grant(subject);
       const flags = `Path=${startPath}; HttpOnly; SameSite=Strict; Expires=${new Date(grant.expires).toUTCString()}`;
       response.setHeader('Set-Cookie', `${cookiePrefix}${grant.admission}; ${flags}${secureAdmission ? '; Secure' : ''}`);
       access = grant.access;
@@ -200,11 +218,11 @@ async function verifyStart(request, response) {
   fallback.searchParams.set('can-save', 'no');
   fallback.searchParams.set('blueprint-url', origin + blueprint);
   return json(response, 200, {
-    blueprint, client: resourcePrefix + 'client/index.js', fallback: fallback.href, assistant: access,
+    blueprint, client: resourcePrefix + 'client/index.js', ...(!hostedCandidate && { fallback: fallback.href }), assistant: access,
   });
 }
 
-async function workspaceAction(request, response, maxBody, handler) {
+async function workspaceAction(request, response, maxBody, handler, { stream = false } = {}) {
   response.setHeader('Cache-Control', 'no-store');
   if (request.method !== 'POST') {
     response.setHeader('Allow', 'POST');
@@ -222,9 +240,20 @@ async function workspaceAction(request, response, maxBody, handler) {
   const abort = new AbortController();
   const disconnected = () => { if (!response.writableEnded) abort.abort(); };
   response.once('close', disconnected);
+  let streaming = false;
+  function progress(event) {
+    if (abort.signal.aborted) return;
+    if (!streaming) {
+      response.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8' });
+      streaming = true;
+    }
+    response.write(JSON.stringify({ type: 'progress', ...event }) + '\n');
+  }
   try {
-    const { status, ...result } = await handler(data, abort.signal);
-    if (!abort.signal.aborted) return json(response, status, result);
+    const { status, ...result } = await handler(data, abort.signal, stream ? progress : undefined);
+    if (abort.signal.aborted) return;
+    if (streaming) return response.end(JSON.stringify({ type: status === 200 ? 'result' : 'error', ...result }) + '\n');
+    return json(response, status, result);
   } finally {
     response.off('close', disconnected);
   }
@@ -242,12 +271,60 @@ async function captureSite(data, signal) {
   });
 }
 
+async function referenceImport(data, signal, report, subject) {
+  if (data?.continuation !== undefined) {
+    if (typeof data.continuation !== 'string' || !/^[\w-]{24}$/.test(data.continuation)) return { status: 400, error: 'continuation' };
+    return assistant.capture(data.token, async () => {
+      const entry = referenceReviews.take(data.token, data.continuation);
+      if (!entry) return { status: 410, error: 'continuation' };
+      try {
+        return { status: 200, review: await resumeReferenceRebuild(entry.capability, { signal, report, fetchPage: entry.fetchPage }) };
+      } catch (error) {
+        return { status: 422, error: error instanceof CaptureError ? error.message : 'network' };
+      }
+    }, subject);
+  }
+  let url;
+  try { url = normalizePublicUrl(data?.url); } catch { return { status: 400, error: 'url' }; }
+  if (!['migration', 'inspiration'].includes(data.purpose)) return { status: 400, error: 'purpose' };
+  if (hostedCandidate && !hostedCandidate.allowsSource(url)) return { status: 400, error: 'fixture-source' };
+  return assistant.capture(data.token, async () => {
+    try {
+      let checkpoint;
+      const fetchPage = url.origin === referenceFixture?.referenceImportFixtureOrigin ? referenceFixture.fetchReferenceImportFixture : undefined;
+      const review = await prepareReferenceRebuild(url.href, { purpose: data.purpose, signal, report, env,
+        fetchPage, onContinuation: result => { checkpoint = result; },
+        render: referenceRenderer, provider: env.AI_PROVIDER || env.BAGGED_AI_PROVIDER || (local ? 'codex' : 'openai'), local });
+      if (checkpoint) {
+        const handle = referenceReviews.add(data.token, { ...checkpoint, fetchPage });
+        review.continuation = handle ? { ...review.continuation, handle } : {
+          status: 'unavailable', remaining: review.continuation.remaining, reason: 'capacity',
+        };
+      }
+      return { status: 200, review };
+    } catch (error) {
+      return { status: 422, error: error instanceof CaptureError ? error.message : 'network' };
+    }
+  }, subject);
+}
+
+async function renderFixtureSourceReplay(path) {
+  const { fetchReferenceImportFixture: fetchPage, referenceImportFixtureOrigin } = referenceFixture;
+  const url = new URL(path, referenceImportFixtureOrigin);
+  if (url.origin !== referenceImportFixtureOrigin) return null;
+  const { bytes } = await fetchPage(url.href, { accept: 'text/html' });
+  const route = { id: 'fixture-source', url: url.href, html: bytes.toString('utf8') };
+  const snapshots = await prepareReferenceSourceSnapshots([route], { fetchPage, signal: AbortSignal.timeout(7_000) });
+  const snapshot = snapshots.get(route.id);
+  return snapshot ? referenceSourceDocument(snapshot) : null;
+}
+
 function securityHeaders(response, scope) {
   response.setHeader('X-Content-Type-Options', 'nosniff');
   response.setHeader('Referrer-Policy', 'no-referrer');
   response.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   response.setHeader('Content-Security-Policy', scope === 'editor' ? guideCsp : scope === 'product' ? productCsp : bakeryCsp);
-  response.setHeader('Cache-Control', 'no-cache');
+  response.setHeader('Cache-Control', hostedCandidate ? 'private, no-store' : 'no-cache');
   if (parsedOrigin?.protocol === 'https:' && process.env.K_SERVICE) {
     response.setHeader('Strict-Transport-Security', 'max-age=31536000');
   }
@@ -298,9 +375,15 @@ async function sendFile(request, response, group, key, status = 200) {
   return true;
 }
 
-const server = createServer(async (request, response) => {
+export async function handleBaggedRequest(request, response) {
   response.on('error', () => {});
   try {
+    const identity = hostedCandidate ? await hostedCandidate.authenticate(request.headers) : null;
+    if (hostedCandidate && !identity) {
+      response.setHeader('Cache-Control', 'no-store');
+      return json(response, 401, { error: 'identity' });
+    }
+    if (response.destroyed) return;
     const path = request.url.split('?', 1)[0];
     const sample = within(path, samplePath);
     const legacyDemo = within(path, legacyDemoPath);
@@ -312,17 +395,41 @@ const server = createServer(async (request, response) => {
       return respond(response, 400, 'Invalid path');
     }
     const redirect = destination => response.writeHead(308, { Location: destination + request.url.slice(path.length) }).end();
-    if (path === startPath) return await verifyStart(request, response);
-    if (path === demoPath + '/assistant') return await workspaceAction(request, response, 100_000, assistant.plan);
-    if (path === demoPath + '/capture') return await workspaceAction(request, response, 1200, captureSite);
+    if (path === startPath) return await verifyStart(request, response, identity?.subject);
+    if (path === demoPath + '/assistant' && !hostedCandidate) return await workspaceAction(request, response, 100_000, assistant.plan);
+    if (path === demoPath + '/capture' || path === demoPath + '/reference-import') {
+      const rebuilding = path.endsWith('/reference-import');
+      if (rebuilding && (publicSiteImport || hostedCandidate)) {
+        return await workspaceAction(request, response, 1200, (data, signal, report) =>
+          referenceImport(data, signal, report, identity?.subject), { stream: true });
+      }
+      if (!rebuilding && legacySiteCapture) return await workspaceAction(request, response, 1200, captureSite);
+      response.setHeader('Cache-Control', 'no-store');
+      return json(response, 404, { error: 'unavailable' });
+    }
     if (path === legacyDemoPath + '/start') {
-      if (request.method !== 'POST') return await verifyStart(request, response);
+      if (request.method !== 'POST') return await verifyStart(request, response, identity?.subject);
       response.setHeader('Cache-Control', 'no-store');
       return redirect(demoPath + '/start');
     }
     if (!['GET', 'HEAD'].includes(request.method)) {
       response.setHeader('Allow', 'GET, HEAD');
       return respond(response, 405, 'Method not allowed');
+    }
+    if (referenceFixturePreview && within(path, referenceFixturePreview.fixturePreviewPath)) {
+      response.setHeader('Cache-Control', 'no-store');
+      try {
+        const fixturePath = path.slice(referenceFixturePreview.fixturePreviewPath.length) || '/';
+        const replay = within(fixturePath, '/replay');
+        response.setHeader('Content-Security-Policy', baseCsp + "; img-src data:; style-src 'unsafe-inline'" + (replay ? '; sandbox' : ''));
+        const html = replay ? await renderFixtureSourceReplay(fixturePath.slice('/replay'.length) || '/')
+          : await referenceFixturePreview.renderReferenceFixturePreview(fixturePath);
+        if (!html) return respond(response, 404, 'Fixture source layout unavailable');
+        return respond(response, 200, html, contentTypes['.html']);
+      } catch (error) {
+        if (error instanceof CaptureError) return respond(response, 404, 'Fixture page not found');
+        throw error;
+      }
     }
     if (alternateHost && request.headers.host?.toLowerCase() === alternateHost &&
         [demoPath, demoPath + '/', legacyDemoPath, legacyDemoPath + '/'].includes(path)) {
@@ -331,7 +438,7 @@ const server = createServer(async (request, response) => {
     }
     if (legacyDemo) {
       const canonical = demoPath + (path.slice(legacyDemoPath.length) || '/');
-      if (canonical.startsWith(resourcePrefix)) resourceCors(request, response);
+      if (!hostedCandidate && canonical.startsWith(resourcePrefix)) resourceCors(request, response);
       return redirect(canonical);
     }
     if (legacySample) {
@@ -349,8 +456,10 @@ const server = createServer(async (request, response) => {
     if (frontendWatch && await frontendWatch.serve(request, response, path)) return;
     if (path === demoPath + '/') return respond(response, 200, guideHtml, contentTypes['.html']);
     if (path.startsWith(resourcePrefix)) {
-      resourceCors(request, response);
-      response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      if (!hostedCandidate) {
+        resourceCors(request, response);
+        response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      }
       const blueprintTemplate = blueprintTemplates.get(path);
       if (blueprintTemplate) {
         if (!origin) {
@@ -363,7 +472,7 @@ const server = createServer(async (request, response) => {
     if (scope === 'editor') {
       const key = path.slice(demoPath.length + 1);
       if ((path.startsWith(resourcePrefix) || guideAssets.has(key)) && await sendFile(request, response, 'portfolio-demo', key)) return;
-      response.setHeader('Cache-Control', 'no-cache');
+      response.setHeader('Cache-Control', hostedCandidate ? 'private, no-store' : 'no-cache');
       return respond(response, 404, 'Guide resource not found');
     }
     if (scope === 'product') {
@@ -379,13 +488,19 @@ const server = createServer(async (request, response) => {
     if (response.headersSent) response.destroy();
     else respond(response, 500, 'The page could not be served');
   }
-});
+}
 
-server.requestTimeout = 10_000;
-server.headersTimeout = 8000;
-server.on('close', () => frontendWatch?.close());
-server.listen(port, local || !container ? '127.0.0.1' : '0.0.0.0', () => {
-  console.log(`Bagged release ${receipt.release} is listening on port ${port}.`);
-  if (local) console.log(`Bagged demo ${summary.demoUrl}. Turnstile ${summary.turnstile}. See npm run check:local for setup details.`);
-  if (frontendWatch) console.log('Watching landing and workspace frontend files.');
-});
+export function startBaggedServer() {
+  const server = createServer(handleBaggedRequest);
+  server.requestTimeout = 10_000;
+  server.headersTimeout = 8000;
+  server.on('close', () => frontendWatch?.close());
+  server.listen(port, local || !container ? '127.0.0.1' : '0.0.0.0', () => {
+    console.log(`Bagged release ${receipt.release} is listening on port ${port}.`);
+    if (local) console.log(`Bagged demo ${summary.demoUrl}. Turnstile ${summary.turnstile}. See npm run check:local for setup details.`);
+    if (frontendWatch) console.log('Watching landing and workspace frontend files.');
+  });
+  return server;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) startBaggedServer();

@@ -120,7 +120,8 @@
   const dishDialog = 'dialog.bagged-dish[open]';
   const dishTrigger = '.bagged-menu-open';
   const dishControls = `${dishTrigger}, .bagged-dish-close`;
-  const previewControls = `${dishControls}, .site-nav-disclosure > summary`;
+  const previewControls = `${dishControls}, .site-nav-disclosure > summary, .bagged-reference-submenu > summary`;
+  const openDisclosures = 'details.bagged-reference-submenu[open], details.site-nav-disclosure[open]:not([data-reference-menu-inline])';
 
   document.addEventListener('click', event => {
     const trigger = event.target instanceof Element && event.target.closest(dishTrigger);
@@ -253,7 +254,7 @@
   document.addEventListener('keydown', event => {
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === 'Escape') {
-      if (document.querySelector(dishDialog)) return;
+      if (document.querySelector(dishDialog) || event.target.closest?.(openDisclosures)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       send('bagged:inspect:exit');

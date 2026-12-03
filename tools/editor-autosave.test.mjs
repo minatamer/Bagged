@@ -15,6 +15,25 @@ const undoRestore = useFunction('async function openPreviousVersion(', 'function
 const undoConfirmation = useFunction('function undoLastChange(', 'const askReset');
 const previewSwitch = useFunction('function changePreviewMode(', 'function openWordPressControl(');
 
+test('following an imported menu link selects the visible draft as the editor target', () => {
+  const pageSelect = { value: '/?page_id=10&preview=true' };
+  const launch = { mode: 'customer', previewMode: 'preview', previewPath: pageSelect.value, previewId: 10,
+    content: { previewPages: [{ path: pageSelect.value, id: 10, draft: true }, { path: '/?page_id=11&preview=true', id: 11, draft: true }] } };
+  let notify;
+  launch.client = { async onNavigation(listener) { notify = listener; } };
+  const shown = [];
+  const watch = vm.runInNewContext(useFunction('function setPreviewPage(', 'function showMode(') + '\nwatchWorkspaceNavigation;',
+    { active: launch, currentPreviewPath, pageSelect,
+      showMode(copy, mode) { shown.push([copy.previewId, mode]); } });
+  watch(launch);
+  notify('https://wpsandbox.wordpress.net/scope:test/?page_id=11&preview=true&bagged_reference_preview=1#gallery');
+  assert.equal(pageSelect.value, '/?page_id=11&preview=true');
+  assert.equal(launch.previewId, 11);
+  assert.deepEqual(shown, [[11, 'customer']]);
+  notify('https://untrusted.example/?page_id=10&preview=true&bagged_reference_preview=1');
+  assert.equal(launch.previewId, 11);
+});
+
 function undoDialogFixture(localStorage = new Map()) {
   const listeners = {};
   const checkbox = { checked: false };
@@ -94,7 +113,7 @@ function undoFrameFixture(outcomes, compact = false, restoreBundleFailed = false
     },
   };
   const scope = vm.createContext({
-    URL,
+    URL, hostedReferenceCandidate: false,
     document: { createElement: () => ({ remove() { this.removed = true; } }) },
     runtime: { append: frame => frames.push(frame) },
     timed: (operation, _signal, budget) => { budgets.push(budget); return operation; },

@@ -248,6 +248,7 @@ assertSharedPresentation(guideBody, '/demo/');
 assertActionIcons(guideBody, actionSprite, '/demo/');
 assert.match(guideBody, /WordPress/);
 assert.match(guideBody, /id="workspace-nav"/);
+assert(guideBody.includes(`data-reference-fixture-copy="${config.referenceFixtureCopy ? 'yes' : 'no'}"`));
 assert.match(guideBody, /<progress id="progress" class="visually-hidden" aria-labelledby="status"><\/progress>/);
 assert.match(guideBody, /class="launch-progress-track" aria-hidden="true"/);
 assert.match(guideBody, /data-native="design"/);
@@ -280,16 +281,20 @@ const invalidAssistantSession = await get('/demo/assistant', {
   method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: '{}',
 });
 assert([403, 503].includes(invalidAssistantSession.status));
-const captureMethod = await get('/demo/capture');
-assert.equal(captureMethod.status, 405);
-assert.equal(captureMethod.headers.get('cache-control'), 'no-store');
 const captureHeaders = { Origin: origin, 'Content-Type': 'application/json' };
-assert.equal((await get('/demo/capture', {
-  method: 'POST', headers: captureHeaders, body: JSON.stringify({ url: 'https://www.iana.org/' }),
-})).status, 403);
-assert.equal((await get('/demo/capture', {
-  method: 'POST', headers: captureHeaders, body: JSON.stringify({ url: 'https://127.0.0.1/' }),
-})).status, 400);
+for (const [path, enabled] of [['/demo/capture', config.legacySiteCapture], ['/demo/reference-import', config.publicSiteImport]]) {
+  const method = await get(path);
+  assert.equal(method.status, enabled ? 405 : 404);
+  assert.equal(method.headers.get('cache-control'), 'no-store');
+  assert.equal((await get(path, { method: 'POST', headers: { ...captureHeaders, Origin: 'https://other.example' },
+    body: '{}' })).status, enabled ? 403 : 404);
+  for (const [url, status] of [['https://www.iana.org/', 403], ['https://127.0.0.1/', 400]]) {
+    assert.equal((await get(path, {
+      method: 'POST', headers: captureHeaders, body: JSON.stringify({ url, purpose: 'inspiration' }),
+    })).status, enabled ? status : 404);
+  }
+}
+assert.equal((await get('/demo/reference-fixture/')).status, config.referenceFixtureCopy ? 200 : 404);
 const legacyStart = await get('/editor/start?from=legacy', { method: 'POST' });
 assert.equal(legacyStart.status, 308);
 assert.equal(legacyStart.headers.get('location'), '/demo/start?from=legacy');
@@ -318,6 +323,7 @@ for (const [starter, filename, seed] of [[undefined, 'blueprint.json', 'seed-sit
   assert.equal(admitted.status, 200);
   assert.equal(admitted.headers.get('cache-control'), 'no-store');
   const launch = await admitted.json();
+  assert.equal(Boolean(launch.assistant.captureToken), config.publicSiteImport);
   const receipt = admitted.headers.get('set-cookie');
   if (admissionHeaders) {
     assert.equal(receipt, null);

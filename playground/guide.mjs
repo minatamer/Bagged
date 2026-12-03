@@ -1,4 +1,4 @@
-import { clearCopy, CONTENT_ARCHIVE_FORMAT, copyRevision, ExpiredSavedCopy, InvalidSavedCopy, loadCopy, readCopyRevision, restorePreviousCopy, saveCopy, SavedCopyConflict, SESSION_LIFETIME_MS } from './storage.mjs';
+import { clearCopy, CONTENT_ARCHIVE_FORMAT, copyRevision, ExpiredSavedCopy, InvalidSavedCopy, loadCopy, readCopyRevision, restorePreviousCopy, saveCopy, SavedCopyConflict, SESSION_LIFETIME_MS, workspaceStorageName } from './storage.mjs';
 import { askWordPress, completedTemplateAddition, currentPreviewPath, currentWordPressView, exportWordPressContent, exportWordPressCopy, isWordPressDashboard, nativeSaveSurface, nativeScreen, playgroundOrigins, prepareWordPressDownload, restoreWordPressDatabase, undoEditorView, WorkspaceArchiveLimit, WorkspaceMessage, workspaceErrorMessage } from './workspace.mjs';
 import { createWorkspaceTour } from './workspace-tour.mjs';
 import { setWordPressReference } from './wordpress-reference.mjs';
@@ -6,7 +6,9 @@ import { observeSessionChanges } from './session-changes.mjs';
 import { createEditingAssistant } from './assistant.mjs';
 import { uploadAssistantImage } from './assistant-media.mjs';
 import { checkStorefront } from './launch-check.mjs';
-import { createSiteMigration } from './migration.mjs';
+import { createReferenceImport } from './reference-import.mjs';
+import { stageReferenceCopy, commitReferenceCopy } from './reference-replacement.mjs';
+import { materializeHostedBlueprintResources } from './hosted-reference-resources.mjs';
 import { createPortfolioExport, PortfolioError, readPortfolioManifest } from './portfolio-export.mjs';
 
 const byId = id => document.getElementById(id);
@@ -61,6 +63,7 @@ const inspectDesign = byId('inspect-design');
 const nativeButtons = [...document.querySelectorAll('[data-native]')];
 const liveControls = [...workspace.querySelectorAll('button, select')];
 const turnstileFixture = document.body.dataset.turnstileFixture === 'yes';
+const hostedReferenceCandidate = document.body.dataset.hostedReferenceCandidate === 'yes';
 const sitekey = document.body.dataset.sitekey;
 const launchButtons = [startButton, freshButton, scratchButton, clearButton];
 const bakeryControls = [...document.querySelectorAll('[data-bakery-only]')];
@@ -72,7 +75,7 @@ let savedInvalid = false;
 let unreadableRevision;
 let hasStorage = false;
 let offeredSaved = true;
-const copyUpdates = typeof BroadcastChannel === 'function' ? new BroadcastChannel('bagged-workspace-copy') : null;
+const copyUpdates = typeof BroadcastChannel === 'function' ? new BroadcastChannel(`${workspaceStorageName}-copy`) : null;
 let resetting = false;
 let checkingStorage = true;
 let lastChoice;
@@ -160,12 +163,13 @@ const assistant = createEditingAssistant({
   preview: () => byId('view-site').click(),
   undo: () => undoButton.click(),
 });
-const migration = createSiteMigration({
+const migration = createReferenceImport({
   access: () => active?.assistant?.captureToken,
-  revision: signal => wordpressChangeId(active.client, signal),
-  apply: (revision, content) => applyWorkspaceChange(revision, 'migration', { content }),
-  preview: draftId => openCustomerPreview('preview', undefined, draftId),
+  begin: captureReferenceBaseline,
+  build: buildReferenceCopy,
+  replace: replaceReferenceCopy,
 });
+byId('public-migration').addEventListener('click', () => migration.open());
 const portfolio = createPortfolioExport({
   async context(signal) {
     const launch = active;
@@ -515,6 +519,7 @@ function refreshUndo(launch) {
 }
 
 function refreshControls(launch) {
+  byId('public-migration').hidden = !launch.assistant?.captureToken;
   for (const control of bakeryControls) {
     const key = control.querySelector('[data-native]')?.dataset.native;
     control.hidden = launch.starter === 'scratch' || !launch.content.pages[key];
@@ -596,8 +601,9 @@ function showMode(launch, mode) {
   byId('view-site').setAttribute('aria-pressed', String(mode === 'customer'));
   byId('dashboard').setAttribute('aria-pressed', String(mode === 'admin'));
   byId('preview-tools').hidden = mode === 'admin';
-  byId('preview-draft').hidden = mode === 'admin' ||
-    !launch.content.previewPages.find(page => page.path === launch.previewPath)?.draft;
+  const currentPage = mode === 'customer' && launch.content.previewPages.find(page => page.path === launch.previewPath);
+  byId('preview-draft').hidden = !currentPage?.draft;
+  byId('preview-edit-draft').hidden = !currentPage?.draft || !Number.isInteger(currentPage.id) || currentPage.id <= 0;
   inspectHint.hidden = mode === 'admin' || launch.previewMode !== 'inspect';
   if (inspectHint.hidden) inspectDesign.open = false;
   for (const button of previewModeButtons) {
@@ -789,13 +795,17 @@ async function navigateFrame(launch, client, frame, path, mode, previewMode, sig
   try {
     let destination = path;
     let inspectorReady;
-    if (mode === 'customer' && previewMode === 'inspect') {
-      const token = crypto.randomUUID().replaceAll('-', '');
-      inspectorReady = new Promise(resolve => { inspection = { token, resolve, frame }; });
-      launch.pendingInspection = inspection;
+    const referenceView = mode === 'customer' && Boolean(launch.content?.setupScreens?.referenceHeaderMenu);
+    if (mode === 'customer' && (previewMode === 'inspect' || referenceView)) {
       const url = new URL(path, window.location.origin);
-      url.searchParams.set('bagged_inspect', token);
-      url.searchParams.set('bagged_parent', window.location.origin);
+      if (referenceView) url.searchParams.set('bagged_reference_preview', '1');
+      if (previewMode === 'inspect') {
+        const token = crypto.randomUUID().replaceAll('-', '');
+        inspectorReady = new Promise(resolve => { inspection = { token, resolve, frame }; });
+        launch.pendingInspection = inspection;
+        url.searchParams.set('bagged_inspect', token);
+        url.searchParams.set('bagged_parent', window.location.origin);
+      }
       destination = url.pathname + url.search + url.hash;
     }
     const elementor = mode === 'admin' && new URL(destination, window.location.origin).searchParams.get('action') === 'elementor';
@@ -861,14 +871,102 @@ async function withWorkspaceFrame(replacement, open) {
   }
 }
 
-async function bootPlayground(sdk, iframe, blueprint, signal, { bundled, replacement, ...callbacks }) {
-  const client = await timed(sdk.startPlaygroundWeb({
-    iframe, blueprint, remoteUrl: 'https://playground.wordpress.net/remote.html',
-    workerMode: 'dedicated', disableProgressBar: true, ...callbacks,
-    ...(bundled && { wordpressInstallMode: 'do-not-attempt-installing' }),
-  }), signal, bundled ? 38_000 : 130_000);
+async function bootPlayground(sdk, iframe, blueprint, signal, { bundled, replacement, blueprintUrl, onArchivePrepared, ...callbacks }) {
+  const budget = bundled ? 38_000 : 130_000;
+  const bootSignal = hostedReferenceCandidate ? AbortSignal.any([signal, AbortSignal.timeout(budget)]) : signal;
+  const start = async () => {
+    const recipe = hostedReferenceCandidate
+      ? await materializeHostedBlueprintResources(blueprint, { blueprintUrl, signal: bootSignal, onProgress: onArchivePrepared })
+      : blueprint;
+    return sdk.startPlaygroundWeb({
+      iframe, blueprint: recipe, remoteUrl: 'https://playground.wordpress.net/remote.html',
+      workerMode: 'dedicated', disableProgressBar: true, ...callbacks,
+      ...(bundled && { wordpressInstallMode: 'do-not-attempt-installing' }),
+    });
+  };
+  const client = await timed(start(), bootSignal, budget);
   await timed(client.isReady(), signal, replacement ? 15_000 : 12_000);
   return client;
+}
+
+async function checkReferenceBaseline({ launch, revision }, signal) {
+  signal.throwIfAborted();
+  if (active !== launch || isExpired(launch) || await readCopyRevision(signal) !== revision || active !== launch) {
+    throw new WorkspaceMessage('Your browser copy changed. Close this import and start again with the current copy.');
+  }
+}
+
+async function captureReferenceBaseline(signal) {
+  const launch = active;
+  if (!hasStorage || !launch?.client || launch.busy) {
+    throw new WorkspaceMessage('Browser saving must be available before replacing your copy.');
+  }
+  const scoped = AbortSignal.any([signal, launch.abort.signal]);
+  if (launch.mode === 'admin' && (launch.nativePending || await pendingNativeEditor(launch, scoped))) {
+    throw new WorkspaceMessage('Save or discard the pending WordPress edit before starting the import.');
+  }
+  if (launch.snapshot) await timed(launch.snapshot, scoped, 55_000);
+  const baseline = { launch, revision: copyRevision(launch.savedCopy) };
+  await checkReferenceBaseline(baseline, scoped);
+  return baseline;
+}
+
+async function buildReferenceCopy(baseline, review, pageIds, signal, report) {
+  const { launch } = baseline;
+  const scoped = AbortSignal.any([signal, launch.abort.signal, AbortSignal.timeout(240_000)]);
+  await checkReferenceBaseline(baseline, scoped);
+  const configuration = await admittedStart('scratch', scoped);
+  const release = /^\/demo\/releases\/([a-f0-9]{16})\/scratch-blueprint\.json$/.exec(configuration.blueprint)?.[1];
+  if (release !== launch.release || !release) throw new WorkspaceMessage('Bagged was updated. Reload the workspace and try again.');
+  const response = await fetch(configuration.blueprint, { signal: scoped });
+  if (!response.ok) throw new WorkspaceMessage('The blank WordPress site could not open. Try again.');
+  const blueprint = await response.json();
+  const { frame, client, receipt, media, firstDraft } = await withWorkspaceFrame(true, async frame => {
+    const client = await bootPlayground(launch.sdk, frame, {
+      ...blueprint, constants: { ...blueprint.constants, BAGGED_WORKSPACE_ORIGIN: location.origin }, landingPage: '/wp-admin/',
+    }, scoped, { replacement: true, blueprintUrl: new URL(configuration.blueprint, location.origin),
+      onArchivePrepared: ({ completed, total }) => report({ stage: 'drafts', completed, total, detail: 'Preparing files for the new WordPress copy.' }),
+    });
+    const staged = await timed(stageReferenceCopy(client, review, pageIds, scoped, report), scoped, 110_000);
+    const { previewPages } = await timed(askWordPress(client, 'state'), scoped, 15_000);
+    const available = new Map(previewPages.filter(page => page.draft).map(page => [page.id, page.path]));
+    if (staged.receipt.draftIds.some(id => !available.has(id))) {
+      throw new WorkspaceMessage('WordPress could not reopen the prepared drafts. Your current copy is still available.');
+    }
+    await checkReferenceBaseline(baseline, scoped);
+    return { client, ...staged, firstDraft: available.get(staged.receipt.draftIds[0]) };
+  });
+  return { client, release, count: receipt.draftIds.length, identity: receipt.identity, media, firstDraft, dispose: () => frame.remove() };
+}
+
+async function replaceReferenceCopy(baseline, prepared, signal, report) {
+  const { launch, revision } = baseline;
+  const scoped = AbortSignal.any([signal, launch.abort.signal, AbortSignal.timeout(70_000)]);
+  await checkReferenceBaseline(baseline, scoped);
+  if (launch.busy) throw new WorkspaceMessage('Wait for WordPress to finish its current change, then try again.');
+  setBusy(launch, true);
+  let committed = false;
+  try {
+    const createdAt = Math.max(Date.now(), launch.createdAt + 1);
+    const record = await commitReferenceCopy(prepared.client, {
+      release: prepared.release, expectedRevision: revision, createdAt, signal: scoped, report,
+      wait: timed,
+    });
+    committed = true;
+    saved = record;
+    assistant.forgetHistory(launch);
+    saveView({ createdAt, mode: 'customer', size: launch.size, previewPath: prepared.firstDraft });
+    copyUpdates?.postMessage('copy-changed');
+    replaceStarterHint('scratch');
+    location.reload();
+  } catch (error) {
+    if (error instanceof SavedCopyConflict) {
+      throw new WorkspaceMessage('The saved copy changed before replacement. Close this import and start again.');
+    }
+    throw error;
+  } finally {
+    if (!committed && active === launch) setBusy(launch, false);
+  }
 }
 
 function bundledRestoreRecipe(recipe, blueprintUrl) {
@@ -935,7 +1033,10 @@ async function mount(launch, configuration, savedCopy) {
       setStage('Opening your workspace', 'Connecting the editor and preparing your customer preview.', { pending: true });
     }
     const client = await bootPlayground(sdk, frame, blueprint, signal, {
-      bundled,
+      bundled, blueprintUrl: launch.blueprintUrl,
+      onArchivePrepared({ completed, total }) {
+        if (connected()) byId('status-detail').textContent = `Loaded ${completed} of ${total} private workspace files.`;
+      },
       onClientConnected() {
         if (connected() && !opening) byId('status-detail').textContent = savedCopy
           ? 'Editor connected. Applying your saved copy.'
@@ -985,7 +1086,8 @@ async function mount(launch, configuration, savedCopy) {
   const path = mode === 'admin' ? removedEditor ? nativeScreen(content, 'pages') : requestedEditor.path : launch.previewPath;
   if (mode === 'admin') launch.adminPath = path;
   const alreadyOpen = mode === 'admin' ? current && (path === '/wp-admin/'
-    ? isWordPressDashboard(current) : undoEditorView(current).path === path) : currentPreviewPath(current) === path;
+    ? isWordPressDashboard(current) : undoEditorView(current).path === path)
+    : currentPreviewPath(current) === path && !content.setupScreens?.referenceHeaderMenu;
   if (alreadyOpen) showMode(launch, mode);
   else await goTo(launch, path, mode);
   if (mode === 'admin') markNativeScreen(launch.adminShortcut);
@@ -1348,6 +1450,11 @@ function openCustomerPreview(mode = active?.previewMode, path, draftId) {
 }
 
 byId('view-site').addEventListener('click', () => openCustomerPreview());
+byId('preview-edit-draft').addEventListener('click', () => {
+  if (active?.mode !== 'customer') return;
+  const page = active.content.previewPages.find(item => item.path === active.previewPath && item.draft);
+  if (Number.isInteger(page?.id) && page.id > 0) openAssistantControl(`/wp-admin/post.php?post=${page.id}&action=edit`);
+});
 workspaceViewToggle.addEventListener('click', () => {
   if (active?.mode === 'admin') openCustomerPreview();
   else openNative();
@@ -1850,7 +1957,7 @@ const undoToastTitles = {
 
 async function bootPreviousFrame(launch, recipe, signal, compact) {
   const start = (blueprint, bundled) => withWorkspaceFrame(true, async frame => ({
-    client: await bootPlayground(launch.sdk, frame, blueprint, signal, { bundled, replacement: true }),
+    client: await bootPlayground(launch.sdk, frame, blueprint, signal, { bundled, replacement: true, blueprintUrl: launch.blueprintUrl }),
   }));
   async function open(blueprint, bundled) {
     try {

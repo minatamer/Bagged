@@ -29,6 +29,11 @@ add_filter('nav_menu_link_attributes', static function (array $attributes, WP_Po
     if (($args->theme_location ?? '') === 'primary' && food_site_inspect_context()) {
         $attributes['data-bagged-target'] = wp_json_encode(['kind' => 'navigation', 'id' => $item->ID]);
     }
+    if (!empty($args->bagged_reference_menu) && food_site_reference_preview() && $item->type === 'post_type') {
+        $post = get_post((int) $item->object_id);
+        $destination = $post ? food_site_reference_preview_url($post) : null;
+        if ($destination) $attributes['href'] = $destination;
+    }
     return $attributes;
 }, 10, 3);
 
@@ -39,11 +44,14 @@ function food_site_visible_primary_menu_items(array $items, stdClass $args): arr
 
     $children = [];
     $hidden = [];
+    $show_editable = !empty($args->bagged_reference_menu) && food_site_reference_preview();
     foreach ($items as $item) {
         $id = (int) $item->ID;
+        $post_id = (int) $item->object_id;
         $children[(int) $item->menu_item_parent][] = $id;
         if ($item->type === 'post_type' && in_array($item->object, ['page', 'food_special'], true) &&
-            in_array(get_post_status((int) $item->object_id), ['draft', 'pending', 'private', 'future'], true)) {
+            in_array(get_post_status($post_id), ['draft', 'pending', 'private', 'future'], true) &&
+            (!$show_editable || !current_user_can('edit_post', $post_id))) {
             $hidden[$id] = true;
         }
     }
@@ -57,9 +65,37 @@ function food_site_visible_primary_menu_items(array $items, stdClass $args): arr
             }
         }
     }
-    return array_filter($items, static fn (WP_Post $item): bool => !isset($hidden[(int) $item->ID]));
+    $visible = array_filter($items, static fn (WP_Post $item): bool => !isset($hidden[(int) $item->ID]));
+    if ($show_editable || ($args->walker ?? null) instanceof Food_Site_Reference_Nav_Walker) {
+        $args->bagged_reference_group_ids = array_fill_keys(array_column($visible, 'menu_item_parent'), true);
+    }
+    return $visible;
 }
 add_filter('wp_nav_menu_objects', 'food_site_visible_primary_menu_items', 10, 2);
+
+final class Food_Site_Reference_Nav_Walker extends Walker_Nav_Menu {
+    public function end_el(&$output, $data_object, $depth = 0, $args = null) {
+        if (isset($args->bagged_reference_group_ids[$data_object->ID])) $output .= '</details>';
+        parent::end_el($output, $data_object, $depth, $args);
+    }
+}
+
+add_filter('walker_nav_menu_start_el', static function (string $markup, WP_Post $item, int $depth, stdClass $args): string {
+    if (!isset($args->bagged_reference_group_ids[$item->ID])) return $markup;
+
+    $label_only = $item->type === 'custom' && $item->url === '#';
+    if ($args->walker instanceof Food_Site_Reference_Nav_Walker) {
+        if ($label_only) return '<details class="bagged-reference-submenu"><summary>' . esc_html($item->title) . '</summary>';
+
+        /* translators: %s: the label of the parent navigation link. */
+        $label = sprintf(__('Links under %s', 'food-site'), wp_strip_all_tags($item->title));
+        return $markup . '<details class="bagged-reference-submenu"><summary class="bagged-reference-submenu-toggle" aria-label="' .
+            esc_attr($label) . '"></summary>';
+    }
+
+    return $label_only ? '<span class="bagged-reference-menu-label"' .
+        food_site_inspect_attrs(['kind' => 'navigation', 'id' => $item->ID]) . '>' . esc_html($item->title) . '</span>' : $markup;
+}, 10, 4);
 
 function food_site_is_scratch(): bool {
     return get_option('bagged_starter') === 'scratch';
@@ -72,6 +108,72 @@ function food_site_is_demo_workspace(): bool {
 function food_site_is_embedded_workspace(): bool {
     return defined('BAGGED_WORKSPACE_ORIGIN') && food_site_is_demo_workspace();
 }
+
+function food_site_is_reference_title_block(array $block): bool {
+    $classes = $block['attrs']['className'] ?? '';
+    return ($block['blockName'] ?? '') === 'core/post-title' && ($block['attrs']['level'] ?? null) === 1 &&
+        is_string($classes) && preg_match('/(?:^|\s)bagged-reference-title(?:$|\s)/', $classes) === 1;
+}
+
+function food_site_has_reference_title_block(array $blocks): bool {
+    foreach ($blocks as $block) {
+        if (food_site_is_reference_title_block($block) || food_site_has_reference_title_block($block['innerBlocks'])) return true;
+    }
+    return false;
+}
+
+function food_site_reference_import_receipt(): array {
+    if (!food_site_is_embedded_workspace() || !food_site_is_scratch() || !current_user_can('edit_theme_options')) return [];
+
+    $import = get_option('_bagged_reference_import');
+    return is_array($import) && is_array($import['receipt'] ?? null) ? $import['receipt'] : [];
+}
+
+function food_site_reference_preview(): bool {
+    if (is_admin() || !($receipt = food_site_reference_import_receipt())) return false;
+    if (($_GET['bagged_reference_preview'] ?? '') === '1') return true;
+
+    $post_id = get_queried_object_id();
+    return is_preview() && in_array($post_id, $receipt['draftIds'] ?? [], true) && current_user_can('edit_post', $post_id);
+}
+
+function food_site_reference_menu_id(string $location): int {
+    $receipt = food_site_reference_import_receipt();
+    $menus = (array) ($receipt['menus'] ?? []);
+    $menu = (int) ($menus[$location] ?? 0);
+    return $menu && wp_get_nav_menu_object($menu) ? $menu : 0;
+}
+
+function food_site_primary_is_imported_header(): bool {
+    $menus = (array) (get_option('_bagged_reference_import')['receipt']['menus'] ?? []);
+    $header = (int) ($menus['header'] ?? 0);
+    return $header > 0 && $header === (int) (get_nav_menu_locations()['primary'] ?? 0);
+}
+
+function food_site_reference_preview_url(WP_Post $post): ?string {
+    $url = food_site_workspace_preview_url($post);
+    return $url ? add_query_arg('bagged_reference_preview', '1', $url) : null;
+}
+
+function food_site_reference_home_url(): ?string {
+    if (!food_site_reference_preview() || !($menu = food_site_reference_menu_id('header'))) return null;
+
+    $imported_pages = food_site_reference_import_receipt()['draftIds'] ?? [];
+    foreach (wp_get_nav_menu_items($menu) ?: [] as $item) {
+        $id = (int) $item->object_id;
+        if ((int) $item->menu_item_parent || $item->type !== 'post_type' || $item->object !== 'page' ||
+            strcasecmp(trim($item->title), 'Home') !== 0 || !in_array($id, $imported_pages, true) || !current_user_can('edit_post', $id)) {
+            continue;
+        }
+        $post = get_post($id);
+        if ($post) return food_site_reference_preview_url($post);
+    }
+    return null;
+}
+
+add_action('template_redirect', static function (): void {
+    if (food_site_reference_preview()) nocache_headers();
+}, 0);
 
 function food_site_workspace_preview_url(WP_Post $post): ?string {
     if ($post->post_status === 'publish') {

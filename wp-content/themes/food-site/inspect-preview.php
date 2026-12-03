@@ -83,6 +83,10 @@ add_filter('render_block_data', static function (array $block): array {
     if (!is_string($path) || strlen($path) > 160 || !preg_match('/\A\d+(?:\.\d+){0,15}\z/', $path)) return $block;
     $post = (int) get_the_ID();
     if ($post < 1 || !current_user_can('edit_post', $post)) return $block;
+    if (food_site_is_reference_title_block($block)) {
+        $block['_baggedInspectTarget'] = ['kind' => 'post', 'id' => $post, 'field' => 'title'];
+        return $block;
+    }
     $block['_baggedInspectTarget'] = [
         'kind' => 'post',
         'id' => $post,

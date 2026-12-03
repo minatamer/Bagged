@@ -97,6 +97,32 @@ function bagged_project_wxr_records(string $xml, array $manifest): array {
     if (!$records || count($records) !== count($manifest['posts']) || count($records) > 1300) {
         throw new RuntimeException('The WordPress content does not match the project manifest.');
     }
+    if (array_key_exists('referenceImport', $manifest['settings'])) {
+        $reference = $manifest['settings']['referenceImport'];
+        if (!$manifest['includeDrafts'] || !is_array($reference) || !is_array($reference['pages'] ?? null) ||
+            !is_array($reference['menus'] ?? null) || count($reference['pages']) > 48 || count($reference['menus']) > 2) {
+            throw new RuntimeException('The imported draft settings are outside the project scope.');
+        }
+        $seen_pages = [];
+        foreach ($reference['pages'] as $key => $id) {
+            if (!preg_match('/\A[a-zA-Z0-9][a-zA-Z0-9._:-]{0,149}\z/', (string) $key) || !is_int($id) || isset($seen_pages[$id]) ||
+                ($records[$id]['type'] ?? null) !== 'page') {
+                throw new RuntimeException('An imported draft page is outside the project scope.');
+            }
+            $seen_pages[$id] = true;
+        }
+        $seen_menus = [];
+        $menu_terms = [];
+        foreach ($xpath->query('/rss/channel/*[local-name()="term"][*[local-name()="term_taxonomy"]="nav_menu"]/*[local-name()="term_slug"]') as $term) {
+            $menu_terms[$term->textContent] = true;
+        }
+        foreach ($reference['menus'] as $role => $slug) {
+            if (!in_array($role, ['header', 'footer'], true) || !is_string($slug) || isset($seen_menus[$slug]) || !isset($menu_terms[$slug])) {
+                throw new RuntimeException('An imported draft menu is outside the project scope.');
+            }
+            $seen_menus[$slug] = true;
+        }
+    }
     return $records;
 }
 
@@ -159,6 +185,53 @@ function bagged_project_map_blocks(array $blocks, array $media): array {
     return $blocks;
 }
 
+function bagged_project_map_preview_link(string $url, string $source, array $posts): string {
+    $root = $source . '?';
+    if (!str_starts_with($url, $root)) return $url;
+    parse_str(substr($url, strlen($root)), $query);
+    if (($query['preview'] ?? '') !== 'true' || !is_string($query['page_id'] ?? null) || !ctype_digit($query['page_id'])) return $url;
+
+    $id = $posts[(int) $query['page_id']] ?? 0;
+    $post = $id ? get_post($id) : null;
+    return $post?->post_type === 'page' ? (food_site_workspace_preview_url($post) ?? '') : '';
+}
+
+function bagged_project_map_preview_links(string $html, string $source, array $posts): string {
+    if (!str_contains($html, $source . '?')) return $html;
+
+    $tags = new WP_HTML_Tag_Processor($html);
+    while ($tags->next_tag('A')) {
+        $url = $tags->get_attribute('href');
+        if (!is_string($url)) continue;
+        $destination = bagged_project_map_preview_link($url, $source, $posts);
+        if ($destination === $url) continue;
+        if ($destination === '') $tags->remove_attribute('href');
+        else $tags->set_attribute('href', $destination);
+    }
+    return $tags->get_updated_html();
+}
+
+function bagged_project_restore_reference(array $reference, array $posts, string $digest): void {
+    $pages = [];
+    $draft_ids = [];
+    foreach ($reference['pages'] as $key => $old_id) {
+        $id = (int) $posts[$old_id];
+        $pages[$key] = $id;
+        if (in_array(get_post_status($id), ['draft', 'pending'], true)) $draft_ids[] = $id;
+    }
+    $menus = [];
+    foreach ($reference['menus'] as $role => $slug) {
+        $menu = get_term_by('slug', $slug, 'nav_menu');
+        if (!$menu) throw new RuntimeException('An imported draft menu could not be restored.');
+        $menus[$role] = (int) $menu->term_id;
+    }
+    $receipt = ['saved' => array_map('strval', array_keys($pages)), 'draftIds' => $draft_ids, 'pages' => (object) $pages,
+        'menus' => (object) $menus, 'skippedNavigation' => (object) []];
+    if (!add_option('_bagged_reference_import', ['fingerprint' => $digest, 'receipt' => $receipt], '', false)) {
+        throw new RuntimeException('WordPress could not restore the imported draft settings.');
+    }
+}
+
 function bagged_project_reconnect(array $manifest, array $records, array $posts, array $urls): void {
     $settings = $manifest['settings'];
     $media = [];
@@ -190,10 +263,13 @@ function bagged_project_reconnect(array $manifest, array $records, array $posts,
         $post = get_post($new);
         if ($post && $post->post_type === 'nav_menu_item') {
             $url = get_post_meta($new, '_menu_item_url', true);
-            if (is_string($url) && $url !== '') update_post_meta($new, '_menu_item_url', wp_slash(strtr($url, $urls)));
+            if (is_string($url) && $url !== '') {
+                $mapped = bagged_project_map_preview_link($url, $manifest['source'], $posts);
+                update_post_meta($new, '_menu_item_url', wp_slash(strtr($mapped, $urls)));
+            }
         }
         if (!$post || !in_array($post->post_type, ['page', 'post', 'food_special', 'elementor_library'], true)) continue;
-        $html = $post->post_content;
+        $html = bagged_project_map_preview_links($post->post_content, $manifest['source'], $posts);
         if (has_blocks($html)) $html = serialize_blocks(bagged_project_map_blocks(parse_blocks($html), $media));
         $html = strtr($html, $urls);
         if ($html !== $post->post_content && is_wp_error(wp_update_post(wp_slash(['ID' => $new, 'post_content' => $html]), true))) {
@@ -291,7 +367,9 @@ function bagged_restore_wordpress_project(string $archive): string {
                 throw new RuntimeException('A fresh staging WordPress site is required to avoid merging or overwriting existing pages.');
             }
         }
-        if (wp_get_nav_menus()) throw new RuntimeException('A fresh staging WordPress site without existing menus is required.');
+        if (wp_get_nav_menus() || get_option('_bagged_reference_import')) {
+            throw new RuntimeException('A fresh staging WordPress site without existing menus or imported drafts is required.');
+        }
         $xml = (string) $zip->getFromName('content.xml');
         $records = bagged_project_wxr_records($xml, $manifest);
         foreach ($records as $record) {
@@ -351,7 +429,9 @@ function bagged_restore_wordpress_project(string $archive): string {
             remove_filter('import_post_meta_key', [$importer, 'is_valid_meta_key']);
             remove_filter('http_request_timeout', [$importer, 'bump_request_timeout']);
         }
-        bagged_project_reconnect($manifest, $records, $importer->processed_posts + $importer->processed_menu_items, $importer->url_remap);
+        $posts = $importer->processed_posts + $importer->processed_menu_items;
+        bagged_project_reconnect($manifest, $records, $posts, $importer->url_remap);
+        if (isset($manifest['settings']['referenceImport'])) bagged_project_restore_reference($manifest['settings']['referenceImport'], $posts, $digest);
         update_option('bagged_project_imported', $digest, false);
         delete_option('bagged_project_restore_in_progress');
         return 'Bagged project restored. Review customer pages and native editors before publishing staging.';

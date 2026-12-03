@@ -71,3 +71,29 @@ test('assistant availability is reported independently from Turnstile setup', ()
   assert.equal(local(settings, { ...pair, OPENAI_API_KEY: 'qa_openai' }).summary.assistant, 'OpenAI configured');
   assert.equal(local({ ...settings, AI_PROVIDER: 'custom' }).summary.assistant, 'unsupported provider');
 });
+
+test('editable public-site import is available on a valid standalone local server only', () => {
+  const research = ['--public-site-import-research'];
+  assert.equal(local().publicSiteImport, true);
+  assert.equal(local({}, {}, {}, ['--turnstile-fixture']).publicSiteImport, true);
+  assert.equal(local({}, pair, {}, research).publicSiteImport, true);
+  assert.equal(local({ FRONTEND_ORIGIN: 'http://outside.example:46235' }).publicSiteImport, false);
+  assert.equal(local({}, pair, { BAGGED_CONTAINER: '1' }, research).publicSiteImport, false);
+  assert.equal(local({}, pair, { K_SERVICE: 'bagged' }, research).publicSiteImport, false);
+  const standalone = runtimeConfig({ environment: { FRONTEND_ORIGIN: 'https://bagged.example', ...pair },
+    args: research, read: () => assert.fail('non-local server must not read local configuration') });
+  assert.equal(standalone.publicSiteImport, false);
+  assert.equal(local().legacySiteCapture, false);
+  assert.equal(local({}, pair, {}, research).legacySiteCapture, true);
+});
+
+test('the disposable copy requires a standalone local fixture and explicit opt-in', () => {
+  const dispose = ['--reference-import-disposable-copy'];
+  const fixture = ['--turnstile-fixture', ...dispose];
+  assert.equal(local().referenceFixtureCopy, false);
+  assert.equal(local({}, pair, {}, dispose).referenceFixtureCopy, false);
+  assert.equal(local({}, pair, {}, fixture.slice(0, 1)).referenceFixtureCopy, false);
+  assert.equal(local({}, pair, {}, fixture).referenceFixtureCopy, true);
+  assert.equal(local({ FAKE_MODE: 'true' }, pair, {}, dispose).referenceFixtureCopy, true);
+  assert.equal(local({}, pair, { BAGGED_CONTAINER: '1' }, fixture).referenceFixtureCopy, false);
+});

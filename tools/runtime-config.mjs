@@ -93,7 +93,11 @@ export function runtimeConfig({ environment = process.env, args = process.argv, 
 
   const alternateHost = local && parsedOrigin && !fatal.length
     ? loopback.find(host => host !== parsedOrigin.hostname) + (parsedOrigin.port ? `:${parsedOrigin.port}` : '') : null;
-  return { env, local, container, port, parsedOrigin, sitekey, secret, fixture, alternateHost,
+  const publicSiteImport = local && !container && !fatal.length;
+  const legacySiteCapture = publicSiteImport && args.includes('--public-site-import-research');
+  const referenceFixtureCopy = publicSiteImport && fixture && args.includes('--reference-import-disposable-copy');
+  return { env, local, container, publicSiteImport, legacySiteCapture, referenceFixtureCopy, port, parsedOrigin, sitekey, secret,
+    fixture, alternateHost,
     summary: {
       mode: fixture ? 'local fixture' : local ? 'local live' : 'hosted',
       demoUrl: parsedOrigin && !fatal.length ? parsedOrigin.origin + '/demo/' : null,

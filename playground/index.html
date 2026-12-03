@@ -19,7 +19,7 @@
   <script src="/landing/section-scroll.js" defer></script>
   <title>WordPress and Elementor workspace · Bagged</title>
 </head>
-<body data-turnstile-fixture="__BAGGED_TURNSTILE_FIXTURE__" data-sitekey="__BAGGED_SITEKEY__">
+<body data-turnstile-fixture="__BAGGED_TURNSTILE_FIXTURE__" data-sitekey="__BAGGED_SITEKEY__" data-reference-fixture-copy="__BAGGED_REFERENCE_FIXTURE_COPY__" data-hosted-reference-candidate="__BAGGED_HOSTED_REFERENCE_CANDIDATE__">
   <div id="bagged-cloth-breeze" aria-hidden="true"></div>
   <button class="skip" type="button" data-scroll-to="guide" aria-controls="guide">Skip to workspace</button>
   <header class="site-header wrap">
@@ -158,7 +158,6 @@
           <section class="workspace-group" aria-labelledby="site-tools-title">
             <h2 id="site-tools-title">Site tools</h2>
             <ul class="workspace-links">
-              <li><button id="public-migration" type="button" aria-haspopup="dialog">Import content from a site</button></li>
               <li><button id="owner-handoff" type="button" aria-haspopup="dialog">Export and handoff</button></li>
             </ul>
           </section>
@@ -180,6 +179,7 @@
             <label for="preview-page">Page</label>
             <select id="preview-page"><option value="/">Home</option><option value="/menu/">Menu</option><option value="/about/">About</option><option value="/specials/">Specials</option><option value="/visit/">Visit</option></select>
             <p id="preview-draft" class="preview-draft" role="status" hidden>Draft preview</p>
+            <button id="preview-edit-draft" class="button secondary" type="button" hidden>Edit draft</button>
           </div>
           <div class="preview-options">
             <div id="preview-mode" class="segmented preview-mode" role="group" aria-label="Preview mode">
@@ -191,7 +191,10 @@
               <button type="button" data-size="tablet" aria-pressed="false">Tablet</button>
               <button type="button" data-size="phone" aria-pressed="false">Phone</button>
             </div>
-            <button id="portfolio-export" class="button primary portfolio-trigger" type="button" aria-haspopup="dialog">Export</button>
+            <div class="preview-transfer" role="group" aria-label="Site files">
+              <button id="public-migration" class="button secondary" type="button" aria-haspopup="dialog" aria-controls="migration-panel" hidden>Import</button>
+              <button id="portfolio-export" class="button primary portfolio-trigger" type="button" aria-haspopup="dialog">Export</button>
+            </div>
           </div>
           <div id="inspect-hint" class="inspect-hint" hidden>
             <p id="inspect-status" class="inspect-status" role="status">Select text, a photo, or another editable area to open its editor.</p>
@@ -274,47 +277,96 @@
     </form>
   </dialog>
   <dialog id="migration-panel" class="migration-panel review-dialog" aria-labelledby="migration-title">
-    <header class="migration-header"><h2 id="migration-title">Import a public restaurant site</h2></header>
+    <header class="migration-header"><h2 id="migration-title">Import a website</h2></header>
     <div class="migration-body">
-      <form id="migration-form">
-        <p>Use a site you own or have permission to reuse. You’ll review the capture before adding private drafts.</p>
-        <label for="migration-url">Public HTTPS address</label>
-        <input id="migration-url" type="url" maxlength="600" placeholder="https://your-restaurant.com/" required>
+      <form id="reference-source" class="reference-source">
+        <p id="reference-source-description">Turn a website you own or have permission to reuse into editable WordPress drafts. Review its pages, photos, and navigation first.</p>
+        <input type="hidden" name="purpose" value="migration">
+        <label for="reference-url">Website address</label>
+        <input id="reference-url" name="url" type="url" maxlength="600" placeholder="https://your-website.com" aria-describedby="reference-source-description" required>
       </form>
-      <section id="migration-review" class="migration-review" aria-labelledby="migration-review-label" hidden>
-        <h3 id="migration-review-label" tabindex="-1"></h3>
-        <p id="migration-source-detail"></p>
-        <div class="migration-columns">
-          <fieldset class="migration-fields">
-            <legend>Choose what to import</legend>
-            <label><input type="checkbox" value="home"> Homepage text <small id="migration-home-detail"></small></label>
-            <label><input type="checkbox" value="menu"> Menu items</label>
-            <ul id="migration-menu-detail" tabindex="0" aria-label="Captured menu items"></ul>
-            <p id="migration-currency"></p>
-            <label><input type="checkbox" value="visit"> Hours and visit details <small id="migration-visit-detail"></small></label>
-            <p id="migration-visit-note" class="migration-caution" hidden>Visit details were left out because the source showed conflicting hours or multiple locations. Try a specific location page or add the details in the editor.</p>
-            <label><input type="checkbox" value="layout"> Apply the suggested <span id="migration-layout-detail"></span> layout</label>
-          </fieldset>
-          <figure class="migration-shot">
-            <div class="migration-image" id="migration-image"><img id="migration-snapshot" alt="Static screenshot of the captured public restaurant page" hidden></div>
-            <figcaption id="migration-snapshot-note"></figcaption>
+      <section id="reference-progress" class="reference-progress" aria-labelledby="reference-progress-title" hidden>
+        <div class="reference-current">
+          <div class="reference-current-copy">
+            <h3 id="reference-progress-title" tabindex="-1"></h3>
+            <p id="reference-progress-context" class="reference-context" hidden></p>
+            <p id="reference-progress-detail" role="status"></p>
+            <p id="reference-stage-count" hidden></p>
+          </div>
+          <figure class="reference-visual">
+            <div class="reference-visual-window">
+              <div class="reference-visual-chrome" aria-hidden="true"></div>
+              <div class="reference-visual-canvas">
+                <div class="reference-visual-blocks" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span>
+                </div>
+                <img id="reference-visual-image" alt="" hidden>
+                <span class="reference-visual-focus" aria-hidden="true"></span>
+              </div>
+            </div>
+            <figcaption id="reference-visual-label" hidden></figcaption>
           </figure>
         </div>
+        <ol id="reference-stages" aria-label="Import stages"></ol>
       </section>
-      <section id="migration-complete" class="migration-complete" aria-labelledby="migration-complete-title" hidden>
-        <h3 id="migration-complete-title" tabindex="-1">Drafts ready</h3>
-        <p id="migration-receipt"></p>
+      <section id="reference-review" class="reference-review" aria-labelledby="reference-review-title" hidden>
+        <div class="reference-recap">
+          <div class="reference-recap-intro">
+            <h3 id="reference-review-title" tabindex="-1">What we found</h3>
+            <p id="reference-review-source" hidden></p>
+            <dl class="reference-recap-stats">
+              <div><dt>Pages ready</dt><dd id="reference-page-count"></dd></div>
+              <div><dt>Photos ready</dt><dd id="reference-photo-count"></dd></div>
+            </dl>
+          </div>
+          <div class="reference-recap-visual">
+            <div id="reference-recap-gallery" class="reference-recap-gallery" role="group" aria-label="Photos ready to import"></div>
+            <p class="reference-recap-empty">No photos ready to import</p>
+          </div>
+        </div>
+        <p id="reference-review-summary"></p>
+        <p id="reference-selection-limit" role="status" hidden></p>
+        <p id="reference-build-note" hidden>Building drafts replaces the saved copy in this browser and clears its Undo history.</p>
+        <details id="reference-details" class="reference-details">
+          <summary>View details</summary>
+          <p id="reference-details-summary" hidden></p>
+          <div class="reference-detail-sections">
+            <section class="reference-detail-section" aria-labelledby="reference-pages-heading">
+              <h4 id="reference-pages-heading">Pages</h4>
+              <ol id="reference-routes" aria-label="Discovered pages"></ol>
+              <button id="reference-continue" class="button secondary" type="button" hidden>Find more pages</button>
+            </section>
+            <section id="reference-media" class="reference-detail-section" aria-labelledby="reference-media-heading" hidden>
+              <h4 id="reference-media-heading">Photos</h4>
+              <ul id="reference-media-list"></ul>
+            </section>
+            <section id="reference-identity" class="reference-detail-section" aria-labelledby="reference-identity-heading" hidden>
+              <h4 id="reference-identity-heading">Business name and logo</h4>
+              <dl id="reference-identity-fields"></dl>
+            </section>
+            <section id="reference-navigation" class="reference-detail-section" aria-labelledby="reference-navigation-heading" hidden>
+              <h4 id="reference-navigation-heading">Header and footer links</h4>
+              <div id="reference-navigation-trees"></div>
+            </section>
+            <section id="reference-findings" class="reference-detail-section" aria-labelledby="reference-findings-heading" hidden>
+              <h4 id="reference-findings-heading">What needs review</h4>
+              <ul id="reference-findings-list"></ul>
+            </section>
+            <section id="reference-external-links" class="reference-detail-section" aria-labelledby="reference-external-links-heading" hidden>
+              <h4 id="reference-external-links-heading">Links to other sites</h4>
+              <p>Check these destinations before linking to them in WordPress.</p>
+              <ul id="reference-external-links-list"></ul>
+            </section>
+          </div>
+        </details>
       </section>
     </div>
     <footer class="migration-footer">
-      <p id="migration-status" class="migration-status status-spinner" role="status" hidden></p>
-      <div class="actions">
-        <button id="migration-start" class="button primary" type="submit" form="migration-form">Capture site</button>
-        <button id="migration-stop" class="button secondary" type="button" hidden>Stop capture</button>
-        <button id="migration-apply" class="button primary" type="button" hidden>Create selected drafts</button>
-        <button id="migration-preview" class="button primary" type="button" hidden>Open Preview</button>
-        <button id="migration-source" class="button secondary" type="button" hidden>Change source</button>
-        <form method="dialog"><button id="migration-close" class="button secondary" type="submit">Close</button></form>
+      <p id="reference-error" role="status" class="reference-warning" hidden></p>
+      <div class="actions reference-actions">
+        <button id="reference-close" class="button secondary" type="button">Close</button>
+        <button id="reference-start" class="button primary" type="submit" form="reference-source">Find pages</button>
+        <button id="reference-build" class="button primary" type="button" aria-describedby="reference-build-note" hidden>Build drafts</button>
       </div>
     </footer>
   </dialog>

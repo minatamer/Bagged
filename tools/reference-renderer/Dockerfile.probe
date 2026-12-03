@@ -1,0 +1,10 @@
+FROM node:24.22.3-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+COPY --chown=node:node tools/reference-import-renderer.mjs tools/reference-source-snapshot.mjs ./tools/
+COPY --chown=node:node tools/reference-renderer/probe.mjs ./tools/reference-renderer/
+USER node
+EXPOSE 8080
+CMD ["node", "tools/reference-renderer/probe.mjs"]

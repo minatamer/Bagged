@@ -1,6 +1,7 @@
 import { WorkspaceArchiveLimit } from './workspace.mjs';
 
-const databaseName = 'bagged-workspace';
+export const workspaceStorageName = globalThis.document?.body?.dataset.referenceFixtureCopy === 'yes'
+  ? 'bagged-workspace-reference-fixture' : 'bagged-workspace';
 const MAX_ARCHIVE_SIZE = 50 * 1024 * 1024;
 const MAX_COPY_STORAGE = 100 * 1024 * 1024;
 const MAX_UNDO_VERSIONS = 4;
@@ -34,7 +35,7 @@ export function copyRevision(record) {
 
 function openDatabase() {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(databaseName, 1);
+    const request = indexedDB.open(workspaceStorageName, 1);
     const deadline = setTimeout(() => fail(), 3000);
     let expired = false;
     function fail() {

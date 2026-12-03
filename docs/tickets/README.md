@@ -201,6 +201,11 @@ Record results and sign-off in BAG-160. The tickets below supply the expected be
 | [BAG-164](BAG-164-verify-openai-api-editor-parity.md) | Local OpenAI API evidence covers paid assistant reviews, WordPress apply, and launch suggestions. Hosted parity remains part of the approved deployment check. [Paid request record](BAG-164-verify-openai-api-editor-parity.md#paid-request-record) |
 | [BAG-159](BAG-159-verify-portable-wordpress-project-export.md) | The live Scratch editable ZIP was downloaded and restored locally. The owner checklist also covers the optional drafts setting and separate content ZIP. [WordPress ZIP evidence](BAG-186-verify-scratch-export-downloads-and-restore.md) |
 
+## Website import
+
+- [BAG-194](BAG-194-review-public-site-import-entry.md) records the earlier public-site import feasibility review.
+- [BAG-196](BAG-196-rebuild-editable-wordpress-sites-from-a-url.md) covers editable website import in the standard loopback workspace. [Source benchmark](../validation/BAG-196-koffee-kulture-source-benchmark.md) · [Implementation evidence](../validation/BAG-196-import-validation.md)
+
 ## Deployment approval
 
 [BAG-147](BAG-147-deploy-bagged-to-cloud-run.md) is held for the owner’s go-ahead. [BAG-180](BAG-180-prepare-local-release-and-public-handoff.md) records the current Docker rehearsal. [BAG-157](BAG-157-verify-cloud-run-wordpress-editor-parity.md) checks the editors on the approved hosted candidate before public promotion.

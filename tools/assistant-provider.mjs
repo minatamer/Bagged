@@ -3,15 +3,20 @@ import { mkdtemp, readFile, readdir, realpath, rm, stat, writeFile } from 'node:
 import { tmpdir } from 'node:os';
 import { delimiter, isAbsolute, join } from 'node:path';
 
-async function openai(turn, env, signal) {
+async function openai(turn, env, signal, { images, fetchResponse = fetch } = {}) {
   const { schema, instructions, ...input } = turn;
-  const response = await fetch('https://api.openai.com/v1/responses', {
+  const message = JSON.stringify(input);
+  const content = images ? [
+    { type: 'input_text', text: message },
+    ...images.map(image => ({ type: 'input_image', detail: 'low', image_url: `data:${image.mime};base64,${image.bytes.toString('base64')}` })),
+  ] : null;
+  const response = await fetchResponse('https://api.openai.com/v1/responses', {
     method: 'POST', redirect: 'error',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.OPENAI_API_KEY },
     body: JSON.stringify({
       model: env.BAGGED_OPENAI_MODEL || 'gpt-5-mini', store: false, max_output_tokens: 2400,
-      instructions, input: JSON.stringify(input),
-      text: { format: { type: 'json_schema', name: input.review ? 'bagged_launch_review' : 'bagged_edits', strict: true, schema } },
+      instructions, input: content ? [{ role: 'user', content }] : message,
+      text: { format: { type: 'json_schema', name: content ? 'bagged_reference_layout' : input.review ? 'bagged_launch_review' : 'bagged_edits', strict: true, schema } },
     }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(40_000)]),
   });
@@ -28,11 +33,11 @@ async function openai(turn, env, signal) {
     chunks.push(chunk);
   }
   const result = JSON.parse(Buffer.concat(chunks, size));
-  const content = result.output?.flatMap(item => item.type === 'message' ? item.content : []) ?? [];
-  if (result.status !== 'completed' || content.length !== 1 || content[0].type !== 'output_text') {
+  const output = result.output?.flatMap(item => item.type === 'message' ? item.content : []) ?? [];
+  if (result.status !== 'completed' || output.length !== 1 || output[0].type !== 'output_text') {
     throw new Error('interpretation');
   }
-  return JSON.parse(content[0].text);
+  return JSON.parse(output[0].text);
 }
 
 async function codexExecutable(env) {
@@ -102,13 +107,13 @@ function child(binary, args, cwd, env, input, signal) {
   });
 }
 
-async function codex(turn, env, signal) {
+async function codex(turn, env, signal, { images, locateCodex = codexExecutable, runChild = child } = {}) {
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(65_000)]);
-  const binary = await codexExecutable(env);
+  const binary = await locateCodex(env);
   const directory = await mkdtemp(join(tmpdir(), 'bagged-editor-'));
   const childEnv = Object.fromEntries(Object.entries(env).filter(([key]) => allowedEnv.has(key.toUpperCase())));
   try {
-    const auth = await child(binary, ['login', 'status'], directory, childEnv, '', deadline);
+    const auth = await runChild(binary, ['login', 'status'], directory, childEnv, '', deadline);
     if (!/logged in using chatgpt/i.test(auth.stdout + auth.stderr)) throw new Error('provider');
     const { instructions, schema, ...input } = turn;
     const schemaPath = join(directory, 'response.json');
@@ -117,6 +122,15 @@ async function codex(turn, env, signal) {
     await Promise.all([
       writeFile(schemaPath, JSON.stringify(schema)), writeFile(instructionPath, instructions),
     ]);
+    const imagePaths = [];
+    for (const [index, image] of (images ?? []).entries()) {
+      deadline.throwIfAborted();
+      const extension = image.mime === 'image/png' ? 'png' : 'jpg';
+      const path = join(directory, `evidence-${index + 1}.${extension}`);
+      if (path.includes(',')) throw new Error('provider');
+      await writeFile(path, image.bytes, { flag: 'wx', mode: 0o600 });
+      imagePaths.push(path);
+    }
     const config = {
       forced_login_method: 'chatgpt', model_provider: 'bagged_chatgpt',
       'model_providers.bagged_chatgpt.name': 'OpenAI',
@@ -131,10 +145,11 @@ async function codex(turn, env, signal) {
     };
     const disabled = ['shell_tool', 'unified_exec', 'apps', 'hooks', 'multi_agent', 'multi_agent_v2',
       'browser_use', 'plugins', 'image_generation', 'skill_search', 'skill_mcp_dependency_install', 'memories', 'goals'];
-    const { stdout: events } = await child(binary, ['exec', '--ignore-user-config', '--ephemeral', '--skip-git-repo-check',
+    const { stdout: events } = await runChild(binary, ['exec', '--ignore-user-config', '--ephemeral', '--skip-git-repo-check',
       '--sandbox', 'read-only', '--color', 'never', '--json', '--output-schema', schemaPath, '--output-last-message', output,
       ...Object.entries(config).flatMap(([key, value]) => ['-c', key + '=' + JSON.stringify(value)]),
-      ...disabled.flatMap(feature => ['--disable', feature]), '-'], directory, childEnv,
+      ...disabled.flatMap(feature => ['--disable', feature]),
+      ...imagePaths.flatMap(path => ['--image', path]), ...(images ? ['--', '-'] : ['-'])], directory, childEnv,
     'Interpret the JSON data below using the configured instructions. Return only the response JSON.\n' + JSON.stringify(input), deadline);
     let turnStarted = false;
     if (events.split('\n').filter(line => line.trim()).some(line => {
@@ -147,6 +162,9 @@ async function codex(turn, env, signal) {
     })) throw new Error('interpretation');
     if ((await stat(output)).size > 12_000) throw new Error('interpretation');
     return JSON.parse(await readFile(output, 'utf8'));
+  } catch (error) {
+    deadline.throwIfAborted();
+    throw error;
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
@@ -235,4 +253,11 @@ function fixture(turn) {
 export function interpret(provider, turn, env, signal) {
   if (provider === 'fixture') return fixture(turn);
   return provider === 'codex' ? codex(turn, env, signal) : openai(turn, env, signal);
+}
+
+export function interpretVisual(provider, turn, images, env, signal, dependencies = {}) {
+  const options = { ...dependencies, images };
+  if (provider === 'codex') return codex(turn, env, signal, options);
+  if (provider === 'openai') return openai(turn, env, signal, options);
+  throw new Error('provider');
 }

@@ -1,0 +1,9 @@
+**
+!tools/
+!tools/reference-import-renderer.mjs
+!tools/reference-source-snapshot.mjs
+!tools/reference-renderer/
+!tools/reference-renderer/package.json
+!tools/reference-renderer/package-lock.json
+!tools/reference-renderer/worker.mjs
+!tools/reference-renderer/local-render.mjs

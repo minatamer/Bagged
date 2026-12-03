@@ -221,7 +221,7 @@ test('the shared mode switches gate paid providers and keep fixtures local', asy
     const grant = assistant.grant().access;
     assert.equal(grant.mode, 'unavailable');
     assert.equal(grant.token, undefined);
-    assert.match(grant.captureToken, /^[a-zA-Z0-9_-]{32}$/);
+    assert.equal(grant.captureToken, undefined);
     assert.equal((await assistant.plan(request)).status, 503);
   }
   assert.deepEqual(dispatches, ['codex', 'openai', 'openai', 'openai', 'fixture']);
@@ -249,10 +249,22 @@ test('verified grants have finite lifetime, allowance, and no duplicate in-fligh
   assert.equal((await assistant.plan(turn)).error, 'session');
 });
 
-test('resuming admission preserves capture allowances and the original expiry', async () => {
-  let time = 0;
-  const assistant = createAssistant({ local: false, env: {}, now: () => time });
+test('hosted admission with paid chat never grants a capture token or runs capture work', async () => {
+  const assistant = createAssistant({ local: false, publicSiteImport: true,
+    env: { PAID_DEMO_ENABLED: 'true', OPENAI_API_KEY: 'test' } });
   const grant = assistant.grant();
+  assert.match(grant.access.token, /^[a-zA-Z0-9_-]{32}$/);
+  assert.equal(grant.access.captureToken, undefined);
+  assert.deepEqual(assistant.resume(grant.admission), grant.access);
+  assert.deepEqual(await assistant.capture(grant.access.token, () => assert.fail('capture ran')),
+    { status: 404, error: 'unavailable' });
+});
+
+test('resuming local research admission preserves capture allowances and the original expiry', async () => {
+  let time = 0;
+  const assistant = createAssistant({ local: true, publicSiteImport: true, env: {}, now: () => time });
+  const grant = assistant.grant();
+  assert.match(grant.access.captureToken, /^[a-zA-Z0-9_-]{32}$/);
   assert.notEqual(grant.admission, grant.access.captureToken);
   assert.equal(assistant.resume(grant.access.captureToken), null);
   const capture = () => assistant.capture(grant.access.captureToken, () => ({ status: 200 }));

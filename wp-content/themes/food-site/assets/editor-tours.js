@@ -162,6 +162,12 @@
           native('Apply the storefront design', 'Publish applies the design to your copy. Open Preview my site to see how the colors, fonts, and layout look together.', '#save'),
         ];
       case 'navigation':
+        if (focus === 'reference-header-links' || focus === 'reference-footer-links') {
+          return [
+            native('Arrange the imported links', 'Change Navigation Label to rename a link. Drag links to reorder them or move them under a parent link.', '#menu-to-edit .menu-item', '#menu-name'),
+            native('Save and preview', 'Save Menu updates this menu. Open Preview my site to try the links, including links to imported pages you can edit.', menuSubmit),
+          ];
+        }
         if (focus === 'header-location') {
           return [
             native('Choose which menu guests see', 'Pick a menu under Primary navigation. Its links appear at the top and bottom of the site.', '#locations-primary'),

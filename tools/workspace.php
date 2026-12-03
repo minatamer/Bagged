@@ -409,6 +409,15 @@ try {
         bagged_workspace_migrate($input['target'] ?? null);
         return;
     }
+    if (($input['action'] ?? null) === 'reference-import') {
+        require_once __DIR__ . '/workspace-reference-import.php';
+        try {
+            echo wp_json_encode(['data' => bagged_reference_write($input['target'] ?? null)]);
+        } catch (InvalidArgumentException $error) {
+            echo wp_json_encode(['error' => $error->getMessage()]);
+        }
+        return;
+    }
     if (in_array($input['action'] ?? null, ['assistant-fields', 'assistant-apply'], true)) {
         require_once __DIR__ . '/workspace-assistant.php';
         bagged_workspace_assistant($input['action'], $input['target'] ?? null);

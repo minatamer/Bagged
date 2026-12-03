@@ -72,12 +72,13 @@ function getPinned(url, peer, signal, accept) {
 }
 
 export async function fetchPublicDocument(input, { signal, accept = 'text/html', max = 400_000,
-  resolve = lookup, get = getPinned, base } = {}) {
+  resolve = lookup, get = getPinned, base, allowUrl } = {}) {
   const timeout = AbortSignal.timeout(6500);
   const budget = signal ? AbortSignal.any([signal, timeout]) : timeout;
   let url = normalizePublicUrl(input, base);
   const original = url;
   for (let redirects = 0; redirects <= 2; redirects++) {
+    if (allowUrl && allowUrl(new URL(url)) !== true) throw new CaptureError('destination');
     const peer = await securePeer(url.hostname, budget, resolve);
     budget.throwIfAborted();
     const response = await get(url, peer, budget, accept);
@@ -94,7 +95,9 @@ export async function fetchPublicDocument(input, { signal, accept = 'text/html',
         (headers['content-encoding'] && headers['content-encoding'] !== 'identity') ||
         Number(headers['content-length']) > max) {
       response.destroy();
-      throw new CaptureError(statusCode === 200 ? 'format' : 'network');
+      const error = new CaptureError(statusCode === 200 ? 'format' : 'network');
+      error.statusCode = statusCode;
+      throw error;
     }
     const chunks = [];
     let size = 0;

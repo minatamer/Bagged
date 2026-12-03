@@ -1,5 +1,5 @@
-export const guideFiles = ['index.html', 'guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs', 'session-changes.mjs', 'workspace-tour.mjs', 'wordpress-reference.mjs', 'onboarding.css', 'assistant.css', 'assistant.mjs', 'assistant-media.mjs', 'launch-check.mjs', 'migration.mjs', 'migration.css', 'html2canvas.mjs', 'html2canvas-LICENSE.txt',
-  'portfolio-export.mjs', 'portfolio-export.css', 'portfolio-pdf.mjs'];
+export const guideFiles = ['index.html', 'guide.css', 'guide.mjs', 'workspace.mjs', 'storage.mjs', 'session-changes.mjs', 'workspace-tour.mjs', 'wordpress-reference.mjs', 'onboarding.css', 'assistant.css', 'assistant.mjs', 'assistant-media.mjs', 'launch-check.mjs', 'reference-import.mjs', 'reference-replacement.mjs', 'migration.css', 'html2canvas.mjs', 'html2canvas-LICENSE.txt',
+  'portfolio-export.mjs', 'portfolio-export.css', 'portfolio-pdf.mjs', 'hosted-reference-resources.mjs'];
 export const guideSource = file => file === 'html2canvas.mjs' ? 'node_modules/html2canvas/dist/html2canvas.esm.js'
   : file === 'html2canvas-LICENSE.txt' ? 'node_modules/html2canvas/LICENSE' : 'playground/' + file;
 
@@ -53,7 +53,7 @@ export function archiveInputs(bakery, seasons = {}) {
     'patterns/menu.php', 'patterns/about.php', 'patterns/visit.php',
     'patterns/section-menu-category.php', 'patterns/section-photo-story.php',
     'patterns/section-visit-details.php', 'patterns/section-call-to-action.php',
-    'assets/restaurant-starter.css', 'assets/campaigns.css', 'assets/favicon.png',
+    'assets/restaurant-starter.css', 'assets/campaigns.css', 'assets/favicon.png', 'assets/reference-photo-placeholder.png',
     'inspect-preview.php', 'inspect-admin.php', 'assets/inspect-preview.js', 'assets/inspect-preview.css',
     'assets/inspect-admin.js', 'assets/inspect-admin.css', 'assets/elementor-customer-preview.js', 'assets/workspace-dialogs.js',
     'editor-tours.php', 'assets/editor-tours.js', 'assets/editor-tours.css',
@@ -90,6 +90,7 @@ export function archiveInputs(bakery, seasons = {}) {
       ['bagged-layouts/workspace-project-restore.php', 'tools/workspace-project-restore.php'],
       ['bagged-layouts/workspace-assistant-blocks.php', 'tools/workspace-assistant-blocks.php'],
       ['bagged-layouts/workspace-migration.php', 'tools/workspace-migration.php'],
+      ['bagged-layouts/workspace-reference-import.php', 'tools/workspace-reference-import.php'],
       ['bagged-layouts/workspace-portfolio.php', 'tools/workspace-portfolio.php'],
       ...media,
     ]],

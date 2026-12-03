@@ -359,6 +359,8 @@ body:has(.workspace[data-editor-dialog]) :is(.workspace-action-dock, .save-toast
 .segmented button[aria-pressed="true"] { color: var(--blue); border-color: var(--blue-edge); background: white; box-shadow: 0 1px 2px #19223818; }
 .segmented button:hover { color: var(--blue); }
 .preview-options { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; min-width: 0; }
+.preview-transfer { display: inline-flex; flex: none; gap: .35rem; margin-inline-start: auto; }
+.preview-transfer .button { padding-inline: .76rem; }
 .preview-mode [data-preview-mode="inspect"][aria-pressed="true"] {
   color: var(--ink);
   border-color: #c99a3e;
@@ -727,6 +729,8 @@ dialog.workspace-tour:is([data-tour-view="welcome"], [data-tour-view="finish"]) 
   .preview-route { flex: 1 1 8rem; }
   .preview-route select { flex: 1 1 4.5rem; }
   .preview-route:has(.preview-draft:not([hidden])) { flex-basis: 100%; }
+  .preview-options { display: contents; }
+  .preview-transfer .button { padding-inline: .58rem; }
   .inspect-hint { flex-basis: 100%; }
 }
 @media (max-width: 370px) {

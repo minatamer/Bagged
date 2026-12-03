@@ -68,7 +68,7 @@ Cloud Run defaults to OpenAI when paid AI is enabled. Start with `PAID_DEMO_ENAB
 
 Use **Run a launch check** in Ask Bagged to review published pages. The check reads the rendered WordPress copy without requesting links found in the content. When available, the AI provider prioritizes recommendations from your current question and the scan’s published-page observations and findings. Edit requests use editable fields, including draft values, and prior chat turns. Use the header buttons to expand, return to compact mode or minimize the chat into its icon.
 
-Open **Content → Seasonal templates** in either starter. Pick a collection or event, then click **Add selected pages**. The pages are published inside the private demo and autosave to this browser. Open **Preview my site → Page → Published pages** or use the editor link in the library. Select an older template draft and use the same add action to bring it onto the site. Bakery templates include finished copy and photos. Scratch templates include editable prompts. **Restaurant page templates** supports mixed batches such as Catering and Christmas. Use **Manage Specials** for individual announcements, and **Site tools** for import and export.
+Open **Content → Seasonal templates** in either starter. Pick a collection or event, then click **Add selected pages**. The pages are published inside the private demo and autosave to this browser. Open **Preview my site → Page → Published pages** or use the editor link in the library. Select an older template draft and use the same add action to bring it onto the site. Bakery templates include finished copy and photos. Scratch templates include editable prompts. **Restaurant page templates** supports mixed batches such as Catering and Christmas. Use **Manage Specials** for individual announcements. Use **Site tools** for **Export and handoff**.
 
 Use the **WordPress** toggle to return to the last editor or admin screen after Preview. It also remembers that screen if you refresh from Preview while the saved copy is available.
 
@@ -80,7 +80,23 @@ Open **Site tools → Export and handoff** for editor shortcuts and two WordPres
 
 **Download content ZIP** packages WordPress WXR, local uploads, and their former URLs. Enable the corresponding theme and plugins on the destination, import WXR through WordPress, use the included uploads to reconnect media, then review homepage and navigation assignments. To run the content ZIP regression check, place the [official importer archive](https://downloads.wordpress.org/plugin/wordpress-importer.0.9.7.zip) at `.local/packages/wordpress-importer.0.9.7.zip` and run `node tools/verify-content-handoff.mjs` after preparing local WordPress files.
 
-**Import a public site** scans a public HTTPS restaurant page and, when available, up to two related pages on the same hostname. The preview screenshot is rendered from sanitized static data. Menu amounts are imported only when the source establishes USD. Applying creates private draft pages and can optionally select a Bagged layout. Existing pages and menus remain available. Capture reuses the verified Start session with up to four captures per session, two active per instance and a 60-capture rolling day window. Hostname, DNS, TLS, content type and byte limits apply to every allowed file.
+### Import an editable site from a URL
+
+Start Bagged with the usual `node tools/serve.mjs --local` or `npm run dev` on `http://127.0.0.1:46235`. After verified Start, open **Preview my site → Import** and enter a public HTTPS address for a website you own or have permission to reuse. The recap shows the pages and photos ready to import. Open **View details** for the scan inventory. **Build drafts** prepares, saves, and opens the editable WordPress drafts in one action. A successful import replaces this browser's saved copy and clears its Undo history. You can close the recap to use **Export** first, or cancel the import until the final write begins. [BAG-196 implementation and evidence](tickets/BAG-196-rebuild-editable-wordpress-sites-from-a-url.md)
+
+For responsive screenshot evidence, build the optional worker once from the repository root and keep Docker Desktop's local Linux engine running. On Windows PowerShell, put the official Playwright v1.64.1 seccomp profile at the path below. The worker enables Chromium's sandbox, accepts one job over standard input, and runs offline. Bagged remains on port `46235`. If the worker is unavailable, the import uses guarded public HTML and reports the fallback in review. [Playwright Docker sandbox guidance](https://playwright.dev/docs/docker#crawling-and-scraping)
+
+```powershell
+New-Item -ItemType Directory -Path .local -Force | Out-Null
+Invoke-WebRequest -Uri https://raw.githubusercontent.com/microsoft/playwright/v1.64.1/utils/docker/seccomp_profile.json -OutFile .local/bag196-playwright-seccomp-v1.64.1.json
+docker buildx build --platform linux/amd64 --load -f Dockerfile.reference-renderer -t bagged-reference-renderer:bag-196-local .
+```
+
+For replacement acceptance, stop the existing Bagged instance. Set `AI_PROVIDER=fixture` and `PAID_DEMO_ENABLED=false`, then run `node tools/serve.mjs --local --turnstile-fixture --reference-import-disposable-copy`. The fixture uses a separate disposable browser checkpoint and tab channel on the same default port. Confirm the test profile before replacing a copy and restore the normal local profile afterward.
+
+In this disposable profile, enter `https://bagged-fixture.example.org/` in **Import** to exercise the local **Lantern & Loaf** source, including an approved CDN example and a missing photo. The URL uses in-process fixture responses in this profile. Other origins still use the normal guarded downloader. The test URL is unavailable in hosted and ordinary local modes.
+
+Use `/demo/reference-fixture/` on the same local instance to compare the fixture source with the WordPress Preview on desktop and phone. Use `/demo/reference-fixture/replay/` and `/demo/reference-fixture/replay/story` to inspect the same document through the script-free source capture compiler. The source preview uses local raster bytes. The replay uses the source stylesheet and dimensioned image slots. For a bounded continuation check, import `https://bagged-fixture.example.org/archive` and choose **Find more pages** under **View details**. That link expires after two minutes. Bagged prepares up to 48 drafts in one copy, subject to WordPress’s write limit.
 
 ### Local Turnstile
 

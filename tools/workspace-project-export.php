@@ -3,7 +3,7 @@
 defined('ABSPATH') || exit;
 require_once __DIR__ . '/workspace-handoff.php';
 
-function bagged_project_source_posts(bool $include_drafts, array $settings): array {
+function bagged_project_source_posts(bool $include_drafts, array $settings, array $excluded_menus = []): array {
     $statuses = $include_drafts ? ['publish', 'draft', 'pending'] : ['publish'];
     $posts = get_posts([
         'post_type' => ['page', 'post', 'food_special', 'nav_menu_item', 'elementor_library'],
@@ -13,6 +13,9 @@ function bagged_project_source_posts(bool $include_drafts, array $settings): arr
     $items = [];
     $references = [];
     $media_ids = array_fill_keys([$settings['logo'], $settings['icon']], true);
+    $excluded_items = $excluded_menus ? get_objects_in_term($excluded_menus, 'nav_menu') : [];
+    if (is_wp_error($excluded_items)) throw new RuntimeException('WordPress could not read the project menus.');
+    $excluded_items = array_fill_keys($excluded_items, true);
     foreach ($posts as $post) {
         $items[$post->ID] = $post->post_type;
         $media_ids[get_post_thumbnail_id($post->ID)] = true;
@@ -21,13 +24,19 @@ function bagged_project_source_posts(bool $include_drafts, array $settings): arr
         $references[] = wp_json_encode(get_post_meta($post->ID, '_elementor_page_settings', true));
     }
     $menu_children = [];
+    $preview_root = trailingslashit(home_url()) . '?';
     foreach ($posts as $post) {
         if ($post->post_type !== 'nav_menu_item') continue;
         $parent = (int) get_post_meta($post->ID, '_menu_item_menu_item_parent', true);
         if ($parent) $menu_children[$parent][] = $post->ID;
         $type = get_post_meta($post->ID, '_menu_item_type', true);
-        $linked_post = (int) get_post_meta($post->ID, '_menu_item_object_id', true);
-        if ($post->post_status !== 'publish' || ($type === 'post_type' && !isset($items[$linked_post]))) unset($items[$post->ID]);
+        $linked_post = match ($type) {
+            'post_type' => (int) get_post_meta($post->ID, '_menu_item_object_id', true),
+            'custom' => bagged_project_source_preview_id(get_post_meta($post->ID, '_menu_item_url', true), $preview_root),
+            default => 0,
+        };
+        if (isset($excluded_items[$post->ID]) || $post->post_status !== 'publish' ||
+            (($type === 'post_type' || $linked_post) && !isset($items[$linked_post]))) unset($items[$post->ID]);
     }
     // WordPress Importer promotes an item to the root when its parent was omitted from the archive.
     $excluded_parents = array_filter(array_keys($menu_children), static fn (int $parent): bool => ($items[$parent] ?? null) !== 'nav_menu_item');
@@ -81,6 +90,48 @@ function bagged_project_source_settings(): array {
     ];
 }
 
+function bagged_project_reference_menus(array $receipt): array {
+    $roles = (array) ($receipt['menus'] ?? []);
+    $menus = [];
+    foreach (['header', 'footer'] as $role) {
+        $id = (int) ($roles[$role] ?? 0);
+        $menu = $id ? wp_get_nav_menu_object($id) : false;
+        if ($menu) $menus[$role] = $menu;
+    }
+    return $menus;
+}
+
+function bagged_project_source_preview_id(mixed $url, string $preview_root): int {
+    if (!is_string($url) || !str_starts_with($url, $preview_root)) return 0;
+    parse_str(substr($url, strlen($preview_root)), $query);
+    return ($query['preview'] ?? '') === 'true' && is_string($query['page_id'] ?? null) && ctype_digit($query['page_id'])
+        ? (int) $query['page_id'] : 0;
+}
+
+function bagged_project_export_wxr(array $posts, array $excluded_menus, bool $reference_project): string {
+    $xml = bagged_handoff_wxr($posts);
+    if (!$reference_project || strlen($xml) > 8 * 1024 * 1024) return $xml;
+
+    $document = new DOMDocument();
+    if (!$document->loadXML($xml, LIBXML_NONET)) throw new RuntimeException('WordPress did not generate a valid project export.');
+    $xpath = new DOMXPath($document);
+    foreach ($xpath->query('/rss/channel/*[local-name()="term"][*[local-name()="term_taxonomy"]="nav_menu"]') as $term) {
+        $id = (int) $xpath->evaluate('string(*[local-name()="term_id"])', $term);
+        if (in_array($id, $excluded_menus, true)) $term->parentNode->removeChild($term);
+    }
+    $preview_root = trailingslashit(home_url()) . '?';
+    foreach ($xpath->query('/rss/channel/item/*[local-name()="encoded" and namespace-uri()="http://purl.org/rss/1.0/modules/content/"]') as $content) {
+        $tags = new WP_HTML_Tag_Processor($content->textContent);
+        while ($tags->next_tag('A')) {
+            $id = bagged_project_source_preview_id($tags->get_attribute('href'), $preview_root);
+            if ($id && ($posts[$id] ?? null) !== 'page') $tags->remove_attribute('href');
+        }
+        $updated = $tags->get_updated_html();
+        if ($updated !== $content->textContent) $content->textContent = $updated;
+    }
+    return $document->saveXML();
+}
+
 function bagged_project_add_dependency(ZipArchive $project, string $root, string $slug, array &$temporary): string {
     $archive = tempnam(sys_get_temp_dir(), 'bagged-dependency-');
     if (!$archive) throw new RuntimeException('Could not prepare the theme and plugin packages.');
@@ -123,9 +174,20 @@ function bagged_workspace_project_handoff(bool $include_drafts = false): void {
             throw new RangeException('Activate the Bagged theme, Food Site Core and Elementor before exporting an editable project.');
         }
         $settings = bagged_project_source_settings();
-        $posts = bagged_project_source_posts($include_drafts, $settings);
+        $project = get_option('_bagged_reference_import');
+        $receipt = is_array($project) && is_array($project['receipt'] ?? null) ? $project['receipt'] : [];
+        $menus = bagged_project_reference_menus($receipt);
+        $excluded_menus = $include_drafts ? [] : array_values(array_diff(
+            array_map(static fn (WP_Term $menu): int => (int) $menu->term_id, $menus), get_nav_menu_locations()
+        ));
+        $posts = bagged_project_source_posts($include_drafts, $settings, $excluded_menus);
         if (!array_intersect(['post', 'page', 'food_special'], $posts)) throw new RangeException('Publish a page or include drafts before exporting a WordPress project.');
-        $xml = bagged_handoff_wxr($posts);
+        if ($include_drafts && $receipt) {
+            $pages = array_filter((array) ($receipt['pages'] ?? []), static fn ($id): bool => ($posts[(int) $id] ?? null) === 'page');
+            if ($pages || $menus) $settings['referenceImport'] = ['pages' => (object) $pages,
+                'menus' => (object) array_map(static fn (WP_Term $menu): string => $menu->slug, $menus)];
+        }
+        $xml = bagged_project_export_wxr($posts, $excluded_menus, (bool) $receipt);
         if (strlen($xml) > 8 * 1024 * 1024) throw new RangeException('WordPress content exceeds the 8 MiB export limit.');
         $zip = new ZipArchive();
         if ($zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) throw new RuntimeException('Could not open the project ZIP.');
@@ -163,6 +225,7 @@ function bagged_workspace_project_handoff(bool $include_drafts = false): void {
             . "wp eval-file /private/path/restore.php /private/path/bagged-wordpress-project.zip --user=ADMIN_LOGIN\n\n"
             . "Only restore an archive you exported or received from a trusted source. Keep it private.\n"
             . "Review the imported pages, menus, layout and images before pointing a public domain at staging.\n"
+            . (isset($settings['referenceImport']) ? "Your imported draft menus are available under Appearance > Menus. Review and assign them before publishing.\n" : '')
             . "If the import fails partway, restore the staging backup before retrying.\n"
             . "Elementor Pro, external services and downloads other than supported images are outside this format.\n";
         if (!$zip->addFromString('content.xml', $xml) || !$zip->addFromString('project.json', $manifest) ||

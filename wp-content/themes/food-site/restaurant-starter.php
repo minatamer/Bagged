@@ -181,7 +181,14 @@ function food_site_workspace_setup_links(): array {
         $navigation = admin_url('nav-menus.php?menu=0&bagged_focus=header-create');
     }
 
-    return ['reading' => $reading, 'navigation' => $navigation];
+    $links = ['reading' => $reading, 'navigation' => $navigation];
+    foreach (['header' => 'referenceHeaderMenu', 'footer' => 'referenceFooterMenu'] as $location => $key) {
+        $id = food_site_reference_menu_id($location);
+        if (!$id) continue;
+        $links[$key] = add_query_arg(['menu' => $id, 'bagged_focus' => 'reference-' . $location . '-links'], admin_url('nav-menus.php'));
+    }
+    $links['navigation'] = $links['referenceHeaderMenu'] ?? $navigation;
+    return $links;
 }
 
 add_action('admin_notices', static function (): void {
@@ -200,6 +207,18 @@ add_action('admin_notices', static function (): void {
     } elseif ($task === 'homepage' && $screen?->id === 'options-reading' && current_user_can('manage_options')) {
         $message = __('Choose A static page, then select the published page you want visitors to see first.', 'food-site');
     } elseif ($screen?->id === 'nav-menus' && current_user_can('edit_theme_options')) {
+        $reference_menu = match ($task) {
+            'reference-header-links' => 'header',
+            'reference-footer-links' => 'footer',
+            default => '',
+        };
+        $reference_id = $reference_menu ? food_site_reference_menu_id($reference_menu) : 0;
+        if ($reference_id && $reference_id === (int) food_site_inspect_admin_query('menu')) {
+            printf('<div class="notice notice-info" id="bagged-setup-guidance"><p>%s</p></div>', esc_html__(
+                'Edit the names and order of the imported links here. Save Menu updates this menu in your Bagged preview.', 'food-site'
+            ));
+            return;
+        }
         $message = match ($task) {
             'header-links' => __('This menu supplies the links in your website header. Add published pages, edit their labels, or drag them into the order you want.', 'food-site'),
             'header-location' => __('Choose the menu that should appear in your website header under Primary navigation. You can then edit its links.', 'food-site'),

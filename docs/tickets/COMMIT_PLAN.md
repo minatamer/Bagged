@@ -414,3 +414,9 @@ Use `BAG-152 Plan assistant onboarding and editor parity` for the two planning t
 | BAG-180 | Public README and cover, Upwork artwork, documentation index, hosting notes, preflight evidence, and reviewed workflow progress. |
 | BAG-181 | Seasonal fixtures and media, the Bakery layout and theme campaign, seed and release packaging, and the HTTP verifier. The shared workspace and editor regression already landed with the related runtime tickets. |
 | BAG-160 | Owner test plan and validation matrices, Blueprint acceptance summary, and cross-references to the PDF and editable project handoffs. |
+
+## Editable URL import
+
+| Ticket | Source and evidence |
+| --- | --- |
+| [BAG-196](BAG-196-rebuild-editable-wordpress-sites-from-a-url.md) | `BAG-196 Build and validate editable website import`. Stage the new reference discovery, rebuild, vision, worker, writer and replacement files with their focused tests. Include import-only hunks in the public fetcher, provider, workspace bridge, theme navigation, ZIP export/restore, guide, storage, release, runtime and HTTP verifier. Include the importer UI, candidate Docker inputs, source benchmark, validation record and applicable workflow docs. Keep adjacent export redesign, loading-screen and earlier deployment changes in their own ticket commits. |

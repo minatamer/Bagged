@@ -23,7 +23,7 @@ function workspace({ format = 'content-v1', failBundle = false, cancel = false, 
   };
   const elements = new Map();
   const context = {
-    active: launch, CONTENT_ARCHIVE_FORMAT: 'content-v1', URL, Uint8Array,
+    active: launch, CONTENT_ARCHIVE_FORMAT: 'content-v1', URL, Uint8Array, hostedReferenceCandidate: false,
     location: new URL('https://bagged.example/demo/'),
     restoredView: () => ({ mode, size: 'phone', path: '/menu/',
       adminPath: removedEditor ? '/wp-admin/post.php?post=17&action=elementor' : '/wp-admin/options-general.php',

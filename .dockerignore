@@ -9,5 +9,12 @@
 !tools/release-inputs.mjs
 !tools/public-capture.mjs
 !tools/migration-capture.mjs
+!tools/reference-import-discovery.mjs
+!tools/reference-import-renderer.mjs
+!tools/reference-import-vision.mjs
+!tools/reference-inspiration.mjs
+!tools/reference-rebuild.mjs
+!tools/reference-review-sessions.mjs
+!tools/reference-source-snapshot.mjs
 !dist/
 !dist/**

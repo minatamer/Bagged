@@ -1,0 +1,17 @@
+FROM node:24.22.3-alpine
+WORKDIR /app
+ENV NODE_ENV=production PORT=8080 BAGGED_CONTAINER=1
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+COPY --chown=node:node tools/serve.mjs tools/runtime-config.mjs tools/
+COPY --chown=node:node tools/assistant.mjs tools/assistant-provider.mjs tools/release-inputs.mjs tools/
+COPY --chown=node:node tools/public-capture.mjs tools/migration-capture.mjs tools/
+COPY --chown=node:node tools/reference-import-discovery.mjs tools/reference-import-renderer.mjs tools/reference-import-vision.mjs tools/reference-inspiration.mjs tools/reference-rebuild.mjs tools/reference-review-sessions.mjs tools/reference-source-snapshot.mjs tools/
+COPY --chown=node:node tools/reference-import-fixture.mjs tools/reference-import-fixture-preview.mjs tools/
+COPY --chown=node:node tools/reference-renderer/candidate-entry.mjs tools/reference-renderer/candidate-iap.mjs tools/reference-renderer/candidate-profile.mjs tools/reference-renderer/
+COPY --chown=node:node fixtures/media/preview/butter-croissant.jpg fixtures/media/preview/citrus-morning-bun.jpg fixtures/media/preview/country-sourdough.jpg fixtures/media/preview/filter-coffee.jpg fixtures/media/preview/iced-latte.jpg fixtures/media/preview/pear-danish.jpg fixtures/media/preview/rosemary-focaccia.jpg fixtures/media/preview/seasonal-winter.jpg fixtures/media/preview/seeded-loaves.jpg fixtures/media/preview/
+COPY --chown=node:node wp-content/themes/food-site/assets/favicon.png wp-content/themes/food-site/assets/
+COPY --chown=node:node dist/ dist/
+USER node
+EXPOSE 8080
+CMD ["node", "tools/reference-renderer/candidate-entry.mjs"]
