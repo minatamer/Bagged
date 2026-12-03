@@ -259,17 +259,9 @@ async function portfolioStyle(signal) {
 
 const jobId = ({ page, device }) => `${page.key}:${device.key}`;
 
-export function createPortfolioExport({ context, revision, publish }) {
-  const trigger = document.getElementById('portfolio-export');
-  const dialog = document.createElement('dialog');
-  dialog.className = 'review-dialog portfolio-dialog';
-  dialog.id = 'portfolio-panel';
-  dialog.setAttribute('aria-labelledby', 'portfolio-title');
-  dialog.innerHTML = `
-    <header class="portfolio-header">
-      <h2 id="portfolio-title">Export website PDF</h2>
-      <p>Share your published site in a Bagged portfolio.</p>
-    </header>
+export function createPortfolioExport({ context, revision, publish, closeDialog, inPreview, preview }) {
+  const panel = document.getElementById('export-pdf');
+  panel.innerHTML = `
     <div class="portfolio-body">
       <section class="portfolio-feedback" aria-label="Export progress" hidden>
         <div class="portfolio-feedback-copy" role="status" aria-atomic="true">
@@ -288,17 +280,29 @@ export function createPortfolioExport({ context, revision, publish }) {
         </div>
         <ul class="portfolio-failures" hidden></ul>
       </section>
-      <form class="portfolio-selection" hidden>
-        <fieldset>
-          <legend>Pages</legend>
-          <button class="portfolio-current" type="button" hidden>Only the current page</button>
-          <div class="portfolio-pages"></div>
-        </fieldset>
-        <fieldset>
-          <legend>Preview widths</legend>
-          <div class="portfolio-widths"></div>
-        </fieldset>
-      </form>
+      <section class="portfolio-selection" hidden>
+        <div class="export-overview">
+          <h3>Published site preview</h3>
+          <p class="portfolio-summary" aria-live="polite"></p>
+          <div class="portfolio-scope" role="group" aria-label="Page selection" hidden>
+            <button class="button secondary" type="button" data-scope="all" aria-pressed="true">All published pages</button>
+            <button class="button secondary" type="button" data-scope="current" aria-pressed="false">Only the current page</button>
+          </div>
+        </div>
+        <details class="export-options">
+          <summary>Advanced options</summary>
+          <div class="portfolio-options">
+            <fieldset>
+              <legend>Pages</legend>
+              <div class="portfolio-pages"></div>
+            </fieldset>
+            <fieldset>
+              <legend>Preview widths</legend>
+              <div class="portfolio-widths"></div>
+            </fieldset>
+          </div>
+        </details>
+      </section>
     </div>
     <footer class="portfolio-footer">
       <button class="button secondary" type="button" data-action="close">Close</button>
@@ -306,29 +310,29 @@ export function createPortfolioExport({ context, revision, publish }) {
       <button class="button primary" type="button" data-action="start" hidden>Download PDF</button>
       <a class="button primary portfolio-save" target="_blank" rel="noopener" hidden>Save PDF again</a>
     </footer>`;
-  document.body.append(dialog);
-  const feedback = dialog.querySelector('.portfolio-feedback');
+  const feedback = panel.querySelector('.portfolio-feedback');
   const heading = feedback.querySelector('h3');
   const status = feedback.querySelector('p');
   const meter = feedback.querySelector('progress');
   const loadingArt = feedback.querySelector('.portfolio-loading-art');
   const progressRow = feedback.querySelector('.portfolio-loading-progress');
   const failures = feedback.querySelector('.portfolio-failures');
-  const selection = dialog.querySelector('.portfolio-selection');
-  const pageList = dialog.querySelector('.portfolio-pages');
-  const widthList = dialog.querySelector('.portfolio-widths');
-  const currentOnly = dialog.querySelector('.portfolio-current');
-  const close = dialog.querySelector('[data-action="close"]');
-  const partial = dialog.querySelector('[data-action="partial"]');
-  const startButton = dialog.querySelector('[data-action="start"]');
-  const saveLink = dialog.querySelector('.portfolio-save');
+  const selection = panel.querySelector('.portfolio-selection');
+  const summary = panel.querySelector('.portfolio-summary');
+  const scope = panel.querySelector('.portfolio-scope');
+  const allPages = scope.querySelector('[data-scope="all"]');
+  const currentOnly = scope.querySelector('[data-scope="current"]');
+  const advanced = selection.querySelector('details');
+  const pageList = panel.querySelector('.portfolio-pages');
+  const widthList = panel.querySelector('.portfolio-widths');
+  const close = panel.querySelector('[data-action="close"]');
+  const partial = panel.querySelector('[data-action="partial"]');
+  const startButton = panel.querySelector('[data-action="start"]');
+  const saveLink = panel.querySelector('.portfolio-save');
   let state = null;
 
-  const selected = () => {
-    const pages = [...pageList.querySelectorAll('input:checked')].map(input => state.pages.find(page => page.key === input.value));
-    const devices = [...widthList.querySelectorAll('input:checked')].map(input => portfolioDevices.find(device => device.key === input.value));
-    return pages.flatMap(page => devices.map(device => ({ page, device })));
-  };
+  const checkedValues = list => [...list.querySelectorAll('input:checked')].map(input => input.value);
+  const selectedWidths = () => portfolioDevices.filter(device => checkedValues(widthList).includes(device.key));
 
   const updateCaptureProgress = (done, total) => {
     meter.max = total;
@@ -354,7 +358,15 @@ export function createPortfolioExport({ context, revision, publish }) {
     }
   };
 
-  const check = () => { startButton.disabled = selected().length === 0; };
+  const check = () => {
+    const pages = checkedValues(pageList);
+    const widths = selectedWidths();
+    const widthNames = widths.map(device => device.name).join(', ');
+    summary.textContent = `${pages.length} published ${pages.length === 1 ? 'page' : 'pages'} · ${widthNames || 'No widths selected'}`;
+    allPages.setAttribute('aria-pressed', String(pages.length === state.pages.length));
+    currentOnly.setAttribute('aria-pressed', String(pages.length === 1 && pages[0] === state.current));
+    startButton.disabled = pages.length === 0 || widths.length === 0;
+  };
 
   const controls = (action, label, closeLabel = 'Close', available = false) => {
     if (action) {
@@ -382,7 +394,7 @@ export function createPortfolioExport({ context, revision, publish }) {
     state = null;
     previous?.work?.abort();
     clearDownload();
-    if (dialog.open) dialog.close();
+    advanced.open = false;
   };
 
   const choice = (value, title, detail) => {
@@ -402,7 +414,7 @@ export function createPortfolioExport({ context, revision, publish }) {
     return label;
   };
 
-  function review(job, message = '') {
+  function review(job, message = '', moveFocus = true) {
     clearDownload();
     job.captured.clear();
     job.omitted = [];
@@ -410,20 +422,24 @@ export function createPortfolioExport({ context, revision, publish }) {
     if (message) show(message, 'Your page and width selections are ready.');
     else feedback.hidden = true;
     selection.hidden = false;
-    selection.inert = false;
     controls('capture', 'Download PDF');
     check();
-    startButton.focus();
+    if (moveFocus) startButton.focus();
   }
 
-  async function prepare(job) {
-    const work = new AbortController();
-    job.work = work;
+  async function prepare(job, moveFocus = true) {
     selection.hidden = true;
     failures.hidden = true;
+    if (!inPreview()) {
+      show('Open Preview to export a PDF', 'The PDF includes the published pages in your site preview.');
+      controls('preview', 'Open Preview');
+      return;
+    }
+    const work = new AbortController();
+    job.work = work;
     controls(null, '', 'Cancel');
     show('Finding published pages', 'Checking your active WordPress copy for pages ready to share.', true);
-    heading.focus();
+    if (moveFocus) heading.focus();
     try {
       const { manifest, savedRevision, current, signal } = await context(work.signal);
       if (state !== job || work.signal.aborted) return;
@@ -437,14 +453,14 @@ export function createPortfolioExport({ context, revision, publish }) {
       } else {
         pageList.replaceChildren(...manifest.pages.map(page => choice(page.key, page.label)));
         widthList.replaceChildren(...portfolioDevices.map(device => choice(device.key, device.name, `${device.width} px`)));
-        currentOnly.hidden = !current || manifest.pages.length < 2;
-        review(job);
+        scope.hidden = !current || manifest.pages.length < 2;
+        review(job, '', moveFocus && document.activeElement === heading);
       }
     } catch (error) {
       if (state !== job || work.signal.aborted) return;
       show('PDF export needs attention', error instanceof PortfolioError ? error.message : 'WordPress couldn’t list your pages. Try again from Preview.');
       controls('prepare', 'Try again');
-      heading.focus();
+      if (moveFocus && panel.contains(document.activeElement)) heading.focus();
     } finally { if (job.work === work) job.work = null; }
   }
 
@@ -453,8 +469,12 @@ export function createPortfolioExport({ context, revision, publish }) {
     const work = new AbortController();
     job.work = work;
     const signal = AbortSignal.any([work.signal, job.launchSignal]);
-    if (action === 'capture') job.plan = selected();
-    selection.inert = true;
+    if (action === 'capture') {
+      const pages = new Set(checkedValues(pageList));
+      const widths = selectedWidths();
+      job.plan = job.pages.filter(page => pages.has(page.key)).flatMap(page => widths.map(device => ({ page, device })));
+    }
+    selection.hidden = true;
     failures.hidden = true;
     controls(null, '', 'Cancel');
     let byteCount = [...job.captured.values()].reduce((total, capture) => total + capture.byteLength, 0);
@@ -533,35 +553,35 @@ export function createPortfolioExport({ context, revision, publish }) {
   }
 
   const cancel = () => {
-    if (!state?.work) return reset();
+    if (!state?.work) return closeDialog();
     const job = state;
     job.work.abort();
     job.work = null;
     if (job.pages?.length) review(job, 'Export cancelled');
-    else reset();
+    else closeDialog();
   };
 
-  trigger.addEventListener('click', () => {
-    if (dialog.open) return;
+  const open = () => {
     state = { captured: new Map(), omitted: [] };
-    dialog.showModal();
-    void prepare(state);
-  });
-  dialog.addEventListener('cancel', event => { event.preventDefault(); cancel(); });
+    void prepare(state, false);
+  };
   close.addEventListener('click', cancel);
   partial.addEventListener('click', () => { if (state) void run(state, 'partial'); });
   startButton.addEventListener('click', () => {
     if (!state) return;
     const action = startButton.dataset.action;
     if (action === 'prepare') void prepare(state);
-    else if (action === 'publish') { reset(); publish(); }
+    else if (action === 'publish') { closeDialog(); publish(); }
+    else if (action === 'preview') { closeDialog(); preview(); }
     else if (action === 'review') review(state);
     else void run(state, action);
   });
   selection.addEventListener('change', check);
-  currentOnly.addEventListener('click', () => {
-    for (const input of pageList.querySelectorAll('input')) input.checked = input.value === state.current;
+  for (const button of [allPages, currentOnly]) button.addEventListener('click', () => {
+    for (const input of pageList.querySelectorAll('input')) {
+      input.checked = button === allPages || input.value === state.current;
+    }
     check();
   });
-  return { reset };
+  return { open, reset, cancel };
 }

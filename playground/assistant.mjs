@@ -168,7 +168,7 @@ const workspaceActions = [
   [/^(?:how (?:do|can) i )?(?:import|migrate) (?:content|my (?:old|current|existing) (?:site|website))(?: from (?:a|my) (?:site|website))?[.!?]*$/i,
     'import', 'Open import', 'Use Import next to Export in Preview. Enter your public site address and review the content before it goes into WordPress.'],
   [/^(?:how (?:do|can) i )?(?:export|download) (?:my (?:site|website|content)|a copy)[.!?]*$/i,
-    'export', 'Open export and handoff', 'The export includes your pages and uploads. The handoff also points to the main editing controls.'],
+    'export', 'Open export', 'Use Export in Preview to download a website PDF or a WordPress ZIP with your pages and uploads.'],
   [/^(?:open|show)(?: me)? (?:my site|the (?:customer )?preview)[.!?]*$/i,
     'preview', 'Open customer preview', 'Here’s the preview of your current WordPress copy.'],
   [/^(?:i[’']m new to this[.!]\s+)?(?:how (?:do|can|should) i|where (?:do|can) i|i (?:want|need) to|i(?:[’']m| am) in (?:the )?editor and (?:want|need) to) (?:see|check|view|preview) (?:what (?:customers|visitors|guests|people) (?:will )?see|my (?:site|website) as (?:a )?(?:customer|visitor|guest))(?: (?:after|before) (?:my|the) [a-z -]{1,60}changes?)?[.!?]*(?:\s+where do i click[!?]*)?$/i,

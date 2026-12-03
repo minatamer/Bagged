@@ -152,12 +152,13 @@ const assistant = createEditingAssistant({
       else changePreviewMode('inspect');
       return true;
     }
-    const id = { import: 'public-migration', export: 'owner-handoff', save: 'save-copy', undo: 'undo-copy', reset: 'reset' }[key];
+    const id = { import: 'public-migration', export: 'portfolio-export', save: 'save-copy', undo: 'undo-copy', reset: 'reset' }[key];
     const button = id && byId(id);
     if (!button || !active?.content || active.busy || button.disabled) return false;
     beforeOpen();
     setNavigation(false);
-    button.click();
+    if (key === 'export') openExport('wordpress');
+    else button.click();
     return true;
   },
   preview: () => byId('view-site').click(),
@@ -171,6 +172,9 @@ const migration = createReferenceImport({
 });
 byId('public-migration').addEventListener('click', () => migration.open());
 const portfolio = createPortfolioExport({
+  inPreview: () => active?.mode === 'customer',
+  preview: () => openCustomerPreview(),
+  closeDialog: closeExport,
   async context(signal) {
     const launch = active;
     if (!launch?.content || launch.mode !== 'customer' || launch.nativePending || launch.busy) {
@@ -258,12 +262,10 @@ function retire() {
   active = null;
   assistant.reset();
   migration.reset();
-  portfolio.reset();
+  closeExport();
   replacement = null;
   if (saveDialog.open) saveDialog.close();
   if (undoDialog.open) undoDialog.close();
-  resetHandoff();
-  if (handoff.open) handoff.close();
   if (verificationDialog.open) verificationDialog.close();
   if (previous) {
     previous.abort.abort();
@@ -1313,18 +1315,38 @@ async function openNative(key = '', { guidance = false, force = false } = {}) {
 }
 
 byId('dashboard').addEventListener('click', () => openNative());
-byId('owner-handoff').addEventListener('click', () => {
-  if (!active?.client || handoff.open) return;
+const exportFormats = byId('export-formats');
+
+function selectExportFormat(format) {
+  portfolio.reset();
   resetHandoff();
-  handoff.showModal();
-});
-for (const button of handoff.querySelectorAll('[data-handoff]')) {
-  button.addEventListener('click', () => {
-    const key = button.dataset.handoff;
-    handoff.close();
-    openNative(['menu', 'visit'].includes(key) && !active?.content.pages[key] ? 'pages' : key);
-  });
+  byId('export-pdf').hidden = format !== 'pdf';
+  byId('export-wordpress').hidden = format !== 'wordpress';
+  exportFormats.querySelector(`input[value="${format}"]`).checked = true;
+  if (format === 'pdf') portfolio.open();
 }
+
+function openExport(format) {
+  if (!active?.client || handoff.open) return;
+  selectExportFormat(format);
+  handoff.showModal();
+  exportFormats.querySelector('input:checked').focus();
+}
+
+function closeExport() {
+  portfolio.reset();
+  resetHandoff();
+  if (handoff.open) handoff.close();
+}
+
+byId('portfolio-export').addEventListener('click', () => openExport('pdf'));
+byId('handoff-close').addEventListener('click', closeExport);
+exportFormats.addEventListener('change', event => selectExportFormat(event.target.value));
+handoff.addEventListener('cancel', event => {
+  event.preventDefault();
+  if (byId('export-pdf').hidden) closeExport();
+  else portfolio.cancel();
+});
 const handoffDownloads = [byId('handoff-download-project'), byId('handoff-download')];
 const handoffLabels = handoffDownloads.map(button => button.textContent);
 const handoffDrafts = byId('handoff-include-drafts');
@@ -1356,12 +1378,9 @@ function resetHandoff() {
   handoffStatus.hidden = true;
   handoffStatus.textContent = '';
   delete handoffStatus.dataset.state;
+  byId('handoff-advanced').open = false;
   setHandoffPreparing();
 }
-
-handoff.addEventListener('close', () => {
-  if (!handoff.open) resetHandoff();
-});
 
 async function downloadHandoff(event) {
   const button = event.currentTarget;
@@ -1393,7 +1412,7 @@ async function downloadHandoff(event) {
       handoffRetry.hidden = false;
       handoffStatus.dataset.state = 'success';
       handoffStatus.textContent = project
-        ? 'Your editable project ZIP is ready. Open README.txt for restore instructions.'
+        ? 'Project ZIP ready. See README.txt to restore it.'
         : 'Your content ZIP is ready.';
       handoffRetry.click();
     }

@@ -155,12 +155,6 @@
             </ul>
           </section>
 
-          <section class="workspace-group" aria-labelledby="site-tools-title">
-            <h2 id="site-tools-title">Site tools</h2>
-            <ul class="workspace-links">
-              <li><button id="owner-handoff" type="button" aria-haspopup="dialog">Export and handoff</button></li>
-            </ul>
-          </section>
         </div>
 
         <div id="copy-tools" class="workspace-copy-tools" aria-label="Manage your private copy" hidden>
@@ -193,7 +187,7 @@
             </div>
             <div class="preview-transfer" role="group" aria-label="Site files">
               <button id="public-migration" class="button secondary" type="button" aria-haspopup="dialog" aria-controls="migration-panel" hidden>Import</button>
-              <button id="portfolio-export" class="button primary portfolio-trigger" type="button" aria-haspopup="dialog">Export</button>
+              <button id="portfolio-export" class="button primary" type="button" aria-haspopup="dialog" aria-controls="handoff-panel">Export</button>
             </div>
           </div>
           <div id="inspect-hint" class="inspect-hint" hidden>
@@ -370,33 +364,40 @@
       </div>
     </footer>
   </dialog>
-  <dialog id="handoff-panel" class="handoff-panel review-dialog" aria-labelledby="handoff-title">
-    <header class="handoff-header">
-      <h2 id="handoff-title">Owner handoff</h2>
-      <form method="dialog"><button class="button secondary" type="submit">Close</button></form>
+  <dialog id="handoff-panel" class="review-dialog portfolio-dialog" aria-labelledby="handoff-title">
+    <header class="portfolio-header">
+      <h2 id="handoff-title">Export your site</h2>
+      <fieldset class="export-formats" id="export-formats">
+        <legend class="visually-hidden">Export format</legend>
+        <label><input type="radio" name="export-format" value="pdf" aria-controls="export-pdf" checked><span>Website PDF</span></label>
+        <label><input type="radio" name="export-format" value="wordpress" aria-controls="export-wordpress"><span>WordPress ZIP</span></label>
+      </fieldset>
     </header>
-    <div class="handoff-grid">
-      <section class="handoff-export" aria-labelledby="handoff-export-title">
-        <h3 id="handoff-export-title">Move to your own WordPress site</h3>
-        <p>Download an editable project with the Bagged theme, pages, images and site settings. Restoring it requires a fresh WordPress site with administrator and command-line access.</p>
-        <label class="handoff-drafts"><input id="handoff-include-drafts" type="checkbox"> Include drafts and pages pending review in the editable project</label>
-        <button id="handoff-download-project" class="button primary" type="button">Download editable project</button>
-        <p id="handoff-content-scope">For a WordPress content import, download your pages and media. The content ZIP can include drafts, private and password-protected pages, and comments. The export removes page passwords.</p>
-        <button id="handoff-download" class="button secondary" type="button" aria-describedby="handoff-content-scope">Download content ZIP</button>
-        <p>For a PDF of your site, use Export in Preview.</p>
+    <div id="export-pdf" class="export-pane" hidden></div>
+    <div id="export-wordpress" class="export-pane" hidden>
+      <div class="portfolio-body">
+        <section class="export-overview" aria-labelledby="project-export-title">
+          <h3 id="project-export-title">Editable WordPress project</h3>
+          <p>Published pages, media, theme and site settings. Restore on a fresh WordPress site with admin and command-line access.</p>
+        </section>
+        <details id="handoff-advanced" class="export-options">
+          <summary>Advanced options</summary>
+          <div class="export-options-content">
+            <label class="handoff-drafts"><input id="handoff-include-drafts" type="checkbox"> Include drafts and pages pending review</label>
+            <div class="handoff-content">
+              <h3>Content only</h3>
+              <p id="handoff-content-scope">Pages and media. May include drafts, private or password-protected pages, and comments. Page passwords are removed.</p>
+              <button id="handoff-download" class="button secondary" type="button" aria-describedby="handoff-content-scope">Download content ZIP</button>
+            </div>
+          </div>
+        </details>
         <p id="handoff-status" class="handoff-status status-spinner" role="status" hidden></p>
         <a id="handoff-retry" class="button secondary handoff-retry" hidden>Save ZIP again</a>
-      </section>
-      <section class="handoff-editor" aria-labelledby="handoff-editor-title">
-        <h3 id="handoff-editor-title">Open in <span class="wordpress-reference">WordPress</span></h3>
-        <ul class="handoff-links">
-          <li><button type="button" data-handoff="pages">Pages and drafts</button></li>
-          <li><button type="button" data-handoff="menu">Menu</button></li>
-          <li><button type="button" data-handoff="visit">Visit and hours</button></li>
-          <li><button type="button" data-handoff="media">Media library</button></li>
-          <li><button type="button" data-handoff="navigation">Navigation</button></li>
-        </ul>
-      </section>
+      </div>
+      <footer class="portfolio-footer">
+        <button id="handoff-close" class="button secondary" type="button">Close</button>
+        <button id="handoff-download-project" class="button primary" type="button">Download editable project</button>
+      </footer>
     </div>
   </dialog>
   <div id="workspace-action-dock" class="workspace-action-dock">
