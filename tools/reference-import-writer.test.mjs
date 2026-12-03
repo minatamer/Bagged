@@ -113,6 +113,7 @@ test('reference import through the native WordPress bridge', { timeout: 180000 }
       { id: 'winter', title: 'Winter catalog', sections: [
         { type: 'heading', text: 'Featured objects', level: 2 },
         { type: 'heading', text: 'Winter catalog', level: 2 },
+        { type: 'image', width: 1600, height: 900, alt: 'Page cover', cover: true, reason: 'The cover image is unavailable.' },
         { type: 'products', items: [
         { name: 'Studio glass', price: 'From LE 320.00 EGP', currency: 'EGP', availability: 'sold-out', pageId: 'glass',
           image: { attachmentId: fixture.attachment, alt: 'A wide photo of the Studio glass', width: 1000, height: 700 },
@@ -364,8 +365,8 @@ test('reference import through the native WordPress bridge', { timeout: 180000 }
       .map(anchor => new URL(attribute(anchor, 'href'), host).href);
     const preview = await request(`/?page_id=${receipt.pages.home}&preview=true`, auth.admin);
     assert.equal(preview.httpStatusCode, 200);
-    assert.match(preview.headers['cache-control'].join(', '), /no-store|no-cache/);
     assert.doesNotMatch(preview.text, /bagged-cloth-breeze|cloth-breeze\.css/);
+    assert.match(preview.headers['cache-control'].join(', '), /no-store|no-cache/);
     const rendered = parse(preview.text);
     const headings = (document, tag = 'h1') => descendants(document, node => node.nodeName === tag);
     assert.deepEqual(headings(rendered).map(innerText), ['Test Store']);
@@ -408,6 +409,14 @@ test('reference import through the native WordPress bridge', { timeout: 180000 }
     assert.equal(clicked.httpStatusCode, 200);
     assert.match(clicked.text, /From 320\.00 EGP/);
     const nestedPreview = parse(clicked.text);
+    const replacements = descendants(nestedPreview, node => node.nodeName === 'details' &&
+      (attribute(node, 'class') || '').includes('bagged-reference-photo-replacements'));
+    assert.deepEqual(replacements.map(details => innerText(details.childNodes.find(node => node.nodeName === 'summary'))),
+      ['Replace cover photo', 'Replace photo']);
+    assert(replacements.every(details => attribute(details, 'open') === undefined));
+    assert.match(innerText(replacements[0]), /1600 × 900.*cover image is unavailable/);
+    assert.match(innerText(replacements[1]), /600 × 900.*original image is unavailable/);
+    assert(clicked.text.indexOf('900.00 EGP') < clicked.text.indexOf('Replace photo'));
     assert.deepEqual(labels(navigation(nestedPreview, 'Main navigation')), ['Home', 'Winter catalog']);
     assert.deepEqual(brandLinks(nestedPreview), Array(4).fill(importedHome.href));
     const backHome = await request(importedHome.pathname + importedHome.search, auth.admin);

@@ -33,6 +33,16 @@ const crawlRuleErrors = {
   'rate-limited': 'The site is limiting automated requests. Wait before trying again.',
   'access-restricted': 'The site blocked Bagged from reading its crawl rules.',
 };
+const photoFailureLabels = {
+  count: 'beyond the photo limit',
+  bytes: 'beyond the total file size limit',
+  deadline: 'timed out',
+  unsupported: 'unsupported format',
+  oversize: 'too large',
+  unavailable: 'unavailable from the source',
+  restricted: 'blocked by the source',
+  rateLimited: 'rate-limited by the source',
+};
 
 function serverError(code) {
   return new WorkspaceMessage(messages[code] || 'Bagged couldn’t read the public website. Check the address and try again.');
@@ -188,7 +198,7 @@ export function createReferenceImport({ access, begin, build, replace }) {
       const candidate = assetsById.get(image.mediaId);
       const label = image.alt || 'Page image';
       const key = image.mediaId || [label, image.width, image.height, image.reason].join('|');
-      if (!missing.has(key)) missing.set(key, { ...image, label, reason: candidate?.reason || image.reason });
+      if (!missing.has(key)) missing.set(key, { ...image, label, reason: candidate?.reason || image.reason, failure: candidate?.failure });
     }
     return [...missing.values()];
   }
@@ -213,6 +223,15 @@ export function createReferenceImport({ access, begin, build, replace }) {
   }
 
   function showMedia(ready, missing, logoId) {
+    const summary = get('reference-media-summary');
+    const reasons = new Map();
+    for (const { failure } of missing) {
+      const label = Object.hasOwn(photoFailureLabels, failure) ? photoFailureLabels[failure] : 'without a usable source';
+      reasons.set(label, (reasons.get(label) ?? 0) + 1);
+    }
+    summary.textContent = [...reasons].sort(([, first], [, second]) => second - first)
+      .map(([label, count]) => `${count} ${label}`).join(' · ');
+    summary.hidden = !reasons.size;
     const approved = ready.map(asset => {
       const item = document.createElement('li');
       item.className = 'reference-media-item';
@@ -359,7 +378,7 @@ export function createReferenceImport({ access, begin, build, replace }) {
     if (draftPageIds.length && draftPageIds.length < drafts.size) {
       notices.push(`This copy fits ${draftPageIds.length} of the ${drafts.size} pages Bagged prepared.`);
     }
-    if (missing.length) notices.push(`${missing.length} ${missing.length === 1 ? 'photo needs' : 'photos need'} replacing in WordPress.`);
+    if (missing.length) notices.push(`${missing.length} ${missing.length === 1 ? 'image replacement' : 'image replacements'} to review in WordPress.`);
     selectionLimit.textContent = notices.join(' ');
     selectionLimit.hidden = !notices.length;
     const { requestedPages = 0, responsiveSourcePages = 0, sourcePagesWithOmittedStyles = 0 } = data.evidenceSummary ?? {};

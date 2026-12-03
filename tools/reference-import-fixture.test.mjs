@@ -164,7 +164,8 @@ test('reference rebuild retains the original storefront identity and paths while
   assert.equal(review.evidenceSummary.mediaRecovered, 10);
   const missing = review.assets.find(asset => !asset.data);
   assert.deepEqual([missing.alt, missing.width, missing.height], ['A bread basket by the counter', 720, 480]);
-  assert.match(missing.reason, /Replace it in WordPress/);
+  assert.equal(missing.failure, 'unavailable');
+  assert.match(missing.reason, /unavailable during the import/);
 });
 
 test('winter rack retains nine distinct cards, EGP prices and two named glass options', async () => {

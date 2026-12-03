@@ -30,9 +30,23 @@ const bounded = (value, max) => typeof value === 'string' ? value.replace(/\s+/g
 const roleTag = /^(?:h[1-4]|p|img|figure)$/;
 const leafTag = /^(?:h[1-6]|p|address|blockquote|dd|img|a)$/;
 const renderUnavailable = 'One or more rendered views were unavailable. The draft uses public page structure.';
-const mediaBudgetReached = 'The import media budget was reached. Add a replacement in WordPress.';
+const mediaReasons = {
+  count: 'This photo was beyond the number of images this import can collect.',
+  bytes: 'This photo did not fit in the remaining import space.',
+  deadline: 'Image collection ended before this photo could be downloaded.',
+  unsupported: 'The source did not provide this photo in a supported format.',
+  oversize: 'The source did not provide a small enough version of this photo.',
+  unavailable: 'The source photo was unavailable during the import.',
+  restricted: 'The source restricted access to this photo.',
+  rateLimited: 'The source limited requests for this photo.',
+};
 const productStockLabel = /(?:^|\s+[·|–—-]\s+)(?:sold[\s_-]*out|(?:in|out[\s_-]+of)[\s_-]*stock|variant sold out or unavailable|(?:stock[\s_-]*)?unavailable|pre[\s_-]*order|back[\s_-]*order)[.!]?$/iu;
 const sourceCollectionCount = /^\d[\d,.]*\s+products?$/i;
+const visibleCurrencies = new Set(Intl.supportedValuesOf('currency'));
+const priceLabel = /(?:^|\s)(?:[\w-]*[-_])?(?:price(?:[-_]+(?:amount|value|item))?|price-item--(?:regular|sale))(?:\s|$)/i;
+const cardLabel = /(?:^|\s)(?:[\w-]*[-_])?(?:card-wrapper|(?:product|catalog)[-_](?:card|item)|grid__item)(?:\s|$)/i;
+const catalogTitle = /(?:^|\s)(?:[\w-]*[-_])?(?:card|item|product)[-_]+(?:title|name)(?:\s|$)/i;
+const locationCard = /(?:^|\s)(?:[\w-]*[-_])?(?:venue|location|branch|store)[-_](?:card|item|tile)(?:\s|$)/i;
 
 function* nodes(root, omit = ignored, skipChildren = new Set()) {
   const pending = root ? [root] : [];
@@ -152,6 +166,14 @@ function mediaDimensions(bytes, mime) {
   return [];
 }
 
+function imageFailure(error) {
+  if (error?.statusCode === 429) return 'rateLimited';
+  if ([401, 403].includes(error?.statusCode)) return 'restricted';
+  if (error?.message === 'format') return 'unsupported';
+  if (error?.message === 'size') return 'oversize';
+  return 'unavailable';
+}
+
 function money(offer, fallbackCurrency = '') {
   const code = String(offer?.priceCurrency ?? fallbackCurrency).toUpperCase();
   const currency = /^[A-Z]{3}$/.test(code) ? code : '';
@@ -182,10 +204,24 @@ function productOptionName(value, productName) {
     label.toLowerCase() === productName.toLowerCase() ? '' : label;
 }
 
+function publicProductOptions(root, productName) {
+  const labels = new Map();
+  const selects = [...nodes(root, new Set([...ignored].filter(tag => tag !== 'form')))].filter(node => node.tagName === 'select' &&
+    (/^(?:attribute[-_]|options?[-_\[])/i.test(attributes(node, 'name')) || node.attrs?.some(attr => attr.name === 'data-product-option'))).slice(0, 8);
+  for (const select of selects) for (const option of nodes(select)) {
+    if (option.tagName !== 'option' || !attributes(option, 'value') || option.attrs.some(attr => attr.name === 'disabled')) continue;
+    const name = formatProductOption(productOptionName(plain(option, 120), productName));
+    if (name && !labels.has(name.toLowerCase())) labels.set(name.toLowerCase(), { name, price: '', currency: '' });
+    if (labels.size >= 32) return [...labels.values()];
+  }
+  return [...labels.values()];
+}
+
 function productFromSchema(root, route) {
   const entries = schema(root);
   const product = entries.find(entry => schemaTypes(entry, 'ProductGroup')) ?? entries.find(entry => schemaTypes(entry, 'Product'));
-  const productName = bounded(product?.name, 140) || bounded(route.title, 140) || 'Product';
+  const structuredName = bounded(product?.name, 140);
+  const productName = structuredName || bounded(route.title, 140) || 'Product';
   const knownNames = new Map();
   for (const data of readScripts(root, node => attributes(node, 'type') === 'application/json' &&
     (['variant-radios', 'variant-selects'].includes(node.parentNode?.tagName) ||
@@ -230,7 +266,7 @@ function productFromSchema(root, route) {
     variantKeys.add(key);
     variants.push({ name, ...fields });
   }
-  const item = { name: productName, pageId: route.id, ...money(mainOffer), variants };
+  const item = { name: productName, pageId: route.id, ...money(mainOffer), variants: variants.length ? variants : publicProductOptions(root, productName) };
   const prices = (explicitVariants.length ? candidates.map(candidate => candidate.offer) : nestedOffers)
     .map(offer => money(offer, parentCurrency)).filter(offer => offer.price);
   if (prices.length && prices.every(offer => offer.currency === prices[0].currency)) {
@@ -250,27 +286,121 @@ function productFromSchema(root, route) {
     item.description = plain(parse(product.description.slice(0, 8_000)), 1_350);
   }
   const images = [product?.image].flat().map(value => typeof value === 'string' ? value : value?.contentUrl || value?.url).filter(Boolean);
-  return { item, images, unnamedVariants, truncatedVariants: candidates.length > 32 };
+  return { item, images, structuredName, unnamedVariants, truncatedVariants: candidates.length > 32 };
 }
 
 function imageCandidates(img, targetWidth = 1000) {
   if (!img) return [];
-  const picture = img.parentNode?.tagName === 'picture' ? img.parentNode.childNodes.filter(node => node.tagName === 'source') : [];
+  const picture = img.parentNode?.tagName === 'picture' ? img.parentNode.childNodes.filter(node => {
+    const type = attributes(node, 'type').toLowerCase();
+    return node.tagName === 'source' && (!type || imageTypes.split(',').includes(type));
+  }).slice(0, 12) : [];
   const sizes = [img, ...picture].flatMap(node =>
-    [attributes(node, 'srcset'), attributes(node, 'data-srcset')].flatMap(value => value ? value.split(',').flatMap(entry => {
-      const match = /^(\S+)\s+(\d+(?:\.\d+)?)([wx])$/.exec(entry.trim());
-      if (!match) return [];
-      const width = Number(match[2]) * (match[3] === 'x' ? slotDimension(attributes(img, 'width'), 640) : 1);
-      return width >= 16 && width <= maxMediaEdge ? [{ url: match[1], width }] : [];
-    }) : []));
+    ['srcset', 'data-srcset', 'data-lazy-srcset', 'data-original-set'].flatMap(name => {
+      const value = attributes(node, name);
+      return value ? value.slice(0, 16_000).split(',').slice(0, 32).flatMap(entry => {
+        const match = /^(\S+?)(?:\s+(\d+(?:\.\d+)?)([wx]))?$/.exec(entry.trim());
+        if (!match || /^(?:data|blob):/i.test(match[1])) return [];
+        const width = match[3] === 'w' ? Number(match[2]) : Number(match[2] ?? 1) * slotDimension(attributes(img, 'width'), 640);
+        return width >= 16 && width <= maxMediaEdge ? [{ url: match[1], width }] : [];
+      }) : [];
+    }));
   const ranked = [...sizes].sort((a, b) => Math.abs(a.width - targetWidth) - Math.abs(b.width - targetWidth));
   const fallback = sizes.filter(size => size.width < targetWidth * 0.9).sort((a, b) => b.width - a.width);
-  return [...new Set([ranked[0]?.url, ...fallback.slice(0, 3).map(size => size.url), attributes(img, 'data-src'),
-    attributes(img, 'src'), ranked[1]?.url].filter(Boolean))];
+  const explicit = ['data-src', 'data-lazy-src', 'data-original', 'src'].map(name => attributes(img, name));
+  return [...new Set([ranked[0]?.url, ...fallback.slice(0, 2).map(size => size.url), ...explicit,
+    fallback.at(-1)?.url, ...ranked.slice(1, 6).map(size => size.url)].filter(Boolean))];
+}
+
+function contentImage(node) {
+  return node.tagName === 'img' && !/(?:^|\s)(?:emoji|wp-smiley)(?:\s|$)/i.test(attributes(node, 'class'));
+}
+
+function photoIdentity(candidates) {
+  const identity = new URL(candidates[0]);
+  if (identity.hostname === 'cdn.shopify.com' || /^\/cdn\/shop\//.test(identity.pathname)) {
+    for (const key of ['width', 'height', 'crop']) identity.searchParams.delete(key);
+  } else if (identity.pathname.startsWith('/wp-content/uploads/')) {
+    const withoutDimensions = url => url.pathname.replace(/-\d{1,5}x\d{1,5}(?=\.(?:png|jpe?g|webp)$)/i, '');
+    const originalPath = withoutDimensions(identity);
+    if (candidates.slice(1).some(candidate => {
+      const url = new URL(candidate);
+      return url.origin === identity.origin && url.search === identity.search && url.pathname !== identity.pathname &&
+        withoutDimensions(url) === originalPath;
+    })) identity.pathname = originalPath;
+  }
+  return identity.href;
+}
+
+function* inlineCoverRules(root, classes) {
+  let remaining = 64_000;
+  for (const node of nodes(root, new Set(['script', 'template', 'noscript', 'svg', 'iframe', 'object']))) {
+    if (node.tagName !== 'style' || !['', 'text/css'].includes(attributes(node, 'type').toLowerCase()) ||
+        !['', 'all'].includes(attributes(node, 'media').toLowerCase())) continue;
+    const raw = node.childNodes.map(child => child.value ?? '').join('').slice(0, remaining);
+    if (!classes.some(name => raw.includes('.' + name))) continue;
+    remaining -= raw.length;
+    const css = raw.replace(/\/\*[\s\S]*?\*\//g, '');
+    let depth = 0;
+    let start = 0;
+    let open = 0;
+    // Consume quoted values as one token so braces in them do not affect the top-level rule boundaries.
+    for (const token of css.matchAll(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[{};]/g)) {
+      if (token[0] === '{' && depth++ === 0) open = token.index;
+      if (token[0] === '}' && depth > 0 && --depth === 0) {
+        yield [css.slice(start, open).trim(), css.slice(open + 1, token.index)];
+        start = token.index + 1;
+      }
+      if (token[0] === ';' && depth === 0) start = token.index + 1;
+    }
+    if (!remaining) break;
+  }
+}
+
+function declaredCover(root, main, base) {
+  const heading = [...nodes(main)].find(node => node.tagName === 'h1' && plain(node, 140));
+  let section = heading?.parentNode;
+  while (section && section !== main && !['section', 'article', 'header'].includes(section.tagName)) section = section.parentNode;
+  if (!section || section === main) return null;
+  const sectionNodes = [...nodes(section)];
+  if (sectionNodes.some(contentImage)) return null;
+  const targets = sectionNodes.filter(node => node.tagName === 'div' && !plain(node, 40) &&
+    /(?:^|[\s_-])(?:bg|background|cover)(?:$|[\s_-])/i.test(attributes(node, 'class'))).slice(0, 12);
+  if (!targets.length) return null;
+  const classes = [...new Set(targets.flatMap(node => attributes(node, 'class').split(/\s+/)
+    .filter(name => /^[a-z_][\w-]{0,79}$/i.test(name)).slice(0, 8)))];
+  const urls = new Set();
+  const origin = new URL(base).origin;
+  const consider = declarations => {
+    if (!/(?:^|;)\s*background-size\s*:\s*cover\s*(?:;|$)/i.test(declarations)) return;
+    const image = /(?:^|;)\s*background-image\s*:\s*url\(\s*(?:"([^"\\]*)"|'([^'\\]*)'|([^\s()'"\\]+))\s*\)\s*(?:;|$)/i.exec(declarations);
+    const url = image && sourceUrl(image[1] ?? image[2] ?? image[3], base);
+    if (url?.origin === origin && /\.(?:png|jpe?g|webp)$/i.test(url.pathname)) urls.add(url.href);
+  };
+  for (const target of targets) consider(attributes(target, 'style'));
+  for (const [selector, declarations] of inlineCoverRules(root, classes)) {
+    const match = /^(?:#([a-z_][\w-]{0,79})\s+)?\.([a-z_][\w-]{0,79})$/i.exec(selector);
+    if (!match) continue;
+    if (targets.some(target => {
+      if (!attributes(target, 'class').split(/\s+/).includes(match[2])) return false;
+      if (!match[1]) return true;
+      for (let parent = target.parentNode; parent; parent = parent.parentNode) {
+        if (attributes(parent, 'id') === match[1]) return true;
+        if (parent === main) break;
+      }
+      return false;
+    })) consider(declarations);
+  }
+  return urls.size === 1 ? { heading, url: urls.values().next().value } : null;
 }
 
 function slotDimension(value, fallback) {
   return /^\d{1,5}$/.test(value) && Number(value) > 0 ? Math.min(2400, Number(value)) : fallback;
+}
+
+function brandName(value) {
+  const name = bounded(value, 120);
+  return /^(?:(?:(?:go|back|return)\s+to\s+)?(?:the\s+)?home(?:\s?page)?|(?:(?:company|header|site|store)\s*)?logo)$/i.test(name) ? '' : name;
 }
 
 function siteIdentity(root, route, image) {
@@ -284,16 +414,37 @@ function siteIdentity(root, route, image) {
   const org = schemaEntries.find(item => schemaTypes(item, 'Organization', 'LocalBusiness', 'Restaurant', 'CafeOrCoffeeShop', 'Bakery'));
   const website = schemaEntries.find(item => schemaTypes(item, 'WebSite'));
   const header = document.find(node => node.tagName === 'header' || attributes(node, 'role') === 'banner');
-  const brandPattern = /(?:^|[\s_-])(?:logo|wordmark|site-branding|header__heading)(?:$|[\s_-])/i;
-  const headerNodes = [...nodes(header, new Set([...ignored].filter(tag => tag !== 'svg')))];
-  const logo = headerNodes.find(node => ['img', 'svg'].includes(node.tagName) &&
-    [node, node.parentNode, node.parentNode?.parentNode].some(ancestor =>
-      brandPattern.test(`${attributes(ancestor, 'class')} ${attributes(ancestor, 'id')} ${attributes(ancestor, 'data-role')}`)));
+  const brandPattern = /(?:^|[\s_-])(?:logo|wordmark|brand|site-branding|header__heading)(?:$|[\s_-])/i;
+  const brandOmissions = new Set([...ignored].filter(tag => tag !== 'svg'));
+  const headerNodes = [...nodes(header, brandOmissions)];
+  const siteRoot = new URL('/', route.finalUrl || route.url).href;
+  const markedBrand = node => brandPattern.test(`${attributes(node, 'class')} ${attributes(node, 'id')} ${attributes(node, 'data-role')}`);
+  const brandedHome = node => node.tagName === 'a' && markedBrand(node) && sourceUrl(attributes(node, 'href'), siteRoot)?.href === siteRoot;
+  let homeLink = headerNodes.find(brandedHome);
+  if (!homeLink) {
+    const bodyIndex = document.findIndex(node => node.tagName === 'body');
+    const mainIndex = document.findIndex(node => node.tagName === 'main' || attributes(node, 'role') === 'main');
+    if (bodyIndex !== -1 && mainIndex > bodyIndex) {
+      // A landmark-free masthead must still precede main content and explicitly mark its root link as the brand.
+      for (const node of document.slice(bodyIndex + 1, Math.min(mainIndex, bodyIndex + 97))) {
+        if (node.tagName === 'footer' || attributes(node, 'role') === 'contentinfo') break;
+        if (brandedHome(node)) { homeLink = node; break; }
+      }
+    }
+  }
+  const isWordmark = node => ['img', 'svg'].includes(node.tagName);
+  let logo;
+  let searched = 0;
+  for (const node of nodes(homeLink, brandOmissions)) {
+    if (isWordmark(node)) { logo = node; break; }
+    if (++searched >= 32) break;
+  }
+  logo ??= headerNodes.find(node => isWordmark(node) && [node, node.parentNode, node.parentNode?.parentNode].some(markedBrand));
   const logoAlt = attributes(logo, 'alt') || attributes(logo, 'aria-label');
   const brandLabel = headerNodes.find(node => /(?:^|\s)(?:site-title|site-name|site-branding__title)(?:\s|$)/i.test(attributes(node, 'class')));
   const title = [metadata.get('og:site_name'), website?.name, org?.name, metadata.get('application-name'),
-    brandLabel && plain(brandLabel, 120), !/^(?:company|header|site|store)?\s*logo$/i.test(logoAlt) && logoAlt]
-    .map(value => bounded(value, 120)).find(Boolean);
+    brandLabel && plain(brandLabel, 120), logoAlt, plain(homeLink, 120), attributes(homeLink, 'aria-label').replace(/\s+home(?:\s?page)?$/i, '')]
+    .map(brandName).find(Boolean);
   const subtitle = headerNodes.find(node => /(?:^|\s)(?:site-description|site-tagline|tagline)(?:\s|$)/i.test(attributes(node, 'class')));
   const tagline = [metadata.get('tagline'), website?.slogan, org?.slogan, subtitle && plain(subtitle, 180)]
     .map(value => bounded(value, 180)).find(Boolean);
@@ -370,36 +521,84 @@ function documentPath(url) {
   return path + (query.size ? '?' + query : '');
 }
 
-function visiblePrice(card) {
-  const priceNode = [...nodes(card)].find(node => /(?:^|\s)price--on-sale(?:\s|$)/.test(attributes(node, 'class')));
-  const sale = priceNode && [...nodes(priceNode)].find(node => /(?:^|\s)price-item--sale(?:\s|$)/.test(attributes(node, 'class')));
-  const regular = [...nodes(card)].find(node => /(?:^|\s)price-item--regular(?:\s|$)/.test(attributes(node, 'class')));
-  const text = plain(sale || regular || card, 500);
-  const match = /\b((?:From\s+)?(?:LE\s+)?\d[\d,.]*\s+([A-Z]{3}))\b/.exec(text);
-  return match ? { price: match[1], currency: match[2] } : null;
-}
-
-function catalogContainer(anchor) {
-  let card = anchor;
-  for (let level = 0; level < 6 && card?.parentNode; level++) {
-    if (/(?:^|\s)(?:card-wrapper|product-card|product-item|grid__item)(?:\s|$)/.test(attributes(card, 'class'))) return card;
-    if (['ul', 'ol', 'main'].includes(card.parentNode.tagName)) break;
-    card = card.parentNode;
+function moneyFromText(text) {
+  for (const match of text.matchAll(/\b((?:From\s+)?(?:(?:LE\s+)?\d[\d,.]*\s+([A-Z]{3})|([A-Z]{3})\s*\d[\d,.]*))\b/g)) {
+    const currency = match[2] || match[3];
+    if (visibleCurrencies.has(currency)) return { price: match[1], currency };
   }
   return null;
 }
 
-function catalogCard(card, anchor, route, product, makeImage, reviewIssues, local) {
-  const heading = [...nodes(card)].find(node => /^h[2-6]$/.test(node.tagName));
-  const title = bounded((plain(heading, 160) || plain(anchor, 160) || attributes(anchor, 'aria-label') || attributes(anchor, 'title'))
+function isPriceNode(node) {
+  return attributes(node, 'itemprop') === 'price' || priceLabel.test(attributes(node, 'class'));
+}
+
+function visiblePrice(card, fallback = true) {
+  const elements = [...nodes(card)];
+  const priceNode = elements.find(node => /(?:^|\s)price--on-sale(?:\s|$)/.test(attributes(node, 'class')));
+  const sale = priceNode && [...nodes(priceNode)].find(node => /(?:^|\s)price-item--sale(?:\s|$)/.test(attributes(node, 'class')));
+  const regular = elements.find(node => /(?:^|\s)price-item--regular(?:\s|$)/.test(attributes(node, 'class')));
+  const price = [sale, regular, ...elements.filter(isPriceNode)].filter(Boolean)
+    .map(node => moneyFromText(plain(node, 120))).find(Boolean);
+  return price ?? (fallback ? moneyFromText(plain(card, 500)) : null);
+}
+
+function cardHeading(node) {
+  return /^h[2-6]$/.test(node.tagName) || attributes(node, 'itemprop') === 'name' || catalogTitle.test(attributes(node, 'class'));
+}
+
+function catalogContainer(anchor, productPath, productDestination, catalog, cache) {
+  const base = catalog.finalUrl || catalog.url;
+  const origin = new URL(base).origin;
+  for (let card = anchor, level = 0; card?.parentNode && level < 6; card = card.parentNode, level++) {
+    if (!cache.has(card)) {
+      const destinations = new Set();
+      let heading = false;
+      let photo = false;
+      let visited = 0;
+      for (const node of nodes(card)) {
+        if (++visited > 140) break;
+        if (node.tagName === 'a') {
+          const target = sourceUrl(attributes(node, 'href'), base);
+          if (target?.origin === origin && productDestination(target)) destinations.add(documentPath(target));
+        }
+        if (cardHeading(node)) heading = true;
+        if (node.tagName === 'img') photo = true;
+      }
+      let destination = '';
+      if (visited <= 140 && destinations.size === 1) {
+        const shaped = cardLabel.test(attributes(card, 'class')) || attributes(card, 'itemtype').endsWith('/Product');
+        const semantic = heading && (photo && (card.tagName === 'a' || catalog.kind === 'collection') || visiblePrice(card, false));
+        if (shaped || semantic) destination = destinations.values().next().value;
+      }
+      cache.set(card, destination);
+    }
+    if (cache.get(card) === productPath) return card;
+    if (['ul', 'ol', 'main'].includes(card.parentNode.tagName) || attributes(card.parentNode, 'role') === 'main') break;
+  }
+  return null;
+}
+
+function priceIdentity({ price, currency }) {
+  const amount = price.match(/\d[\d,.]*/)?.[0];
+  const normalized = /^\d{1,3}(?:,\d{3})*(?:\.\d+)?$/.test(amount) ? String(Number(amount.replaceAll(',', '')))
+    : /^\d+(?:\.\d+)?$/.test(amount) ? String(Number(amount)) : amount;
+  return `${/^From\s/i.test(price) ? 'from-' : ''}${currency}:${normalized}`;
+}
+
+function catalogCard(card, anchor, route, product, makeImage, reviewIssues, local, recordPrice) {
+  const heading = [...nodes(card)].find(cardHeading);
+  const headingText = plain(heading, 160);
+  const title = bounded((headingText || plain(anchor, 160) || attributes(anchor, 'aria-label') || attributes(anchor, 'title'))
     .replace(/\s+sold out$/i, ''), 140);
   const visible = visiblePrice(card);
-  const item = { ...(product ?? { name: title || bounded(route?.title, 140) || 'Product', price: '', currency: '', variants: [] }) };
+  const item = { ...(product?.item ?? { name: title || bounded(route?.title, 140) || 'Product', price: '', currency: '', variants: [] }) };
+  if (headingText && title && !product?.structuredName) item.name = title;
   if (visible) {
-    const amount = price => Number(price.match(/[\d.,]+/)?.[0]?.replaceAll(',', ''));
-    if (item.price && (item.currency !== visible.currency || amount(item.price) !== amount(visible.price))) {
+    if (item.price && priceIdentity(item) !== priceIdentity(visible)) {
       reviewIssues.push({ pageId: route?.id, reason: 'The public catalog and product detail display different prices.', visiblePrice: visible.price, structuredPrice: item.price });
     }
+    if (item.pageId) recordPrice(item.pageId, visible);
     Object.assign(item, visible);
   }
   for (const img of nodes(card)) {
@@ -417,23 +616,35 @@ function catalogCard(card, anchor, route, product, makeImage, reviewIssues, loca
   return item;
 }
 
-function pageCatalog(main, route, sourceOrigin, byUrl, products, makeImage, reviewIssues, local) {
+function pageCatalog(main, route, sourceOrigin, byUrl, products, makeImage, reviewIssues, local, catalogPrices) {
   const groups = new Map();
   const cardGroups = new Map();
   const linkedProducts = new Map();
   const collectionProducts = route.kind === 'collection' ? new Set() : null;
-  if (route.kind === 'product') return { groups, cardGroups };
+  const cache = new Map();
+  const routePath = documentPath(new URL(route.finalUrl || route.url));
+  const recordPrice = (id, price) => {
+    if (!collectionProducts) return;
+    const prices = catalogPrices.get(id) ?? new Map();
+    prices.set(priceIdentity(price), price);
+    catalogPrices.set(id, prices);
+  };
+  const productDestination = target => {
+    const page = byUrl.get(documentPath(target));
+    return page?.kind === 'product' || !page && /\/products?\/[^/]/i.test(target.pathname);
+  };
   for (const node of nodes(main)) {
     if (node.tagName !== 'a') continue;
     const target = sourceUrl(attributes(node, 'href'), route.finalUrl || route.url);
-    if (target?.origin !== sourceOrigin || !/\/products?\//i.test(target.pathname)) continue;
-    const card = catalogContainer(node);
+    if (target?.origin !== sourceOrigin || !productDestination(target)) continue;
+    const path = documentPath(target);
+    const destination = byUrl.get(path);
+    if (destination?.id === route.id || path === routePath) continue;
+    const card = catalogContainer(node, path, productDestination, route, cache);
     if (!card && route.kind !== 'collection') continue;
     const surrounding = card?.parentNode?.tagName === 'li' ? card.parentNode.parentNode : card?.parentNode;
     const group = surrounding ?? main;
     if (card) cardGroups.set(card, group);
-    const path = documentPath(target);
-    const destination = byUrl.get(path);
     const key = destination?.id ?? path;
     const seen = collectionProducts ?? linkedProducts.get(group) ?? new Set();
     if (seen.has(key)) continue;
@@ -443,13 +654,69 @@ function pageCatalog(main, route, sourceOrigin, byUrl, products, makeImage, revi
     }
     seen.add(key);
     const product = products.get(destination?.id);
-    const item = catalogCard(card ?? node.parentNode, node, destination, product?.item, makeImage, reviewIssues, local);
+    const item = catalogCard(card ?? node.parentNode, node, destination, product, makeImage, reviewIssues, local, recordPrice);
     if (!destination || destination.status !== 'fetched') reviewIssues.push({
       pageId: route.id, label: item.name, reason: 'The catalog card was recovered from the page, but its product detail could not be read.',
     });
     groups.get(group).push(item);
   }
   return { groups, cardGroups };
+}
+
+// Keep one editable card per location. Source grids often link the image, title and button to the same page.
+function directoryCards(main, route, resolveSiteLink, photo) {
+  const base = route.finalUrl || route.url;
+  const origin = new URL(base).origin;
+  const lists = new Map();
+  const candidates = new Set();
+  for (const card of nodes(main, ignored, candidates)) {
+    if (!locationCard.test(attributes(card, 'class'))) continue;
+    candidates.add(card);
+    const descendants = [];
+    for (const node of nodes(card)) {
+      descendants.push(node);
+      if (descendants.length > 120) break;
+    }
+    if (descendants.length > 120) continue;
+    const heading = descendants.find(node => /^h[2-6]$/.test(node.tagName));
+    const title = plain(heading, 160);
+    if (!title) continue;
+    const links = descendants.filter(node => node.tagName === 'a').map(node => ({ node, target: sourceUrl(attributes(node, 'href'), base) }))
+      .filter(({ target }) => target?.origin === origin);
+    const paths = new Set(links.map(({ target }) => documentPath(target)));
+    if (paths.size !== 1 || paths.has(documentPath(new URL(base)))) continue;
+    const wrapper = card.parentNode?.childNodes.filter(node => node.tagName).length === 1 ? card.parentNode : card;
+    const list = wrapper.parentNode;
+    if (!lists.has(list)) lists.set(list, []);
+    const cards = lists.get(list);
+    if (cards.length >= 48) continue;
+    cards.push({ card, title, path: paths.values().next().value, destination: resolveSiteLink(links[0].target),
+      summary: plain(descendants.find(node => node.tagName === 'p' || node.tagName === 'address'), 900),
+      image: descendants.find(node => contentImage(node) && imageCandidates(node).length) });
+  }
+
+  const result = new Map();
+  for (const [listIndex, cards] of [...lists.values()].entries()) {
+    if (cards.length < 2 || cards.length !== new Set(cards.map(card => card.path)).size) continue;
+    const blocksPerCard = Math.min(4, Math.floor(60 / cards.length));
+    const rows = Math.ceil(cards.length / 4);
+    for (let index = 0; index < cards.length; index++) {
+      const { card, title, destination, summary, image } = cards[index];
+      const link = destination?.status === 'fetched' && destination.id !== route.id;
+      const heading = { type: 'heading', text: title, level: 3 };
+      const details = link && { type: 'link', text: blocksPerCard === 1 ? title : `View ${title}`.slice(0, 200), pageId: destination.id };
+      const sections = blocksPerCard === 1 ? [details || heading] : [
+        blocksPerCard >= 4 && image && photo(image, 720, 360),
+        heading,
+        blocksPerCard >= 3 && summary && { type: 'text', text: summary },
+        details,
+      ].filter(Boolean);
+      const groupId = `${route.id}-directory-${listIndex}-${Math.floor(index * rows / cards.length)}`;
+      result.set(card, sections.map(section => ({ ...section,
+        sourceLayout: { pattern: 'grid', groupId, cardId: `${groupId}-${index}` } })));
+    }
+  }
+  return result;
 }
 
 function migrateNavigation(entries, routes, reviewIssues, remaining, depth = 0) {
@@ -824,11 +1091,7 @@ async function buildReferenceReview(inventory, { purpose, signal, report, fetchP
     const candidates = resolveCandidates(raw);
     const details = { type: 'image', alt, width, height };
     if (!candidates.length) return { ...details, reason: 'Add an approved replacement photo.' };
-    const identity = new URL(candidates[0]);
-    if (identity.hostname === 'cdn.shopify.com' || /^\/cdn\/shop\//.test(identity.pathname)) {
-      for (const key of ['width', 'height', 'crop']) identity.searchParams.delete(key);
-    }
-    const id = createHash('sha256').update(identity.href).digest('hex').slice(0, 24);
+    const id = createHash('sha256').update(photoIdentity(candidates)).digest('hex').slice(0, 24);
     const compactCandidate = resolveCandidates(compact)[0];
     const existing = assets.get(id);
     if (!existing) assets.set(id, { id, candidates, compactCandidate, width, height, alt, ...retainedAssets.get(id) });
@@ -840,6 +1103,7 @@ async function buildReferenceReview(inventory, { purpose, signal, report, fetchP
   };
   const products = new Map(fetched.filter(route => route.kind === 'product').map(route => [route.id, productFromSchema(roots.get(route.id), route)]));
   const productLeadImages = new Map();
+  const catalogPrices = new Map();
   const home = fetched.find(route => route.kind === 'home') ?? fetched[0];
   const identity = siteIdentity(roots.get(home.id), home, image);
   const menuLabels = referenceMenuLabels(inventory.navigation, routes);
@@ -859,10 +1123,14 @@ async function buildReferenceReview(inventory, { purpose, signal, report, fetchP
     };
     const sections = [];
     const product = products.get(route.id);
+    const cover = !product && declaredCover(roots.get(route.id), main, base);
     const collection = route.kind === 'collection';
     const title = referenceDraftTitle(route, identity, menuLabels.get(route.id), product?.item.name);
+    const { groups, cardGroups } = pageCatalog(main, route, sourceOrigin, byUrl, products, makeImage, reviewIssues, localMedia, catalogPrices);
+    const directories = directoryCards(main, route, resolveSiteLink, photo);
+    const grouped = new Set([...cardGroups.keys(), ...directories.keys()]);
     const productPhotoNodes = product
-      ? [...nodes(main)].filter(node => node.tagName === 'img' && imageCandidates(node).length).slice(0, 13)
+      ? [...nodes(main, ignored, cardGroups)].filter(node => contentImage(node) && imageCandidates(node).length).slice(0, 13)
       : [];
     const productPhotos = [];
     const productMediaIds = new Set();
@@ -877,7 +1145,6 @@ async function buildReferenceReview(inventory, { purpose, signal, report, fetchP
       ...section, sourceLayout: { groupId: `${route.id}-product-gallery`, pattern: 'gallery' },
     })) : [];
     let galleryPlaced = false;
-    const { groups, cardGroups } = pageCatalog(main, route, sourceOrigin, byUrl, products, makeImage, reviewIssues, localMedia);
     const emitCatalog = group => {
       const cards = groups.get(group) ?? [];
       for (let index = 0; index < cards.length; index += 50) {
@@ -889,7 +1156,7 @@ async function buildReferenceReview(inventory, { purpose, signal, report, fetchP
       }
       groups.delete(group);
     };
-    for (const node of nodes(main, ignored, cardGroups)) {
+    for (const node of nodes(main, ignored, grouped)) {
       if (sections.length >= 70) {
         reviewIssues.push({ pageId: route.id, reason: 'This draft reached the supported number of sections. Review the remaining source content.' });
         break;
@@ -898,7 +1165,12 @@ async function buildReferenceReview(inventory, { purpose, signal, report, fetchP
         emitCatalog(cardGroups.get(node));
         continue;
       }
+      if (directories.has(node)) {
+        sections.push(...directories.get(node));
+        continue;
+      }
       if (/^h[1-6]$/.test(node.tagName)) {
+        if (node === cover?.heading) sections.push({ ...makeImage([cover.url], 'Page cover', 1600, 900), cover: true });
         const sourceText = plain(node, 220);
         if (collection && sourceCollectionCount.test(sourceText)) continue;
         const text = collection && node.tagName === 'h1' && /^collection:\s*/i.test(sourceText) ? title : sourceText;
@@ -908,7 +1180,7 @@ async function buildReferenceReview(inventory, { purpose, signal, report, fetchP
         if (collection && sourceCollectionCount.test(sourceText)) continue;
         const text = product ? sourceText.replace(productStockLabel, '').trim() : sourceText;
         if (text) push(node, { type: 'text', text });
-      } else if (node.tagName === 'img') {
+      } else if (contentImage(node)) {
         if (route.kind !== 'collection' && !product) push(node, photo(node));
         else if (node === productPhotoNodes[0] && productGallery.length) {
           sections.push(...productGallery);
@@ -946,9 +1218,11 @@ async function buildReferenceReview(inventory, { purpose, signal, report, fetchP
     if (!sections.length) sections.push({ type: 'heading', text: title, level: 1 });
     return { id: route.id, title, sections: applyReferenceLayout(sections, choices.get(route.id)) };
   });
-  for (const { sections } of pages) for (const section of sections) {
+  for (const { id, sections } of pages) for (const section of sections) {
     if (section.type !== 'products') continue;
     for (const item of section.items) {
+      const prices = catalogPrices.get(item.pageId);
+      if (!item.price && item.pageId === id && prices?.size === 1) Object.assign(item, prices.values().next().value);
       const photo = productLeadImages.get(item.pageId);
       if (!item.image || item.image.mediaId || !photo) continue;
       const { alt, width, height, mediaId } = photo;
@@ -969,53 +1243,83 @@ async function buildReferenceReview(inventory, { purpose, signal, report, fetchP
   const reportMedia = () => report({ stage: 'media', completed, total: assets.size,
     detail: 'Collecting approved image candidates and retaining slots for unavailable images.' });
   reportMedia();
-  let nextMedia = 0;
-  async function collectMedia() {
-    while (nextMedia < pendingMedia.length && !work.aborted && mediaBytes < maxMediaBytes) {
-      const asset = pendingMedia[nextMedia++];
-      attempted++;
-      let exceededRemainingBytes = false;
+  async function collectMedia(alternatives, byteBudget, start = 0, firstFailure) {
+    let failure = firstFailure;
+    for (let index = start; index < alternatives.length; index++) {
+      if (work.aborted) return { failure: 'deadline' };
+      const url = alternatives[index];
+      try {
+        const origin = new URL(url).origin;
+        const response = await fetchPage(url, { signal: work, base: origin,
+          accept: imageTypes, max: maxAttachment, allowUrl: allowedMedia });
+        if (work.aborted) return { failure: 'deadline' };
+        const final = sourceUrl(String(response.url), url);
+        if (!final || final.origin !== origin || !allowedMedia(final)) continue;
+        if (response.bytes?.byteLength > maxAttachment) {
+          failure ??= 'oversize';
+          continue;
+        }
+        const bytes = Buffer.from(response.bytes ?? []);
+        const [width, height] = mediaDimensions(bytes, response.type);
+        if (!width || !height) {
+          failure ??= 'unsupported';
+          continue;
+        }
+        if (width > maxMediaEdge || height > maxMediaEdge || width * height > maxMediaPixels) {
+          failure ??= 'oversize';
+          continue;
+        }
+        if (bytes.length > byteBudget) {
+          failure = 'bytes';
+          continue;
+        }
+        return { bytes, mime: response.type, width, height, next: index + 1 };
+      } catch (error) {
+        signal.throwIfAborted();
+        const reason = imageFailure(error);
+        if (reason === 'rateLimited' || reason === 'restricted') return { failure: reason };
+        failure ??= reason;
+      }
+    }
+    return { failure: work.aborted ? 'deadline' : failure ?? 'unavailable' };
+  }
+  const markFailure = (asset, failure) => Object.assign(asset, { failure, reason: `${mediaReasons[failure]} Replace it in WordPress.` });
+  for (let index = 0; index < pendingMedia.length && !work.aborted && mediaBytes < maxMediaBytes; index += 3) {
+    const batch = pendingMedia.slice(index, index + 3).map(asset => {
       const compact = compactPlan && !leadIds.has(asset.id) && asset.compactCandidate;
       const alternatives = compact ? [...new Set([compact, ...asset.candidates])] : asset.candidates;
-      for (const url of alternatives.slice(0, 5)) {
-        if (work.aborted) break;
-        try {
-          const response = await fetchPage(url, { signal: work, base: new URL(url).origin,
-            accept: imageTypes, max: maxAttachment, allowUrl: allowedMedia });
-          const final = sourceUrl(String(response.url), url);
-          if (!final || final.origin !== new URL(url).origin || !allowedMedia(final) ||
-            response.bytes?.byteLength > maxAttachment || work.aborted) continue;
-          const bytes = Buffer.from(response.bytes ?? []);
-          const [width, height] = mediaDimensions(bytes, response.type);
-          if (!width || !height || width > maxMediaEdge || height > maxMediaEdge || width * height > maxMediaPixels) continue;
-          if (bytes.length > maxMediaBytes - mediaBytes) {
-            exceededRemainingBytes = true;
-            continue;
-          }
-          mediaBytes += bytes.length;
-          Object.assign(asset, { mime: response.type, data: bytes.toString('base64'), width, height });
-          break;
-        } catch { signal.throwIfAborted(); }
+      return { asset, alternatives: alternatives.slice(0, 5) };
+    });
+    attempted += batch.length;
+    const results = await Promise.all(batch.map(({ alternatives }) => collectMedia(alternatives, maxMediaBytes - mediaBytes)));
+    for (const [position, { asset, alternatives }] of batch.entries()) {
+      let result = results[position];
+      const remainingBytes = maxMediaBytes - mediaBytes;
+      if (result.bytes?.length > remainingBytes) {
+        result = remainingBytes > 0 ? await collectMedia(alternatives, remainingBytes, result.next, 'bytes') : { failure: 'bytes' };
       }
-      if (!asset.data) {
-        asset.reason = work.aborted || exceededRemainingBytes ? mediaBudgetReached :
-          'The source image could not be recovered at a supported size. Replace it in WordPress.';
-      }
+      if (result.bytes) {
+        mediaBytes += result.bytes.length;
+        Object.assign(asset, { mime: result.mime, data: result.bytes.toString('base64'), width: result.width, height: result.height });
+      } else markFailure(asset, result.failure);
       completed++;
       reportMedia();
     }
   }
-  await Promise.all([collectMedia(), collectMedia(), collectMedia()]);
   signal.throwIfAborted();
   for (const asset of assets.values()) {
     if (asset.data || asset.reason) continue;
-    asset.reason = mediaBudgetReached;
+    markFailure(asset, !remainingTime || work.aborted ? 'deadline' : mediaBytes >= maxMediaBytes ? 'bytes' : 'count');
     completed++;
   }
   reportMedia();
   evidenceSummary.mediaCandidates = assets.size;
   evidenceSummary.mediaAttempted = attempted;
   evidenceSummary.mediaRecovered = [...assets.values()].filter(asset => asset.data).length;
+  evidenceSummary.mediaFailures = Object.create(null);
+  for (const asset of assets.values()) {
+    if (asset.failure) evidenceSummary.mediaFailures[asset.failure] = (evidenceSummary.mediaFailures[asset.failure] ?? 0) + 1;
+  }
   evidenceSummary.mediaBytes = mediaBytes;
   evidenceSummary.mediaMilliseconds = Math.min(mediaMilliseconds, priorMediaTime + performance.now() - mediaStartedAt);
   const menuLimit = { value: 100 };

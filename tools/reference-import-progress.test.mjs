@@ -306,6 +306,22 @@ test('missing image descriptions can all be reached in short batches', async t =
   assert.equal(list.children.at(-1).children[0].textContent, 'Photo 81');
 });
 
+test('image replacement summary counts unique sources and explains the observed reasons', async t => {
+  const image = mediaId => ({ type: 'image', mediaId, alt: 'Photo', width: 720, height: 480 });
+  const { get, submit } = mount(t, {
+    fetch: () => Response.json({ review: { ...review, pages: [{ id: 'home', sections: [
+      image('a'), image('a'), image('b'), image('c'),
+    ] }], assets: [
+      { id: 'a', failure: 'oversize' }, { id: 'b', failure: 'oversize' }, { id: 'c', failure: 'deadline' },
+    ] } }),
+  });
+  submit();
+  await setImmediate();
+  assert.equal(get('reference-selection-limit').textContent, '3 image replacements to review in WordPress.');
+  assert.equal(get('reference-media-summary').textContent, '2 too large · 1 timed out');
+  assert.equal(get('reference-media-summary').hidden, false);
+});
+
 test('a recap with no available drafts keeps the saved copy and disables build', async t => {
   let builds = 0;
   let replacements = 0;

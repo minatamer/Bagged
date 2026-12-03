@@ -152,6 +152,104 @@ test('drafts use the brand and useful navigation titles and identify forms needi
     .map(issue => [issue.label, issue.pageId]), [['Newsletter signup', undefined], ['Contact form', draft('/pages/help').id]]);
 });
 
+function publicStorefront(documents) {
+  return prepareReferenceRebuild(origin, {
+    purpose: 'migration', local: true,
+    async fetchPage(target, options) {
+      const url = new URL(target);
+      assert.equal(url.origin, origin);
+      assert.equal(options.allowUrl(url), true);
+      if (url.pathname.startsWith('/photos/')) return { url, bytes: png, type: 'image/png' };
+      const html = documents[url.pathname];
+      if (!html) throw Object.assign(new CaptureError('network'), { statusCode: 404 });
+      return { url, bytes: Buffer.from(html), type: 'text/html' };
+    },
+  });
+}
+
+test('custom product cards retain linked products, visible prefix prices and a safe header text identity', async () => {
+  const listing = (path, title, price) => `<li><a class="retail-tile" href="${path}">
+    <img src="/photos${path}.png" alt="${title}"><div class="commerce-product__title">${title}</div>
+    <div class="pricing-amount">${price}</div></a></li>`;
+  const ground = listing('/product/morning', 'Morning roast', 'EGP&nbsp;1,200');
+  const decaf = listing('/product/decaf', 'House decaf', 'EGP 750');
+  const result = await publicStorefront({
+    '/': '<div><a href="/"><img src="/photos/help.png" alt="Back to start"></a>' +
+      '<a class="retail-header__brand" href="/" aria-label="River Roasters home">' +
+      '<img src="/photos/wordmark.svg" alt="River Roasters"></a><nav><a href="/products/">All Products</a></nav></div>' +
+      '<main><h1>Good mornings ahead</h1><a href="/products/">Order online</a></main>',
+    '/products/': '<main><h1>All Products</h1><ul class="products">' + ground + decaf + '</ul></main>',
+    '/product/morning': '<title>Morning roast — River Roasters</title><main><img src="/photos/roast.png" alt="Original roast">' +
+      '<form><select name="attribute_grind"><option value="">Choose a grind</option><option value="whole">Whole Bean</option>' +
+      '<option value="press">French Press</option><option value="disabled" disabled>Unavailable</option></select></form>' +
+      '<h2>Related products</h2><ul>' + decaf + '</ul></main>',
+    '/product/decaf': '<main><h1>House decaf</h1><img src="/photos/decaf.png" alt="Original decaf"></main>',
+  });
+  const page = path => result.pages.find(candidate => candidate.id === result.routes.find(route => new URL(route.url).pathname === path).id);
+  const products = path => page(path).sections.flatMap(section => section.type === 'products' ? section.items : []);
+  assert.equal(result.identity.title, 'River Roasters');
+  assert.equal(result.identity.logo.mediaId, undefined);
+  assert.deepEqual(products('/'), []);
+  assert(page('/').sections.some(section => section.type === 'link' && section.pageId === page('/products/').id));
+  assert.deepEqual(products('/products/').map(({ name, price, currency, pageId }) => ({ name, price, currency, pageId })), [
+    { name: 'Morning roast', price: 'EGP 1,200', currency: 'EGP', pageId: page('/product/morning').id },
+    { name: 'House decaf', price: 'EGP 750', currency: 'EGP', pageId: page('/product/decaf').id },
+  ]);
+  const primary = products('/product/morning').find(item => item.pageId === page('/product/morning').id);
+  assert.equal(page('/product/morning').title, 'Morning roast');
+  assert.equal(primary.price, 'EGP 1,200');
+  assert.deepEqual(primary.variants.map(option => option.name), ['Whole Bean', 'French Press']);
+  assert.equal(primary.image.alt, 'Original roast');
+  assert(products('/product/morning').some(item => item.name === 'House decaf'));
+  assert.equal(page('/product/morning').sections.filter(section => section.type === 'image').length, 0);
+});
+
+test('landmark-free identity excludes unmarked, off-origin and main or footer brand links', async () => {
+  const result = await publicStorefront({
+    '/': '<div><a href="/" aria-label="Landing home"><img src="/photos/picture.png" alt="Wrong unmarked title"></a>' +
+      '<a class="site-brand" href="https://third-party.example.org/">Wrong destination</a></div>' +
+      '<main><h1>Plain storefront</h1><a class="brand" href="/">Wrong content title</a></main>' +
+      '<footer><a class="brand" href="/">Wrong footer title</a></footer>',
+  });
+  assert.equal(result.identity, undefined);
+  assert.equal(result.pages[0].title, 'Plain storefront');
+});
+
+test('conflicting public catalog amounts do not supply an inferred product detail price', async () => {
+  const listing = price => `<main><h1>Coffee</h1><div><a href="/product/whole-bean"><h3>Whole bean</h3>` +
+    `<span class="price">${price}</span></a></div></main>`;
+  const result = await publicStorefront({
+    '/': '<main><h1>Merchant</h1><a href="/collections/first">First catalog</a><a href="/collections/other">Other catalog</a></main>',
+    '/collections/first': listing('EGP 750'),
+    '/collections/other': listing('EGP 1,200'),
+    '/product/whole-bean': '<main><h1>Whole bean</h1><p>Available as a whole bean roast.</p></main>',
+  });
+  const detail = result.pages.find(page => page.title === 'Whole bean');
+  assert.equal(detail.sections.find(section => section.type === 'products').items[0].price, '');
+});
+
+test('a long directory keeps every location without turning repeated card anchors into repeated blocks', async () => {
+  const documents = {};
+  const tiles = Array.from({ length: 12 }, (_, index) => {
+    const path = `/venues/store-${index}`;
+    documents[path] = `<main><h1>Branch ${index}</h1><p>Hours and directions.</p></main>`;
+    const target = `<a href="${path}">`;
+    return `<div><article class="author-venue-card">${target}<img src="/photos/venue-${index}.png" alt="Branch photo"></a>` +
+      `<h3>${target}Branch ${index}</a></h3><p>Notes about branch ${index}</p>${target}View More</a>` +
+      `${target}Open details</a></article></div>`;
+  });
+  documents['/'] = '<main><h1>Our branches</h1><div class="branch-directory">' + tiles.join('') + '</div></main>';
+  const result = await publicStorefront(documents);
+  const home = result.pages.find(page => page.title === 'Our branches');
+  const branchLinks = home.sections.filter(section => section.type === 'link');
+  assert.equal(branchLinks.length, 12);
+  assert.equal(new Set(branchLinks.map(link => link.pageId)).size, 12);
+  assert.equal(home.sections.filter(section => section.type === 'image').length, 12);
+  assert.equal(home.sections.filter(section => section.type === 'heading').length, 13);
+  assert.equal(new Set(branchLinks.map(link => link.layoutGroup)).size, 3);
+  assert(!result.reviewIssues.some(issue => issue.pageId === home.id && /section count/.test(issue.reason)));
+});
+
 test('product body keeps descriptive copy and option prices while removing isolated commerce labels', async () => {
   const fixture = fixtures({ productContent: `<main><h1>Glass to take home</h1><p>Made in small batches.</p>
     <p>In stock</p><ul><li>350 ml · 320 EGP · Sold out</li></ul><p>Our first run sold out in spring.</p></main>` });
@@ -231,7 +329,7 @@ test('continuing a reviewed crawl preserves old pages and media while sharing th
   assert.equal(tail.evidenceSummary.mediaBytes, first.evidenceSummary.mediaBytes + png.length);
   assert.deepEqual(tail.assets.slice(0, 31), first.assets);
   assert.equal(tail.assets.at(-2).data, png.toString('base64'));
-  assert.match(tail.assets.at(-1).reason, /budget was reached/);
+  assert.equal(tail.assets.at(-1).failure, 'count');
   assert.equal(tail.continuation.status, 'unavailable');
   await assert.rejects(resumeReferenceRebuild(offered.capability, { fetchPage: crawl(lateVisits) }), /continuation-unavailable/);
 });
@@ -489,17 +587,122 @@ test('collection product grids keep the first canonical card while authored Home
   ]);
 });
 
+test('use responsive WordPress renditions and omit inline emoji from photo slots', async () => {
+  const photo = '/wp-content/uploads/2026/10/counter';
+  const small = photo + '-480x320.png';
+  const wide = photo + '-1024x682.png';
+  const alternate = photo + '-960x640.png';
+  const lazy = '/images/lazy-counter.png';
+  const flag = '/images/emoji-flag.png';
+  const fixture = fixtures({ home: `<main><h1>Merchant</h1>
+    <picture><source type="image/avif" srcset="${photo}-1024x682.avif 1024w">
+    <source type="image/png" data-lazy-srcset="${wide} 1024w, ${small} 480w"><img alt="First slot"></picture>
+    <img srcset="${alternate} 960w, ${small} 480w" alt="Repeated photo">
+    <picture><source type="image/png" srcset="${lazy}"><img alt="Lazy slot"></picture>
+    <img class="wp-smiley emoji" src="${flag}" alt="Flag"></main>`,
+    mediaFixtures: [small, lazy].map(path => [origin + path, png]),
+  });
+  const result = await prepareReferenceRebuild(origin, { ...optionsFor(fixture), purpose: 'migration' });
+  const home = result.pages.find(page => page.id === result.routes.find(route => route.url === origin + '/').id);
+  const photos = home.sections.filter(section => section.type === 'image');
+  assert.deepEqual(photos.map(photo => photo.alt), ['First slot', 'Repeated photo', 'Lazy slot']);
+  assert.equal(photos[0].mediaId, photos[1].mediaId);
+  assert.notEqual(photos[0].mediaId, photos[2].mediaId);
+  assert(photos.every(photo => result.assets.find(asset => asset.id === photo.mediaId)?.data));
+  assert.equal(fixture.visits.filter(url => url === origin + small).length, 1);
+  assert(!fixture.visits.includes(origin + flag));
+  assert(!fixture.visits.includes(origin + alternate));
+  assert(!fixture.visits.some(url => url.endsWith('.avif')));
+});
+
+test('photo outcomes distinguish an oversized source, a missing photo, and a source rate limit', async () => {
+  const fallback = '/images/extra.png';
+  const errors = new Map([
+    ['/images/too-big.png', new CaptureError('size')],
+    ['/images/missing.png', Object.assign(new CaptureError('network'), { statusCode: 404 })],
+    ['/images/rate.png', Object.assign(new CaptureError('network'), { statusCode: 429 })],
+  ]);
+  const attempts = [];
+  const home = '<main><h1>Merchant</h1>' + [...errors.keys()].map(path => `<img src="${path}" alt="${path}"` +
+    (path.endsWith('/rate.png') ? ` srcset="${path} 1000w, ${fallback} 480w"` : '') + '>').join('') + '</main>';
+  const review = await prepareReferenceRebuild(origin, { purpose: 'migration', async fetchPage(value, options) {
+    const url = new URL(value);
+    assert(options.allowUrl(url));
+    attempts.push(url.pathname);
+    if (errors.has(url.pathname)) throw errors.get(url.pathname);
+    if (url.pathname === '/') return { url, type: 'text/html', bytes: Buffer.from(home) };
+    throw Object.assign(new CaptureError('network'), { statusCode: 404 });
+  } });
+  assert.deepEqual({ ...review.evidenceSummary.mediaFailures }, { oversize: 1, unavailable: 1, rateLimited: 1 });
+  assert(!attempts.includes(fallback));
+});
+
+test('recover a single declared solid cover beside the first heading without fetching general CSS assets', async () => {
+  const cover = '/images/catalog-cover.png';
+  const product = '/images/catalog-product.png';
+  const misleading = '/images/late-background.png';
+  const hidden = '/images/phone-cover.png';
+  const external = 'https://unapproved.invalid/media/tile.png';
+  const vector = '/images/unsupported.svg';
+  const style = (select, resource) => `${select}{background-size:cover;background-image:url("${resource}")}`;
+  const collection = `<main><style>
+    #another .intro__bg{background-image:url("${misleading}");background-size:cover}
+    @media (max-width: 800px){${style('#intro .intro__bg', hidden)}}
+    ${style('#intro .intro__bg', origin + cover)}
+    ${style('.external__bg', external)}
+    ${style('.vector__bg', vector)}
+    ${style('.below__bg', misleading)}
+  </style><section id="intro"><div class="intro__bg" aria-hidden="true"></div><div class="external__bg"></div>
+    <div class="vector__bg"></div><h1>Winter collection</h1></section>
+    <section><div class="below__bg"></div><ul>${card.replace(/https:\/\/cdn\.shopify\.com\/s\/files\/glass\.png\?width=1000/, product)}</ul></section>
+  </main>`;
+  const fixture = fixtures({ collection, mediaFixtures: [cover, product].map(path => [origin + path, png]) });
+  const review = await prepareReferenceRebuild(origin, { ...optionsFor(fixture), purpose: 'migration' });
+  const draft = review.pages.find(page => page.id === review.routes.find(route => route.url === origin + '/collections/winter').id);
+  const recovered = draft.sections.filter(section => section.type === 'image');
+  assert.deepEqual(recovered.map(section => section.alt), ['Page cover']);
+  assert(review.assets.find(asset => asset.id === recovered[0].mediaId)?.data);
+  const catalog = draft.sections.find(section => section.type === 'products');
+  assert(catalog.items[0].image.mediaId);
+  assert.notEqual(catalog.items[0].image.mediaId, recovered[0].mediaId);
+  for (const path of [misleading, hidden, vector]) assert(!fixture.visits.includes(origin + path));
+  assert(!fixture.visits.includes(external));
+
+  const withNativeCover = fixtures({ collection: collection.replace('<h1>Winter collection</h1>',
+    '<img src="/images/native-cover.png" alt="Existing cover"><h1>Winter collection</h1>') });
+  await prepareReferenceRebuild(origin, { ...optionsFor(withNativeCover), purpose: 'migration' });
+  assert(!withNativeCover.visits.includes(origin + cover));
+  const inspiration = fixtures({ collection });
+  await prepareReferenceRebuild(origin, { ...optionsFor(inspiration), purpose: 'inspiration' });
+  assert(!inspiration.visits.includes(origin + cover));
+});
+
+test('media admission remains in review order when the last responses arrive in a different order', async () => {
+  const paths = Array.from({ length: 27 }, (_, index) => `/images/cover-${index + 1}.png`);
+  const home = '<main><h1>Merchant</h1>' + paths.map(path => `<img src="${path}" alt="${path}">`).join('') + '</main>';
+  const pad = length => Buffer.concat([png.subarray(0, -12), pngChunk('baGd', Buffer.alloc(length - png.length - 12)), pngEnd]);
+  const filled = pad(200_000);
+  const final = pad(120_000);
+  const run = latePath => prepareReferenceRebuild(origin, { local: true, purpose: 'migration', async fetchPage(value, options) {
+    const url = new URL(value);
+    assert(options.allowUrl(url));
+    if (url.pathname === '/') return { url, type: 'text/html', bytes: Buffer.from(home) };
+    const index = paths.indexOf(url.pathname);
+    if (index === -1) throw Object.assign(new CaptureError('network'), { statusCode: 404 });
+    if (url.pathname === latePath) await new Promise(resolve => setTimeout(resolve, 12));
+    return { url, type: 'image/png', bytes: index < 25 ? filled : final };
+  } });
+  for (const path of paths.slice(-2)) {
+    const review = await run(path);
+    assert.deepEqual(review.assets.filter(asset => asset.data).map(asset => asset.alt), paths.slice(0, 26));
+    assert.equal(review.evidenceSummary.mediaBytes, 5_120_000);
+    assert.equal(review.evidenceSummary.mediaFailures.bytes, 1);
+  }
+});
+
 test('local product galleries use smaller declared renditions while editorial and remote media keep their usual size', async () => {
   const widths = [246, 493, 600, 713, 823, 990, 1946];
-  const renditions = new Map(widths.map(width => {
-    const height = Math.round(width * 1.4);
-    const header = Buffer.alloc(13);
-    header.writeUInt32BE(width);
-    header.writeUInt32BE(height, 4);
-    header[8] = 8;
-    const pixels = deflateSync(Buffer.alloc((width + 1) * height));
-    return [width, Buffer.concat([png.subarray(0, 8), pngChunk('IHDR', header), pngChunk('IDAT', pixels), png.subarray(-12)])];
-  }));
+  const renditions = new Map(widths.map(width => [width, pngRaster(width, Math.round(width * 1.4))]));
   const mediaUrl = (name, width) => `${origin}/cdn/shop/files/${name}.png?width=${width}`;
   const photo = name => `<img src="${mediaUrl(name, 1946)}" width="1946" height="2400" alt="${name}"
     srcset="${widths.map(width => `${mediaUrl(name, width)} ${width}w`).join(', ')}">`;

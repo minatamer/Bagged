@@ -57,6 +57,63 @@ test('retries a temporary page failure once, retains finished pages, and skips e
   assert.equal(bounded.routes.find(route => route.url === absolute('/retry')).status, 'failed');
 });
 
+test('keeps public header actions and recovers the main menu before crawling the sitemap', async () => {
+  const source = site({
+    '/': '<header><a href="/">Brand</a><nav aria-label="Primary"><a href="/about/">About</a></nav>' +
+      '<div><a href="/contact">Contact</a><a href="/products">Shop online</a><a href="/about/">Duplicate</a>' +
+      '<a href="/cart">Cart</a><a href="/my-account/">My account</a><a href="/contact?region=other">Switch regions</a>' +
+      '<a href="https://other.example.org/order">Order elsewhere</a></div>' +
+      '<nav aria-label="Utility"><a href="/press">Press</a></nav></header>' + html('Home') +
+      '<footer><a href="/products/journeys/">Journeys</a><a href="/products/">Catalog</a></footer>',
+    '/about/': html('About'), '/contact': html('Contact'), '/products/': html('Catalog'), '/press': html('Press'),
+    '/products/journeys/': '<body class="page-template-default">' + html('Journeys',
+      '<ul class="products columns-3"><li><a href="/product/coffee/">Coffee</a></li></ul>') + '</body>',
+    '/sitemap.xml': sitemap(['/contact/', '/products/', '/product/coffee/']), '/product/coffee/': html('Coffee'),
+  });
+  let aboutAttempts = 0;
+  let redirectAttempts = 0;
+  const result = await discoverReferenceSite(origin, { async fetchPage(target, options) {
+    if (new URL(target).pathname === '/about/' && aboutAttempts++ === 0) throw status(503);
+    if (new URL(target).pathname === '/products') {
+      redirectAttempts++;
+      throw new DOMException('Redirect took too long', 'TimeoutError');
+    }
+    return source.fetchPage(target, options);
+  } });
+  assert.equal(aboutAttempts, 2);
+  assert.equal(redirectAttempts, 1);
+  assert.deepEqual(source.visits.slice(0, 7), ['/robots.txt', '/', '/contact', '/products/journeys/', '/about/', '/products/', '/sitemap.xml']);
+  assert.deepEqual(result.navigation.header.map(item => item.label), ['About', 'Contact', 'Shop online']);
+  assert.equal(result.routes.find(route => route.url.endsWith('/products/')).kind, 'collection');
+  assert.equal(result.routes.find(route => route.url.endsWith('/products/journeys/')).kind, 'collection');
+  assert.equal(result.routes.find(route => route.url.endsWith('/product/coffee/')).kind, 'product');
+  assert.equal(result.routes.filter(route => /\/products\/?$/.test(route.url)).length, 1);
+  assert.equal(result.routes.filter(route => /\/contact\/?$/.test(route.url) && route.kind !== 'filtered-view').length, 1);
+  assert(!source.visits.some(path => /cart|my-account|\?region/.test(path)));
+});
+
+test('chooses the same three temporary retries when fetches finish in a different order', async () => {
+  const paths = ['/about', '/menu', '/visit', '/contact'];
+  const pages = Object.fromEntries(paths.map(path => [path, html(path)]));
+  pages['/'] = '<header><nav>' + paths.map(path => `<a href="${path}">${path}</a>`).join('') + '</nav></header>' + html('Home');
+  const run = async delays => {
+    const fixture = site(pages);
+    const retried = new Set();
+    const result = await discoverReferenceSite(origin, { async fetchPage(target, options) {
+      const path = new URL(target).pathname;
+      if (paths.includes(path) && !retried.has(path)) {
+        retried.add(path);
+        await new Promise(resolve => setTimeout(resolve, delays[paths.indexOf(path)]));
+        throw status(503);
+      }
+      return fixture.fetchPage(target, options);
+    } });
+    return result.routes.filter(route => route.retried && route.status === 'fetched').map(route => new URL(route.url).pathname);
+  };
+  assert.deepEqual(await run([8, 1, 3, 1]), paths.slice(0, 3));
+  assert.deepEqual(await run([1, 8, 1, 3]), paths.slice(0, 3));
+});
+
 test('inventory includes Shopify-style sitemap routes at default limits and keeps desktop navigation, footer, and skipped controls', async () => {
   const products = Array.from({ length: 20 }, (_, index) => '/products/part-' + (index + 1));
   const collections = ['fresh', 'winter', 'caps', 'mugs', 'beans', 'cold', 'gifts'].map(name => '/collections/' + name);
@@ -138,8 +195,8 @@ test('an interior entry still discovers the home page and enforces the longest a
   assert(fixture.visits.includes('/private/public'));
   assert(!fixture.visits.some(path => ['/private', '/secret', '/%73ecret'].includes(path)));
   assert.equal(result.navigation.header[0].label, 'Food menu');
-  assert.deepEqual(result.routes.filter(route => route.reason === 'robots-excluded').map(route => new URL(route.url).pathname),
-    ['/private', '/secret', '/%73ecret']);
+  assert.deepEqual(result.routes.filter(route => route.reason === 'robots-excluded').map(route => new URL(route.url).pathname).sort(),
+    ['/%73ecret', '/private', '/secret']);
 });
 
 test('limits leave explicit remaining routes and accept only bounded same-site sitemap documents', async () => {

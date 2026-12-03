@@ -38,6 +38,8 @@ node tools/serve.mjs --local --turnstile-fixture
 
 Open the [landing page](http://127.0.0.1:46235/), [WordPress workspace](http://127.0.0.1:46235/demo/), or [sample Bakery](http://127.0.0.1:46235/demo/sample/). The workspace uses WordPress Playground, so browser startup still needs access to its runtime. Local fixture admission needs no Turnstile key. Live local Turnstile, Ask Bagged setup, and frontend watch instructions are in the [local workflow](docs/LOCAL_WORKFLOW.md).
 
+In the local workspace, use **Preview my site → Import** to turn a public HTTPS site into editable WordPress drafts. Review the pages, navigation and media before replacing the current copy. [Import setup and optional screenshot worker](docs/LOCAL_WORKFLOW.md#import-an-editable-site-from-a-url)
+
 ## Architecture and release status
 
 The Node service serves the landing, the static Bakery, and versioned Playground assets. Turnstile protects workspace startup. WordPress and its database run inside each visitor’s browser. The planned Cloud Run service uses Secret Manager for live credentials and needs no hosted database.

@@ -98,12 +98,15 @@ export async function fetchPublicDocument(input, { signal, accept = 'text/html',
     }
     const type = headers['content-type']?.split(';', 1)[0].trim().toLowerCase();
     if (statusCode !== 200 || !accept.split(',').includes(type) ||
-        (headers['content-encoding'] && headers['content-encoding'] !== 'identity') ||
-        Number(headers['content-length']) > max) {
+        (headers['content-encoding'] && headers['content-encoding'] !== 'identity')) {
       response.destroy();
       const error = new CaptureError(statusCode === 200 ? 'format' : 'network');
       error.statusCode = statusCode;
       throw error;
+    }
+    if (Number(headers['content-length']) > max) {
+      response.destroy();
+      throw new CaptureError('size');
     }
     const chunks = [];
     let size = 0;

@@ -128,6 +128,7 @@ function bagged_reference_section(mixed $section): array {
         'products' => ['items' => array_map('bagged_reference_product', bagged_reference_list($section['items'] ?? [], 50))],
         default => throw new InvalidArgumentException('An imported section uses an unsupported WordPress layout.'),
     };
+    if ($type === 'image' && ($section['cover'] ?? false) === true) $safe['cover'] = true;
     $layout = $section['layout'] ?? '';
     $supports_layout = match ($layout) {
         'split', 'grid' => in_array($type, ['heading', 'text', 'image', 'link'], true),
@@ -233,6 +234,12 @@ function bagged_reference_photo(array $image): string {
         ['id' => $id, 'sizeSlug' => 'full', 'linkDestination' => 'none']);
 }
 
+function bagged_reference_photo_replacements(array $images, string $label): string {
+    $class = 'bagged-reference-photo-replacements';
+    return bagged_reference_block('details', '<details class="wp-block-details ' . $class . '"><summary>' . esc_html($label) .
+        '</summary>' . implode('', array_map('bagged_reference_photo', $images)) . '</details>', ['className' => $class]);
+}
+
 function bagged_reference_url(array $link, array $posts): string {
     if ($link['pageId'] === '') return $link['url'];
     if (!isset($posts[$link['pageId']])) return '';
@@ -283,7 +290,8 @@ function bagged_reference_catalog(array $items, array $posts, string $page_id, s
     $cards = '';
     foreach ($items as $item) {
         $is_current_product = $item['pageId'] === $page_id;
-        $content = $item['image'] ? bagged_reference_photo($item['image']) : '';
+        $photo = $item['image'];
+        $content = !empty($photo['id']) ? bagged_reference_photo($photo) : '';
         if (!$is_current_product || !bagged_reference_same_title($item['name'], $page_title)) {
             $url = $is_current_product ? '' : bagged_reference_url($item, $posts);
             $content .= bagged_reference_heading($item['name'], 3, $url);
@@ -295,6 +303,7 @@ function bagged_reference_catalog(array $items, array $posts, string $page_id, s
         $description = $item['description'];
         if ($is_current_product && $description !== '' && !isset($body_text[$description])) $content .= bagged_reference_paragraph($description);
         $content .= bagged_reference_product_options($item, $is_current_product ? $body_text : []);
+        if ($photo && !$photo['id']) $content .= bagged_reference_photo_replacements([$photo], 'Replace photo');
         if ($content === '') continue;
         $class_name = $is_current_product ? 'bagged-pattern-card' : 'bagged-pattern-card bagged-reference-product-card';
         $cards .= bagged_reference_block('group', '<div class="wp-block-group ' . $class_name . '">' . $content . '</div>',
@@ -311,7 +320,8 @@ function bagged_reference_leaf(array $section, array $posts, string $page_id, st
     return match ($section['type']) {
             'heading' => bagged_reference_heading($section['text'], $section['level']),
             'text' => bagged_reference_paragraph($section['text']),
-            'image' => bagged_reference_photo($section),
+            'image' => !empty($section['cover']) && !$section['id']
+                ? bagged_reference_photo_replacements([$section], 'Replace cover photo') : bagged_reference_photo($section),
             'link' => bagged_reference_button($section['text'], bagged_reference_url($section, $posts)),
             'products' => bagged_reference_catalog($section['items'], $posts, $page_id, $page_title, $body_text),
     };
@@ -403,10 +413,8 @@ function bagged_reference_product_detail(array &$sections, string $title, string
             ['className' => $class, 'layout' => ['type' => 'default']]);
     }
     if ($missing) {
-        $class = 'bagged-reference-photo-replacements';
         $label = count($missing) === 1 ? '1 photo to replace' : count($missing) . ' photos to replace';
-        $content .= bagged_reference_block('details', '<details class="wp-block-details ' . $class . '"><summary>' . esc_html($label) .
-            '</summary>' . implode('', array_map('bagged_reference_photo', $missing)) . '</details>', ['className' => $class]);
+        $content .= bagged_reference_photo_replacements($missing, $label);
     }
     return $content;
 }
