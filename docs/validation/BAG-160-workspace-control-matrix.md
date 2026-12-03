@@ -57,8 +57,6 @@ Tick a row when every action and expected result in that row is verified. In the
 | **Set your homepage** | Opens the Pages prerequisite until a page is published, then Reading with the static page controls. | ☐ | ☐ |
 | **Style your storefront** | Opens the Customizer’s storefront layout, color, font and navigation controls. | ☐ | ☐ |
 | **Edit header links** | Opens the first-menu form, Manage Locations, or the assigned Primary menu according to the copy’s state. | ☐ | ☐ |
-| **Import content from a site** | Opens **Import a public restaurant site** with an address field and capture action. | ☐ | ☐ |
-| **Export and handoff** | Opens **Owner handoff** with two ZIP actions and five editor shortcuts. | ☐ | ☐ |
 | **Save** | Becomes available for pending eligible changes or recoverable save problems. Explicit Save shows a result and the change survives reopening. | ☐ | ☐ |
 | **Undo** | Becomes available after a saved change. Restores the previous checkpoint and preserves unrelated earlier edits. | ☐ | ☐ |
 | **Replay Tour** | Opens the overview for the current starter. | ☐ | ☐ |
@@ -290,7 +288,9 @@ After each target, return to Preview and Inspect again. Check the target label, 
 
 Use a public restaurant page you own or have permission to reuse, or the existing approved capture fixture. Preserve the source’s actual facts. The option set varies with what the page contains.
 
-- [ ] Click **Import content from a site** in each starter. Check the field’s **Public HTTPS address** label, **Capture site**, and **Close**.
+Run the capture checks on a disposable [local import copy](../tickets/BAG-196-rebuild-editable-wordpress-sites-from-a-url.md). Confirm the hosted workspace keeps the Import button and its Ask Bagged shortcut hidden.
+
+- [ ] Click **Import** beside Export in the Preview toolbar in each starter. Check the field’s **Public HTTPS address** label, **Capture site**, and **Close**.
 - [ ] Click **Close** on the entry screen. Reopen it and verify the workspace is unchanged. In a separate visit, dismiss with Escape.
 - [ ] Submit **Capture site** with an empty or malformed address. Native validation identifies the field and there is no draft or capture receipt. Try an insecure URL such as `http://example.com/` and verify the public HTTPS guidance appears if submitted.
 - [ ] Enter the allowed test address and click **Capture site**. Observe **Reading the public page…**, one in-flight request and the pending button state. The result identifies the source hostname and the number of captured pages.
@@ -334,12 +334,7 @@ Use a public restaurant page you own or have permission to reuse, or the existin
 
 ## Export and handoff ZIPs
 
-- [ ] Click **Export and handoff** to open **Owner handoff**. Its description distinguishes the editable project, WordPress content ZIP and separate PDF route.
-- [ ] Click **Pages and drafts**. The modal closes and the native Pages list opens.
-- [ ] Click **Menu** in Bakery. The named menu document opens in its current editor. Confirm the missing named page case in Scratch falls back to Pages.
-- [ ] Click **Visit and hours** in Bakery. The named Visit document opens in its current editor. Confirm the missing named page case in Scratch falls back to Pages.
-- [ ] Click **Media library**. The modal closes and opens native Media.
-- [ ] Click **Navigation**. The modal closes and opens the assigned menu, location chooser or first-menu state as appropriate.
+- [ ] Click **Export** in Preview and choose **WordPress ZIP**. Check that **Download editable project** is available and **Advanced options** contains the optional drafts and content ZIP controls.
 - [ ] Leave **Include drafts and pages pending review in the editable project** unchecked and click **Download editable project**. Check **Preparing ZIP…**, both download buttons and the checkbox disabled while preparing, and the ready message. Open the real download and find `README.txt`, the theme and plugin, editable content, referenced media, settings and restore tooling. Verify draft and pending entries are omitted by default.
 - [ ] Check **Include drafts and pages pending review in the editable project** and repeat. Confirm those eligible records are present while private or password-protected content, comments and credentials stay excluded from the editable project.
 - [ ] Make an eligible pending edit, then try **Download editable project**. Check it settles and packages the latest saved edit or gives the native confirmation needed before retry. Confirm the result by opening the actual archive.

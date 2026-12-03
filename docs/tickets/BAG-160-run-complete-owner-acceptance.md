@@ -1,8 +1,22 @@
 # BAG-160 — Run the complete Bagged owner checklist
 
-- **Status** Owner acceptance is in progress. Prior passes and targeted QA are checked off below. The detailed boxes track the current owner run and its retests.
-- **Running build on 2 December 2026** `50b43204afda78b4`, using local Codex with frontend watch and live Turnstile configuration. Record the build and profile you use for each pass.
+- **Status** All checks in the local predeployment checklist passed. The owner confirmed the direct native WordPress upload. Final local sign-off and deployment authorization are tracked separately.
+- **Latest local browser QA build** `50b43204afda78b4` on 2 December 2026, using local Codex with frontend watch and live Turnstile. Record the build used for the owner result.
 - **Outcome** Confirm that someone can browse the sample, customize their own restaurant site in both editors, save and recover edits, get help, and take the finished work with them.
+
+## Local predeployment checklist
+
+- [x] **Upload through the native WordPress chooser.** The owner confirmed uploading the image through the native flow and supplied a screenshot showing the new **Bagged Upload Test** thumbnail in WordPress Media Library. [BAG-189 evidence](BAG-189-verify-sidebar-and-native-identity.md#direct-upload-retest-on-2-december-2026)
+- [x] **Native WordPress upload handling.** The actual asynchronous upload route and plain multipart form each created an attachment with identical original PNG bytes and a thumbnail in pinned Scratch WordPress. [BAG-189 evidence](BAG-189-verify-sidebar-and-native-identity.md)
+- [x] **Storefront logo.** In the live Codex browser, the same test PNG uploaded through Bagged, appeared in WordPress's native Media Library, and was selected, cropped and saved in Site Identity. The storefront header decoded the resulting 149 × 52 image. [BAG-189 evidence](BAG-189-verify-sidebar-and-native-identity.md)
+- [ ] **Record final local sign-off.** The upload result is in the [results table](#record-and-sign-off). Record formal sign-off for the reviewed release separately from deployment authorization.
+
+Use the verified results below for previous checks. This batch already covers the two-tab replacement, simulated phone keyboard, native logo and favicon selection and crop, the sidebar guide sweep, save and Undo, actual PDFs and ZIPs, and import and Reset. The detailed matrices remain available for reproducing a finding or expanding coverage.
+
+## Release verification after local sign-off
+
+- [ ] **Exact release image.** The Linux container rehearsal in BAG-180 used the earlier `c5ec04764b2dc4bb` build. The release operator rebuilds from the exact approved commit and rehearses that image before any rollout. [BAG-180 local evidence](BAG-180-prepare-local-release-and-public-handoff.md#local-image) · [BAG-147 release sequence](BAG-147-deploy-bagged-to-cloud-run.md#execution-sequence)
+- [ ] **Authorized HTTPS candidate.** After the owner authorizes BAG-147, verify live Turnstile, both native editors, media, save and recovery on the candidate before any public promotion. The first approved candidate can use Cloud Run HTTPS while the custom domain is pending. Hosted paid AI activation has its own approval and checks. [BAG-147 approval and rollout](BAG-147-deploy-bagged-to-cloud-run.md) · [BAG-157 hosted editor parity](BAG-157-verify-cloud-run-wordpress-editor-parity.md)
 
 ## Progress as of 2 December 2026
 
@@ -11,33 +25,31 @@
 - [x] Live Turnstile worked on the normal local demo on 27 November. [Owner verification](BAG-148-verify-turnstile-env-setup.md#owner-verification)
 - [x] Bakery Elementor autosave and Preview matched. Menu Undo worked in the open workspace and after refresh, and the Undo confirmation preference persisted. [Earlier owner checklist](../validation/BAG-134-135-manual-checklist.md#verify-the-fixes-in-the-ui)
 - [x] The owner confirmed Bakery Inspect click-through, a native upload used as the site logo, seasonal page creation and editing, the Scratch starter-kit submission, and return to the last WordPress screen. [Earlier owner checklist](../validation/BAG-134-135-manual-checklist.md#verify-editor-templates-and-navigation)
+- [x] The owner confirmed the direct WordPress upload on 2 December. The Media Library screenshot shows the **Bagged Upload Test** thumbnail. [BAG-189 evidence](BAG-189-verify-sidebar-and-native-identity.md#direct-upload-retest-on-2-december-2026)
 
 ### Targeted checks completed
 
 - [x] On 2 December the landing, workspace, and sample Bakery each returned HTTP 200 on port `46235`. The local Codex CLI showed an active ChatGPT sign-in. This startup check sent no assistant prompt.
 - [x] Scratch and Bakery tour endings, the autosave and manual Save explanation, and return to the same guided chat passed in targeted browser checks. A live Scratch run also restored the guided conversation after refresh. [Tour checks](BAG-161-guide-site-setup-from-tour.md#validation-evidence) · [Chat read-back](BAG-164-verify-openai-api-editor-parity.md#shared-checks)
 - [x] In the live Scratch editor, native logo and icon selection and crop, Escape and floating-control clearance passed via keyboard. The published preview displayed the distinct logo and favicon references. [Scratch identity evidence](BAG-185-verify-native-logo-and-site-icon-picker.md)
-- [x] Native checks covered WordPress and Elementor identity sync, Bakery shortcuts switching to the saved editor, and Scratch homepage and menu prerequisites. The detailed sidebar and Inspect sweep remains in the owner checklist. [Native route evidence](../validation/BAG-155-editor-path-audit.md#verification)
+- [x] Native checks covered WordPress and Elementor identity sync, Bakery shortcuts switching to the saved editor, and Scratch homepage and menu prerequisites. The delegated sweep also verified sidebar destinations and a phone Inspect-to-Tagline path. [Native route evidence](../validation/BAG-155-editor-path-audit.md#verification) · [Sidebar sweep](BAG-189-verify-sidebar-and-native-identity.md) · [Phone Inspect](BAG-190-verify-save-undo-and-compact-controls.md)
 - [x] The two-tab Bakery-to-Scratch replay verified retirement, stale Reset protection and ordinary refresh. Stale Save and Reset also passed focused tests. [Replacement evidence](BAG-183-verify-live-two-tab-replacement.md)
 - [x] At 390 × 420 simulated keyboard space, the phone chat sent a message, used a suggested reply and handled Apply and Dismiss. [Phone chat evidence](BAG-184-verify-chat-with-simulated-keyboard-space.md)
 - [x] The Bakery PDF saved and reopened with all 27 selected views. The downloaded long Scratch PDF preserved its uploaded photo and final content at Full, Tablet and Phone widths. [Bakery evidence](BAG-163-reliable-website-portfolio-pdf.md#local-evidence) · [Scratch evidence](BAG-186-verify-scratch-export-downloads-and-restore.md)
 - [x] The editable ZIP downloaded from the live Scratch workspace restored into a disposable local WordPress with the actual photo and editable page intact. [Download and restore evidence](BAG-186-verify-scratch-export-downloads-and-restore.md)
 - [x] Fresh Scratch startup and cancellation, tour navigation, centered finish, and separate Skip and Escape cases passed. [Startup and tour evidence](BAG-188-verify-scratch-startup-and-tour.md)
-- [x] The delegated Scratch and Bakery sweep verified sidebar destinations, guide fixes, identity readback and native attachment alt text. Direct native file selection remains open in the Codex browser. [Sidebar and identity evidence](BAG-189-verify-sidebar-and-native-identity.md)
+- [x] The delegated Scratch and Bakery sweep verified sidebar destinations, guide fixes, identity readback and native attachment alt text. The owner separately completed direct native file selection. [Sidebar and identity evidence](BAG-189-verify-sidebar-and-native-identity.md)
 - [x] Autosave followed by manual Save now reopens the exact new draft on refresh. Scoped Undo and compact navigation and dialog clearance passed. [Save and compact verification](BAG-190-verify-save-undo-and-compact-controls.md)
 - [x] PDF filtering, current-page selection and cancel/restart passed. The actual editable and content ZIPs matched their visibility options and the content ZIP preserved the native attachment alt text. [Export evidence](BAG-191-verify-export-options-and-handoff.md)
 - [x] Import validation, stop and retry, private draft creation, exact receipt Preview and Undo passed. Reset cancellation survived refresh and confirmed Reset cleared the disposable copy. [Import and Reset evidence](BAG-192-verify-import-and-disposable-reset.md)
 - [x] The live OpenAI run verified Bakery multi-edit review and Apply, Scratch draft setup, native identity guidance, and launch suggestions. The packaged WordPress regression verified that a Scratch block change saves before publication. [Provider evidence](BAG-164-verify-openai-api-editor-parity.md#paid-request-record)
 - [x] Live Codex guided new Scratch and Bakery copies in the Codex in-app browser. Scratch progressed through building the site, draft preview, publication and homepage assignment. Bakery preserved the existing site while updating reviewed fields. The agent used local QA admission for these runs and restored normal Codex afterward. [Scratch journey](BAG-165-qa-scratch-to-bakery-with-assistant.md) · [Bakery journey](BAG-172-qa-adapt-the-sample-bakery-with-assistant.md)
 
-### Resume with Scratch
+## Full regression reference
 
-1. Open [the workspace](http://127.0.0.1:46235/demo/) to resume your saved copy. Choose **Start from scratch** on purpose when you want a new disposable copy. A successful fresh start replaces the browser’s saved copy.
-2. Follow the [ordered Scratch walkthrough](../validation/BAG-160-scratch-walkthrough.md). Use the targeted evidence above for completed cases when recording sign-off.
-3. Publish Visit and make a separate Elementor page. Assign Home, set the header links, then check Save, refresh and one Undo. Run the focused live Codex prompts while those pages exist.
-4. Finish the remaining Bakery, compact layout and separate content ZIP checks in the detailed checklist. Keep any exports you want before testing Reset or switching starters.
+For a fresh end-to-end rerun, use the [ordered Scratch walkthrough](../validation/BAG-160-scratch-walkthrough.md) and the matrices below. Refer to the [local predeployment checklist](#local-predeployment-checklist) for the sign-off record.
 
-## Before you start
+### Before you start
 
 - [ ] Confirm the running build and use the Codex in-app browser at `http://127.0.0.1:46235`. The prepared owner run uses live Turnstile and the signed-in local Codex assistant. [Local workflow](../LOCAL_WORKFLOW.md#release)
 - [ ] Use a disposable browser copy. Bagged keeps one recovery slot per browser origin. If you already have work in that slot, use an isolated Codex browser session if available or protect the work before proceeding. Finish one starter and save its test exports before starting the other. Keep both starters on the same default origin.
@@ -52,13 +64,11 @@
 | Bakery starter | [Edit the Bakery](http://127.0.0.1:46235/demo/?starter=bakery&new=1) |
 | Scratch starter | [Start from scratch](http://127.0.0.1:46235/demo/?starter=scratch&new=1) |
 
-Run the shared checks in both starters unless a check names one starter. Do the blank Scratch, first-run chat, and startup checks before changing or replacing a fresh copy. In the sidebar table, change `☐` to `☑` for each starter after the visible result matches. Use the results table for every **Fail** or **Blocked** check and leave its box open. An unavailable device, credential, authorized source, or download surface is **Blocked**.
+For a full regression run, exercise shared checks in both starters unless a check names one starter. Do the blank Scratch, first-run chat and startup checks before changing or replacing a fresh copy. The sidebar table records the scope of the existing verification for each starter. Use the results table for any **Fail** or **Blocked** result.
 
 ### Detailed checklists
 
-Starting from scratch? [Follow the Scratch walkthrough in order](../validation/BAG-160-scratch-walkthrough.md), then enter your results here.
-
-Use these checklists alongside the end-to-end passes below. Tick each individual control, state or prompt after checking its expected result. Record all findings in this ticket.
+Use these checklists for a broader rerun or to reproduce a specific issue. Individual boxes record each control, state or prompt in that run.
 
 - [ ] [Bagged workspace controls](../validation/BAG-160-workspace-control-matrix.md) covers startup and resume, desktop and compact controls, tours, Preview and Inspect, recovery, import and exports.
 - [ ] [WordPress and Elementor controls](../validation/BAG-160-native-editor-matrix.md) covers the native screens, forms, toolbars, widgets and settings used in Bagged.
@@ -165,33 +175,33 @@ Use these checklists alongside the end-to-end passes below. Tick each individual
 
 ## 2. Every sidebar button and its guide
 
-Click each row on a laptop. When a guide opens, follow it to the named editing control, dismiss it and check that the control is usable. For each distinct guide, try **Next**, **Back** and the final action. Return to the shortcut and use **Replay guidance** beside **Ask Bagged**. That replay should teach the current editor. **Replay Tour** in the sidebar should reopen the workspace overview. [Sidebar details](../validation/BAG-150-sidebar-acceptance.md#native-sidebar-buttons) · [Tour details](../validation/BAG-151-155-manual-checklist.md#bag-151-guided-tours)
+The pass below records destinations and guide coverage from BAG-189, with persistence and responsive evidence from BAG-190. For a broader rerun, follow each guide to its named control. **Replay guidance** should teach the current editor and **Replay Tour** should reopen the overview. [Sidebar evidence](BAG-189-verify-sidebar-and-native-identity.md) · [Persistence and responsive evidence](BAG-190-verify-save-undo-and-compact-controls.md)
 
 | Sidebar button | Expected result | Bakery | Scratch |
 | --- | --- | --- | --- |
-| **Preview my site** | Customer site in the copy. The **Page** picker, **Preview**, **Inspect**, and **Full**, **Tablet** and **Phone** controls work. | ☐ | ☐ |
-| **WordPress** | Opens the Dashboard on first entry or returns to the exact last native screen. | ☐ | ☐ |
-| **Site name** | General Settings. The guide explains Site Title, Tagline, Site Icon and visible regional settings and brings **Save Changes** into view. | ☐ | ☐ |
-| **Logo, tagline and site icon** | Customizer Site Identity. The guide distinguishes the storefront logo from the site favicon, covers Site Title and Tagline, and reaches **Publish**. | ☐ | ☐ |
-| **Add a page** | New WordPress Page with the title, block inserter, and draft and publish actions. Dismiss the native welcome or pattern dialog and continue. | ☐ | ☐ |
-| **Restaurant page templates** | Native library with restaurant page patterns and **Add selected pages**. Existing page links open their own documents. | ☐ | ☐ |
-| **Seasonal templates** | Seasonal collections and event pages, with **Add selected pages**. The guide distinguishes a campaign page from an individual Special. | ☐ | ☐ |
-| **Manage pages** | The native list offers **Add Page** and opens the correct Page from its title. Publication filters make drafts easy to find. | ☐ | ☐ |
-| **Media library** | Native uploads and attachment actions. The guide explains what alt text is for. Verify a fresh empty library and a library with files. | ☐ | ☐ |
-| **Manage Specials** | The native Specials list and its add action. Bakery begins with Specials, Scratch begins empty. | ☐ | ☐ |
-| **Edit Home page** | The named Bakery Home in Elementor on a fresh copy, with headline and photo controls in **Editing canvas**. | ☐ | Confirm absent ☐ |
-| **Edit food menu** | The named Bakery Menu in Elementor on a fresh copy, with dish and price controls in **Editing canvas**. | ☐ | Confirm absent ☐ |
-| **Edit About page** | The named Bakery About in the block editor on a fresh copy, with page title and story controls. | ☐ | Confirm absent ☐ |
-| **Edit Visit page** | The named Bakery Visit in Elementor on a fresh copy, with location and hours in **Editing canvas**. | ☐ | Confirm absent ☐ |
-| **Set your homepage** | Pages and a publishing prerequisite when no eligible page exists, then Reading with **A static page**, **Homepage** and **Save Changes**. | ☐ | ☐ |
-| **Style your storefront** | Customizer controls for Homepage layout, Color palette, Font pairing and Navigation layout, then **Publish**. | ☐ | ☐ |
-| **Edit header links** | First-menu form, **Manage Locations**, or the assigned **Primary navigation** menu, depending on the copy. | ☐ | ☐ |
-| **Import content from a site** | Review dialog with a Public HTTPS address field and **Capture site**. Dismiss it and continue from the workspace. | ☐ | ☐ |
-| **Export and handoff** | Owner handoff with editable project and content ZIP downloads and WordPress shortcuts. | ☐ | ☐ |
-| **Save** | A pending eligible edit saves to this browser. The clean state can disable the button. | ☐ | ☐ |
-| **Undo** | A saved change can be reverted. **Keep editing** preserves it. The previous value can be read back after confirmation. | ☐ | ☐ |
-| **Replay Tour** | Reopens the workspace overview and preserves the existing copy. | ☐ | ☐ |
-| **Reset** | Opens the confirmation. **Keep editing** preserves the copy. Confirm reset only after the last test and export in that copy. | ☐ | ☐ |
+| **Preview my site** | Customer site, page picker, Preview, Inspect and responsive widths. | ☑ Preview and representative Inspect | ☑ Preview, page picker and phone Inspect |
+| **WordPress** | Opens the editor or returns to the exact last native screen. | ☑ Editor return | ☑ Site Identity return and saved draft resume |
+| **Site name** | General Settings through **Save Changes**. | ☑ Route and guide | ☑ Route, guide and saved values |
+| **Logo, tagline and site icon** | Customizer Site Identity through **Publish**. | ☑ Route, guide and shared identity readback | ☑ Route, guide, selection and crop |
+| **Add a page** | New WordPress page with title, block inserter, and draft and publish actions. | ☑ New editor and guide | ☑ New editor, guide and draft save |
+| **Restaurant page templates** | Native library with restaurant page patterns and **Add selected pages**. | ☑ Library and guide | ☑ Library, guide and four core pages |
+| **Seasonal templates** | Seasonal collections and event pages, with **Add selected pages**. | ☑ Library and guide | ☑ Library and guide |
+| **Manage pages** | Native Pages list and **Add Page**. | ☑ Route and guide | ☑ Route, guide and status readback |
+| **Media library** | Native library, file chooser and attachment details. | ☑ Route and guide | ☑ Route, guide and native alt text. ☑ Owner confirmed direct upload |
+| **Manage Specials** | Native Specials list and add action. | ☑ Seeded list and guide | ☑ Empty list and guide |
+| **Edit Home page** | Named Bakery Home in Elementor. | ☑ Route, guide and canvas | ☑ Confirmed absent |
+| **Edit food menu** | Named Bakery Menu in Elementor. | ☑ Route, guide and canvas | ☑ Confirmed absent |
+| **Edit About page** | Named Bakery About in the block editor. | ☑ Route and corrected guide | ☑ Confirmed absent |
+| **Edit Visit page** | Named Bakery Visit in Elementor. | ☑ Route, guide and canvas | ☑ Confirmed absent |
+| **Set your homepage** | Pages prerequisite or native Reading settings. | ☑ Reading and guide | ☑ Publishing prerequisite and guide |
+| **Style your storefront** | Layout, palette, fonts and navigation in the Customizer. | ☑ Route and guide | ☑ Route and guide |
+| **Edit header links** | First-menu form, Manage Locations or assigned Primary menu. | ☑ Assigned menu and corrected guide | ☑ First-menu form and corrected guide |
+| **Import content from a site** | Capture dialog and public HTTPS field. | ☑ Dialog opened | ☑ Stop, retry, draft, Preview and Undo |
+| **Export and handoff** | Owner handoff and both WordPress ZIP options. | ☑ Dialog opened | ☑ Five routes and actual ZIP downloads |
+| **Save** | Saves an eligible pending edit to this browser. | ☑ Clean state disables Save | ☑ Manual draft Save and refresh |
+| **Undo** | **Keep editing** preserves changes. Confirmation reverts the current checkpoint. | ☑ Menu Undo and confirmation preference | ☑ Keep editing and scoped Undo |
+| **Replay Tour** | Reopens the workspace overview. | ☑ Bakery overview reopened | ☑ Scratch overview reopened |
+| **Reset** | Opens confirmation and clears the disposable copy after confirmation. | ☑ Confirmation and Keep editing | ☑ Cancel, refresh and confirmed Reset |
 
 ## 3. Build and edit two restaurant sites
 
@@ -250,8 +260,8 @@ Use the [Ask Bagged prompt and control checklist](../validation/BAG-160-ask-bagg
 
 ## 6. Import a site and take the work with you
 
-- [ ] Open **Import content from a site** in each starter. Check Close and the invalid-address feedback. With an approved public HTTPS test site or an authorized fixture, capture it, inspect the preview and the available homepage, menu, visit and layout options, and stop a capture once. Create selected drafts from a subsequent reviewed capture. Confirm they are editable in Pages and excluded from the published customer view until explicitly published.
-- [ ] In **Export and handoff**, open **Pages and drafts**, **Menu**, **Visit and hours**, **Media library** and **Navigation**. Check the destination for each available shortcut, including any setup guidance when Scratch is missing the page or menu. Return to the same copy after using a handoff shortcut.
+- [ ] Confirm the hosted workspace shows Export in both starters. Check **Import** in the local Preview toolbar using the separate local acceptance flow. [Local import and hosted scope](BAG-196-rebuild-editable-wordpress-sites-from-a-url.md)
+- [ ] Open **Export** in Preview and choose **WordPress ZIP**. Expand **Advanced options** to find the drafts checkbox and the content ZIP.
 - [ ] In blank Scratch, open **Export** and check the publish prerequisite and its route back to editing. After publishing and saving the separate long page, run the full PDF check below for Scratch and Bakery. Create a draft, a pending, a private and a password-protected test item before checking eligibility.
 - [ ] In Preview, open **Export**, choose pages and **Full**, **Tablet** and **Phone**, then check that **Only the current page** scopes a second run correctly. Confirm the selection lists eligible public routes once and excludes restricted items and the empty scaffold. Exercise pending native changes so the export reflects the latest settled copy or explains which save is needed.
 - [ ] Watch a real export name the page it is preparing, such as **Exporting Home…**, and reach the ready state. Cancel a running export and check that another run can start. With the approved failure fixture, retry an unavailable preview with **Try again** and test **Download partial PDF** separately. A partial PDF should list any omitted previews and retain the previews that succeeded. Return to the settled workspace and confirm export or cancellation did not create an Undo checkpoint.
@@ -272,9 +282,14 @@ Use the [Ask Bagged prompt and control checklist](../validation/BAG-160-ask-bagg
 
 | Check and pass | Build, starter, device and mode | Pass, Fail or Blocked | Steps, expected and actual result | Screenshot or private file reference |
 | --- | --- | --- | --- | --- |
-|  |  |  |  |  |
+| Direct native WordPress upload | Local workspace, owner manual test, 2 December 2026 | Pass | The owner confirmed uploading the image in WordPress. The completed upload appeared as the **Bagged Upload Test** thumbnail. | Owner confirmation and Media Library screenshot in chat |
+| Embedded WordPress file chooser | `50b43204afda78b4`, disposable Scratch, Codex in-app browser | Blocked in automation | Pointer input was rejected in the nested frame. Direct keyboard activation of the focused plain file input exposed neither a chooser event nor an accessible system picker. | `native-file-input-before-selection.jpg` |
+| Native multipart upload routes | `50b43204afda78b4`, isolated Scratch WordPress 7.1.5 and PHP 8.3 | Pass | The asynchronous upload returned HTTP 200 and the plain form returned HTTP 302 to Media Library. Both attachments retained the original PNG bytes and generated thumbnails. | `native-wordpress-multipart-proof.json` |
+| Select, crop, save and render a new logo | `50b43204afda78b4`, disposable Scratch, Codex in-app browser | Pass | Bagged's successful file chooser supplied the PNG. WordPress listed the new attachment, cropped it natively and saved the logo. Preview decoded `cropped-qa182-saffron-logo.png` at 149 × 52. | `storefront-loaded-cropped-wordpress-logo.jpg` |
 
-- [ ] Every applicable checkbox and sidebar cell has an outcome. Each failure names the exact editor or page, input or setting changed, and what happened when you reopened it. For a download blocker, distinguish an export-ready message from a file you could save and open.
+The local evidence above is under `.local/bag189-native-upload-retest/`.
+
+- [x] The final owner browser test has a recorded outcome and screenshot. If you run a broader regression, record the tested build and each new result against its checklist row.
 - [ ] Record each functional defect or visual issue against its checklist row. Capture the expected result, actual result and reproduction. For visual issues, include the viewport and a screenshot when available. Link any separate fix ticket from the affected row or results table. Keep customer data, passwords and private download links out of screenshots, tickets and Git.
 - [ ] Retest each fix on the updated build. Repeat the failed step and any related checks the fix could affect. Record the result and build alongside the original finding. Keep a failed or blocked check open until it passes or the owner explicitly accepts the exception.
-- [ ] Record owner sign-off and the tested release once the applicable checks and retests pass or have an accepted exception. Use this single checklist as the owner acceptance record for the editor, assistant and export tickets.
+- [ ] Record final owner sign-off and the reviewed release. Record rollout authorization separately in BAG-147.

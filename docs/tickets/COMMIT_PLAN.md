@@ -420,3 +420,14 @@ Use `BAG-152 Plan assistant onboarding and editor parity` for the two planning t
 | Ticket | Source and evidence |
 | --- | --- |
 | [BAG-196](BAG-196-rebuild-editable-wordpress-sites-from-a-url.md) | `BAG-196 Build and validate editable website import`. Stage the new reference discovery, rebuild, vision, worker, writer and replacement files with their focused tests. Include import-only hunks in the public fetcher, provider, workspace bridge, theme navigation, ZIP export/restore, guide, storage, release, runtime and HTTP verifier. Include the importer UI, candidate Docker inputs, source benchmark, validation record and applicable workflow docs. Keep adjacent export redesign, loading-screen and earlier deployment changes in their own ticket commits. |
+
+## Workspace and import follow-up
+
+| Ticket | Files and staging scope |
+| --- | --- |
+| [BAG-193](BAG-193-unify-and-simplify-export.md) | `playground/assistant.mjs`, `playground/guide.mjs`, both `playground/portfolio-export.*` files, the export hunks in `playground/index.html`, `playground/guide.css`, and `docs/LOCAL_WORKFLOW.md`, and the ticket. |
+| [BAG-195](BAG-195-carry-hero-backdrop-into-workspace-startup.md) | `playground/onboarding.css`, the cloth animation rule in `playground/guide.css`, the two Food Site theme PHP files, `tools/release-inputs.mjs`, the native preview assertion in `tools/reference-import-writer.test.mjs`, and the ticket. |
+| [BAG-197](BAG-197-harden-website-import-security.md) | The local import quota, renderer limits, fetch safety, raster checks, crawl-rule retry and error UI, and their focused tests. Include the security ticket and the post-hardening browser evidence in `docs/validation/BAG-196-import-validation.md`. |
+| [BAG-198](BAG-198-improve-repeatable-website-imports.md) | The remaining discovery, rebuild and importer UI changes and tests, the editable WordPress writer and native replacement checks, the local Import paragraph in `README.md`, and the Seven Fortunes ticket and validation record. |
+| [BAG-147](BAG-147-deploy-bagged-to-cloud-run.md) | The rollout ticket and `docs/validation/BAG-147.md`, the BAG-157 and BAG-180 cross-references, `docs/README.md`, and the release and default-port instructions in `README.md` and `docs/LOCAL_WORKFLOW.md`. |
+| [BAG-160](BAG-160-run-complete-owner-acceptance.md) and [BAG-189](BAG-189-verify-sidebar-and-native-identity.md) | Owner and sidebar acceptance notes, the BAG-187 upload cross-reference, both BAG-160 validation files, ticket indexes, and the repository documentation practices in `AGENTS.md`. |

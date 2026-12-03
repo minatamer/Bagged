@@ -176,7 +176,7 @@ The redesign starts from the existing local release and uses the [new product sp
 
 [BAG-182](BAG-182-complete-delegated-browser-acceptance.md) records the completed two-tab, phone chat, native media picker and live Scratch export checks from owner acceptance.
 
-[BAG-187](BAG-187-complete-remaining-delegated-owner-checks.md) records the latest delegated startup, editor, responsive, export and import checks and the remaining native file chooser limitation.
+[BAG-187](BAG-187-complete-remaining-delegated-owner-checks.md) records the latest delegated startup, editor, responsive, export and import checks and the owner-confirmed native file upload.
 
 - [BAG-161](BAG-161-guide-site-setup-from-tour.md) and [BAG-162](BAG-162-keep-one-workspace-copy.md) cover the guided tour handoff and the single browser copy.
 - [BAG-165](BAG-165-qa-scratch-to-bakery-with-assistant.md), [BAG-172](BAG-172-qa-adapt-the-sample-bakery-with-assistant.md) and [BAG-177](BAG-177-distinguish-draft-home-from-the-site-root.md) record the live beginner runs and corrected draft preview instructions.
@@ -186,29 +186,32 @@ The redesign starts from the existing local release and uses the [new product sp
 
 ## Owner acceptance
 
-Record results and sign-off in BAG-160. The tickets below supply the expected behavior and supporting evidence for that same pass.
+The [local predeployment checks in BAG-160](BAG-160-run-complete-owner-acceptance.md#local-predeployment-checklist) passed. The owner confirmed **Media library → Add Media File → Select Files** with a new thumbnail in WordPress. Both native upload handlers and live storefront logo rendering passed separately. [Retest evidence](BAG-189-verify-sidebar-and-native-identity.md#direct-upload-retest-on-2-december-2026)
 
-| Ticket | Remaining check |
+| Ticket | Verification and reference |
 | --- | --- |
-| [BAG-149](BAG-149-audit-workspace-sidebar.md) and [BAG-150](BAG-150-align-workspace-sidebar-destinations.md) | Complete the sidebar and nested-input pass in Bakery and Scratch. [Owner checklist](../validation/BAG-150-sidebar-acceptance.md) |
-| [BAG-151](BAG-151-guide-workspace-sidebar-in-native-editors.md) | Complete the native tour sweep and laptop, tablet and phone checks. [Tour checklist](../validation/BAG-151-155-manual-checklist.md#bag-151-guided-tours) |
-| [BAG-152](BAG-152-assistant-starter-onboarding.md) | Finish the interruption and responsive checks after the verified onboarding handoffs. Confirm the configured live provider within existing authorization. [Evidence](../validation/BAG-153-assistant-parity.md) |
-| [BAG-153](BAG-153-verify-assistant-editor-parity.md) | Compare supported chat edits with native controls and check exact guides, review, save, refresh and Undo. [Parity evidence](../validation/BAG-153-assistant-parity.md) |
-| [BAG-155](BAG-155-align-sidebar-and-inspect-editing-paths.md) | Confirm the Bakery editor switches and shared WordPress and Elementor edits, including Save, Preview, refresh and Undo. [Editing checklist](../validation/BAG-151-155-manual-checklist.md#bag-155-sidebar-inspect-and-shared-edits) |
-| [BAG-156](BAG-156-position-bagged-around-wordpress-customization.md) | Check the landing page leads with WordPress and explains browser editing in plain language. |
-| [BAG-158](BAG-158-export-responsive-website-portfolio-pdf.md) | Both starters produced actual PDF downloads. Follow the detailed checklist for owner-specific content and layout review. [Bakery evidence](BAG-163-reliable-website-portfolio-pdf.md#local-evidence) · [Scratch evidence](BAG-186-verify-scratch-export-downloads-and-restore.md) |
-| [BAG-163](BAG-163-reliable-website-portfolio-pdf.md) | The redesign and all 27 Bakery views were verified from the downloaded PDF on localhost. Use the owner's saved copy during sign-off for the earlier session-specific warning. [Download evidence](BAG-163-reliable-website-portfolio-pdf.md#local-evidence) |
-| [BAG-164](BAG-164-verify-openai-api-editor-parity.md) | Local OpenAI API evidence covers paid assistant reviews, WordPress apply, and launch suggestions. Hosted parity remains part of the approved deployment check. [Paid request record](BAG-164-verify-openai-api-editor-parity.md#paid-request-record) |
-| [BAG-159](BAG-159-verify-portable-wordpress-project-export.md) | The live Scratch editable ZIP was downloaded and restored locally. The owner checklist also covers the optional drafts setting and separate content ZIP. [WordPress ZIP evidence](BAG-186-verify-scratch-export-downloads-and-restore.md) |
+| [BAG-149](BAG-149-audit-workspace-sidebar.md), [BAG-150](BAG-150-align-workspace-sidebar-destinations.md) and [BAG-151](BAG-151-guide-workspace-sidebar-in-native-editors.md) | Scratch and Bakery sidebar routes and guides were swept. Compact navigation and native dialog clearance have tablet and phone viewport evidence. [Sidebar and guide proof](BAG-189-verify-sidebar-and-native-identity.md) · [Compact controls](BAG-190-verify-save-undo-and-compact-controls.md) |
+| [BAG-152](BAG-152-assistant-starter-onboarding.md), [BAG-153](BAG-153-verify-assistant-editor-parity.md) and [BAG-164](BAG-164-verify-openai-api-editor-parity.md) | Both starter handoffs and guided editing journeys have local evidence. Local OpenAI checks covered reviewed edits, WordPress writes and launch suggestions. See the control and prompt matrices for the exact tested scope. [Assistant parity](../validation/BAG-153-assistant-parity.md) · [Paid request record](BAG-164-verify-openai-api-editor-parity.md#paid-request-record) |
+| [BAG-155](BAG-155-align-sidebar-and-inspect-editing-paths.md) | Bakery editor switches, shared identity readback and representative Inspect, Save, refresh and Undo flows have verification. [Editor path audit](../validation/BAG-155-editor-path-audit.md) · [Save retest](BAG-190-verify-save-undo-and-compact-controls.md) |
+| [BAG-156](BAG-156-position-bagged-around-wordpress-customization.md) | The landing content and public Bakery controls remain available in the full regression reference. [Landing inventory](BAG-160-run-complete-owner-acceptance.md#1-landing-sample-and-startup) |
+| [BAG-158](BAG-158-export-responsive-website-portfolio-pdf.md) and [BAG-163](BAG-163-reliable-website-portfolio-pdf.md) | Both actual PDF downloads were opened. Bakery included all 27 requested views. Long Scratch kept the photo and footer at all three widths. Native visibility filtering and cancel/restart passed separately. [Bakery PDF](BAG-163-reliable-website-portfolio-pdf.md#local-evidence) · [Scratch PDF](BAG-186-verify-scratch-export-downloads-and-restore.md) · [Export options](BAG-191-verify-export-options-and-handoff.md) |
+| [BAG-159](BAG-159-verify-portable-wordpress-project-export.md) | The actual Scratch editable ZIP restored locally. Both editable ZIP visibility settings and the separate content ZIP were checked from actual downloads. [Restore proof](BAG-186-verify-scratch-export-downloads-and-restore.md) · [Archive checks](BAG-191-verify-export-options-and-handoff.md) |
 
-## Website import
+## Export and import follow-up
 
-- [BAG-194](BAG-194-review-public-site-import-entry.md) records the earlier public-site import feasibility review.
-- [BAG-196](BAG-196-rebuild-editable-wordpress-sites-from-a-url.md) covers editable website import in the standard loopback workspace. [Source benchmark](../validation/BAG-196-koffee-kulture-source-benchmark.md) · [Implementation evidence](../validation/BAG-196-import-validation.md)
+- [BAG-193](BAG-193-unify-and-simplify-export.md) is verified locally. One dialog covers both formats, with actual PDF and ZIP download checks recorded in the ticket.
+- [BAG-194](BAG-194-review-public-site-import-entry.md) records the Koffee Kulture feasibility benchmark and the decision to withdraw the earlier importer from the public release.
+- [BAG-196](BAG-196-rebuild-editable-wordpress-sites-from-a-url.md) covers editable website import in the standard loopback workspace. Deployment is deferred. [Source benchmark](../validation/BAG-196-koffee-kulture-source-benchmark.md) · [Implementation evidence](../validation/BAG-196-import-validation.md)
+- [BAG-197](BAG-197-harden-website-import-security.md) audits untrusted URLs, images, and drafts, and records the controls required before enabling import publicly.
+- [BAG-198](BAG-198-improve-repeatable-website-imports.md) compares live imports across repeat runs and improves discovery, media recovery, and editable page fidelity using Seven Fortunes.
 
-## Deployment approval
+## Workspace startup
 
-[BAG-147](BAG-147-deploy-bagged-to-cloud-run.md) is held for the owner’s go-ahead. [BAG-180](BAG-180-prepare-local-release-and-public-handoff.md) records the current Docker rehearsal. [BAG-157](BAG-157-verify-cloud-run-wordpress-editor-parity.md) checks the editors on the approved hosted candidate before public promotion.
+- [BAG-195](BAG-195-carry-hero-backdrop-into-workspace-startup.md) carries the landing hero’s backdrop into the chooser and restore screens. Verified locally at desktop and phone widths.
+
+## Deployment
+
+[BAG-147](BAG-147-deploy-bagged-to-cloud-run.md) is the single rollout ticket. Bagged is public on Cloud Run HTTPS. Turnstile admission and same-browser reuse passed, both starters opened, and paid OpenAI returned a hosted edit proposal. [Release receipt](../validation/BAG-147.md#paid-openai-activation) · [BAG-157 hosted acceptance checklist](BAG-157-verify-cloud-run-wordpress-editor-parity.md)
 
 ## Optional maintenance
 

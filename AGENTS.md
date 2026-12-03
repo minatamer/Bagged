@@ -1,5 +1,10 @@
 # Bagged workspace instructions
 
+## Tickets and validation
+
+- Document Bagged feature work, fixes, and deferred follow-ups in `docs/tickets`. Update the existing ticket when it covers the work, or create a new BAG ticket and link it from the ticket index.
+- Record the scope, acceptance checks, actual validation results, and any remaining gaps or deferred work in the ticket.
+
 ## Local ports
 
 - Run each local app only on its documented default port. Bagged's default is `127.0.0.1:46235`.
