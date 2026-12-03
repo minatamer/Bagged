@@ -326,8 +326,6 @@ function food_site_has_menu(): bool {
 add_action('wp_enqueue_scripts', static function (): void {
     $path = '/assets/bakery.css';
     wp_enqueue_style('food-site', get_theme_file_uri($path), [], (string) filemtime(get_theme_file_path($path)));
-    $breeze_style = '/assets/cloth-breeze.css';
-    wp_enqueue_style('food-site-cloth-breeze', get_theme_file_uri($breeze_style), ['food-site'], (string) filemtime(get_theme_file_path($breeze_style)));
     $scrollbar_style = '/assets/scrollbars.css';
     wp_enqueue_style('food-site-scrollbars', get_theme_file_uri($scrollbar_style), ['food-site'], (string) filemtime(get_theme_file_path($scrollbar_style)));
     $scroll_script = '/assets/section-scroll.js';

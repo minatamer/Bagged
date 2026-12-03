@@ -130,6 +130,7 @@ button:disabled { cursor: wait; opacity: .65; }
 select:disabled, input:disabled { opacity: .65; }
 
 body:has(#workspace:not([hidden])) { overflow: hidden; }
+body:has(#workspace:not([hidden])) > #bagged-cloth-breeze,
 body:has(#workspace:not([hidden])) > .site-header,
 body:has(#workspace:not([hidden])) .workspace-head { display: none; }
 #guide:has(#workspace:not([hidden])) { width: 100%; margin: 0; }

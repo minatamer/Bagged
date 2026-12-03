@@ -46,7 +46,7 @@ export function archiveInputs(bakery, seasons = {}) {
   }).flat();
   const theme = [
     'style.css', 'functions.php', 'design.php', 'restaurant-starter.php', 'campaigns.php', 'bakery-campaigns.php', 'index.php', 'page.php', 'header.php', 'footer.php',
-    'archive-food_special.php', 'single-food_special.php', '404.php', 'assets/bakery.css', 'assets/cloth-breeze.css', 'assets/scrollbars.css',
+    'archive-food_special.php', 'single-food_special.php', '404.php', 'assets/bakery.css', 'assets/scrollbars.css',
     'parts/site-brand.php', 'assets/design.css', 'assets/customize-loading.css', 'assets/customize-loading.js',
     'assets/menu.css', 'assets/menu.js', 'assets/motion.css', 'assets/motion.js', 'assets/section-scroll.js',
     'patterns/home.php', 'patterns/catering.php', 'patterns/events.php',

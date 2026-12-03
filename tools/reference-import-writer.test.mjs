@@ -365,6 +365,7 @@ test('reference import through the native WordPress bridge', { timeout: 180000 }
     const preview = await request(`/?page_id=${receipt.pages.home}&preview=true`, auth.admin);
     assert.equal(preview.httpStatusCode, 200);
     assert.match(preview.headers['cache-control'].join(', '), /no-store|no-cache/);
+    assert.doesNotMatch(preview.text, /bagged-cloth-breeze|cloth-breeze\.css/);
     const rendered = parse(preview.text);
     const headings = (document, tag = 'h1') => descendants(document, node => node.nodeName === tag);
     assert.deepEqual(headings(rendered).map(innerText), ['Test Store']);
