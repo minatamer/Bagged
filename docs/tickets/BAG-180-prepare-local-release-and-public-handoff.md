@@ -2,6 +2,8 @@
 
 The Scratch and Bakery beginner walkthroughs preceded the quality and defensive security reviews. Hosted execution and publication require the owner's separate approval. [Scratch](BAG-165-qa-scratch-to-bakery-with-assistant.md) · [Bakery](BAG-172-qa-adapt-the-sample-bakery-with-assistant.md) · [Quality](BAG-178-audit-quality-after-beginner-qa.md) · [Security](BAG-179-review-public-release-security.md)
 
+The [BAG-147 rollout ticket](BAG-147-deploy-bagged-to-cloud-run.md#current-readiness) keeps the current cloud inventory and tracks the final image rehearsal, rollout and rollback.
+
 ## Local image
 
 - Rebuilt the local release package `c5ec04764b2dc4bb` using the existing validated static Bakery export and current versioned workspace inputs. The SHA-256 of `dist/release.json` was `9025120253ba26684f9208306cc268bb283f0fddba9b24d062bf1976572fd094`. Repeat the full authoring export from the approved release checkout when preparing the hosted candidate.

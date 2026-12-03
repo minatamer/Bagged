@@ -30,8 +30,8 @@ Use Node.js 24.22.3 or a newer patched release. From a fresh checkout, install t
 
 ```sh
 npm ci --ignore-scripts
-node tools/wordpress.mjs seed
-node tools/wordpress.mjs export
+node tools/wordpress.mjs seed --port=46235
+node tools/wordpress.mjs export --port=46235
 npm run package
 node tools/serve.mjs --local --turnstile-fixture
 ```
@@ -42,8 +42,8 @@ In the local workspace, use **Preview my site → Import** to turn a public HTTP
 
 ## Architecture and release status
 
-The Node service serves the landing, the static Bakery, and versioned Playground assets. Turnstile protects workspace startup. WordPress and its database run inside each visitor’s browser. The planned Cloud Run service uses Secret Manager for live credentials and needs no hosted database.
+The Node service serves the landing, the static Bakery, and versioned Playground assets. Turnstile protects workspace startup. WordPress and its database run inside each visitor’s browser. The Cloud Run service uses Secret Manager for live credentials and needs no hosted database.
 
-The Scratch and Bakery walkthroughs passed locally. The Linux image passed an isolated local rehearsal. Physical-phone and nested editor interactions remain on the [owner checklist](docs/tickets/BAG-160-run-complete-owner-acceptance.md). Cloud Run, the custom domain, and hosted Turnstile and paid OpenAI activation are tracked in the [release plan](docs/tickets/BAG-147-deploy-bagged-to-cloud-run.md).
+The Scratch and Bakery walkthroughs and the local predeployment browser checks passed. Bagged is public on Cloud Run HTTPS. The hosted browser passed live Turnstile admission, Scratch refresh, and the Bakery Home editor startup. [Owner checklist](docs/tickets/BAG-160-run-complete-owner-acceptance.md) · [BAG-147 rollout](docs/tickets/BAG-147-deploy-bagged-to-cloud-run.md)
 
 [Portfolio handoff](docs/PORTFOLIO_HANDOFF.md) · [Ticket index](docs/tickets/README.md) · [Preflight evidence](docs/tickets/BAG-180-prepare-local-release-and-public-handoff.md)

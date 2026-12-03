@@ -1,8 +1,8 @@
 # BAG-157 — Verify WordPress and Elementor editing on Cloud Run
 
-- **Status** Local fixture and Linux container rehearsal passed. Hosted acceptance awaits the owner-approved candidate. [Local evidence](../validation/BAG-157-cloud-run-editor-parity.md)
+- **Status** Local fixture, exact Linux container rehearsal and hosted HTTP delivery passed. On the managed Cloud Run origin, genuine Turnstile Start, same-browser Scratch refresh, and Bakery Home opening in Elementor passed. Full hosted edit, attachment, Undo and revision-recovery coverage remains pending. [Local evidence](../validation/BAG-157-cloud-run-editor-parity.md) · [Hosted browser evidence](../validation/BAG-147.md#public-https-and-turnstile)
 - **Depends on** Local rehearsal uses [BAG-146](BAG-146-hosted-turnstile-admission.md) and [BAG-148](BAG-148-verify-turnstile-env-setup.md). Hosted checks require an owner-approved candidate through [BAG-147](BAG-147-deploy-bagged-to-cloud-run.md).
-- **Release gate** Run this ticket’s candidate checks within BAG-147 before public promotion. Confirm the critical checks again on the canonical host after promotion.
+- **Rollout owner** [BAG-147](BAG-147-deploy-bagged-to-cloud-run.md) owns the rollout, promotion and rollback. Run the hosted checks below as its acceptance checklist, then confirm critical checks again on the canonical host.
 
 ## What the research establishes
 
