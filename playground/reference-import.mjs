@@ -27,6 +27,12 @@ const routeReasons = {
   'outside-import-scope': 'Account, shop tool, or non-page resource', 'redirect-outside-scope': 'Redirects outside this site',
   'format': 'Unsupported file format', 'size': 'Exceeded the file size limit', 'timeout': 'The source took too long to respond',
 };
+const crawlRuleErrors = {
+  timeout: 'The site took too long to return its crawl rules. Try again in a moment.',
+  network: 'Bagged couldn’t connect to the site to check its crawl rules. Try again in a moment.',
+  'rate-limited': 'The site is limiting automated requests. Wait before trying again.',
+  'access-restricted': 'The site blocked Bagged from reading its crawl rules.',
+};
 
 function serverError(code) {
   return new WorkspaceMessage(messages[code] || 'Bagged couldn’t read the public website. Check the address and try again.');
@@ -296,6 +302,11 @@ export function createReferenceImport({ access, begin, build, replace }) {
   }
 
   function showReview(data, continuing = false) {
+    if (!continuing && !data.pages.length && data.robotsFailure) {
+      show('source');
+      showError(new WorkspaceMessage(crawlRuleErrors[data.robotsFailure] || 'Bagged couldn’t read the site’s crawl rules. Check the address or try another site.'));
+      return;
+    }
     scored = data;
     draftPageIds = planReferencePages(data, continuing ? draftPageIds : []);
     const planned = new Set(draftPageIds);

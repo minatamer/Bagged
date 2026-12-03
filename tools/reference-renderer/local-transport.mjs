@@ -71,7 +71,8 @@ export function createLocalReferenceRenderer({ root = process.cwd(), spawnDocker
       const cli = ['--host', dockerHost, '--config', config];
       try {
         return await runDocker(spawnDocker, [...cli, 'run', '--rm', '--name', name, '-i', '--init', '--network', 'none',
-          '--pull', 'never', '--security-opt', `seccomp=${profile}`, '--entrypoint', 'node', image,
+          '--pull', 'never', '--cpus', '2', '--memory', '1g', '--memory-swap', '1g', '--pids-limit', '256',
+          '--security-opt', `seccomp=${profile}`, '--entrypoint', 'node', image,
           'tools/reference-renderer/local-render.mjs'], options, body, signal);
       } catch (error) {
         await removeContainer(execDocker, [...cli, 'rm', '-f', name], options);

@@ -66,6 +66,27 @@ test('redirects are resolved again and HTML is restricted by media type, encodin
   }
 });
 
+test('cancelled capture does not resolve or connect to a source', async () => {
+  const stop = new AbortController();
+  const reason = new Error('Import cancelled');
+  stop.abort(reason);
+  await assert.rejects(fetchPublicDocument(root.href, {
+    signal: stop.signal,
+    resolve: () => assert.fail('A cancelled import must not start DNS work'),
+    get: () => assert.fail('A cancelled import must not connect'),
+  }), error => error === reason);
+
+  const pending = new AbortController();
+  await assert.rejects(fetchPublicDocument(root.href, {
+    signal: pending.signal,
+    resolve: async () => {
+      queueMicrotask(() => pending.abort(reason));
+      return new Promise(() => {});
+    },
+    get: () => assert.fail('A cancelled import must not connect'),
+  }), error => error === reason);
+});
+
 test('content and screenshot data retain USD and exclude executable elements and off-site requests', async () => {
   const analyzed = analyzeCapture([{ url: root, html: page }], root);
   assert.equal(analyzed.name, 'Juniper Kitchen');

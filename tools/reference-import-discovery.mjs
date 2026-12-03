@@ -225,8 +225,13 @@ function failureReason(error) {
   if ([401, 403].includes(error?.statusCode)) return 'access-restricted';
   if (error?.statusCode === 429) return 'rate-limited';
   if (error instanceof CaptureError && ['url', 'network', 'destination', 'redirect', 'format', 'size'].includes(error.message)) return error.message;
-  if (error?.name === 'TimeoutError') return 'timeout';
+  if (error?.name === 'TimeoutError' || error?.cause?.name === 'TimeoutError') return 'timeout';
   return 'network';
+}
+
+function retryableFetchFailure(error, reason = failureReason(error)) {
+  return ['network', 'timeout'].includes(reason) &&
+    (error?.statusCode === undefined || [408, 500, 502, 503, 504].includes(error.statusCode));
 }
 
 function checkpoint(state, routes) {
@@ -299,6 +304,7 @@ async function crawlReferenceSite(source, { signal, fetchPage, limits = {}, onPr
   let rules = [];
   let attempted = restored?.attempted ?? 0;
   let robotsStatus = 'unknown';
+  let robotsFailure;
 
   const allowedByRobots = target => robotsAllows(rules, target) && (!restored || robotsAllows(restored.rules, target));
 
@@ -449,18 +455,28 @@ async function crawlReferenceSite(source, { signal, fetchPage, limits = {}, onPr
   }
   report();
   let hints = [];
-  try {
-    const robots = await fetchPage(new URL('/robots.txt', root).href, {
-      base: root, signal: work, accept: 'text/plain', max: 32_000,
-      allowUrl: next => next.origin === root.origin && next.pathname === '/robots.txt' && !next.search,
-    });
-    if (robots.bytes.length > 32_000) throw new CaptureError('size');
-    ({ hints, rules } = readRobots(robots.bytes));
-    robotsStatus = 'fetched';
-  } catch (error) {
-    signal?.throwIfAborted();
-    robotsStatus = [404, 410].includes(error?.statusCode) ? 'absent' : 'unreachable';
-    if (robotsStatus === 'unreachable') truncated = true;
+  const robotsUrl = new URL('/robots.txt', root);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const robots = await fetchPage(robotsUrl.href, {
+        base: root, signal: work, accept: 'text/plain', max: 32_000,
+        allowUrl: next => next.href === robotsUrl.href,
+      });
+      if (robots.bytes.length > 32_000) throw new CaptureError('size');
+      ({ hints, rules } = readRobots(robots.bytes));
+      robotsStatus = 'fetched';
+      break;
+    } catch (error) {
+      signal?.throwIfAborted();
+      const reason = failureReason(error);
+      if (!attempt && !work.aborted && retryableFetchFailure(error, reason)) continue;
+      robotsStatus = reason === 'not-found' ? 'absent' : 'unreachable';
+      if (robotsStatus === 'unreachable') {
+        robotsFailure = clock.aborted ? 'timeout' : reason;
+        truncated = true;
+      }
+      break;
+    }
   }
   if (!restored && entry.status === 'pending') {
     recordRoute(entry, await fetchRoute(entry));
@@ -577,7 +593,7 @@ async function crawlReferenceSite(source, { signal, fetchPage, limits = {}, onPr
   const rows = [...routes.values()];
   const remaining = rows.filter(route => route.status === 'skipped' && route.reason === 'page-limit').length;
   const evidence = { source: entry.url, routes: rows, navigation, externalLinks: [...externalLinks.values()],
-    truncated: truncated || remaining > 0, sitemapStatus, robotsStatus };
+    truncated: truncated || remaining > 0, sitemapStatus, robotsStatus, ...(robotsFailure && { robotsFailure }) };
   stylesheetPolicies.set(evidence, url => robotsStatus !== 'unreachable' && url.origin === root.origin && allowedByRobots(url));
   if (!continueAtPageLimit && !restored) return evidence;
   const additional = Math.min(continuationPages, ceilings.pages - attempted);

@@ -46,8 +46,14 @@ function abortable(promise, signal) {
 }
 
 async function securePeer(host, signal, resolve) {
+  signal.throwIfAborted();
   let peers;
-  try { peers = await abortable(resolve(host, { all: true }), signal); } catch { throw new CaptureError('network'); }
+  try {
+    peers = await abortable(resolve(host, { all: true }), signal);
+  } catch {
+    signal.throwIfAborted();
+    throw new CaptureError('network');
+  }
   if (!peers.length || peers.length > 32 || peers.some(peer =>
     isIP(peer.address) !== peer.family || !isPublicAddress(peer.address))) throw new CaptureError('destination');
   return peers.find(peer => peer.family === 4) || peers[0];
@@ -56,7 +62,7 @@ async function securePeer(host, signal, resolve) {
 function getPinned(url, peer, signal, accept) {
   return new Promise((resolve, reject) => {
     const req = request(url, {
-      family: peer.family, servername: url.hostname, agent: false, signal,
+      family: peer.family, servername: url.hostname, rejectUnauthorized: true, agent: false, signal,
       headers: { Accept: accept, 'Accept-Encoding': 'identity', 'User-Agent': 'Bagged public restaurant import' },
       lookup: (_hostname, options, done) => options.all ? done(null, [peer]) : done(null, peer.address, peer.family),
     }, resolve);

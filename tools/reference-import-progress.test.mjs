@@ -81,6 +81,30 @@ function mount(t, overrides) {
   return { get, flow, panel, screen, click, submit, escape };
 }
 
+test('a failed crawl-rule check returns to the URL form with a readable error before any build', async t => {
+  let scans = 0;
+  const { get, screen, submit, click } = mount(t, {
+    fetch(_url, { body }) {
+      assert.equal(JSON.parse(body).url, address);
+      if (++scans === 1) return Response.json({ review: { ...review, pages: [], robotsFailure: 'timeout' } });
+      return jsonReview();
+    },
+    build() { assert.fail('The failed scan cannot build an imported copy'); },
+  });
+  submit();
+  await setImmediate();
+  assert.equal(screen(), 'source');
+  assert.equal(get('reference-build').hidden, true);
+  assert.equal(get('reference-url').focused, true);
+  assert.equal(get('reference-error').textContent, 'The site took too long to return its crawl rules. Try again in a moment.');
+  assert.equal(get('reference-error').hidden, false);
+  click('reference-build');
+  submit();
+  await setImmediate();
+  assert.equal(screen(), 'review');
+  assert.equal(get('reference-error').hidden, true);
+});
+
 test('inspiration recap describes original drafts and adds newly available routes through continuation', async t => {
   const home = { id: 'home', title: 'Home', sections: [{ type: 'image' }, { type: 'image' }] };
   const catalog = { id: 'catalog', title: 'Catalog', sections: [{ type: 'text' }] };

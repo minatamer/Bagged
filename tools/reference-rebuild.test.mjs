@@ -7,7 +7,6 @@ import { applyReferenceLayout, prepareReferenceRebuild, resumeReferenceRebuild }
 
 const origin = 'https://merchant.example.org';
 const cdn = 'https://cdn.shopify.com';
-const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j8V0AAAAASUVORK5CYII=', 'base64');
 function pngChunk(type, data) {
   const bytes = Buffer.alloc(data.length + 12);
   bytes.writeUInt32BE(data.length);
@@ -16,6 +15,18 @@ function pngChunk(type, data) {
   bytes.writeUInt32BE(crc32(bytes.subarray(4, -4)), bytes.length - 4);
   return bytes;
 }
+const pngSignature = Buffer.from('89504e470d0a1a0a', 'hex');
+const pngEnd = pngChunk('IEND', Buffer.alloc(0));
+function pngRaster(width, height) {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8;
+  const pixels = deflateSync(Buffer.alloc((width + 1) * height));
+  return Buffer.concat([pngSignature, pngChunk('IHDR', header), pngChunk('IDAT', pixels), pngEnd]);
+}
+const png = pngRaster(1, 1);
+const oversized = pngRaster(3000, 3000);
 const jpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAMABQDASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAABwAF/8QAGhABAAEFAAAAAAAAAAAAAAAAAAIEBjaCsv/EABUBAQEAAAAAAAAAAAAAAAAAAAQG/8QAHBEAAgICAwAAAAAAAAAAAAAAAAEFNAJxcrHB/9oADAMBAAIRAxEAPwA5I9rY5Sb9yHBHtbHKTfuQc3XW/GNgrGXF9o2EklyrP//Z', 'base64');
 const card = `<li class="grid__item"><div class="card-wrapper"><a href="/collections/winter/products/glass"><img src="${cdn}/s/files/glass.png?width=1000" alt="Glass merch photo" width="800" height="1000"></a>
   <h3><a href="/products/glass">Glass to take home</a></h3><span class="price-item--regular">From LE 320.00 EGP</span><span>Sold out</span></div></li>`;
@@ -33,9 +44,6 @@ const productMarkup = `<script type="application/ld+json">${JSON.stringify({
 
 function fixtures({ detail = productMarkup, home, collection, productContent, mediaFixtures = [], stylesheets = [], robots } = {}) {
   const visits = [];
-  const oversized = Buffer.from(png);
-  oversized.writeUInt32BE(4000, 16);
-  oversized.writeUInt32BE(4000, 20);
   const documents = new Map(Object.entries({
     '/': home ?? `<header><nav><ul><li><a href="/">Home</a></li><li><details><summary>Shop</summary><ul><li><a href="/collections/winter">Winter collection</a></li></ul></details></li>
       <li><a href="/pages/delivery">Delivery</a></li><li><a href="/cart">Cart</a></li><li><a href="/account">Account</a></li></ul></nav></header><main><h1>Merchant</h1>
@@ -352,6 +360,74 @@ test('reference rebuild migrates ordered navigation, native inner links and cata
   const mediaProgress = progress.filter(event => event.stage === 'media');
   assert.equal(mediaProgress[0].completed, 0);
   assert.equal(mediaProgress.at(-1).completed, mediaProgress.at(-1).total);
+});
+
+
+test('photo capture admits static raster files and uses a fallback for animation or non-uploadable dimensions', async () => {
+  const webp = await readFile(new URL('../landing/hero-honey-oak.webp', import.meta.url));
+  assert.equal(webp.toString('latin1', 12, 16), 'VP8 ');
+  const width = webp.readUInt16LE(26) & 0x3fff;
+  const height = webp.readUInt16LE(28) & 0x3fff;
+  const riffChunk = (name, data) => {
+    const header = Buffer.alloc(8);
+    header.write(name);
+    header.writeUInt32LE(data.length, 4);
+    return Buffer.concat([header, data, Buffer.alloc(data.length % 2)]);
+  };
+  const webpFile = (...chunks) => {
+    const contents = Buffer.concat([Buffer.from('WEBP'), ...chunks]);
+    const riff = Buffer.alloc(8);
+    riff.write('RIFF');
+    riff.writeUInt32LE(contents.length, 4);
+    return Buffer.concat([riff, contents]);
+  };
+  const canvas = Buffer.alloc(10);
+  canvas.writeUIntLE(width - 1, 4, 3);
+  canvas.writeUIntLE(height - 1, 7, 3);
+  const staticWebp = webpFile(riffChunk('VP8X', canvas), webp.subarray(12));
+  canvas[0] = 0x02;
+  const frame = Buffer.alloc(16);
+  frame.writeUIntLE(width - 1, 6, 3);
+  frame.writeUIntLE(height - 1, 9, 3);
+  frame.writeUIntLE(100, 12, 3);
+  const animatedWebp = webpFile(riffChunk('VP8X', canvas), riffChunk('ANIM', Buffer.alloc(6)),
+    riffChunk('ANMF', Buffer.concat([frame, webp.subarray(12)])));
+
+  const timing = Buffer.alloc(8);
+  timing.writeUInt32BE(2);
+  const frameControl = sequence => {
+    const data = Buffer.alloc(26);
+    data.writeUInt32BE(sequence);
+    data.writeUInt32BE(1, 4);
+    data.writeUInt32BE(1, 8);
+    data.writeUInt16BE(1, 20);
+    data.writeUInt16BE(2, 22);
+    return data;
+  };
+  const secondFrame = Buffer.concat([Buffer.from([0, 0, 0, 2]), deflateSync(Buffer.from([0, 255]))]);
+  const animatedPng = Buffer.concat([
+    png.subarray(0, 33), pngChunk('acTL', timing), pngChunk('fcTL', frameControl(0)),
+    png.subarray(33, -12), pngChunk('fcTL', frameControl(1)), pngChunk('fdAT', secondFrame), pngEnd,
+  ]);
+  const images = [
+    ['static', '/images/static.webp', { bytes: staticWebp, type: 'image/webp' }],
+    ['animation WebP', '/images/animated.webp', { bytes: animatedWebp, type: 'image/webp' }],
+    ['animation PNG', '/images/animated.png', animatedPng],
+    ['high pixel count', '/images/oversized.png', oversized],
+  ];
+  const fallback = '/images/fallback.png';
+  const home = '<main><h1>Merchant</h1>' + images.map(([label, path]) =>
+    '<img alt="' + label + '" src="' + path + '" srcset="' + path + ' 1000w,' + fallback + ' 300w">').join('') + '</main>';
+  const fixture = fixtures({ home, mediaFixtures: [...images.map(([, path, resource]) => [origin + path, resource]),
+    [origin + fallback, png]] });
+  const review = await prepareReferenceRebuild(origin, { ...optionsFor(fixture), purpose: 'migration' });
+  const assets = new Map(review.assets.map(asset => [asset.alt, asset]));
+  assert.deepEqual([assets.get('static').width, assets.get('static').height, assets.get('static').mime],
+    [width, height, 'image/webp']);
+  for (const label of ['animation WebP', 'animation PNG', 'high pixel count']) {
+    const recovered = assets.get(label);
+    assert.deepEqual([recovered.width, recovered.height, recovered.mime, recovered.data], [1, 1, 'image/png', png.toString('base64')]);
+  }
 });
 
 test('catalog cards prefer a usable responsive photo or inherit the exact linked product photo', async () => {

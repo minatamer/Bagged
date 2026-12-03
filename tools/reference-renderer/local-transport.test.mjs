@@ -48,7 +48,7 @@ function fakeDocker() {
   };
 }
 
-test('local capture sends a bounded render job to an offline, portless local Docker container', async () => {
+test('local capture sends a resource-bounded render job to an offline, portless Docker container', async () => {
   const docker = fakeDocker();
   const render = createLocalReferenceRenderer(docker);
   const submitted = once(docker.events, 'submitted');
@@ -60,6 +60,9 @@ test('local capture sends a bounded render job to an offline, portless local Doc
   assert.deepEqual(call.slice(0, 1), ['--host']);
   assert.match(call[1], /^(?:npipe:\/\/\/\/\.\/pipe\/dockerDesktopLinuxEngine|unix:\/\/\/var\/run\/docker\.sock)$/);
   assert.deepEqual(call.slice(call.indexOf('--network'), call.indexOf('--network') + 4), ['--network', 'none', '--pull', 'never']);
+  for (const [flag, value] of [['--cpus', '2'], ['--memory', '1g'], ['--memory-swap', '1g'], ['--pids-limit', '256']]) {
+    assert.equal(call[call.indexOf(flag) + 1], value);
+  }
   assert.match(call[call.indexOf('--security-opt') + 1], /^seccomp=.*bag196-playwright-seccomp-v1\.64\.1\.json$/);
   assert.deepEqual(call.slice(-4), ['--entrypoint', 'node', 'bagged-reference-renderer:bag-196-local',
     'tools/reference-renderer/local-render.mjs']);

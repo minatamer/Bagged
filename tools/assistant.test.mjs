@@ -260,7 +260,7 @@ test('hosted admission with paid chat never grants a capture token or runs captu
     { status: 404, error: 'unavailable' });
 });
 
-test('resuming local research admission preserves capture allowances and the original expiry', async () => {
+test('local capture has no usage quota and still requires a valid grant and one scan at a time', async () => {
   let time = 0;
   const assistant = createAssistant({ local: true, publicSiteImport: true, env: {}, now: () => time });
   const grant = assistant.grant();
@@ -268,13 +268,30 @@ test('resuming local research admission preserves capture allowances and the ori
   assert.notEqual(grant.admission, grant.access.captureToken);
   assert.equal(assistant.resume(grant.access.captureToken), null);
   const capture = () => assistant.capture(grant.access.captureToken, () => ({ status: 200 }));
-  for (let attempt = 0; attempt < 4; attempt++) assert.equal((await capture()).status, 200);
+  let finish;
+  const active = assistant.capture(grant.access.captureToken, () => new Promise(resolve => { finish = resolve; }));
+  assert.deepEqual(await capture(), { status: 429, error: 'busy' });
+  finish({ status: 200 });
+  assert.equal((await active).status, 200);
+  for (let attempt = 0; attempt < 64; attempt++) assert.equal((await capture()).status, 200);
   time = grant.expires - 1;
   assert.deepEqual(assistant.resume(grant.admission), grant.access);
-  assert.deepEqual(await capture(), { status: 429, error: 'limit' });
+  assert.deepEqual(await capture(), { status: 200 });
   time = grant.expires;
   assert.equal(assistant.resume(grant.admission), null);
   assert.deepEqual(await capture(), { status: 403, error: 'session' });
+});
+
+test('private hosted capture retains both workspace and process quotas', async () => {
+  const assistant = createAssistant({ local: false, hostedReference: true, env: {} });
+  const subject = 'test-owner';
+  const capture = token => assistant.capture(token, () => ({ status: 200 }), subject);
+  for (let workspace = 0; workspace < 15; workspace++) {
+    const { captureToken } = assistant.grant(subject).access;
+    for (let attempt = 0; attempt < 4; attempt++) assert.equal((await capture(captureToken)).status, 200);
+    assert.deepEqual(await capture(captureToken), { status: 429, error: 'limit' });
+  }
+  assert.deepEqual(await capture(assistant.grant(subject).access.captureToken), { status: 429, error: 'limit' });
 });
 
 test('the demo prompt proposes both native edits as valid values', async () => {

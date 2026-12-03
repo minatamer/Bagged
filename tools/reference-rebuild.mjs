@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { crc32 } from 'node:zlib';
 import { parse } from 'parse5';
 import { discoverReferenceSite, referenceSourceAllowsStylesheet, resumeReferenceDiscovery, takeReferenceDiscoveryContinuation } from './reference-import-discovery.mjs';
 import { CaptureError, fetchPublicDocument, normalizePublicUrl } from './public-capture.mjs';
@@ -18,7 +19,8 @@ const mediaMilliseconds = 25_000;
 const reviewCheckpointBytes = 8 * 1024 * 1024;
 const rebuildCheckpoints = new WeakMap();
 const maxMediaEdge = 4096;
-const maxMediaPixels = 12_000_000;
+const maxMediaPixels = 8_000_000;
+const maxMediaChunks = 4_096;
 const maxPreviewBytes = 90 * 1024;
 const collectionProduct = /\/collections\/[^/]+(?=\/products\/)/i;
 const pngSignature = Buffer.from('89504e470d0a1a0a', 'hex');
@@ -80,14 +82,59 @@ function schema(root) {
   return result;
 }
 
-/** Verify raster dimensions and basic container integrity before accepting bytes for native media upload. */
+function staticPngDimensions(bytes) {
+  if (bytes.length < 45 || !bytes.subarray(0, 8).equals(pngSignature) || bytes.readUInt32BE(8) !== 13 ||
+    bytes.toString('latin1', 12, 16) !== 'IHDR') return [];
+  let hasImageData = false;
+  let offset = 8;
+  for (let chunks = 0; chunks < maxMediaChunks && offset + 12 <= bytes.length; chunks++) {
+    const size = bytes.readUInt32BE(offset);
+    const end = offset + 12 + size;
+    if (end > bytes.length || crc32(bytes.subarray(offset + 4, end - 4)) !== bytes.readUInt32BE(end - 4)) return [];
+    const chunk = bytes.toString('latin1', offset + 4, offset + 8);
+    if (['acTL', 'fcTL', 'fdAT'].includes(chunk) || (chunk === 'IHDR' && offset !== 8)) return [];
+    if (chunk === 'IDAT' && size) hasImageData = true;
+    if (chunk === 'IEND') return size === 0 && hasImageData && end === bytes.length
+      ? [bytes.readUInt32BE(16), bytes.readUInt32BE(20)] : [];
+    offset = end;
+  }
+  return [];
+}
+
+function staticWebpDimensions(bytes) {
+  if (bytes.length < 30 || bytes.toString('latin1', 0, 4) !== 'RIFF' ||
+    bytes.readUInt32LE(4) !== bytes.length - 8 || bytes.toString('latin1', 8, 12) !== 'WEBP') return [];
+  let canvas;
+  let frame;
+  let offset = 12;
+  for (let chunks = 0; chunks < maxMediaChunks && offset + 8 <= bytes.length; chunks++) {
+    const chunk = bytes.toString('latin1', offset, offset + 4);
+    const size = bytes.readUInt32LE(offset + 4);
+    const data = offset + 8;
+    const next = data + size + size % 2;
+    if (next > bytes.length || chunk === 'ANIM' || chunk === 'ANMF') return [];
+    if (chunk === 'VP8X') {
+      if (offset !== 12 || size !== 10 || (bytes[data] & 0x02)) return [];
+      canvas = [bytes.readUIntLE(data + 4, 3) + 1, bytes.readUIntLE(data + 7, 3) + 1];
+    } else if (chunk === 'VP8L') {
+      if (frame || size < 5 || bytes[data] !== 0x2f) return [];
+      const packed = bytes.readUInt32LE(data + 1);
+      frame = [(packed & 0x3fff) + 1, ((packed >>> 14) & 0x3fff) + 1];
+    } else if (chunk === 'VP8 ') {
+      if (frame || size < 10 || bytes.readUIntBE(data + 3, 3) !== 0x9d012a) return [];
+      frame = [bytes.readUInt16LE(data + 6) & 0x3fff, bytes.readUInt16LE(data + 8) & 0x3fff];
+    }
+    offset = next;
+  }
+  if (offset !== bytes.length || !frame || (canvas && (canvas[0] !== frame[0] || canvas[1] !== frame[1]))) return [];
+  return frame;
+}
+
+/** Check static raster structure and dimensions before the browser or WordPress receives the image. */
 function mediaDimensions(bytes, mime) {
   if (!Buffer.isBuffer(bytes) || bytes.length < 25) return [];
-  if (mime === 'image/png') {
-    if (bytes.length < 45 || !bytes.subarray(0, 8).equals(pngSignature) || bytes.readUInt32BE(8) !== 13 ||
-      bytes.toString('ascii', 12, 16) !== 'IHDR' || bytes.toString('ascii', bytes.length - 8, bytes.length - 4) !== 'IEND') return [];
-    return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
-  }
+  if (mime === 'image/png') return staticPngDimensions(bytes);
+  if (mime === 'image/webp') return staticWebpDimensions(bytes);
   if (mime === 'image/jpeg') {
     if (bytes.readUInt16BE(0) !== 0xffd8 || bytes.readUInt16BE(bytes.length - 2) !== 0xffd9) return [];
     for (let offset = 2; offset + 8 < bytes.length && bytes[offset] === 0xff;) {
@@ -102,24 +149,7 @@ function mediaDimensions(bytes, mime) {
     }
     return [];
   }
-  if (mime !== 'image/webp' || bytes.length < 30 || bytes.toString('ascii', 0, 4) !== 'RIFF' ||
-    bytes.readUInt32LE(4) !== bytes.length - 8 || bytes.toString('ascii', 8, 12) !== 'WEBP') return [];
-  const length = bytes.readUInt32LE(16);
-  if (20 + length > bytes.length) return [];
-  switch (bytes.toString('ascii', 12, 16)) {
-    case 'VP8X':
-      return length >= 10 ? [bytes.readUIntLE(24, 3) + 1, bytes.readUIntLE(27, 3) + 1] : [];
-    case 'VP8L': {
-      if (length < 5 || bytes[20] !== 0x2f) return [];
-      const packed = bytes.readUInt32LE(21);
-      return [(packed & 0x3fff) + 1, ((packed >>> 14) & 0x3fff) + 1];
-    }
-    case 'VP8 ':
-      return length >= 10 && bytes.readUIntBE(23, 3) === 0x9d012a
-        ? [bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff] : [];
-    default:
-      return [];
-  }
+  return [];
 }
 
 function money(offer, fallbackCurrency = '') {
@@ -735,6 +765,7 @@ async function buildReferenceReview(inventory, { purpose, signal, report, fetchP
     requestedPages: 0, responsiveSourcePages: 0, sourcePagesWithOmittedStyles: 0, sourceFullViews: 0,
     mediaRecovered: 0, mediaAttempted: 0, mediaCandidates: 0, mediaBudget };
   const evidence = { source: inventory.source, routes: previewRoutes, sitemapStatus: inventory.sitemapStatus,
+    ...(inventory.robotsFailure && { robotsFailure: inventory.robotsFailure }),
     purpose, ...(inventory.continuation && { continuation: inventory.continuation }),
     truncated: inventory.truncated, navigationEvidence: inventory.navigation, externalLinks: inventory.externalLinks, evidenceSummary };
   const reviewIssues = [];

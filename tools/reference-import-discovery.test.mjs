@@ -159,14 +159,42 @@ test('limits leave explicit remaining routes and accept only bounded same-site s
   assert(!fixture.visits.includes('/menu?page=2'));
 });
 
-test('a missing or rate-limited robots response is distinguished before any storefront request', async () => {
+test('a rate-limited robots response stops discovery without a retry or a storefront request', async () => {
   const fixture = site({ '/': html('Home') }, { robots: status(429) });
   const result = await discoverReferenceSite(origin, { fetchPage: fixture.fetchPage });
   assert.deepEqual(fixture.visits, ['/robots.txt']);
   assert.equal(result.robotsStatus, 'unreachable');
+  assert.equal(result.robotsFailure, 'rate-limited');
   assert.equal(result.routes[0].status, 'skipped');
   assert.equal(result.routes[0].reason, 'robots-unavailable');
   assert.equal(result.truncated, true);
+});
+
+test('robots timeouts get one retry and only a successful policy read unlocks crawling', async () => {
+  const fixture = site({ '/': html('Home', '<a href="/private-page">Private</a>') },
+    { robots: 'User-agent: *\nDisallow: /private-page' });
+  const timeout = new Error('The operation was aborted', { cause: new DOMException('Timed out', 'TimeoutError') });
+  const scanWithTimeout = async failures => {
+    const attempts = [];
+    const result = await discoverReferenceSite(origin, {
+      fetchPage(target, options) {
+        attempts.push(new URL(target).pathname);
+        if (attempts.length <= failures) throw timeout;
+        return fixture.fetchPage(target, options);
+      },
+    });
+    return { attempts, result };
+  };
+  const recovered = await scanWithTimeout(1);
+  assert.deepEqual(recovered.attempts, ['/robots.txt', '/robots.txt', '/', '/sitemap.xml']);
+  assert.equal(recovered.result.robotsStatus, 'fetched');
+  assert.equal(recovered.result.routes.find(route => route.url.endsWith('/private-page')).reason, 'robots-excluded');
+
+  const blocked = await scanWithTimeout(2);
+  assert.deepEqual(blocked.attempts, ['/robots.txt', '/robots.txt']);
+  assert.equal(blocked.result.robotsStatus, 'unreachable');
+  assert.equal(blocked.result.robotsFailure, 'timeout');
+  assert.equal(blocked.result.routes[0].reason, 'robots-unavailable');
 });
 
 test('redirect scope is enforced before DNS and before sending any GET to a skipped destination', async () => {

@@ -126,6 +126,7 @@ export function assistantResult(result, request) {
 
 export function createAssistant({ local, publicSiteImport = false, hostedReference = false, env = process.env, run = interpret, now = Date.now } = {}) {
   const captureAllowed = (local && publicSiteImport) || hostedReference;
+  const meteredCapture = !local || hostedReference;
   const fake = env.FAKE_MODE === 'true';
   const selected = env.AI_PROVIDER ?? env.BAGGED_AI_PROVIDER;
   const provider = local && fake ? 'fixture' : selected || (local ? 'codex' : 'openai');
@@ -185,11 +186,15 @@ export function createAssistant({ local, publicSiteImport = false, hostedReferen
     if (!captureAllowed) return { status: 404, error: 'unavailable' };
     const session = sessionFor(token, subject);
     if (!session) return { status: 403, error: 'session' };
-    refreshWindow();
-    if (!session.captures || captures >= 60) return { status: 429, error: 'limit' };
+    if (meteredCapture) {
+      refreshWindow();
+      if (!session.captures || captures >= 60) return { status: 429, error: 'limit' };
+    }
     if (session.capturing || captureBusy >= 2) return { status: 429, error: 'busy' };
-    --session.captures;
-    ++captures;
+    if (meteredCapture) {
+      --session.captures;
+      ++captures;
+    }
     ++captureBusy;
     session.capturing = true;
     try {
