@@ -441,3 +441,7 @@ Use `BAG-152 Plan assistant onboarding and editor parity` for the two planning t
 - Server and release files are `tools/serve.mjs`, `tools/package.mjs`, `tools/release-inputs.mjs`, `tools/runtime-config.mjs`, `tools/frontend-watch.mjs`, and `tools/frontend-watch-client.mjs`.
 - Checks belong in `tools/verify.mjs`, `tools/runtime-config.test.mjs`, `tools/frontend-watch.test.mjs`, and `tools/workspace-replacement.test.mjs`.
 - Include `README.md`, `docs/LOCAL_WORKFLOW.md`, `docs/PORTFOLIO_HANDOFF.md`, `docs/WORDPRESS_DEMO.md`, the route references in `BAG-160-run-complete-owner-acceptance.md`, the BAG-199 ticket, its ticket-index line, and this allocation.
+
+### BAG-200 Record the Shopify cart content import defect
+
+- Include `BAG-200-ignore-storefront-cart-content-in-import.md`, its line in `docs/tickets/README.md`, and this allocation. The ticket remains open for implementation.

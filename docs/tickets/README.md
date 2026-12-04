@@ -204,6 +204,7 @@ The [local predeployment checks in BAG-160](BAG-160-run-complete-owner-acceptanc
 - [BAG-196](BAG-196-rebuild-editable-wordpress-sites-from-a-url.md) covers editable website import in the standard loopback workspace. Deployment is deferred. [Source benchmark](../validation/BAG-196-koffee-kulture-source-benchmark.md) · [Implementation evidence](../validation/BAG-196-import-validation.md)
 - [BAG-197](BAG-197-harden-website-import-security.md) audits untrusted URLs, images, and drafts, and records the controls required before enabling import publicly.
 - [BAG-198](BAG-198-improve-repeatable-website-imports.md) compares live imports across repeat runs and improves discovery, media recovery, and editable page fidelity using Seven Fortunes.
+- [BAG-200](BAG-200-ignore-storefront-cart-content-in-import.md) follows up on Brown Nose Coffee, where the importer used the Shopify cart drawer instead of several pages’ actual content.
 
 ## Workspace startup
 
