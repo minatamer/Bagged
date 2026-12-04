@@ -7,6 +7,7 @@ const defaults = { pages: 48, routes: 400, sitemaps: 8, milliseconds: 60_000 };
 const ceilings = { pages: 60, routes: 800, sitemaps: 16, milliseconds: 90_000 };
 const sitemapBytes = 600_000;
 const pageBytes = 900_000;
+const robotsRetryMilliseconds = 12_000;
 const continuationTtl = 120_000;
 const continuationBytes = 8 * 1024 * 1024;
 const continuationPages = 12;
@@ -340,13 +341,14 @@ async function crawlReferenceSite(source, { signal, fetchPage, limits = {}, onPr
 
   const allowedByRobots = target => robotsAllows(rules, target) && (!restored || robotsAllows(restored.rules, target));
 
-  const report = () => {
+  const report = robotsAttempt => {
     const totals = { fetched: 0, failed: 0, skipped: 0, pending: 0, redirected: 0 };
     for (const route of routes.values()) totals[route.status]++;
     onProgress?.({
       phase: 'discovery', discovered: routes.size, completed: routes.size - totals.pending, ...totals,
       sitemapDiscovered: sitemapStatus.documents.length,
       sitemapChecked: sitemapStatus.documents.filter(document => document.status !== 'pending').length,
+      ...(robotsAttempt && { robotsAttempt }),
     });
   };
 
@@ -503,13 +505,15 @@ async function crawlReferenceSite(source, { signal, fetchPage, limits = {}, onPr
       delete route.reason;
     }
   }
-  report();
   let hints = [];
   const robotsUrl = new URL('/robots.txt', root);
+  const triedRobotsPeers = new Set();
   for (let attempt = 0; attempt < 2; attempt++) {
+    report(attempt + 1);
     try {
       const robots = await fetchPage(robotsUrl.href, {
         base: root, signal: work, accept: 'text/plain', max: 32_000,
+        triedPeers: triedRobotsPeers, timeoutMs: attempt ? robotsRetryMilliseconds : undefined,
         allowUrl: next => next.href === robotsUrl.href,
       });
       if (robots.bytes.length > 32_000) throw new CaptureError('size');

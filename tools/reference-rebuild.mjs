@@ -885,8 +885,15 @@ function sourceLayoutBlocks(run, { pattern, groupId }) {
   return run.map(item => referenceLeaf(item, split || hero ? { layout: pattern, layoutGroup: groupId } : {}));
 }
 
-const discoveryProgress = report => progress => report({ stage: 'discover', completed: progress.completed, total: progress.discovered,
-  detail: `${progress.discovered} discovered · ${progress.fetched} read · ${progress.failed} unavailable` });
+const discoveryProgress = report => ({ robotsAttempt, discovered, completed, fetched, failed }) => {
+  if (robotsAttempt) {
+    report({ stage: 'discover', detail: robotsAttempt === 1
+      ? 'Checking the site’s crawl rules.' : 'The site was slow to respond. Retrying its crawl rules.' });
+    return;
+  }
+  report({ stage: 'discover', completed, total: discovered,
+    detail: `${discovered} discovered · ${fetched} read · ${failed} unavailable` });
+};
 
 function prioritizeLocalMedia(pages, identity, candidates) {
   const pending = new Map(candidates.map(asset => [asset.id, asset]));

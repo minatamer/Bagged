@@ -254,6 +254,37 @@ test('robots timeouts get one retry and only a successful policy read unlocks cr
   assert.equal(blocked.result.routes[0].reason, 'robots-unavailable');
 });
 
+test('a slow robots connection retries another validated address with a longer deadline', async () => {
+  const robots = 'User-agent: *\nDisallow: /private-page';
+  const source = site({ '/': html('Home', '<a href="/private-page">Private</a>') }, { robots });
+  const first = { address: '8.8.8.8', family: 4 };
+  const second = { address: '1.1.1.1', family: 4 };
+  const attempts = [];
+  const progress = [];
+  const result = await discoverReferenceSite(origin, {
+    onProgress: update => progress.push(update),
+    fetchPage(target, options) {
+      if (new URL(target).pathname !== '/robots.txt') return source.fetchPage(target, options);
+      return fetchPublicDocument(target, {
+        ...options,
+        resolve: async () => attempts.length ? [second, first] : [first, second],
+        async get(url, peer) {
+          attempts.push({ peer, timeoutMs: options.timeoutMs });
+          if (peer === first) throw new DOMException('Timed out', 'TimeoutError');
+          return Object.assign(Readable.from([Buffer.from(robots)]), {
+            statusCode: 200, headers: { 'content-type': 'text/plain' },
+          });
+        },
+      });
+    },
+  });
+  assert.deepEqual(attempts, [{ peer: first, timeoutMs: undefined }, { peer: second, timeoutMs: 12_000 }]);
+  assert.deepEqual(progress.filter(step => step.robotsAttempt).map(step => step.robotsAttempt), [1, 2]);
+  assert.deepEqual(source.visits, ['/', '/sitemap.xml']);
+  assert.equal(result.robotsStatus, 'fetched');
+  assert.equal(result.routes.find(route => route.url === absolute('/private-page')).reason, 'robots-excluded');
+});
+
 test('redirect scope is enforced before DNS and before sending any GET to a skipped destination', async () => {
   const calls = [];
   let lookups = 0;

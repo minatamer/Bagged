@@ -45,7 +45,7 @@ function abortable(promise, signal) {
   });
 }
 
-async function securePeer(host, signal, resolve) {
+async function securePeer(host, signal, resolve, triedPeers) {
   signal.throwIfAborted();
   let peers;
   try {
@@ -56,7 +56,12 @@ async function securePeer(host, signal, resolve) {
   }
   if (!peers.length || peers.length > 32 || peers.some(peer =>
     isIP(peer.address) !== peer.family || !isPublicAddress(peer.address))) throw new CaptureError('destination');
-  return peers.find(peer => peer.family === 4) || peers[0];
+  const preferred = peers.find(peer => peer.family === 4) || peers[0];
+  if (!triedPeers) return preferred;
+  const untried = peers.filter(peer => !triedPeers.has(peer.address));
+  const peer = untried.find(peer => peer.family === 4) || untried[0] || preferred;
+  triedPeers.add(peer.address);
+  return peer;
 }
 
 function getPinned(url, peer, signal, accept) {
@@ -78,14 +83,14 @@ function getPinned(url, peer, signal, accept) {
 }
 
 export async function fetchPublicDocument(input, { signal, accept = 'text/html', max = 400_000,
-  resolve = lookup, get = getPinned, base, allowUrl } = {}) {
-  const timeout = AbortSignal.timeout(6500);
+  resolve = lookup, get = getPinned, base, allowUrl, timeoutMs = 6500, triedPeers } = {}) {
+  const timeout = AbortSignal.timeout(timeoutMs);
   const budget = signal ? AbortSignal.any([signal, timeout]) : timeout;
   let url = normalizePublicUrl(input, base);
   const original = url;
   for (let redirects = 0; redirects <= 2; redirects++) {
     if (allowUrl && allowUrl(new URL(url)) !== true) throw new CaptureError('destination');
-    const peer = await securePeer(url.hostname, budget, resolve);
+    const peer = await securePeer(url.hostname, budget, resolve, triedPeers);
     budget.throwIfAborted();
     const response = await get(url, peer, budget, accept);
     const { statusCode, headers } = response;
