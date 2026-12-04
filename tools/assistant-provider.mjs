@@ -231,6 +231,7 @@ function fixture(turn) {
   for (const [pattern, id, fallback] of [
     [/\b(?:name|rename|call) (?:my |the )?(?:business|site|bakery)(?: to| as)?\s+["“]?([^"”.\n;,]+?)(?=["”.\n;,]|\s+and\s+(?:draft|create|set|change|use)\b|$)/i, 'site.title', null],
     [/\b(?:editorial|market|counter) layout\b/i, 'design.layout', word => word.split(' ')[0].toLowerCase()],
+    [/\bfull[- ]screen hero\b/i, 'design.layout', () => 'fullscreen'],
     [/\b(?:ink|olive|tomato)(?: & (?:butter|linen|cream))?(?: palette| colors)\b/i, 'design.palette', word => word.split(' ')[0].toLowerCase()],
     [/\bcountry sourdough\b[^.!?]{0,30}?\$\s*(\d+(?:\.\d{1,2})?)/i, find(/country sourdough.*price/i), null],
     [/\b(?:draft|create) (?:a )?catering page\b/i, 'new.catering', () => 'Catering'],

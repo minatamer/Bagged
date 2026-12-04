@@ -8,6 +8,7 @@ function food_site_design_controls(): array {
             'counter' => __('Counter', 'food-site'),
             'editorial' => __('Editorial', 'food-site'),
             'market' => __('Market', 'food-site'),
+            'fullscreen' => __('Full-screen hero', 'food-site'),
         ]],
         'palette' => [__('Color palette', 'food-site'), [
             'tomato' => __('Tomato & cream', 'food-site'),
@@ -117,6 +118,7 @@ add_action('customize_register', static function (WP_Customize_Manager $customiz
                     'counter' => __('Split headline and photo', 'food-site'),
                     'editorial' => __('Centered headline, wide photo', 'food-site'),
                     'market' => __('Framed card and inset photo', 'food-site'),
+                    'fullscreen' => __('Homepage photo with navigation over it', 'food-site'),
                 ];
                 $name = '_customize-radio-' . $this->id;
                 ?>

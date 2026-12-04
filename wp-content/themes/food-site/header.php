@@ -16,11 +16,12 @@
         <?php get_template_part('parts/site-brand'); ?>
         <?php $reference_menu = food_site_reference_preview() ? food_site_reference_menu_id('header') : 0; ?>
         <?php if ($reference_menu || has_nav_menu('primary')) { ?>
-            <?php $compact = food_site_design()['header'] === 'compact'; ?>
+            <?php $design = food_site_design(); ?>
+            <?php $compact = $design['header'] === 'compact'; ?>
             <?php $imported_navigation = $reference_menu || food_site_primary_is_imported_header(); ?>
-            <?php $reference_mobile = $imported_navigation && !$compact; ?>
-            <?php if ($compact || $reference_mobile) { ?>
-                <details class="site-nav-disclosure<?php echo $reference_mobile ? ' site-nav-disclosure-responsive' : ''; ?>">
+            <?php $responsive = !$compact && ($imported_navigation || ($design['layout'] === 'fullscreen' && is_front_page())); ?>
+            <?php if ($compact || $responsive) { ?>
+                <details class="site-nav-disclosure<?php echo $responsive ? ' site-nav-disclosure-responsive' : ''; ?>">
                 <summary><?php esc_html_e('Site menu', 'food-site'); ?></summary>
             <?php } ?>
             <nav aria-label="<?php esc_attr_e('Main navigation', 'food-site'); ?>">
@@ -29,7 +30,7 @@
                     'fallback_cb' => false, 'menu' => $reference_menu, 'bagged_reference_menu' => (bool) $reference_menu,
                     'walker' => $imported_navigation ? new Food_Site_Reference_Nav_Walker() : '']); ?>
             </nav>
-            <?php if ($compact || $reference_mobile) { ?>
+            <?php if ($compact || $responsive) { ?>
                 </details>
             <?php } ?>
         <?php } ?>

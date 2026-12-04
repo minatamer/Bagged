@@ -2,6 +2,13 @@
   if (document.body.classList.contains('elementor-editor-active')) return;
   const capture = window.baggedPortfolioCapture;
 
+  const coverHeader = document.querySelector('body.home.bagged-layout-fullscreen > .site-header');
+  if (coverHeader && 'ResizeObserver' in window) {
+    const sizeHeader = () => document.body.style.setProperty('--cover-header-height', `${coverHeader.offsetHeight}px`);
+    sizeHeader();
+    new ResizeObserver(sizeHeader).observe(coverHeader);
+  }
+
   const submenu = '.bagged-reference-submenu';
   const closeSubmenus = menu => {
     for (const group of menu.querySelectorAll(`${submenu}[open]`)) group.open = false;
