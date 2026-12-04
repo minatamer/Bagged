@@ -18,13 +18,19 @@ Release `c5ec04764b2dc4bb` passed the local isolated Linux image rehearsal. Curr
 
 | Asset | Actual export and source |
 | --- | --- |
-| [README cover](assets/bagged-wordpress-cover.png) | 1600 × 900 PNG. The native Elementor menu editor and public Bakery sit side by side on a cobalt grid. |
-| [Upwork thumbnail](assets/bagged-wordpress-upwork.png) | 1200 × 900 PNG, 4:3. The editor fills the image, with a smaller Bakery storefront inset. Checked at full size and at 200 × 150. |
-| [Earlier handoff assets](assets/) | The original redesign cover and proof screenshots remain available for historical reference. |
+| [README cover](assets/bagged-wordpress-cover.png) | 1800 × 840 PNG. The headline sits beside Bagged’s menu inspector and an Ask Bagged review. |
+| [Upwork thumbnail](assets/bagged-wordpress-upwork.png) | 1200 × 900 PNG, 4:3. The selected **Editor and assistant** design puts the menu inspector and Ask Bagged review in front of a cobalt collage of coffee, a croissant, a plated dish, and a spritz. Checked at 200 × 150. |
+| [Walkthrough proof screenshots](assets/) | The landing page, storefront, and editor captures document the earlier handoff. |
 
-Both images use the canonical Bagged mark and the label **WordPress Website Builder**. The real editor capture shows the US$9.85 Country Sourdough test edit. The second view is the real public sample storefront, captured through the in-app browser. The built-in ImageGen backdrop used this design brief: “Warm woven cream paper with sparse navy speckles and a soft fold near the bottom right, without words, logos or interface.” The interface and type were laid out separately to keep the observed editor controls and amounts exact.
+Both images use the Bagged and WordPress marks, landing-page color tokens, and bundled Inter and Fraunces typefaces. The menu inspector and Ask Bagged review come from earlier local QA captures of the Scratch workflow.
 
-The final Upwork copy in Downloads was verified against the repository PNG. Its SHA-256 is `b2861f760ab8bb3deedcdb13665c06fc8fb6160b95dcf59cd61c582400804bd0`.
+The replacement Upwork thumbnail in the Desktop walkthrough folder was verified against the repository PNG.
+
+### Publishing a selected thumbnail
+
+1. Export the selected 1200 × 900 Upwork version as `docs/assets/bagged-wordpress-upwork.png`.
+2. In the same change, export the matching 1800 × 840 version as `docs/assets/bagged-wordpress-cover.png` and update the root README image description for the selected artwork.
+3. Update `Upwork Thumbnail.png` in the Desktop walkthrough from the repository PNG and verify the matching SHA-256. Check the Upwork version at 200 × 150 and verify the root README references the paired wide PNG.
 
 ## Remaining acceptance
 

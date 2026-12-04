@@ -6,7 +6,7 @@
 
 [Explore the demo](#explore-the-demo) · [Run locally](#run-locally) · [Documentation](docs/README.md)
 
-<img src="docs/assets/bagged-wordpress-cover.png" width="1200" alt="Bagged branding above the native WordPress workspace and the fictional Bakery storefront">
+<img src="docs/assets/bagged-wordpress-cover.png" width="1200" alt="Build your F&amp;B Business with WordPress, Elementor, and OpenAI assistance. The Bagged menu editor and Ask Bagged review sit over a cobalt collage of coffee, a croissant, a plated dish, and a spritz.">
 
 </div>
 
