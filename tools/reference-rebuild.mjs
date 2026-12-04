@@ -732,7 +732,12 @@ function migrateNavigation(entries, routes, reviewIssues, remaining, depth = 0) 
     remaining.value--;
     const children = entry.children?.length ? migrateNavigation(entry.children, routes, reviewIssues, remaining, depth + 1) : [];
     const item = routes.get(entry.routeId);
-    if (item) result.push({ label: name, pageId: item.id, children });
+    if (item) {
+      result.push({ label: name, pageId: item.id, children });
+      if (entry.adaptation === 'public-catalog') {
+        reviewIssues.push({ label: name, reason: 'This storefront disclosure was adapted to an editable catalog link.' });
+      }
+    }
     else if (children.length) result.push({ label: name, children });
     else if (firstCollection && /cart|account|wish.?list/i.test(`${entry.kind} ${name}`)) {
       if (!result.some(link => link.label === 'Browse catalog')) result.push({ label: 'Browse catalog', pageId: firstCollection.id });

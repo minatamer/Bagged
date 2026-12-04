@@ -42,7 +42,10 @@ function* elements(root, { skip = skippedTags, cap = 16_000 } = {}) {
 
 function label(node) {
   const explicit = attr(node, 'aria-label') || attr(node, 'title') || attr(node, 'alt');
-  if (explicit) return clean(explicit);
+  return explicit ? clean(explicit) : visibleLabel(node);
+}
+
+function visibleLabel(node) {
   let text = '';
   for (const child of elements(node, { cap: 180 })) {
     text += child.nodeName === '#text' ? ' ' + child.value : child.tagName === 'img' ? ' ' + attr(child, 'alt') : '';
@@ -95,7 +98,7 @@ function linkIdentity(url, root) {
   return { url, identity: url.origin + identityPath + url.search + (queryView ? '#filtered-view' : ''), kind, reason };
 }
 
-function navigationEntries(root, resolve) {
+function navigationEntries(root, resolve, resolveDisclosure) {
   let remaining = 1200;
   function read(node, depth = 0) {
     if (remaining-- <= 0 || depth > 48 || skippedTags.has(node.tagName)) return [];
@@ -112,6 +115,10 @@ function navigationEntries(root, resolve) {
       const summary = children.find(child => child.tagName === 'summary');
       const nested = children.filter(child => child !== summary).flatMap(child => read(child, depth + 1));
       const title = summary && label(summary);
+      if (title && nested.length && nested.every(item => item.kind === 'filtered-view' || item.kind === 'external')) {
+        const destination = resolveDisclosure?.(node, visibleLabel(summary).replace(/^\p{Regional_Indicator}{2}\s*/u, '') || title);
+        if (destination) return [{ ...destination, children: [] }];
+      }
       return title && nested.length ? [{ label: title, kind: 'group', children: nested }] : nested;
     }
     if (node.tagName === 'li') {
@@ -127,18 +134,22 @@ function navigationEntries(root, resolve) {
   }
   const seen = new Set();
   return read(root).filter(item => {
-    const key = item.routeId || item.url || item.label;
+    const key = item.adaptation ? `${item.routeId}:${item.label}` : item.routeId || item.url || item.label;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
   });
 }
 
-function navigationRoot(document, region) {
+function navigationRoot(document, region, page, site) {
   const candidates = [...elements(document)];
   const landmark = candidates.find(node => node.tagName === region ||
     attr(node, 'role') === (region === 'header' ? 'banner' : 'contentinfo'));
-  if (!landmark) return { nav: region === 'header' ? candidates.find(isNavigation) : null };
+  if (!landmark) {
+    if (region === 'footer') return {};
+    const nav = candidates.find(node => isNavigation(node) && isOutsideHeaderNavigation(node, document));
+    return { nav, landmark: nav && inferredHeader(nav, page, site), inferred: true };
+  }
   if (region === 'footer') return { nav: landmark };
   const navs = [...elements(landmark)].filter(isNavigation);
   const nav = navs.find(node => /(?:primary|main|inline)/i.test(attr(node, 'aria-label') || attr(node, 'class'))) ?? navs[0] ?? landmark;
@@ -149,12 +160,49 @@ function isNavigation(node) {
   return node.tagName === 'nav' || attr(node, 'role') === 'navigation';
 }
 
+function isContentRegion(node) {
+  return ['main', 'article', 'aside', 'footer', 'dialog'].includes(node.tagName) ||
+    ['main', 'complementary', 'contentinfo', 'dialog'].includes(attr(node, 'role'));
+}
+
+function inferredHeader(nav, page, site) {
+  for (let parent = nav.parentNode, depth = 0; parent && parent.tagName !== 'body' && depth < 12;
+    parent = parent.parentNode, depth++) {
+    let hasBrand = false;
+    let hasContents = false;
+    for (const node of elements(parent)) {
+      if (!isOutsideHeaderNavigation(node, parent)) continue;
+      if (isContentRegion(node) && node.tagName !== 'dialog' && attr(node, 'role') !== 'dialog') hasContents = true;
+      if (node.tagName === 'a' && label(node) && publicLink(attr(node, 'href'), page, site)?.kind === 'home') hasBrand = true;
+    }
+    if (hasContents) return null;
+    if (hasBrand) return parent;
+  }
+  return null;
+}
+
 function isOutsideHeaderNavigation(node, landmark) {
-  for (let parent = node.parentNode, depth = 0; parent && depth < 48; parent = parent.parentNode, depth++) {
-    if (parent === landmark) return true;
-    if (isNavigation(parent)) return false;
+  for (let current = node, depth = 0; current && depth < 48; current = current.parentNode, depth++) {
+    if (current === landmark) return true;
+    if ((current !== node && (isNavigation(current) || isContentRegion(current))) || attr(current, 'aria-hidden') === 'true' ||
+        current.attrs?.some(item => item.name === 'hidden' || item.name === 'inert')) return false;
   }
   return false;
+}
+
+function confirmedDisclosureLink(disclosure, page, root, catalogs) {
+  const matches = new Set();
+  for (const anchor of elements(disclosure, { cap: 120 })) {
+    if (anchor.tagName !== 'a') continue;
+    const href = attr(anchor, 'href');
+    if (publicLink(href, page, root)?.kind !== 'filtered-view') continue;
+    for (const value of new URL(href, page).searchParams.values()) {
+      if (!value.startsWith('/') || value.startsWith('//')) continue;
+      const link = publicLink(value, page, root);
+      if (catalogs.has(link?.identity)) matches.add(link.identity);
+    }
+  }
+  return matches.size === 1 ? catalogs.get([...matches][0]) : null;
 }
 
 function isProductCollection(page, main, document) {
@@ -332,6 +380,7 @@ async function crawlReferenceSite(source, { signal, fetchPage, limits = {}, onPr
   const sitemapStatus = restored?.sitemapStatus ?? { status: 'unavailable', documents: [] };
   const retryableRoutes = new Set();
   const directoryAliases = new Map();
+  const inferredHeaderActions = new Set();
   let retriesRemaining = restored ? 0 : 3;
   let truncated = restored?.truncated ?? false;
   let rules = [];
@@ -402,26 +451,39 @@ async function crawlReferenceSite(source, { signal, fetchPage, limits = {}, onPr
     if (route.sources.includes('entry') || route.sources.includes('site-home')) {
       for (const region of ['header', 'footer']) {
         if (navigation[region].length) continue;
-        const { nav, landmark } = navigationRoot(document, region);
+        const { nav, landmark, inferred } = navigationRoot(document, region, page, root);
         if (!nav) continue;
         function resolveAnchor(anchor, action = false) {
           const name = label(anchor);
           const link = publicLink(attr(anchor, 'href'), page, root);
-          if (action && (!name || !link || link.reason || link.kind === 'home')) return null;
           const ref = register(link, name, region);
+          if (ref?.id && inferred && action) inferredHeaderActions.add(ref);
           if (ref?.kind === 'home' && region === 'footer' && inFooterCredits(anchor, nav)) return null;
           return ref && { label: name || ref.url, kind: ref.kind, ...(ref.id ? { routeId: ref.id } : { url: ref.url }) };
         }
-        const menu = navigationEntries(nav, resolveAnchor);
-        if (landmark && nav !== landmark) {
-          const seen = new Set(menu.map(item => item.routeId));
+        const actions = [];
+        const catalogs = new Map();
+        if (region === 'header' && landmark && nav !== landmark) {
           for (const anchor of elements(landmark)) {
             if (anchor.tagName !== 'a' || !isOutsideHeaderNavigation(anchor, landmark)) continue;
-            const action = resolveAnchor(anchor, true);
-            if (!action || seen.has(action.routeId)) continue;
-            seen.add(action.routeId);
-            menu.push({ ...action, children: [] });
+            const link = publicLink(attr(anchor, 'href'), page, root);
+            if (!link || link.reason || link.kind === 'home' || !label(anchor)) continue;
+            actions.push(anchor);
+            if (link.kind === 'collection' && !link.url.search) catalogs.set(link.identity, anchor);
           }
+        }
+        const menu = navigationEntries(nav, resolveAnchor, (disclosure, name) => {
+          if (!catalogs.size) return null;
+          const anchor = confirmedDisclosureLink(disclosure, page, root, catalogs);
+          const item = anchor && resolveAnchor(anchor, true);
+          return item && { ...item, label: name, adaptation: 'public-catalog' };
+        });
+        const seen = new Set(menu.filter(item => !item.adaptation).map(item => item.routeId));
+        for (const anchor of actions) {
+          const action = resolveAnchor(anchor, true);
+          if (!action || seen.has(action.routeId)) continue;
+          seen.add(action.routeId);
+          menu.push({ ...action, children: [] });
         }
         navigation[region] = menu;
       }
@@ -638,6 +700,10 @@ async function crawlReferenceSite(source, { signal, fetchPage, limits = {}, onPr
         break;
       }
       const batch = pending.sort(compareRoutePriority).slice(0, Math.min(3, bounds.pages - attempted));
+      for (const route of batch) {
+        const alias = inferredHeaderActions.has(route) && directoryAliases.get(route);
+        if (alias && allowedByRobots(alias)) route.url = alias.href;
+      }
       const results = await Promise.all(batch.map(fetchRoute));
       for (const [index, route] of batch.entries()) {
         recordRoute(route, results[index]);

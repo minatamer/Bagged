@@ -92,6 +92,39 @@ test('keeps public header actions and recovers the main menu before crawling the
   assert(!source.visits.some(path => /cart|my-account|\?region/.test(path)));
 });
 
+test('recovers nonsemantic header actions and confirms a catalog for a regional disclosure', async () => {
+  const switcher = `<details><summary aria-label="Choose regional store">🇪🇬 Shop</summary>
+    <a href="/?switch=local&amp;token=demo&amp;route=/products/">Domestic</a>
+    <a href="/?switch=international&amp;token=demo&amp;route=/products/">International</a></details>`;
+  const source = site({ '/': `<section><div><div><a href="/" aria-label="Merchant home"></a>
+    <div><nav><nav>${switcher}</nav><a href="/about/">Heritage</a><a href="/branches/">Branches</a></nav></div>
+    <div><a href="/contact">Contact</a><a href="/products">Order Online</a><a href="/cart">Cart</a>
+    <a href="/hidden" hidden>Hidden</a></div></div>
+    <dialog><a href="/mobile-only">Drawer link</a></dialog></div></section>` +
+    html('Merchant', '<a href="/story">Story</a>') + '<footer><a href="/policy/">Policy</a><a href="/contact/">Contact</a></footer>',
+    '/about/': html('About'), '/branches/': html('Branches'), '/contact/': html('Contact'), '/products': html('Catalog'),
+    '/policy/': html('Policy'), '/sitemap.xml': sitemap(['/products']),
+  });
+  const result = await discoverReferenceSite(origin, source);
+  assert.deepEqual(result.navigation.header.map(item => item.label), ['Shop', 'Heritage', 'Branches', 'Contact', 'Order Online']);
+  assert.equal(result.navigation.header[0].routeId, result.navigation.header.at(-1).routeId);
+  assert.equal(result.navigation.header[0].adaptation, 'public-catalog');
+  assert.equal(result.navigation.footer[0].label, 'Policy');
+  assert.equal(result.routes.find(route => route.id === result.navigation.header[3].routeId).status, 'fetched');
+  assert(!source.visits.includes('/contact'));
+  assert(!source.visits.some(path => /switch=|\/cart/.test(path)));
+  assert(!JSON.stringify(result.navigation).includes('token='));
+
+  const unrelated = site({ '/': `<div><a href="/">Brand</a><nav>${switcher}
+    <a href="/about/">About</a></nav></div><main><a href="/products">Catalog outside header</a></main>` });
+  const fallback = await discoverReferenceSite(origin, unrelated);
+  assert.deepEqual(fallback.navigation.header.map(item => item.label), ['Choose regional store', 'About']);
+  assert.equal(fallback.navigation.header[0].kind, 'group');
+
+  const noHeader = await discoverReferenceSite(origin, site({ '/': `<main><a href="/">Home</a><nav><a href="/products">In this page</a></nav></main>` }));
+  assert.deepEqual(noHeader.navigation.header, []);
+});
+
 test('chooses the same three temporary retries when fetches finish in a different order', async () => {
   const paths = ['/about', '/menu', '/visit', '/contact'];
   const pages = Object.fromEntries(paths.map(path => [path, html(path)]));
