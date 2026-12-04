@@ -2,7 +2,7 @@
 
 The [restaurant builder redesign](REDESIGN.md) updates the product entry, workspace, Bakery design and browser persistence described below. Earlier implementation and verification records remain as the baseline for the redesign.
 
-The current local release uses `/demo/` for both WordPress starters and `/demo/sample/` for the public Bakery. The [device review](tickets/BAG-032-responsive-review.md) records the phone, tablet and laptop checks for these surfaces.
+The current workspace opens at `/demo` for both WordPress starters and browser recovery. The public Bakery lives at `/demo/sample/`. The [device review](tickets/BAG-032-responsive-review.md) records the phone, tablet and laptop checks for these surfaces.
 
 The guided Scratch and Bakery walkthroughs, local quality and defensive reviews, and the isolated Linux preflight are recorded in the current handoff. The remaining local acceptance work is the owner’s manual pass and any fixes or retests it reveals. Approval for hosted deployment and public GitHub publication is separate. The sections below preserve the original implementation plan. [BAG-160 owner checklist](tickets/BAG-160-run-complete-owner-acceptance.md) · [BAG-180 preflight](tickets/BAG-180-prepare-local-release-and-public-handoff.md)
 

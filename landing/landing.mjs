@@ -1,3 +1,5 @@
+import { rememberStarterIntent } from './starter-intent.mjs';
+
 const video = document.querySelector("#hero-film");
 let visible = false;
 
@@ -22,11 +24,8 @@ if (video) {
 
 document.addEventListener("click", event => {
   if (!event.isTrusted || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  const link = event.target.closest?.("a[href]");
+  const link = event.target.closest?.("a[data-demo-starter][href='/demo']");
   if (!link) return;
-  const url = new URL(link.href);
-  const starter = url.searchParams.get("starter");
-  if (url.origin !== location.origin || url.pathname !== "/demo/" || url.searchParams.get("new") !== "1" ||
-      !["bakery", "scratch"].includes(starter)) return;
-  try { sessionStorage.setItem("bagged-new-starter", starter); } catch { /* The chooser can still start a new copy. */ }
+  if (link.target && link.target.toLowerCase() !== '_self') return;
+  rememberStarterIntent(link.dataset.demoStarter);
 });

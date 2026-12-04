@@ -50,8 +50,10 @@ updates.addEventListener('message', event => {
     if (version <= (seen.get(path) ?? loaded)) continue;
     seen.set(path, version);
     if (path.endsWith('.css')) updateStylesheet(path, version);
-    else if (workspace ? path.startsWith('/demo/') || path === '/landing/section-scroll.js' : !path.startsWith('/demo/')) {
-      reloadQueued = true;
+    else {
+      const workspaceFile = path === '/demo' || path.startsWith('/demo/');
+      const shared = path === '/landing/section-scroll.js' || path === '/landing/starter-intent.mjs';
+      if (workspace ? workspaceFile || shared : !workspaceFile) reloadQueued = true;
     }
   }
   reloadWhenReady();

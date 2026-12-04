@@ -10,6 +10,7 @@ import { createReferenceImport } from './reference-import.mjs';
 import { stageReferenceCopy, commitReferenceCopy } from './reference-replacement.mjs';
 import { materializeHostedBlueprintResources } from './hosted-reference-resources.mjs';
 import { createPortfolioExport, PortfolioError, readPortfolioManifest } from './portfolio-export.mjs';
+import { takeStarterIntent } from '/landing/starter-intent.mjs';
 
 const byId = id => document.getElementById(id);
 const startButton = byId('start');
@@ -196,28 +197,6 @@ const portfolio = createPortfolioExport({
   },
   publish: () => openNative('new-page', { guidance: true }),
 });
-
-function requestedStarter() {
-  const starter = new URLSearchParams(location.search).get('starter');
-  return starter === 'bakery' || starter === 'scratch' ? starter : null;
-}
-
-function replaceStarterHint(starter) {
-  const url = new URL(location.href);
-  if (starter) url.searchParams.set('starter', starter);
-  else if (url.searchParams.has('starter')) url.searchParams.delete('starter');
-  url.searchParams.delete('new');
-  if (url.hash === '#fresh' || url.hash === '#scratch') url.hash = '';
-  if (url.href !== location.href) history.replaceState(history.state, '', url);
-}
-
-if (location.hash === '#fresh' || location.hash === '#scratch') {
-  const url = new URL(location.href);
-  url.searchParams.set('starter', requestedStarter() ?? (location.hash === '#scratch' ? 'scratch' : 'bakery'));
-  url.searchParams.set('new', '1');
-  url.hash = '';
-  history.replaceState(history.state, '', url);
-}
 
 function timed(operation, signal, milliseconds) {
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(milliseconds)]);
@@ -959,7 +938,6 @@ async function replaceReferenceCopy(baseline, prepared, signal, report) {
     assistant.forgetHistory(launch);
     saveView({ createdAt, mode: 'customer', size: launch.size, previewPath: prepared.firstDraft });
     copyUpdates?.postMessage('copy-changed');
-    replaceStarterHint('scratch');
     location.reload();
   } catch (error) {
     if (error instanceof SavedCopyConflict) {
@@ -1107,8 +1085,6 @@ async function start(choice, freshCopy = null) {
   if (choice === 'resume' && !savedCopy) return;
   lastChoice = choice;
   const starter = savedCopy ? savedCopy.starter || 'bakery' : choice;
-  const starterHint = requestedStarter();
-  if (starterHint && starterHint !== starter) replaceStarterHint(starter);
   const launch = {
     abort: new AbortController(), size: 'full', previewMode: 'preview', busy: false, starter, savedCopy,
     createdAt: savedCopy?.createdAt ?? Math.max(Date.now(), (outgoing?.createdAt ?? 0) + 1), dirty: !savedCopy,
@@ -1127,7 +1103,6 @@ async function start(choice, freshCopy = null) {
       if (latest?.createdAt !== savedCopy.createdAt || (latest?.starter || 'bakery') !== starter) {
         retire();
         saved = latest;
-        replaceStarterHint(null);
         welcome(true, latest ? 'A different copy is saved in this browser.'
           : 'The saved copy is no longer available. Choose a starting point.');
         return;
@@ -1152,7 +1127,6 @@ async function start(choice, freshCopy = null) {
       launch.dirty = true;
     }
     if (isExpired(launch)) return expireSession(launch);
-    replaceStarterHint(launch.savedCopy ? launch.starter : null);
     refreshControls(launch);
     launchPanel.hidden = true;
     byId('copy-tools').hidden = false;
@@ -1178,7 +1152,6 @@ async function start(choice, freshCopy = null) {
       launchError('Could not restore your copy', 'Your saved copy is still here. Try opening it again or choose a new starting point.', launch.fallback);
       return;
     }
-    if (outgoing) replaceStarterHint(null);
     launchError(launch.fallback ? 'The editor could not open' : 'Could not start your copy',
       outgoing ? 'Your saved copy is still here. Try again or return to Bagged to resume it.'
         : launch.fallback ? 'Try again here or use the backup editor below.' : 'Try again to open your workspace.',
@@ -1247,9 +1220,8 @@ startButton.addEventListener('click', () => start(launchPanel.dataset.state === 
 freshButton.addEventListener('click', () => start('bakery'));
 scratchButton.addEventListener('click', () => start('scratch'));
 function cancelStart() {
-  replaceStarterHint(null);
   retire();
-  welcome(true, 'Setup canceled. Both starting points are ready.', lastChoice);
+  welcome(true, 'Setup canceled.', lastChoice);
 }
 cancelButton.addEventListener('click', cancelStart);
 byId('verification-cancel').addEventListener('click', cancelStart);
@@ -1757,7 +1729,6 @@ function openCurrentCopy(launch, latest) {
   assistant.forgetHistory(launch);
   retire();
   clearView();
-  replaceStarterHint(null);
   saved = latest;
   welcome(true, latest ? 'A new copy was started in another tab. Resume it here.'
     : 'The saved copy was cleared in another tab. Choose a starting point.');
@@ -2233,7 +2204,6 @@ dialog.addEventListener('close', async () => {
     offeredSaved = true;
     retire();
     clearView();
-    replaceStarterHint(null);
     welcome(false, 'Reset complete. Choose a starting point to build again.');
   } catch {
     const message = 'This browser could not clear the saved copy. Try again.';
@@ -2258,7 +2228,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-async function openSavedSession() {
+async function openSavedSession(starter) {
   checkingStorage = true;
   let message = '';
   try {
@@ -2277,19 +2247,13 @@ async function openSavedSession() {
   } finally {
     checkingStorage = false;
   }
-  const starter = requestedStarter();
-  if (starter && new URLSearchParams(location.search).get('new') === '1') {
-    let selected;
-    try {
-      selected = sessionStorage.getItem('bagged-new-starter');
-      sessionStorage.removeItem('bagged-new-starter');
-    } catch { /* Let the chooser confirm the starter when tab storage is unavailable. */ }
-    if (!saved || selected === starter) return start(starter);
-    replaceStarterHint(null);
-    return welcome(true, '', starter);
-  }
-  if (saved) return start('resume', saved);
   if (starter) return start(starter);
+  if (saved) return start('resume', saved);
   welcome(false, message);
 }
-void openSavedSession();
+const incomingStarter = takeStarterIntent({ referrer: document.referrer, origin: location.origin,
+  navigationType: performance.getEntriesByType('navigation')[0]?.type });
+if (location.pathname === '/demo/' || location.search || location.hash) {
+  history.replaceState(history.state, '', '/demo');
+}
+void openSavedSession(incomingStarter);

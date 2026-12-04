@@ -18,7 +18,7 @@ export function watchFrontend(origin, renderGuide) {
   const host = new URL(origin).host;
   const routes = [
     ...landingInputs.map(([path, source]) => [path === 'index.html' ? '/' : '/landing/' + path, source]),
-    ...guideFiles.map(path => [path === 'index.html' ? '/demo/' : '/demo/' + path, guideSource(path)]),
+    ...guideFiles.map(path => [path === 'index.html' ? '/demo' : '/demo/' + path, guideSource(path)]),
   ].filter(([, source]) => Object.hasOwn(types, extname(source)) && !source.startsWith('node_modules/'));
   const assets = new Map(routes);
   const directories = new Map();
@@ -71,7 +71,7 @@ export function watchFrontend(origin, renderGuide) {
       let body = await readFile(join(root, source));
       if (htmlRequest) {
         let html = body.toString('utf8');
-        if (path === '/demo/') html = renderGuide(html);
+        if (path === '/demo') html = renderGuide(html);
         body = Buffer.from(html.replace('</head>', `<script type="module" src="${clientPath}?since=${requestedAt}"></script>\n</head>`));
       }
       response.writeHead(200, { 'Content-Type': type, 'Content-Length': body.length, 'Cache-Control': 'no-store' });

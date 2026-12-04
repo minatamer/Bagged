@@ -10,7 +10,7 @@ const local = (settings = {}, keys = pair, environment = {}, flags = []) => runt
 test('local mode uses the paired backend file and identifies the exact hostname without leaking keys', () => {
   const config = local({ FRONTEND_ORIGIN: 'http://127.0.0.1:46235', FAKE_MODE: 'false' });
   assert.equal(config.alternateHost, 'localhost:46235');
-  assert.equal(config.summary.demoUrl, 'http://127.0.0.1:46235/demo/');
+  assert.equal(config.summary.demoUrl, 'http://127.0.0.1:46235/demo');
   assert.equal(config.summary.expectedHostname, '127.0.0.1');
   assert.equal(config.summary.expectedAction, 'editor_start');
   assert.deepEqual(config.summary.keySources,

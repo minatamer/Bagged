@@ -209,6 +209,7 @@ The [local predeployment checks in BAG-160](BAG-160-run-complete-owner-acceptanc
 
 - [BAG-195](BAG-195-carry-hero-backdrop-into-workspace-startup.md) carries the landing hero’s backdrop into the chooser and restore screens. Verified locally at desktop and phone widths.
 
+- [BAG-199](BAG-199-canonical-demo-and-route-cleanup.md) implements the clean `/demo` entry, an internal starter handoff, and canonical routing for legacy workspace and public sample links. Local checks are recorded in the ticket.
 ## Deployment
 
 [BAG-147](BAG-147-deploy-bagged-to-cloud-run.md) is the single rollout ticket. Bagged is public on Cloud Run HTTPS. Turnstile admission and same-browser reuse passed, both starters opened, and paid OpenAI returned a hosted edit proposal. [Release receipt](../validation/BAG-147.md#paid-openai-activation) · [BAG-157 hosted acceptance checklist](BAG-157-verify-cloud-run-wordpress-editor-parity.md)

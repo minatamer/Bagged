@@ -82,7 +82,7 @@ function addSampleNavigation(html) {
     .replace(/<\/head\s*>/i, '  <link rel="stylesheet" href="/landing/linen.css">\n  <link rel="stylesheet" href="/landing/sample-editor-cta.css">\n  <script type="module" src="/landing/landing.mjs"></script>\n</head>')
     .replace(/<\/body\s*>/i, `
 <nav class="sample-editor-cta" aria-label="Bagged demo">
-  <a class="sample-editor-cta__link" href="/demo/?starter=bakery&amp;new=1">
+  <a class="sample-editor-cta__link" href="/demo" data-demo-starter="bakery" referrerpolicy="same-origin">
     Edit the Bakery
   </a>
   <a class="sample-editor-cta__home" href="/">Back to Home</a>

@@ -23,7 +23,7 @@ test('a queued script reload preserves the startup recovery until the workspace 
     location: { reload: () => { reloads++; } },
   });
 
-  receive({ data: '{"/demo/guide.mjs":2}' });
+  receive({ data: '{"/demo":2}' });
   assert.equal(reloads, 0);
   launch.dataset.state = 'error';
   changed();

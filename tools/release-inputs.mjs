@@ -14,6 +14,7 @@ export const landingInputs = [
   ['hero-honey-oak.webp', 'landing/hero-honey-oak.webp'],
   ['landing.css', 'landing/landing.css'],
   ['landing.mjs', 'landing/landing.mjs'],
+  ['starter-intent.mjs', 'landing/starter-intent.mjs'],
   ['hero-film.mp4', 'landing/hero-film.mp4'],
   ['hero-film.jpg', 'landing/hero-film.jpg'],
   ['section-scroll.js', 'wp-content/themes/food-site/assets/section-scroll.js'],

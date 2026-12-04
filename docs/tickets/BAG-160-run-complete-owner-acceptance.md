@@ -60,9 +60,8 @@ For a fresh end-to-end rerun, use the [ordered Scratch walkthrough](../validatio
 | --- | --- |
 | Bagged landing | [Landing](http://127.0.0.1:46235/) |
 | Public Bakery | [Sample Bakery](http://127.0.0.1:46235/demo/sample/) |
-| Workspace chooser | [Workspace](http://127.0.0.1:46235/demo/) |
-| Bakery starter | [Edit the Bakery](http://127.0.0.1:46235/demo/?starter=bakery&new=1) |
-| Scratch starter | [Start from scratch](http://127.0.0.1:46235/demo/?starter=scratch&new=1) |
+| Workspace chooser or resume | [Workspace](http://127.0.0.1:46235/demo) |
+| Bakery and Scratch starters | Choose **Edit the Bakery** or **Start from scratch** on the [landing page](http://127.0.0.1:46235/). |
 
 For a full regression run, exercise shared checks in both starters unless a check names one starter. Do the blank Scratch, first-run chat and startup checks before changing or replacing a fresh copy. The sidebar table records the scope of the existing verification for each starter. Use the results table for any **Fail** or **Blocked** result.
 
@@ -91,8 +90,8 @@ Use these checklists for a broader rerun or to reproduce a specific issue. Indiv
 - [ ] **Design** brings the Design & Preview chapter into view.
 - [ ] **Focaccia** selects the focaccia image in both previews. Check its pressed state and the live status.
 - [ ] **Sourdough** switches both previews back. Check its pressed state and the live status.
-- [ ] **Edit the Bakery** opens the Bakery starter at `/demo/?starter=bakery`.
-- [ ] **Start from scratch** opens the Scratch starter at `/demo/?starter=scratch`.
+- [ ] **Edit the Bakery** opens the Bakery starter at `/demo`.
+- [ ] **Start from scratch** opens the Scratch starter at `/demo`.
 - [ ] The footer **Bagged** logo links to the landing page.
 - [ ] The footer **Visit the sample bakery** opens the public Bakery Home.
 - [ ] Check that the landing copy leads with WordPress and explains browser editing, the sample Bakery and the blank starting point. The hero film runs while visible and pauses when the tab or film leaves view. Check the poster under reduced motion. Scroll the chapters on laptop and narrow phone widths and check the active chapter, visible controls, photos and focus.

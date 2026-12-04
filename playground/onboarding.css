@@ -24,6 +24,21 @@ body:has(#stage-message:not([hidden]))::before {
 
 .launch-content { min-width: 0; }
 
+.storage-note {
+  max-inline-size: 54ch;
+  color: #fff0c5;
+  font-size: .875rem;
+  line-height: 1.45;
+}
+
+.storage-note:not(:empty) {
+  margin-block-start: 1rem;
+  padding: .6rem .8rem;
+  border-inline-start: 2px solid var(--gold);
+  border-radius: .4rem;
+  background: rgb(0 0 0 / .18);
+}
+
 .launch-stage {
   --startup-width: clamp(3.8rem, 20vw, 14.5rem);
   position: relative;

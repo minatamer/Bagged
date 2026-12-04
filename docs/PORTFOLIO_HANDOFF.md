@@ -10,7 +10,7 @@ Bagged is a WordPress website builder demo for F&B businesses. The landing film 
 
 - [Bagged product landing](http://127.0.0.1:46235/)
 - [Sample Bakery](http://127.0.0.1:46235/demo/sample/)
-- [WordPress workspace](http://127.0.0.1:46235/demo/)
+- [WordPress workspace](http://127.0.0.1:46235/demo)
 
 Release `c5ec04764b2dc4bb` passed the local isolated Linux image rehearsal. Current evidence includes the [release preflight](tickets/BAG-180-prepare-local-release-and-public-handoff.md), [Scratch walkthrough](tickets/BAG-165-qa-scratch-to-bakery-with-assistant.md), [Bakery walkthrough](tickets/BAG-172-qa-adapt-the-sample-bakery-with-assistant.md), [quality checks](tickets/BAG-178-audit-quality-after-beginner-qa.md) and [defensive security review](tickets/BAG-179-review-public-release-security.md).
 

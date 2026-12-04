@@ -116,7 +116,7 @@ for (const [path, marker] of checks) {
   assert.equal((body.match(/class="sample-editor-cta"/g) || []).length, 1, path);
   const sampleNav = body.match(/<nav class="sample-editor-cta" aria-label="Bagged demo">([\s\S]*?)<\/nav>/);
   assert(sampleNav, `${path} must have visible Bagged navigation`);
-  assert.match(sampleNav[1], /class="sample-editor-cta__link" href="\/demo\/\?starter=bakery&amp;new=1"/, path);
+  assert.match(sampleNav[1], /class="sample-editor-cta__link" href="\/demo" data-demo-starter="bakery" referrerpolicy="same-origin"/, path);
   assert.match(sampleNav[1], />\s*Edit the Bakery\s*<\/a>/, path);
   assert.match(sampleNav[1], /class="sample-editor-cta__home" href="\/">Back to Home<\/a>/, path);
   assert.doesNotMatch(sampleNav[1], /<button\b|\shidden(?:\s|=|>)/, path);
@@ -137,9 +137,10 @@ for (const [path, marker] of checks) {
   }
 }
 for (const [from, to] of [
-  ['/demo?starter=scratch', '/demo/?starter=scratch'], ['/demo/sample?from=portfolio', '/demo/sample/?from=portfolio'],
+  ['/demo?starter=scratch', '/demo'], ['/demo/?starter=bakery&new=1', '/demo'], ['/demo/?starter=invalid', '/demo'],
+  ['/demo/sample?from=portfolio', '/demo/sample/?from=portfolio'],
   ['/demo/sample/menu?from=portfolio', '/demo/sample/menu/?from=portfolio'],
-  ['/editor', '/demo/'], ['/editor/?starter=bakery&from=portfolio', '/demo/?starter=bakery&from=portfolio'],
+  ['/editor', '/demo'], ['/editor/?starter=bakery&from=portfolio', '/demo'],
   ['/editor/guide.css?v=1', '/demo/guide.css?v=1'],
   ['/bakery', '/demo/sample/'], ['/bakery/menu?from=portfolio', '/demo/sample/menu/?from=portfolio'],
   ['/bakery/specials/the-autumn-loaf/', '/demo/sample/specials/the-autumn-loaf/'],
@@ -150,7 +151,7 @@ for (const [from, to] of [
   assert.equal(redirect.status, 308);
   assert.equal(redirect.headers.get('location'), to);
 }
-for (const path of ['/missing-bagged-route/', sampleUrlPath + 'missing-bagged-route/', sampleUrlPath + '404.html']) {
+for (const path of ['/missing-bagged-route/', '/bakery/missing-bagged-route/', sampleUrlPath + 'missing-bagged-route/', sampleUrlPath + '404.html']) {
   const missing = await get(path);
   assert.equal(missing.status, 404, path);
   const body = await missing.text();
@@ -162,7 +163,7 @@ for (const path of ['/missing-bagged-route/', sampleUrlPath + 'missing-bagged-ro
 }
 assert.equal((await get('/wp-admin/')).status, 404);
 assert.equal((await get('/wp-config.php')).status, 404);
-for (const path of ['/', sampleUrlPath + 'menu/', '/demo/']) {
+for (const path of ['/', sampleUrlPath + 'menu/', '/demo', '/demo/']) {
   const response = await get(path, { method: 'HEAD' });
   assert.equal(response.status, 200, path);
   assert.match(response.headers.get('content-type'), /text\/html/, path);
@@ -220,11 +221,11 @@ const faviconBytes = Buffer.from(await favicon.arrayBuffer());
 assert.deepEqual(faviconBytes, await readFile(join(root, 'product', 'favicon.png')));
 assert.equal(faviconBytes.toString('hex', 0, 8), '89504e470d0a1a0a');
 assert.deepEqual([faviconBytes.readUInt32BE(16), faviconBytes.readUInt32BE(20)], [96, 96]);
-for (const path of ['/landing/index.html', '/landing/missing.js', '/landing/sample-editor-cta.mjs', '/demo/workspace.php', `${sampleUrlPath}wp-admin/`]) {
+for (const path of ['/landing/index.html', '/landing/missing.js', '/landing/sample-editor-cta.mjs', '/demo/workspace.php', '/editor/unknown', `${sampleUrlPath}wp-admin/`]) {
   assert.equal((await get(path)).status, 404, path);
 }
 
-const guide = await get('/demo/');
+const guide = await get('/demo');
 const configuredOrigin = new URL(origin);
 if (['127.0.0.1', 'localhost'].includes(configuredOrigin.hostname)) {
   const alternate = new URL(origin);
@@ -233,7 +234,7 @@ if (['127.0.0.1', 'localhost'].includes(configuredOrigin.hostname)) {
   for (const method of ['GET', 'HEAD']) {
     const redirect = await get(alias, { method });
     assert.equal(redirect.status, 307);
-    assert.equal(redirect.headers.get('location'), origin + '/demo/?starter=scratch');
+    assert.equal(redirect.headers.get('location'), origin + '/demo');
     assert.equal(redirect.headers.get('cache-control'), 'no-store');
   }
   assert.equal((await start({ headers: { Origin: alternate.origin, 'Content-Type': 'application/json' } })).status, 403);
@@ -242,6 +243,9 @@ assert.equal(guide.status, 200);
 assert.match(guide.headers.get('x-robots-tag'), /noindex/);
 assert.match(guide.headers.get('content-security-policy'), /https:\/\/playground\.wordpress\.net/);
 const guideBody = await guide.text();
+const compatibilityGuide = await get('/demo/');
+assert.equal(compatibilityGuide.status, 200);
+assert.equal(await compatibilityGuide.text(), guideBody);
 assert.doesNotMatch(guideBody, /sample-editor-cta/);
 assertFavicon(guideBody, '/demo/');
 assertSharedPresentation(guideBody, '/demo/');
@@ -261,11 +265,8 @@ assert.doesNotMatch(guideBody, /id="(?:design-form|page-template|menu-edit|photo
 assert.doesNotMatch(guideBody, /(?:href|src)=["']\/(?:editor|bakery)\//);
 assert.doesNotMatch(guideBody, /href=["'](?:[^"']*\/)?#/);
 for (const [starter, id] of [['bakery', 'fresh'], ['scratch', 'scratch']]) {
-  assert(landingBody.includes(`href="/demo/?starter=${starter}&amp;new=1"`) &&
+  assert(landingBody.includes(`href="/demo" data-demo-starter="${starter}" referrerpolicy="same-origin"`) &&
     guideBody.includes(`id="${id}"`), `Missing explicit fresh starter link to ${id}`);
-  const entry = await get(`/demo/?starter=${starter}&new=1`);
-  assert.equal(entry.status, 200);
-  assert.match(await entry.text(), new RegExp(`id="${id}"`));
 }
 for (const key of guideFiles.filter(file => file !== 'index.html')) {
   assert.equal((await get('/demo/' + key, { method: 'HEAD' })).status, 200, key);

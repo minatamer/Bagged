@@ -59,6 +59,8 @@ const resourceOrigins = new Set([officialPlayground, wordpressSandbox]);
 const routeFiles = new Map(receipt.routes.map(route => [route, route === '/404.html'
   ? '404.html' : route.slice(1) + 'index.html']));
 const guideAssets = new Set(guideFiles.filter(file => file !== 'index.html'));
+const canonicalSamplePage = path => routeFiles.has(path + '/') ? path + '/' : routeFiles.has(path) ? path : null;
+const bakeryAssetPath = /^\/wp-(?:content|includes)\//;
 const contentTypes = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -385,6 +387,8 @@ export async function handleBaggedRequest(request, response) {
     }
     if (response.destroyed) return;
     const path = request.url.split('?', 1)[0];
+    const workspaceEntry = path === demoPath || path === demoPath + '/';
+    const legacyEntry = path === legacyDemoPath || path === legacyDemoPath + '/';
     const sample = within(path, samplePath);
     const legacyDemo = within(path, legacyDemoPath);
     const legacySample = within(path, legacySamplePath);
@@ -394,7 +398,7 @@ export async function handleBaggedRequest(request, response) {
     if (!/^\/[a-zA-Z0-9_.@()+!\/-]*$/.test(path) || path.includes('//') || /(?:^|\/)\.{1,2}(?:\/|$)/.test(path)) {
       return respond(response, 400, 'Invalid path');
     }
-    const redirect = destination => response.writeHead(308, { Location: destination + request.url.slice(path.length) }).end();
+    const redirect = (destination, query = request.url.slice(path.length)) => response.writeHead(308, { Location: destination + query }).end();
     if (path === startPath) return await verifyStart(request, response, identity?.subject);
     if (path === demoPath + '/assistant' && !hostedCandidate) return await workspaceAction(request, response, 100_000, assistant.plan);
     if (path === demoPath + '/capture' || path === demoPath + '/reference-import') {
@@ -431,30 +435,37 @@ export async function handleBaggedRequest(request, response) {
         throw error;
       }
     }
-    if (alternateHost && request.headers.host?.toLowerCase() === alternateHost &&
-        [demoPath, demoPath + '/', legacyDemoPath, legacyDemoPath + '/'].includes(path)) {
+    if (alternateHost && request.headers.host?.toLowerCase() === alternateHost && (workspaceEntry || legacyEntry)) {
       response.setHeader('Cache-Control', 'no-store');
-      return response.writeHead(307, { Location: origin + demoPath + '/' + request.url.slice(path.length) }).end();
+      return response.writeHead(307, { Location: origin + demoPath }).end();
     }
+    if (legacyEntry || (workspaceEntry && request.url !== path)) return redirect(demoPath, '');
     if (legacyDemo) {
-      const canonical = demoPath + (path.slice(legacyDemoPath.length) || '/');
-      if (!hostedCandidate && canonical.startsWith(resourcePrefix)) resourceCors(request, response);
-      return redirect(canonical);
+      const key = path.slice(legacyDemoPath.length + 1);
+      const canonical = demoPath + '/' + key;
+      const resource = canonical.startsWith(resourcePrefix) && Object.hasOwn(receipt.files, 'portfolio-demo/' + key);
+      if (!hostedCandidate && resource) resourceCors(request, response);
+      if (guideAssets.has(key) || resource) return redirect(canonical);
     }
     if (legacySample) {
       const bakeryPath = path.slice(legacySamplePath.length) || '/';
-      return redirect(samplePath + bakeryPath + (routeFiles.has(bakeryPath + '/') ? '/' : ''));
+      const page = canonicalSamplePage(bakeryPath);
+      if (page) return redirect(samplePath + page);
+      if (bakeryAssetPath.test(bakeryPath) && Object.hasOwn(receipt.files, 'bakery' + bakeryPath)) {
+        return redirect(samplePath + bakeryPath);
+      }
     }
     const bakeryPath = sample ? path.slice(samplePath.length) : null;
-    if (path === demoPath || path === samplePath || (bakeryPath && routeFiles.has(bakeryPath + '/'))) {
+    if (path === samplePath || (bakeryPath && routeFiles.has(bakeryPath + '/'))) {
       return redirect(path + '/');
     }
     if (scope === 'bakery' && !sample && path !== '/404.html') {
-      if (routeFiles.has(path)) return redirect(samplePath + path);
-      if (routeFiles.has(path + '/')) return redirect(samplePath + path + '/');
+      const page = canonicalSamplePage(path);
+      if (page) return redirect(samplePath + page);
     }
-    if (frontendWatch && await frontendWatch.serve(request, response, path)) return;
-    if (path === demoPath + '/') return respond(response, 200, guideHtml, contentTypes['.html']);
+    if (frontendWatch && await frontendWatch.serve(request, response, workspaceEntry ? demoPath : path)) return;
+    // Older browsers may still send /demo to /demo/ via a cached 308. The shell cleans the address in place.
+    if (workspaceEntry) return respond(response, 200, guideHtml, contentTypes['.html']);
     if (path.startsWith(resourcePrefix)) {
       if (!hostedCandidate) {
         resourceCors(request, response);
@@ -470,8 +481,10 @@ export async function handleBaggedRequest(request, response) {
       }
     }
     if (scope === 'editor') {
-      const key = path.slice(demoPath.length + 1);
-      if ((path.startsWith(resourcePrefix) || guideAssets.has(key)) && await sendFile(request, response, 'portfolio-demo', key)) return;
+      if (!legacyDemo) {
+        const key = path.slice(demoPath.length + 1);
+        if ((path.startsWith(resourcePrefix) || guideAssets.has(key)) && await sendFile(request, response, 'portfolio-demo', key)) return;
+      }
       response.setHeader('Cache-Control', hostedCandidate ? 'private, no-store' : 'no-cache');
       return respond(response, 404, 'Guide resource not found');
     }
@@ -481,7 +494,7 @@ export async function handleBaggedRequest(request, response) {
       return respond(response, 404, 'Landing resource not found');
     }
     const assetPath = bakeryPath || path;
-    const file = routeFiles.get(assetPath) || (/^\/wp-(?:content|includes)\//.test(assetPath) ? assetPath.slice(1) : null);
+    const file = routeFiles.get(assetPath) || (bakeryAssetPath.test(assetPath) ? assetPath.slice(1) : null);
     if (file && (bakeryPath || file.startsWith('wp-')) && await sendFile(request, response, 'bakery', file, file === '404.html' ? 404 : 200)) return;
     await sendFile(request, response, 'bakery', '404.html', 404);
   } catch {

@@ -431,3 +431,13 @@ Use `BAG-152 Plan assistant onboarding and editor parity` for the two planning t
 | [BAG-198](BAG-198-improve-repeatable-website-imports.md) | The remaining discovery, rebuild and importer UI changes and tests, the editable WordPress writer and native replacement checks, the local Import paragraph in `README.md`, and the Seven Fortunes ticket and validation record. |
 | [BAG-147](BAG-147-deploy-bagged-to-cloud-run.md) | The rollout ticket and `docs/validation/BAG-147.md`, the BAG-157 and BAG-180 cross-references, `docs/README.md`, and the release and default-port instructions in `README.md` and `docs/LOCAL_WORKFLOW.md`. |
 | [BAG-160](BAG-160-run-complete-owner-acceptance.md) and [BAG-189](BAG-189-verify-sidebar-and-native-identity.md) | Owner and sidebar acceptance notes, the BAG-187 upload cross-reference, both BAG-160 validation files, ticket indexes, and the repository documentation practices in `AGENTS.md`. |
+
+## Canonical routes and Shopify follow-up
+
+### BAG-199 Canonicalize demo routes and fix chooser feedback
+
+- Entry and handoff files are `landing/index.html`, `landing/landing.mjs`, `landing/starter-intent.mjs`, and `playground/guide.mjs`.
+- Chooser feedback files are `playground/index.html`, `playground/guide.css`, and `playground/onboarding.css`.
+- Server and release files are `tools/serve.mjs`, `tools/package.mjs`, `tools/release-inputs.mjs`, `tools/runtime-config.mjs`, `tools/frontend-watch.mjs`, and `tools/frontend-watch-client.mjs`.
+- Checks belong in `tools/verify.mjs`, `tools/runtime-config.test.mjs`, `tools/frontend-watch.test.mjs`, and `tools/workspace-replacement.test.mjs`.
+- Include `README.md`, `docs/LOCAL_WORKFLOW.md`, `docs/PORTFOLIO_HANDOFF.md`, `docs/WORDPRESS_DEMO.md`, the route references in `BAG-160-run-complete-owner-acceptance.md`, the BAG-199 ticket, its ticket-index line, and this allocation.

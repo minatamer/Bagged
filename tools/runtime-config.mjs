@@ -100,7 +100,7 @@ export function runtimeConfig({ environment = process.env, args = process.argv, 
     fixture, alternateHost,
     summary: {
       mode: fixture ? 'local fixture' : local ? 'local live' : 'hosted',
-      demoUrl: parsedOrigin && !fatal.length ? parsedOrigin.origin + '/demo/' : null,
+      demoUrl: parsedOrigin && !fatal.length ? parsedOrigin.origin + '/demo' : null,
       expectedHostname: parsedOrigin && !fatal.length ? parsedOrigin.hostname : null,
       expectedAction: turnstileAction,
       turnstile: fatal.length || issues.length ? 'configuration incomplete' : fixture
